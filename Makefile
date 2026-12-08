@@ -57,13 +57,13 @@ venv_deposit: venv_build
 build_macos: PYTHON=$(BUILD_PYTHON)
 build_macos: binary_venv
 	@command -v $(BUILD_PYTHON) >/dev/null 2>&1 || { echo "Binary builds require Python 3.14. Install python3.14 or run make BUILD_PYTHON=/path/to/python3.14 build_macos." >&2; exit 1; }
-	$(VENV_PYTHON) -m pip install --require-hashes -r ./build_configs/macos/requirements.txt
+	$(VENV_PYTHON) -m pip install --require-hashes -r requirements_build.txt
 	PYTHONHASHSEED=42 $(VENV_PYTHON) -m PyInstaller ./build_configs/macos/build.spec
 
 build_linux: PYTHON=$(BUILD_PYTHON)
 build_linux: binary_venv
 	@command -v $(BUILD_PYTHON) >/dev/null 2>&1 || { echo "Binary builds require Python 3.14. Install python3.14 or run make BUILD_PYTHON=/path/to/python3.14 build_linux." >&2; exit 1; }
-	$(VENV_PYTHON) -m pip install --require-hashes -r ./build_configs/linux/requirements.txt
+	$(VENV_PYTHON) -m pip install --require-hashes -r requirements_build.txt
 	PYTHONHASHSEED=42 $(VENV_PYTHON) -m PyInstaller ./build_configs/linux/build.spec
 
 binary_venv: PYTHON=$(BUILD_PYTHON)

@@ -122,3 +122,17 @@ dev = [
     "pyyaml>=6.0.3",
     "virtualenv>=21.15.1",
 ]
+build = [
+    "cffi>=2.1.1",
+    "macholib>=1.16.4",
+    "pyinstaller>=6.22.3",
+    "setuptools>=84.2.1",
+    # Transitive dependencies, listed so Dependabot updates them in uv.lock,
+    # pinned to the locked version.
+    "altgraph>=0.17.5",
+    "packaging>=26.3",
+    "pefile>=2024.8.26 ; sys_platform == 'win32'",
+    "pycparser>=3.12 ; implementation_name != 'PyPy'",
+    "pyinstaller-hooks-contrib>=2026.11",
+    "pywin32-ctypes>=0.2.3 ; sys_platform == 'win32'",
+]

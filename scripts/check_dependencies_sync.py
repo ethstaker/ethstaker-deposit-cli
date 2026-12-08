@@ -2,8 +2,8 @@
 """Verify that the pip lockfiles match uv.lock and satisfy pyproject.toml.
 
 The runtime/executable path installs from the pinned, hashed lockfiles
-(requirements.txt, requirements_test.txt), while the library metadata lives in
-pyproject.toml and uses >= floor ranges. This check ensures the two never
+(requirements.txt, requirements_test.txt, requirements_build.txt), while the
+library metadata lives in pyproject.toml and uses >= floor ranges. This check ensures the two never
 silently diverge:
 
   1. Every dependency declared in pyproject.toml must appear in the
@@ -26,9 +26,6 @@ cooldown and takes the newest releases.
 
 If uv is not installed, check 3 is skipped with a warning, unless the CI
 environment variable is set, in which case it is an error.
-
-Build-only requirements under build_configs/* are intentionally not checked,
-as they are independent of pyproject.toml.
 """
 
 from __future__ import annotations
@@ -63,6 +60,7 @@ UV_EXPORT = [
 EXPORTS = {
     "requirements.txt": [],
     "requirements_test.txt": ["--extra", "test", "--no-emit-package", "pip"],
+    "requirements_build.txt": ["--only-group", "build"],
 }
 
 
@@ -90,14 +88,16 @@ def parse_deps(entries: list[str]) -> dict[str, list[tuple[str, str]]]:
     return declared
 
 
-def parse_pyproject_deps() -> tuple[dict[str, list[tuple[str, str]]], dict[str, list[tuple[str, str]]]]:
-    """Return (runtime_deps, test_deps) as {name: [(op, version), ...]}."""
+def parse_pyproject_deps() -> dict[str, dict[str, list[tuple[str, str]]]]:
+    """Return {lockfile: {name: [(op, version), ...]}} for each lockfile in EXPORTS."""
     with (ROOT / "pyproject.toml").open("rb") as f:
         data = tomllib.load(f)
     project = data["project"]
-    runtime = parse_deps(list(project.get("dependencies", [])))
-    test = parse_deps(list(project.get("optional-dependencies", {}).get("test", [])))
-    return runtime, test
+    return {
+        "requirements.txt": parse_deps(list(project.get("dependencies", []))),
+        "requirements_test.txt": parse_deps(list(project.get("optional-dependencies", {}).get("test", []))),
+        "requirements_build.txt": parse_deps(list(data.get("dependency-groups", {}).get("build", []))),
+    }
 
 
 def parse_lockfile(path: Path) -> dict[str, str]:
@@ -257,7 +257,6 @@ def main() -> int:
             print(f"error: {err}", file=sys.stderr)
             return 1
 
-    runtime, test = parse_pyproject_deps()
     errors: list[str] = []
     if have_uv:
         for name, extra_args in EXPORTS.items():
@@ -269,8 +268,8 @@ def main() -> int:
         errors.append("uv is not installed; cannot compare the lockfiles against uv.lock")
     else:
         print("warning: uv is not installed; skipping comparison against uv.lock", file=sys.stderr)
-    errors.extend(check(runtime, parse_lockfile(ROOT / "requirements.txt"), "requirements.txt"))
-    errors.extend(check(test, parse_lockfile(ROOT / "requirements_test.txt"), "requirements_test.txt"))
+    for name, declared in parse_pyproject_deps().items():
+        errors.extend(check(declared, parse_lockfile(ROOT / name), name))
     if errors:
         for err in errors:
             print(f"error: {err}", file=sys.stderr)
