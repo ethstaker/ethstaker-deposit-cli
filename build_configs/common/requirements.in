@@ -1,5 +1,0 @@
-# common requirements.in
-cffi
-macholib
-pyinstaller>=6.22.3
-setuptools
