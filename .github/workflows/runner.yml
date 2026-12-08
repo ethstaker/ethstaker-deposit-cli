@@ -51,7 +51,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7.1.0
         with:
-          node-version: 'latest'
+          node-version: 'lts/*'
       - name: Install jsonlint
         run: npm install -g @prantlf/jsonlint@16.0.0
       - name: Validate JSON files
