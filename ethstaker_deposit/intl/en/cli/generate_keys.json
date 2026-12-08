@@ -38,6 +38,14 @@
     },
     "arg_pbkdf2": {
       "help": "Uses the pbkdf2 hashing function instead of scrypt for generated keystore files. "
+    },
+    "arg_chain_id": {
+      "help": "The EIP-155 chain ID of the network, used in the leanXMSS seed keystore path (ERC-8517). Only needed for networks without a built-in chain ID, such as ephemery or a devnet.",
+      "prompt": "Please enter the EIP-155 chain ID of this network"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[DEVNET ONLY] Builds leanXMSS keys pruned to leaves 0 to N-1, in seconds instead of hours. Their public keys are not the specification's, so they only work on devnets set up for them. Can also be set with the DEVNET_LEANXMSS_LEAVES environment variable. Not allowed on Ethereum mainnet.",
+      "prompt": "Please enter the number of leanXMSS leaves for devnet keys"
     }
   },
   "generate_keys": {
@@ -46,5 +54,13 @@
     "msg_pause": "\n\nPress any key.",
     "err_verify_keystores": "Failed to verify the keystores.",
     "err_verify_deposit": "Failed to verify the deposit data JSON files."
+  },
+  "export_leanxmss_keystores": {
+    "msg_unavailable": "\nNo leanXMSS keystores were created: the leanXMSS library (py-lean-pq) is not available on this platform.",
+    "msg_no_avx2": "\nNo leanXMSS keystores were created: the leanXMSS library (py-lean-pq) needs a CPU with AVX2 and PCLMULQDQ support, which this CPU does not have.",
+    "msg_unsupported": "\nNo leanXMSS keystores were created: ERC-8517 needs a chain ID between 1 and 2147483647 and key indices below 2147483648.",
+    "msg_full_keygen": "\nWARNING: Building the leanXMSS public key of each keystore takes hours: about {hours} hours for {num_keys} key(s) on {cores} CPU core(s). It cannot be paused or resumed. Your BLS keystores and deposit data are already written above. For a devnet, stop now and use --devnet_leanxmss_leaves instead.",
+    "msg_devnet_keygen": "\nWARNING: Creating DEVNET ONLY leanXMSS keystores. Their keys are pruned and their public keys are not the specification's.",
+    "err_verify_keystores": "Failed to verify the leanXMSS keystores."
   }
 }

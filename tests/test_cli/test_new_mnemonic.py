@@ -19,7 +19,7 @@ from ethstaker_deposit.utils.constants import (
     ETH2GWEI,
 )
 from .helpers import clean_key_folder
-from tests.shared_helpers import get_permissions, get_uuid
+from tests.shared_helpers import assert_leanxmss_keystores, get_permissions, get_uuid
 
 
 @pytest.fixture(autouse=True)
@@ -45,7 +45,7 @@ def test_new_mnemonic_withdrawal_address(monkeypatch) -> None:
 
     runner = CliRunner()
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
-    inputs = ['english', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'no',
+    inputs = ['english', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'no',
               'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '']
     data = '\n'.join(inputs)
     arguments = [
@@ -75,9 +75,13 @@ def test_new_mnemonic_withdrawal_address(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
+    assert_leanxmss_keystores(
+        validator_keys_folder_path,
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'MyPasswordIs', ['m/5326/3600/560048/0/0'])
 
     # Verify file permissions
     if os.name == 'posix':
@@ -103,7 +107,7 @@ def test_new_mnemonic_compounding_validators(monkeypatch) -> None:
 
     runner = CliRunner()
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
-    inputs = ['english', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address,
+    inputs = ['english', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address,
               '', '',
               'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '']
     data = '\n'.join(inputs)
@@ -134,7 +138,7 @@ def test_new_mnemonic_compounding_validators(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -193,7 +197,7 @@ def test_gnosis_new_mnemonic_compounding_validators(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -252,7 +256,7 @@ def test_chiado_new_mnemonic_compounding_validators(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -282,7 +286,7 @@ def test_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
 
     runner = CliRunner()
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
-    inputs = ['english', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address,
+    inputs = ['english', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address,
               'yes', str(custom_amount),
               'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '']
     data = '\n'.join(inputs)
@@ -313,7 +317,7 @@ def test_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -374,7 +378,7 @@ def test_gnosis_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -435,7 +439,7 @@ def test_chiado_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -465,7 +469,7 @@ def test_new_mnemonic_compounding_custom_amount_decimal(monkeypatch) -> None:
 
     runner = CliRunner()
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
-    inputs = ['english', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address,
+    inputs = ['english', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address,
               'yes', str(custom_amount),
               'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '']
     data = '\n'.join(inputs)
@@ -496,7 +500,7 @@ def test_new_mnemonic_compounding_custom_amount_decimal(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -528,7 +532,7 @@ def test_new_mnemonic_withdrawal_address_bad_checksum(monkeypatch) -> None:
     wrong_withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705FA'
     correct_withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
 
-    inputs = ['english', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs',
+    inputs = ['english', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs',
               wrong_withdrawal_address, correct_withdrawal_address, correct_withdrawal_address, 'no',
               'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '']
     data = '\n'.join(inputs)
@@ -557,7 +561,7 @@ def test_new_mnemonic_withdrawal_address_bad_checksum(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -585,7 +589,7 @@ def test_new_mnemonic_withdrawal_address_parameter(monkeypatch) -> None:
 
     runner = CliRunner()
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
-    inputs = [withdrawal_address, 'english', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', 'no',
+    inputs = [withdrawal_address, 'english', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no',
               'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '']
     data = '\n'.join(inputs)
     arguments = [
@@ -614,7 +618,7 @@ def test_new_mnemonic_withdrawal_address_parameter(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -643,7 +647,7 @@ def test_new_mnemonic_eth1_withdrawal_address_param(monkeypatch) -> None:
 
     runner = CliRunner()
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
-    inputs = [withdrawal_address, 'english', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', 'no',
+    inputs = [withdrawal_address, 'english', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no',
               'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '']
     data = '\n'.join(inputs)
     arguments = [
@@ -672,7 +676,7 @@ def test_new_mnemonic_eth1_withdrawal_address_param(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -701,7 +705,7 @@ def test_new_mnemonic_execution_address_param(monkeypatch) -> None:
 
     runner = CliRunner()
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
-    inputs = [withdrawal_address, 'english', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', 'no',
+    inputs = [withdrawal_address, 'english', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no',
               'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '']
     data = '\n'.join(inputs)
     arguments = [
@@ -730,7 +734,7 @@ def test_new_mnemonic_execution_address_param(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -764,7 +768,7 @@ def test_pbkdf2_new_mnemonic(monkeypatch) -> None:
 
     runner = CliRunner()
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
-    inputs = [withdrawal_address, 'english', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', 'no',
+    inputs = [withdrawal_address, 'english', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no',
               'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '']
     data = '\n'.join(inputs)
     arguments = [
@@ -794,7 +798,7 @@ def test_pbkdf2_new_mnemonic(monkeypatch) -> None:
     with open(validator_keys_folder_path + '/' + deposit_file, encoding='utf-8') as f:
         pbkdf2_deposit_dict = json.load(f)[0]
 
-    keystore_file = [key_file for key_file in key_files if key_file.startswith('keystore-m_')][0]
+    keystore_file = [key_file for key_file in key_files if key_file.startswith('keystore-m_12381_')][0]
     with open(validator_keys_folder_path + '/' + keystore_file, encoding='utf-8') as f:
         pbkdf2_keystore_dict = json.load(f)
 
@@ -805,7 +809,7 @@ def test_pbkdf2_new_mnemonic(monkeypatch) -> None:
     with open(validator_keys_folder_path + '/' + deposit_file, encoding='utf-8') as f:
         scrypt_deposit_dict = json.load(f)[0]
 
-    keystore_file = [key_file for key_file in key_files if key_file.startswith('keystore-m_')][0]
+    keystore_file = [key_file for key_file in key_files if key_file.startswith('keystore-m_12381_')][0]
     with open(validator_keys_folder_path + '/' + keystore_file, encoding='utf-8') as f:
         scrypt_keystore_dict = json.load(f)
 
@@ -859,6 +863,7 @@ def test_new_mnemonic_custom_testnet(monkeypatch) -> None:
         '--withdrawal_address', withdrawal_address,
         '--folder', my_folder_path,
         '--devnet_chain_setting', devnet_chain_setting,
+        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
     assert result.exit_code == 0
@@ -870,9 +875,13 @@ def test_new_mnemonic_custom_testnet(monkeypatch) -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
+    assert_leanxmss_keystores(
+        validator_keys_folder_path,
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'MyPasswordIs', ['m/5326/3600/1337/0/0'])
 
     # Verify file permissions
     if os.name == 'posix':
@@ -919,6 +928,7 @@ def test_new_mnemonic_custom_testnet_with_custom_multiplier(monkeypatch) -> None
         'new-mnemonic',
         '--folder', my_folder_path,
         '--devnet_chain_setting', devnet_chain_setting,
+        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
     assert result.exit_code == 0
@@ -941,7 +951,7 @@ def test_new_mnemonic_custom_testnet_with_custom_multiplier(monkeypatch) -> None
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -992,6 +1002,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet(monkey
         'new-mnemonic',
         '--folder', my_folder_path,
         '--devnet_chain_setting', devnet_chain_setting,
+        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
     assert result.exit_code == 0
@@ -1014,7 +1025,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet(monkey
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -1067,6 +1078,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet_custom
         'new-mnemonic',
         '--folder', my_folder_path,
         '--devnet_chain_setting', devnet_chain_setting,
+        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
     assert result.exit_code == 0
@@ -1089,7 +1101,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet_custom
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 

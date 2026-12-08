@@ -93,7 +93,7 @@ def test_should_check_connectivity_by_default(monkeypatch) -> None:
     inputs = [
         withdrawal_address,
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        '0', '0', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', 'no', '']
+        '0', '0', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no', '']
     data = '\n'.join(inputs)
     arguments = [
         '--language', 'english',
@@ -128,7 +128,7 @@ def test_should_not_check_connectivity_with_ignore_connectivity(monkeypatch) -> 
     inputs = [
         withdrawal_address,
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        '0', '0', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', 'no', '']
+        '0', '0', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no', '']
     data = '\n'.join(inputs)
     arguments = [
         '--language', 'english',
@@ -168,7 +168,7 @@ def test_should_not_check_connectivity_with_non_interactive(monkeypatch) -> None
         '--num_validators', '1',
         '--mnemonic', 'aban aban aban aban aban aban aban aban aban aban aban abou',
         '--validator_start_index', '0',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--folder', my_folder_path,
@@ -281,7 +281,7 @@ def test_should_not_check_connectivity_with_both_non_interactive_or_ignore_conne
         '--mnemonic', 'aban aban aban aban aban aban aban aban aban aban aban abou',
         '--mnemonic_password', 'TREZOR',
         '--validator_start_index', '0',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--folder', my_folder_path,

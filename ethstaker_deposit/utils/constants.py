@@ -82,3 +82,6 @@ MNEMONIC_LANG_OPTIONS = _add_index_to_options({
 
 # Sundry constants
 UNICODE_CONTROL_CHARS = list(range(0x00, 0x20)) + list(range(0x7F, 0xA0))
+
+# Measured with py-lean-pq 0.22.0 on one core of a recent desktop CPU
+HOURS_PER_LEANXMSS_KEY = 11

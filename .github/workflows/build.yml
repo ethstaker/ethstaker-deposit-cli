@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, ubuntu-22.04-arm, macos-15-intel, macos-latest, windows-latest, windows-11-arm]
+        os: [ubuntu-22.04, ubuntu-22.04-arm, macos-latest, windows-latest, windows-11-arm]
         python-version: ["3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -291,10 +291,6 @@ jobs:
             binariesMap.set('windows-arm64', Object.assign({}, emptyBinaryObject, {
               system: windowsSystem,
               architecture: arm64Architecture,
-            }));
-            binariesMap.set('darwin-amd64', Object.assign({}, emptyBinaryObject, {
-              system: macOSSystem,
-              architecture: amd64Architecture,
             }));
             binariesMap.set('darwin-arm64', Object.assign({}, emptyBinaryObject, {
               system: macOSSystem,

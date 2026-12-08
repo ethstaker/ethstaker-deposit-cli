@@ -32,6 +32,14 @@
     },
     "arg_devnet_chain_setting": {
       "help": "[DOAR DEVNET] Setează valoarea specifică GENESIS_FORK_VERSION. Acesta trebuie să fie un șir JSON care conține un obiect cu următoarele chei: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount și min_deposit_amount. Ar trebui să fie similar cu ceea ce găsești în settings.py. Aceasta va suprascrie orice lanț selectat."
+    },
+    "arg_chain_id": {
+      "help": "ID-ul de lanț EIP-155 al rețelei, folosit în calea depozitului de chei pentru seed-ul leanXMSS (ERC-8517). Este necesar doar pentru rețelele fără un ID de lanț integrat, precum ephemery sau un devnet.",
+      "prompt": "Introdu ID-ul de lanț EIP-155 al acestei rețele"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[DOAR DEVNET] Generează chei leanXMSS limitate la frunzele de la 0 la N-1, în câteva secunde în loc de ore. Cheile lor publice nu sunt cele din specificație, așa că funcționează doar pe devnet-urile configurate pentru ele. Poate fi setat și cu variabila de mediu DEVNET_LEANXMSS_LEAVES. Nu este permis pe mainnet-ul Ethereum.",
+      "prompt": "Introdu numărul de frunze leanXMSS pentru cheile de devnet"
     }
   },
   "generate_builder_keys": {

@@ -5,6 +5,18 @@ import pytest
 from tests.shared_helpers import clean_folder
 
 
+TEST_LEANXMSS_LEAVES = 16
+
+
+@pytest.fixture(autouse=True)
+def devnet_leanxmss_leaves(monkeypatch) -> None:
+    '''
+    Build pruned leanXMSS keys in every CLI run, also in worker processes and subprocesses:
+    a full key takes hours.
+    '''
+    monkeypatch.setenv('DEVNET_LEANXMSS_LEAVES', str(TEST_LEANXMSS_LEAVES))
+
+
 @pytest.fixture(scope='session')
 def deposit_cli_installed() -> None:
     '''

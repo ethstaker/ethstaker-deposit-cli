@@ -3,7 +3,7 @@ import pytest
 from ethstaker_deposit.utils.crypto import (
     scrypt,
     PBKDF2,
-    AES_128_CTR,
+    AES_CTR,
 )
 
 
@@ -97,11 +97,13 @@ def test_PBKDF2_invalid_count(count, prf, valid):
     [
         (b'\x12' * 16, bytes.fromhex("edc2606468f9660ad222690db8836a9d"), True),
         (b'\x12' * 15, bytes.fromhex("edc2606468f9660ad222690db8836a9d"), False),
+        (b'\x12' * 32, bytes.fromhex("edc2606468f9660ad222690db8836a9d"), True),
+        (b'\x12' * 24, bytes.fromhex("edc2606468f9660ad222690db8836a9d"), False),
     ]
 )
-def test_AES_128_CTR(key, iv, valid):
+def test_AES_CTR(key, iv, valid):
     if valid:
-        AES_128_CTR(key=key, iv=iv)
+        AES_CTR(key=key, iv=iv)
     else:
         with pytest.raises(ValueError):
-            AES_128_CTR(key=key, iv=iv)
+            AES_CTR(key=key, iv=iv)
