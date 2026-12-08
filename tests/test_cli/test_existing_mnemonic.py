@@ -29,7 +29,7 @@ def test_existing_mnemonic_withdrawal_address() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        '2', '2', '5', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'no', '']
+        '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'no', '']
     data = '\n'.join(inputs)
     arguments = [
         '--language', 'english',
@@ -58,7 +58,7 @@ def test_existing_mnemonic_withdrawal_address() -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 
@@ -82,7 +82,7 @@ def test_existing_mnemonic_compounding_validators() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        '2', '2', '5', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'yes', '', '']
+        '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'yes', '', '']
     data = '\n'.join(inputs)
     arguments = [
         '--language', 'english',
@@ -113,7 +113,7 @@ def test_existing_mnemonic_compounding_validators() -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 
@@ -139,7 +139,7 @@ def test_existing_mnemonic_compounding_custom_amount() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        '2', '2', '5', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'yes', '']
+        '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'yes', '']
     data = '\n'.join(inputs)
     arguments = [
         '--language', 'english',
@@ -171,7 +171,7 @@ def test_existing_mnemonic_compounding_custom_amount() -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 
@@ -197,7 +197,7 @@ def test_existing_mnemonic_compounding_cli_args() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        '2', '2', '5', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, '']
+        '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, '']
     data = '\n'.join(inputs)
     arguments = [
         '--language', 'english',
@@ -230,7 +230,7 @@ def test_existing_mnemonic_compounding_cli_args() -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 
@@ -255,7 +255,7 @@ def test_existing_mnemonic_amount_overridden_with_regular_withdrawal() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        '2', '2', '5', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, '']
+        '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, '']
     data = '\n'.join(inputs)
     arguments = [
         '--language', 'english',
@@ -286,7 +286,7 @@ def test_existing_mnemonic_amount_overridden_with_regular_withdrawal() -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 
@@ -312,7 +312,7 @@ def test_existing_mnemonic_withdrawal_address_bad_checksum() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        '2', '2', '5', 'mainnet', 'MyPasswordIs', 'MyPasswordIs',
+        '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs',
         wrong_withdrawal_address, correct_withdrawal_address, correct_withdrawal_address, 'no', ''
     ]
     data = '\n'.join(inputs)
@@ -343,7 +343,7 @@ def test_existing_mnemonic_withdrawal_address_bad_checksum() -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 
@@ -373,7 +373,7 @@ def test_pbkdf2_new_mnemonic() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        '0', '0', '1', 'mainnet', 'MyPasswordIs', 'MyPasswordIs',
+        '0', '0', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address, 'no', '',
     ]
     data = '\n'.join(inputs)
@@ -404,7 +404,7 @@ def test_pbkdf2_new_mnemonic() -> None:
     with open(validator_keys_folder_path + '/' + deposit_file, encoding='utf-8') as f:
         pbkdf2_deposit_dict = json.load(f)[0]
 
-    keystore_file = [key_file for key_file in key_files if key_file.startswith('keystore-m_')][0]
+    keystore_file = [key_file for key_file in key_files if key_file.startswith('keystore-m_12381_')][0]
     with open(validator_keys_folder_path + '/' + keystore_file, encoding='utf-8') as f:
         pbkdf2_keystore_dict = json.load(f)
 
@@ -415,7 +415,7 @@ def test_pbkdf2_new_mnemonic() -> None:
     with open(validator_keys_folder_path + '/' + deposit_file, encoding='utf-8') as f:
         scrypt_deposit_dict = json.load(f)[0]
 
-    keystore_file = [key_file for key_file in key_files if key_file.startswith('keystore-m_')][0]
+    keystore_file = [key_file for key_file in key_files if key_file.startswith('keystore-m_12381_')][0]
     with open(validator_keys_folder_path + '/' + keystore_file, encoding='utf-8') as f:
         scrypt_keystore_dict = json.load(f)
 
@@ -467,6 +467,7 @@ def test_existing_mnemonic_custom_testnet() -> None:
         '--folder', my_folder_path,
         '--mnemonic_password', 'TREZOR',
         '--devnet_chain_setting', devnet_chain_setting,
+        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
 
@@ -479,7 +480,7 @@ def test_existing_mnemonic_custom_testnet() -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 
@@ -525,7 +526,7 @@ def test_existing_mnemonic_multiple_languages() -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 
@@ -572,7 +573,7 @@ def test_existing_mnemonic_multiple_languages_argument() -> None:
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 

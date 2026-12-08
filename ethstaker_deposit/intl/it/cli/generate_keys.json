@@ -38,6 +38,14 @@
     },
     "arg_pbkdf2": {
       "help": "Usa la funzione hash pbkdf2 invece di scrypt per i file keystore generati. "
+    },
+    "arg_chain_id": {
+      "help": "L'ID di catena EIP-155 della rete, usato nel percorso dell'archivio chiavi del seed leanXMSS (ERC-8517). Serve solo per le reti senza un ID di catena predefinito, come ephemery o una devnet.",
+      "prompt": "Inserisci l'ID di catena EIP-155 di questa rete"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[SOLO DEVNET] Genera chiavi leanXMSS ridotte alle foglie da 0 a N-1, in pochi secondi invece che in ore. Le loro chiavi pubbliche non sono quelle della specifica, quindi funzionano solo sulle devnet configurate per esse. Si può impostare anche con la variabile d'ambiente DEVNET_LEANXMSS_LEAVES. Non consentito sulla mainnet di Ethereum.",
+      "prompt": "Inserisci il numero di foglie leanXMSS per le chiavi devnet"
     }
   },
   "generate_keys": {
@@ -46,5 +54,13 @@
     "msg_pause": "\n\nPremi qualunque tasto.",
     "err_verify_keystores": "Verifica degli archivi chiavi non riuscita.",
     "err_verify_deposit": "Verifica dei file JSON dei dati di deposito non riuscita."
+  },
+  "export_leanxmss_keystores": {
+    "msg_unavailable": "\nNessun archivio chiavi leanXMSS creato: la libreria leanXMSS (py-lean-pq) non è disponibile su questa piattaforma.",
+    "msg_no_avx2": "\nNessun archivio chiavi leanXMSS creato: la libreria leanXMSS (py-lean-pq) richiede una CPU con supporto AVX2 e PCLMULQDQ, che questa CPU non ha.",
+    "msg_unsupported": "\nNessun archivio chiavi leanXMSS creato: ERC-8517 richiede un ID di catena tra 1 e 2147483647 e indici delle chiavi inferiori a 2147483648.",
+    "msg_full_keygen": "\nATTENZIONE: La generazione della chiave pubblica leanXMSS di ogni archivio chiavi richiede ore: circa {hours} ore per {num_keys} chiave/i su {cores} core della CPU. Non può essere messa in pausa né ripresa. I tuoi archivi chiavi BLS e i dati di deposito sono già stati scritti sopra. Per una devnet, interrompi ora e usa invece --devnet_leanxmss_leaves.",
+    "msg_devnet_keygen": "\nATTENZIONE: Creazione di archivi chiavi leanXMSS SOLO PER DEVNET. Le loro chiavi sono ridotte e le loro chiavi pubbliche non sono quelle della specifica.",
+    "err_verify_keystores": "Verifica degli archivi chiavi leanXMSS non riuscita."
   }
 }

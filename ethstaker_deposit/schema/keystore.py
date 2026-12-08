@@ -1,5 +1,8 @@
+from copy import deepcopy
+from typing import Any
+
 # Based on EIP-2335 JSON Schema on https://eips.ethereum.org/EIPS/eip-2335#json-schema
-KEYSTORE_JSON_SCHEMA = {
+KEYSTORE_JSON_SCHEMA: dict[str, Any] = {
   "$ref": "#/definitions/Keystore",
   "definitions": {
     "Keystore": {
@@ -155,3 +158,18 @@ KEYSTORE_JSON_SCHEMA = {
     }
   }
 }
+
+
+# ERC-8519: EIP-2335 with a 64-byte decryption key, AES-256, version 5, and `scheme`
+# https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md#json-schema
+LEANXMSS_KEYSTORE_JSON_SCHEMA = deepcopy(KEYSTORE_JSON_SCHEMA)
+_leanxmss = LEANXMSS_KEYSTORE_JSON_SCHEMA["definitions"]["Keystore"]
+for _kdf in _leanxmss["properties"]["crypto"]["properties"]["kdf"]["allOf"]:
+    _kdf["then"]["properties"]["params"]["properties"]["dklen"] = {"const": 64}
+_leanxmss["properties"]["crypto"]["properties"]["cipher"]["properties"]["function"] = {"const": "aes-256-ctr"}
+_leanxmss["properties"]["scheme"] = {"enum": ["leanxmss"]}
+_leanxmss["properties"]["pubkey"] = {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+_leanxmss["properties"]["path"] = {"type": "string", "pattern": "^(m(/[0-9]+)+)?$"}
+_leanxmss["properties"]["version"] = {"const": 5}
+_leanxmss["required"] = ["crypto", "scheme", "pubkey", "path", "uuid", "version"]
+_leanxmss["title"] = "ERC-8519 Keystore Schema (v5)"

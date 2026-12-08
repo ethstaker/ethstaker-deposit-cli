@@ -38,6 +38,14 @@
     },
     "arg_pbkdf2": {
       "help": "Menggunakan fungsi hash pbkdf2, bukan scrypt, untuk file keystore yang dibuat. "
+    },
+    "arg_chain_id": {
+      "help": "Chain ID EIP-155 dari jaringan, yang digunakan dalam jalur keystore seed leanXMSS (ERC-8517). Hanya diperlukan untuk jaringan tanpa chain ID bawaan, seperti ephemery atau devnet.",
+      "prompt": "Masukkan chain ID EIP-155 dari jaringan ini"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[DEVNET ONLY] Membuat kunci leanXMSS yang dipangkas ke daun 0 sampai N-1, dalam hitungan detik, bukan jam. Kunci publiknya tidak sesuai spesifikasi, sehingga hanya berfungsi di devnet yang disiapkan untuknya. Dapat juga diatur dengan variabel lingkungan DEVNET_LEANXMSS_LEAVES. Tidak diizinkan di mainnet Ethereum.",
+      "prompt": "Masukkan jumlah daun leanXMSS untuk kunci devnet"
     }
   },
   "generate_keys": {
@@ -46,5 +54,13 @@
     "msg_pause": "\n\nTekan tombol apa saja.",
     "err_verify_keystores": "Gagal memverifikasi keystore.",
     "err_verify_deposit": "Gagal memverifikasi data setoran file JSON."
+  },
+  "export_leanxmss_keystores": {
+    "msg_unavailable": "\nTidak ada keystore leanXMSS yang dibuat: pustaka leanXMSS (py-lean-pq) tidak tersedia di platform ini.",
+    "msg_no_avx2": "\nTidak ada keystore leanXMSS yang dibuat: pustaka leanXMSS (py-lean-pq) memerlukan CPU dengan dukungan AVX2 dan PCLMULQDQ, yang tidak dimiliki CPU ini.",
+    "msg_unsupported": "\nTidak ada keystore leanXMSS yang dibuat: ERC-8517 memerlukan chain ID antara 1 dan 2147483647 serta indeks kunci di bawah 2147483648.",
+    "msg_full_keygen": "\nPERINGATAN: Membuat kunci publik leanXMSS untuk setiap keystore memakan waktu berjam-jam: sekitar {hours} jam untuk {num_keys} kunci pada {cores} inti CPU. Proses ini tidak dapat dijeda atau dilanjutkan. Keystore BLS dan data setoran Anda sudah ditulis di atas. Untuk devnet, hentikan sekarang dan gunakan --devnet_leanxmss_leaves sebagai gantinya.",
+    "msg_devnet_keygen": "\nPERINGATAN: Membuat keystore leanXMSS KHUSUS DEVNET. Kuncinya dipangkas dan kunci publiknya tidak sesuai spesifikasi.",
+    "err_verify_keystores": "Gagal memverifikasi keystore leanXMSS."
   }
 }

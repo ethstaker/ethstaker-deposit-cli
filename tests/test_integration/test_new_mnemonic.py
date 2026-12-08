@@ -18,7 +18,7 @@ async def test_script_abbreviated_mnemonic(deposit_cli_installed, cli_output_fol
         'new-mnemonic',
         '--num_validators', '5',
         '--mnemonic_language', 'english',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--folder', my_folder_path,
@@ -62,7 +62,7 @@ async def test_script_abbreviated_mnemonic(deposit_cli_installed, cli_output_fol
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 

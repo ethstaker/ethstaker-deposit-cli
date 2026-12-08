@@ -262,7 +262,8 @@ def main() -> int:
                 if key not in translated:
                     errors.append(f"{language}: missing key {relative}:{key}")
                     continue
-                if PLACEHOLDER.findall(str(text)) != PLACEHOLDER.findall(str(translated[key])):
+                # Named placeholders may be reordered to fit a language's grammar
+                if sorted(PLACEHOLDER.findall(str(text))) != sorted(PLACEHOLDER.findall(str(translated[key]))):
                     errors.append(f"{language}: placeholder mismatch {relative}:{key}")
                 if translated[key] == text:
                     fallback_count += 1

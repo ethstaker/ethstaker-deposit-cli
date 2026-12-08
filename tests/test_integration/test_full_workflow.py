@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from ethstaker_deposit.settings import MainnetSetting
+from ethstaker_deposit.settings import HoodiSetting
 from ethstaker_deposit.utils.constants import (
     DEFAULT_ACTIVATION_AMOUNT,
     DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME,
@@ -38,14 +38,14 @@ async def test_keygen_to_consumers(deposit_cli_installed, cli_output_folder) -> 
         '--num_validators', '1',
         '--mnemonic', MNEMONIC,
         '--validator_start_index', '0',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', KEYSTORE_PASSWORD,
         '--withdrawal_address', WITHDRAWAL_ADDRESS,
         '--folder', my_folder_path,
     )
 
     keys_folder = os.path.join(my_folder_path, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
-    keystore_file = [f for f in os.listdir(keys_folder) if f.startswith('keystore')][0]
+    keystore_file = [f for f in os.listdir(keys_folder) if f.startswith('keystore-m_12381_')][0]
     keystore_path = os.path.join(keys_folder, keystore_file)
     keystore_data = read_json_file(keys_folder, keystore_file)
     pubkey = keystore_data['pubkey']
@@ -56,7 +56,7 @@ async def test_keygen_to_consumers(deposit_cli_installed, cli_output_folder) -> 
         '--non_interactive',
         'exit-transaction-keystore',
         '--output_folder', my_folder_path,
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore', keystore_path,
         '--keystore_password', KEYSTORE_PASSWORD,
         '--validator_index', '0',
@@ -76,7 +76,7 @@ async def test_keygen_to_consumers(deposit_cli_installed, cli_output_folder) -> 
         '--non_interactive',
         'generate-bls-to-execution-change-keystore',
         '--output_folder', my_folder_path,
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore', keystore_path,
         '--keystore_password', KEYSTORE_PASSWORD,
         '--validator_index', '0',
@@ -91,7 +91,7 @@ async def test_keygen_to_consumers(deposit_cli_installed, cli_output_folder) -> 
     assert btec_data['message']['to_execution_address'] == WITHDRAWAL_ADDRESS.lower()
     assert btec_data['signature']
     # The change must verify against the keystore's pubkey.
-    assert verify_bls_to_execution_change_keystore_json(btec_path, pubkey, MainnetSetting)
+    assert verify_bls_to_execution_change_keystore_json(btec_path, pubkey, HoodiSetting)
 
     # Part 4: verify the keystore password through deposit.sh.
     await run_deposit_cli(
@@ -107,7 +107,7 @@ async def test_keygen_to_consumers(deposit_cli_installed, cli_output_folder) -> 
         '--language', 'english',
         '--non_interactive',
         'partial-deposit',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore', keystore_path,
         '--keystore_password', KEYSTORE_PASSWORD,
         '--amount', '32',

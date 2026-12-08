@@ -4,6 +4,8 @@ from enum import Enum
 import time
 import json
 import concurrent.futures
+import multiprocessing
+import signal
 from typing import Any, Self
 from collections.abc import Sequence
 
@@ -13,15 +15,23 @@ from py_ecc.bls import G2ProofOfPossession as bls
 
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.utils.exit_transaction import exit_transaction_generation, export_exit_transaction_json
-from ethstaker_deposit.key_handling.key_derivation.path import mnemonic_and_path_to_key
+from ethstaker_deposit.key_handling.key_derivation.path import (
+    mnemonic_and_path_to_key,
+    mnemonic_and_path_to_pq_seed,
+)
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_pubkey
 from ethstaker_deposit.key_handling.keystore import (
     Keystore,
+    LeanXmssKeystore,
+    LeanXmssPbkdf2Keystore,
+    LeanXmssScryptKeystore,
     Pbkdf2Keystore,
     ScryptKeystore,
 )
 from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
     BaseChainSetting,
+    MainnetSetting,
 )
 from ethstaker_deposit.utils.constants import (
     EXECUTION_ADDRESS_WITHDRAWAL_PREFIX,
@@ -67,7 +77,8 @@ class Credential:
                  hex_withdrawal_address: HexAddress,
                  compounding: bool | None = False,
                  use_pbkdf2: bool | None = False,
-                 is_builder: bool | None = False):
+                 is_builder: bool | None = False,
+                 devnet_leanxmss_leaves: int | None = None):
         # Set path as EIP-2334 format
         # https://eips.ethereum.org/EIPS/eip-2334
         # Builders reuse this same derivation path
@@ -81,12 +92,24 @@ class Credential:
             mnemonic=mnemonic, path=withdrawal_key_path, password=mnemonic_password)
         self.signing_sk = mnemonic_and_path_to_key(
             mnemonic=mnemonic, path=self.signing_key_path, password=mnemonic_password)
+
+        # ERC-8517 leanXMSS account seed, only for chain ids and indices it can encode
+        # https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md
+        self.pq_seed_path: str | None = None
+        self.pq_seed: bytes | None = None
+        chain_id = chain_setting.CHAIN_ID
+        if chain_id is not None and 1 <= chain_id < 2**31 and index < 2**31:
+            role = 1 if is_builder else 0
+            self.pq_seed_path = f'm/5326/{coin_type}/{chain_id}/{role}/{account}'
+            self.pq_seed = mnemonic_and_path_to_pq_seed(
+                mnemonic=mnemonic, path=self.pq_seed_path, password=mnemonic_password)
         self.amount = amount
         self.chain_setting = chain_setting
         self.hex_withdrawal_address = hex_withdrawal_address
         self.compounding = compounding
         self.use_pbkdf2 = use_pbkdf2
         self.is_builder = is_builder
+        self.devnet_leanxmss_leaves = devnet_leanxmss_leaves
 
     @property
     def signing_pk(self) -> bytes:
@@ -221,33 +244,52 @@ class Credential:
         datum_dict.update({'deposit_cli_version': DEPOSIT_CLI_VERSION})
         return datum_dict
 
+    def _keystore_target(self, pq: bool) -> tuple[type[Keystore], bytes, str]:
+        '''
+        Returns the keystore class, secret and path of the BLS signing keystore, or with `pq` of the leanXMSS one.
+        '''
+        keystore: type[Keystore]
+        if not pq:
+            keystore = Pbkdf2Keystore if self.use_pbkdf2 else ScryptKeystore
+            return keystore, self.signing_sk.to_bytes(32, 'big'), self.signing_key_path
+        if self.pq_seed is None or self.pq_seed_path is None:
+            raise ValueError("No ERC-8517 seed: chain id or index out of its range.")
+        keystore = LeanXmssPbkdf2Keystore if self.use_pbkdf2 else LeanXmssScryptKeystore
+        return keystore, self.pq_seed, self.pq_seed_path
+
     def signing_keystore(self, password: str, kdf_salt: bytes | None = None,
-                         decryption_key: bytes | None = None) -> Keystore:
-        secret = self.signing_sk.to_bytes(32, 'big')
-        keystore = Pbkdf2Keystore if self.use_pbkdf2 else ScryptKeystore
+                         decryption_key: bytes | None = None, pq: bool = False) -> Keystore:
+        keystore, secret, path = self._keystore_target(pq)
+        pubkey, description = None, ''
+        if pq and self.devnet_leanxmss_leaves is not None:
+            pubkey = leanxmss_pubkey(secret, self.devnet_leanxmss_leaves).hex()
+            description = (f'DEVNET ONLY: leanXMSS key pruned to leaves 0 to {self.devnet_leanxmss_leaves - 1}. '
+                           'Its pubkey is not the specification\'s.')
         return keystore.encrypt(
             secret=secret,
             password=password,
-            path=self.signing_key_path,
+            path=path,
             kdf_salt=kdf_salt,
-            decryption_key=decryption_key)
+            decryption_key=decryption_key,
+            pubkey=pubkey,
+            description=description)
 
     def save_signing_keystore(self, password: str, folder: str, timestamp: float,
                               kdf_salt: bytes | None = None,
-                              decryption_key: bytes | None = None) -> str:
-        keystore = self.signing_keystore(password, kdf_salt, decryption_key)
+                              decryption_key: bytes | None = None, pq: bool = False) -> str:
+        keystore = self.signing_keystore(password, kdf_salt, decryption_key, pq)
         filefolder = os.path.join(folder, f'keystore-{keystore.path.replace("/", "_")}-{int(timestamp)}.json')
         keystore.save(filefolder)
         return filefolder
 
     def verify_keystore(self, keystore_filefolder: str, password: str, kdf_salt: bytes | None = None,
-                              decryption_key: bytes | None = None) -> bool:
-        saved_keystore = Keystore.from_file(keystore_filefolder)
+                              decryption_key: bytes | None = None, pq: bool = False) -> bool:
+        saved_keystore = (LeanXmssKeystore if pq else Keystore).from_file(keystore_filefolder)
         secret_bytes = saved_keystore.decrypt(password, kdf_salt, decryption_key)
-        return self.signing_sk == int.from_bytes(secret_bytes, 'big')
+        return secret_bytes == self._keystore_target(pq)[1]
 
-    def _get_keystore_key(self, keystore_filefolder: str, password: str) -> tuple[bytes, bytes]:
-        saved_keystore = Keystore.from_file(keystore_filefolder)
+    def _get_keystore_key(self, keystore_filefolder: str, password: str, pq: bool = False) -> tuple[bytes, bytes]:
+        saved_keystore = (LeanXmssKeystore if pq else Keystore).from_file(keystore_filefolder)
         decryption_key = saved_keystore._get_decryption_key(password=password)
         return (decryption_key, saved_keystore.crypto.kdf.params['salt'])
 
@@ -364,7 +406,11 @@ class CredentialList:
                       hex_withdrawal_address: HexAddress,
                       compounding: bool | None = False,
                       use_pbkdf2: bool | None = False,
-                      is_builder: bool | None = False) -> Self:
+                      is_builder: bool | None = False,
+                      devnet_leanxmss_leaves: int | None = None) -> Self:
+        # Pruned leanXMSS keys are not the specification's: keep them off Ethereum mainnet
+        if devnet_leanxmss_leaves is not None and chain_setting.CHAIN_ID == MainnetSetting.CHAIN_ID:
+            raise ValidationError(load_text(['err_devnet_leanxmss_mainnet']))
         if len(amounts) != num_keys:
             raise ValueError(
                 f"The number of keys ({num_keys}) doesn't equal to the corresponding deposit amounts ({len(amounts)})."
@@ -384,6 +430,7 @@ class CredentialList:
                 'compounding': compounding,
                 'use_pbkdf2': use_pbkdf2,
                 'is_builder': is_builder,
+                'devnet_leanxmss_leaves': devnet_leanxmss_leaves,
             } for index in key_indices]
 
             with concurrent.futures.ProcessPoolExecutor() as executor:
@@ -392,7 +439,7 @@ class CredentialList:
                     bar.update(1)
         return cls(credentials)
 
-    def export_keystores(self, password: str, folder: str, timestamp: float) -> list[str]:
+    def export_keystores(self, password: str, folder: str, timestamp: float, pq: bool = False) -> list[str]:
         filefolders: list[str] = []
         # Re-use same decryption key and salt
         if len(self.credentials) < 1:
@@ -403,8 +450,7 @@ class CredentialList:
         # NOTE: we can re-use pbkdf2 too
         reuse_kdf_key = not is_pbkdf2
         if reuse_kdf_key:
-            keystore_cls = Pbkdf2Keystore if is_pbkdf2 else ScryptKeystore
-            keystore = keystore_cls()
+            keystore = self.credentials[0]._keystore_target(pq)[0]()
             decryption_key = keystore._get_decryption_key(password=password)
             kdf_salt = keystore.crypto.kdf.params['salt']
         with click.progressbar(length=len(self.credentials),
@@ -416,11 +462,14 @@ class CredentialList:
                 'folder': folder,
                 'timestamp': timestamp,
                 'kdf_salt': kdf_salt,
-                'decryption_key': decryption_key
+                'decryption_key': decryption_key,
+                'pq': pq,
             } for credential in self.credentials]
 
-            with concurrent.futures.ProcessPoolExecutor() as executor:
-                for filefolder in executor.map(_keystore_exporter, executor_kwargs):
+            # Ctrl-C must stop leanXMSS key builds, which take hours and which a signal cannot interrupt.
+            # A Pool terminates its workers on exit; workers ignore SIGINT so none dies holding the queue lock.
+            with multiprocessing.Pool(initializer=signal.signal, initargs=(signal.SIGINT, signal.SIG_IGN)) as pool:
+                for filefolder in pool.imap(_keystore_exporter, executor_kwargs):
                     filefolders.append(filefolder)
                     bar.update(1)
         return filefolders
@@ -451,12 +500,12 @@ class CredentialList:
 
         return export_builder_deposit_data_json_util(folder, timestamp, builder_deposit_data)
 
-    def verify_keystores(self, keystore_filefolders: list[str], password: str) -> bool:
+    def verify_keystores(self, keystore_filefolders: list[str], password: str, pq: bool = False) -> bool:
         all_valid_keystores = True
         if len(self.credentials) < 1:
             return all_valid_keystores
         # Try to use first decryption key if salt is same, if different will use actual salt (as before)
-        (decryption_key, kdf_salt) = self.credentials[0]._get_keystore_key(keystore_filefolders[0], password)
+        (decryption_key, kdf_salt) = self.credentials[0]._get_keystore_key(keystore_filefolders[0], password, pq)
         with click.progressbar(length=len(self.credentials),
                                label=load_text(['msg_keystore_verification']),
                                show_percent=False, show_pos=True) as bar:
@@ -466,6 +515,7 @@ class CredentialList:
                 'password': password,
                 'decryption_key': decryption_key,
                 'kdf_salt': kdf_salt,
+                'pq': pq,
             } for credential, fileholder in zip(self.credentials, keystore_filefolders)]
 
             with concurrent.futures.ProcessPoolExecutor() as executor:

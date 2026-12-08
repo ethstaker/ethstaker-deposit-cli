@@ -32,7 +32,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
         '--mnemonic', MNEMONIC,
         '--builder_start_index', '0',
         '--num_builders', '2',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', KEYSTORE_PASSWORD,
         '--withdrawal_address', WITHDRAWAL_ADDRESS,
         '--builder_amount', '1',
@@ -42,7 +42,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
     builder_keys_folder = os.path.join(my_folder_path, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
     _, _, files = next(os.walk(builder_keys_folder))
 
-    keystore_files = [f for f in files if f.startswith('keystore')]
+    keystore_files = [f for f in files if f.startswith('keystore-m_12381_')]
     deposit_files = [f for f in files if f.startswith('builder_deposit_data')]
     assert len(keystore_files) == 2
     assert len(deposit_files) == 1
@@ -59,7 +59,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
         )
         assert deposit['amount'] == ETH2GWEI
         assert deposit['pubkey'] in keystore_pubkeys
-        assert deposit['network_name'] == 'mainnet'
+        assert deposit['network_name'] == 'hoodi'
         assert deposit['deposit_cli_version'] == DEPOSIT_CLI_VERSION
         assert deposit['signature']
 
@@ -71,7 +71,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
             mnemonic_password='',
             index=index,
             amount=ETH2GWEI,
-            chain_setting=get_chain_setting('mainnet'),
+            chain_setting=get_chain_setting('hoodi'),
             hex_withdrawal_address=WITHDRAWAL_ADDRESS,
             is_builder=True,
         )
@@ -97,7 +97,7 @@ def test_script_builder_amount_below_minimum(deposit_cli_installed, cli_output_f
         '--mnemonic', MNEMONIC,
         '--builder_start_index', '0',
         '--num_builders', '1',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', KEYSTORE_PASSWORD,
         '--withdrawal_address', WITHDRAWAL_ADDRESS,
         '--builder_amount', '0.5',
@@ -121,7 +121,7 @@ def test_script_missing_withdrawal_address(deposit_cli_installed, cli_output_fol
         '--mnemonic', MNEMONIC,
         '--builder_start_index', '0',
         '--num_builders', '1',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', KEYSTORE_PASSWORD,
         '--builder_amount', '1',
         '--folder', my_folder_path,

@@ -9,12 +9,13 @@ from jsonschema import validate as js_validate
 
 from py_ecc.bls import G2ProofOfPossession as bls
 from secrets import randbits
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 from unicodedata import normalize
 from uuid import uuid4
 
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_pubkey
 from ethstaker_deposit.utils.crypto import (
-    AES_128_CTR,
+    AES_CTR,
     PBKDF2,
     scrypt,
     SHA256,
@@ -25,7 +26,7 @@ from ethstaker_deposit.utils.constants import (
 from ethstaker_deposit.utils.file_handling import (
     sensitive_opener,
 )
-from ethstaker_deposit.schema.keystore import KEYSTORE_JSON_SCHEMA
+from ethstaker_deposit.schema.keystore import KEYSTORE_JSON_SCHEMA, LEANXMSS_KEYSTORE_JSON_SCHEMA
 
 hexdigits = set('0123456789abcdef')
 
@@ -87,6 +88,8 @@ class Keystore(BytesDataclass):
 
     Ref: https://github.com/ethereum/EIPs/blob/master/EIPS/eip-2335.md
     """
+    SCHEMA: ClassVar[dict[str, Any]] = KEYSTORE_JSON_SCHEMA
+
     crypto: KeystoreCrypto = dataclass_field(default_factory=KeystoreCrypto)
     description: str = ''
     pubkey: str = ''
@@ -106,19 +109,17 @@ class Keystore(BytesDataclass):
 
     @classmethod
     def from_json(cls, json_dict: dict[Any, Any]) -> Self:
-        js_validate(instance=json_dict, schema=KEYSTORE_JSON_SCHEMA)
-        crypto = KeystoreCrypto.from_json(json_dict['crypto'])
-        path = json_dict['path']
-        uuid = json_dict['uuid']
-        version = json_dict['version']
-        description = json_dict.get('description', '')
-        pubkey = json_dict.get('pubkey', '')
-        return cls(crypto=crypto, description=description, pubkey=pubkey, path=path, uuid=uuid, version=version)
+        js_validate(instance=json_dict, schema=cls.SCHEMA)
+        kwargs = {f.name: json_dict[f.name] for f in fields(cls) if f.name in json_dict}
+        return cls(**{**kwargs, 'crypto': KeystoreCrypto.from_json(json_dict['crypto'])})
 
     @classmethod
     def from_file(cls, path: str) -> Self:
         with open(path, encoding='utf-8') as f:
             return cls.from_json(json.load(f))
+
+    def _pubkey(self, secret: bytes) -> str:
+        return bls.SkToPk(int.from_bytes(secret, 'big')).hex()
 
     @staticmethod
     def _process_password(password: str) -> bytes:
@@ -148,83 +149,99 @@ class Keystore(BytesDataclass):
     def encrypt(cls, *, secret: bytes, password: str, path: str = '',
                 kdf_salt: bytes | None = None,
                 aes_iv: bytes | None = None,
-                decryption_key: bytes | None = None) -> Self:
+                decryption_key: bytes | None = None,
+                pubkey: str | None = None,
+                description: str = '') -> Self:
         """
-        Encrypt a secret (BLS SK) as an EIP 2335 Keystore.
+        Encrypt a secret as an EIP 2335 Keystore (or ERC-8519, for LeanXmssKeystore).
+        `pubkey` defaults to the public key of `secret`.
         """
         keystore = cls()
         keystore.uuid = str(uuid4())
         decryption_key = keystore._get_decryption_key(password, kdf_salt=kdf_salt, decryption_key=decryption_key)
         keystore.crypto.cipher.params['iv'] = aes_iv if aes_iv is not None else randbits(128).to_bytes(16, 'big')
-        cipher = AES_128_CTR(key=decryption_key[:16], **keystore.crypto.cipher.params)
+        # First half of the decryption key is the AES key, second half the checksum key (EIP-2335, ERC-8519)
+        half = len(decryption_key) // 2
+        cipher = AES_CTR(key=decryption_key[:half], **keystore.crypto.cipher.params)
         keystore.crypto.cipher.message = cipher.encrypt(secret)
-        keystore.crypto.checksum.message = SHA256(decryption_key[16:32] + keystore.crypto.cipher.message)
-        keystore.pubkey = bls.SkToPk(int.from_bytes(secret, 'big')).hex()
+        keystore.crypto.checksum.message = SHA256(decryption_key[half:] + keystore.crypto.cipher.message)
+        keystore.pubkey = pubkey if pubkey is not None else keystore._pubkey(secret)
         keystore.path = path
+        keystore.description = description
         return keystore
 
     def decrypt(self, password: str, kdf_salt: bytes | None = None,
                 decryption_key: bytes | None = None) -> bytes:
         """
-        Retrieve the secret (BLS SK) from the self keystore by decrypting it with `password`
+        Retrieve the secret from the self keystore by decrypting it with `password`
         """
         if (kdf_salt is None) != (decryption_key is None):
             raise ValueError("kdf_salt and decryption_key must either both be set or both be None")
         if kdf_salt is not None and len(kdf_salt) != 32:
             raise ValueError("kdf_salt must be 32 bytes")
-        if decryption_key is not None and len(decryption_key) != 32:
-            raise ValueError("decryption_key must be 32 bytes")
+        dklen = self.crypto.kdf.params['dklen']
+        if decryption_key is not None and len(decryption_key) != dklen:
+            raise ValueError(f"decryption_key must be {dklen} bytes")
         if 'salt' not in self.crypto.kdf.params:
             raise ValueError("Missing kdf salt on decryption")
         decryption_key = self._get_decryption_key(password, kdf_salt=kdf_salt, decryption_key=decryption_key)
 
-        if SHA256(decryption_key[16:32] + self.crypto.cipher.message) != self.crypto.checksum.message:
+        half = len(decryption_key) // 2
+        if SHA256(decryption_key[half:] + self.crypto.cipher.message) != self.crypto.checksum.message:
             raise ValueError("Checksum message error")
 
-        cipher = AES_128_CTR(key=decryption_key[:16], **self.crypto.cipher.params)
+        cipher = AES_CTR(key=decryption_key[:half], **self.crypto.cipher.params)
         return cipher.decrypt(self.crypto.cipher.message)
+
+
+def _pbkdf2_crypto(dklen: int, cipher: str) -> KeystoreCrypto:
+    return KeystoreCrypto(
+        kdf=KeystoreModule(function='pbkdf2', params={'c': 2**18, 'dklen': dklen, 'prf': 'hmac-sha256'}),
+        checksum=KeystoreModule(function='sha256'),
+        cipher=KeystoreModule(function=cipher),
+    )
+
+
+def _scrypt_crypto(dklen: int, cipher: str) -> KeystoreCrypto:
+    return KeystoreCrypto(
+        kdf=KeystoreModule(function='scrypt', params={'dklen': dklen, 'n': 2**18, 'r': 8, 'p': 1}),
+        checksum=KeystoreModule(function='sha256'),
+        cipher=KeystoreModule(function=cipher),
+    )
 
 
 @dataclass
 class Pbkdf2Keystore(Keystore):
-    crypto: KeystoreCrypto = dataclass_field(
-        default_factory=lambda: KeystoreCrypto(
-            kdf=KeystoreModule(
-                function='pbkdf2',
-                params={
-                    'c': 2**18,
-                    'dklen': 32,
-                    "prf": 'hmac-sha256'
-                },
-            ),
-            checksum=KeystoreModule(
-                function='sha256',
-            ),
-            cipher=KeystoreModule(
-                function='aes-128-ctr',
-            )
-        )
-    )
+    crypto: KeystoreCrypto = dataclass_field(default_factory=lambda: _pbkdf2_crypto(32, 'aes-128-ctr'))
 
 
 @dataclass
 class ScryptKeystore(Keystore):
-    crypto: KeystoreCrypto = dataclass_field(
-        default_factory=lambda: KeystoreCrypto(
-            kdf=KeystoreModule(
-                function='scrypt',
-                params={
-                    'dklen': 32,
-                    'n': 2**18,
-                    'r': 8,
-                    'p': 1,
-                },
-            ),
-            checksum=KeystoreModule(
-                function='sha256',
-            ),
-            cipher=KeystoreModule(
-                function='aes-128-ctr',
-            )
-        )
-    )
+    crypto: KeystoreCrypto = dataclass_field(default_factory=lambda: _scrypt_crypto(32, 'aes-128-ctr'))
+
+
+@dataclass
+class LeanXmssKeystore(Keystore):
+    """
+    Implement an ERC-8519 keystore: EIP 2335 with a 64-byte decryption key, AES-256 and version 5,
+    encrypting an ERC-8517 account seed.
+
+    Ref: https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md
+    """
+    SCHEMA: ClassVar[dict[str, Any]] = LEANXMSS_KEYSTORE_JSON_SCHEMA
+
+    version: int = 5
+    scheme: str = 'leanxmss'
+
+    def _pubkey(self, secret: bytes) -> str:
+        return leanxmss_pubkey(secret).hex()  # hours: callers that already know the pubkey pass it to encrypt
+
+
+@dataclass
+class LeanXmssPbkdf2Keystore(LeanXmssKeystore):
+    crypto: KeystoreCrypto = dataclass_field(default_factory=lambda: _pbkdf2_crypto(64, 'aes-256-ctr'))
+
+
+@dataclass
+class LeanXmssScryptKeystore(LeanXmssKeystore):
+    crypto: KeystoreCrypto = dataclass_field(default_factory=lambda: _scrypt_crypto(64, 'aes-256-ctr'))

@@ -22,7 +22,7 @@ async def test_regeneration_across_processes(deposit_cli_installed, cli_output_f
         'new-mnemonic',
         '--num_validators', '2',
         '--mnemonic_language', 'english',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--folder', folder_path_1,
@@ -53,7 +53,7 @@ async def test_regeneration_across_processes(deposit_cli_installed, cli_output_f
 
     validator_keys_folder_path_1 = os.path.join(folder_path_1, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
     _, _, files_1 = next(os.walk(validator_keys_folder_path_1))
-    part_1_key_files = sorted([key_file for key_file in files_1 if key_file.startswith('keystore')])
+    part_1_key_files = sorted([key_file for key_file in files_1 if key_file.startswith('keystore-m_12381_')])
     assert len(part_1_key_files) == 2
 
     # Part 2: regenerate the same keys through deposit.sh in a second process.
@@ -64,7 +64,7 @@ async def test_regeneration_across_processes(deposit_cli_installed, cli_output_f
         '--num_validators', '2',
         '--mnemonic', seed_phrase.strip(),
         '--validator_start_index', '0',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--folder', folder_path_2,
@@ -72,7 +72,7 @@ async def test_regeneration_across_processes(deposit_cli_installed, cli_output_f
 
     validator_keys_folder_path_2 = os.path.join(folder_path_2, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
     _, _, files_2 = next(os.walk(validator_keys_folder_path_2))
-    part_2_key_files = sorted([key_file for key_file in files_2 if key_file.startswith('keystore')])
+    part_2_key_files = sorted([key_file for key_file in files_2 if key_file.startswith('keystore-m_12381_')])
     assert len(part_2_key_files) == 2
 
     # The same mnemonic must produce identical pubkeys/paths across processes.

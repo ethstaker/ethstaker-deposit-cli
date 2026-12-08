@@ -32,6 +32,14 @@
     },
     "arg_devnet_chain_setting": {
       "help": "[DEVNET ONLY] Belirli bir GENESIS_FORK_VERSION değeri ayarlayın. Bu, şu anahtarlara sahip bir nesne içeren JSON dizesi olmalıdır: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount ve min_deposit_amount. settings.py dosyasında bulabileceğiniz yapıya benzer olmalıdır. Bu, seçilen zinciri geçersiz kılar."
+    },
+    "arg_chain_id": {
+      "help": "Ağın EIP-155 zincir kimliği; leanXMSS tohum anahtar deposu yolunda (ERC-8517) kullanılır. Yalnızca ephemery veya bir devnet gibi yerleşik zincir kimliği olmayan ağlar için gereklidir.",
+      "prompt": "Lütfen bu ağın EIP-155 zincir kimliğini girin"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[DEVNET ONLY] 0 ile N-1 arasındaki yapraklarla sınırlı leanXMSS anahtarlarını saatler yerine saniyeler içinde oluşturur. Bu anahtarların genel anahtarları spesifikasyondakiler değildir, bu yüzden yalnızca bunlar için kurulmuş devnet'lerde çalışırlar. DEVNET_LEANXMSS_LEAVES ortam değişkeniyle de ayarlanabilir. Ethereum ana ağında kullanılamaz.",
+      "prompt": "Lütfen devnet anahtarları için leanXMSS yaprak sayısını girin"
     }
   },
   "generate_builder_keys": {

@@ -5,7 +5,9 @@ import stat
 import sys
 
 from ethstaker_deposit.credentials import Credential
-from ethstaker_deposit.key_handling.keystore import Keystore
+from ethstaker_deposit.key_handling.key_derivation.path import mnemonic_and_path_to_pq_seed
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_pubkey
+from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
 from ethstaker_deposit.settings import DEPOSIT_CLI_VERSION, BaseChainSetting
 from ethstaker_deposit.utils.constants import ETH2GWEI
 from ethstaker_deposit.utils.validation import verify_bls_to_execution_change_json
@@ -37,6 +39,23 @@ def clean_folder(primary_folder_path: str, sub_folder_path: str, ignore_primary:
 def get_uuid(key_file: str) -> str:
     keystore = Keystore.from_file(key_file)
     return keystore.uuid
+
+
+def assert_leanxmss_keystores(folder_path: str, mnemonic: str, password: str, expected_paths: list[str]) -> None:
+    _, _, files = next(os.walk(folder_path))
+    keystores = [LeanXmssKeystore.from_file(os.path.join(folder_path, f))
+                 for f in sorted(files) if f.startswith('keystore-m_5326_')]
+    if not leanxmss_available():  # no py-lean-pq wheels for this platform
+        assert keystores == []
+        return
+    assert sorted(keystore.path for keystore in keystores) == sorted(expected_paths)
+    leaves = int(os.environ['DEVNET_LEANXMSS_LEAVES'])  # set for every test in conftest.py
+    for keystore in keystores:
+        assert keystore.version == 5 and keystore.scheme == 'leanxmss'
+        account_seed = mnemonic_and_path_to_pq_seed(mnemonic=mnemonic, path=keystore.path, password='')
+        assert keystore.decrypt(password) == account_seed
+        assert keystore.pubkey == leanxmss_pubkey(account_seed, leaves).hex()
+        assert keystore.description.startswith('DEVNET ONLY')
 
 
 def get_permissions(path: str, file_name: str) -> str:

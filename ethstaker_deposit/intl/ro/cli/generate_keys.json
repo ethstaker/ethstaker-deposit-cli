@@ -38,6 +38,14 @@
     },
     "arg_pbkdf2": {
       "help": "Folosește funcția hash pbkdf2 în loc de scrypt pentru fișierele keystore generate. "
+    },
+    "arg_chain_id": {
+      "help": "ID-ul de lanț EIP-155 al rețelei, folosit în calea depozitului de chei pentru seed-ul leanXMSS (ERC-8517). Este necesar doar pentru rețelele fără un ID de lanț integrat, precum ephemery sau un devnet.",
+      "prompt": "Introdu ID-ul de lanț EIP-155 al acestei rețele"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[DOAR DEVNET] Generează chei leanXMSS limitate la frunzele de la 0 la N-1, în câteva secunde în loc de ore. Cheile lor publice nu sunt cele din specificație, așa că funcționează doar pe devnet-urile configurate pentru ele. Poate fi setat și cu variabila de mediu DEVNET_LEANXMSS_LEAVES. Nu este permis pe mainnet-ul Ethereum.",
+      "prompt": "Introdu numărul de frunze leanXMSS pentru cheile de devnet"
     }
   },
   "generate_keys": {
@@ -46,5 +54,13 @@
     "msg_pause": "\n\nApară o tastă oarecare.",
     "err_verify_keystores": "Verificarea depozitelor de chei nu a reușit.",
     "err_verify_deposit": "Verificarea datelor de depunere a fişierelor JSON a eşuat."
+  },
+  "export_leanxmss_keystores": {
+    "msg_unavailable": "\nNu s-a creat niciun depozit de chei leanXMSS: biblioteca leanXMSS (py-lean-pq) nu este disponibilă pe această platformă.",
+    "msg_no_avx2": "\nNu s-a creat niciun depozit de chei leanXMSS: biblioteca leanXMSS (py-lean-pq) necesită un procesor cu suport AVX2 și PCLMULQDQ, pe care acest procesor nu îl are.",
+    "msg_unsupported": "\nNu s-a creat niciun depozit de chei leanXMSS: ERC-8517 necesită un ID de lanț între 1 și 2147483647 și indici de chei sub 2147483648.",
+    "msg_full_keygen": "\nAVERTISMENT: Generarea cheii publice leanXMSS a fiecărui depozit de chei durează ore: aproximativ {hours} ore pentru {num_keys} chei pe {cores} nuclee CPU. Procesul nu poate fi întrerupt temporar sau reluat. Depozitele de chei BLS și datele de depunere au fost deja scrise mai sus. Pentru un devnet, oprește acum și folosește în schimb --devnet_leanxmss_leaves.",
+    "msg_devnet_keygen": "\nAVERTISMENT: Se creează depozite de chei leanXMSS DOAR PENTRU DEVNET. Cheile lor sunt limitate, iar cheile lor publice nu sunt cele din specificație.",
+    "err_verify_keystores": "Verificarea depozitelor de chei leanXMSS nu a reușit."
   }
 }

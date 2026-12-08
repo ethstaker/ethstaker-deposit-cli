@@ -38,6 +38,14 @@
     },
     "arg_pbkdf2": {
       "help": "Verwendet für erzeugte Keystore-Dateien die Hash-Funktion pbkdf2 anstelle von scrypt. "
+    },
+    "arg_chain_id": {
+      "help": "Die EIP-155-Chain-ID des Netzwerks, die im Pfad des leanXMSS-Seed-Keystores (ERC-8517) verwendet wird. Nur für Netzwerke ohne eingebaute Chain-ID nötig, etwa ephemery oder ein Devnet.",
+      "prompt": "Bitte geben Sie die EIP-155-Chain-ID dieses Netzwerks ein"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[NUR DEVNET] Erzeugt leanXMSS-Schlüssel, die auf die Blätter 0 bis N-1 beschränkt sind, in Sekunden statt Stunden. Ihre öffentlichen Schlüssel entsprechen nicht der Spezifikation und funktionieren daher nur in Devnets, die dafür eingerichtet sind. Kann auch über die Umgebungsvariable DEVNET_LEANXMSS_LEAVES gesetzt werden. Im Ethereum-Mainnet nicht erlaubt.",
+      "prompt": "Bitte geben Sie die Anzahl der leanXMSS-Blätter für Devnet-Schlüssel ein"
     }
   },
   "generate_keys": {
@@ -46,5 +54,13 @@
     "msg_pause": "\n\nDrücken Sie eine beliebige Taste.",
     "err_verify_keystores": "Die Keystores konnten nicht überprüft werden.",
     "err_verify_deposit": "Die Deposit-Daten-JSON-Dateien konnten nicht überprüft werden."
+  },
+  "export_leanxmss_keystores": {
+    "msg_unavailable": "\nEs wurden keine leanXMSS-Keystores erstellt: Die leanXMSS-Bibliothek (py-lean-pq) ist auf dieser Plattform nicht verfügbar.",
+    "msg_no_avx2": "\nEs wurden keine leanXMSS-Keystores erstellt: Die leanXMSS-Bibliothek (py-lean-pq) benötigt eine CPU mit AVX2- und PCLMULQDQ-Unterstützung, die diese CPU nicht hat.",
+    "msg_unsupported": "\nEs wurden keine leanXMSS-Keystores erstellt: ERC-8517 erfordert eine Chain-ID zwischen 1 und 2147483647 und Schlüsselindizes unter 2147483648.",
+    "msg_full_keygen": "\nWARNUNG: Das Erzeugen des öffentlichen leanXMSS-Schlüssels jedes Keystores dauert Stunden: etwa {hours} Stunden für {num_keys} Schlüssel auf {cores} CPU-Kern(en). Der Vorgang kann weder angehalten noch fortgesetzt werden. Ihre BLS-Keystores und Deposit-Daten wurden oben bereits geschrieben. Brechen Sie für ein Devnet jetzt ab und verwenden Sie stattdessen --devnet_leanxmss_leaves.",
+    "msg_devnet_keygen": "\nWARNUNG: Es werden leanXMSS-Keystores NUR FÜR DEVNETS erstellt. Ihre Schlüssel sind beschränkt, und ihre öffentlichen Schlüssel entsprechen nicht der Spezifikation.",
+    "err_verify_keystores": "Die leanXMSS-Keystores konnten nicht überprüft werden."
   }
 }

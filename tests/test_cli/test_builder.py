@@ -8,13 +8,14 @@ from eth_utils import decode_hex
 
 from ethstaker_deposit.cli import builder
 from ethstaker_deposit.deposit import cli
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
 from ethstaker_deposit.utils.constants import (
     BUILDER_WITHDRAWAL_PREFIX,
     DEFAULT_BUILDER_KEYS_FOLDER_NAME,
     ETH2GWEI,
 )
 from .helpers import clean_builder_folder
-from tests.shared_helpers import get_permissions, get_uuid
+from tests.shared_helpers import assert_leanxmss_keystores, get_permissions, get_uuid
 
 
 def test_builder_new_mnemonic(monkeypatch) -> None:
@@ -37,7 +38,7 @@ def test_builder_new_mnemonic(monkeypatch) -> None:
         'no',  # no existing mnemonic -> generate a new one
         'english',  # mnemonic wordlist language
         '1',  # num_builders
-        'mainnet',  # chain
+        'hoodi',  # chain
         'MyPasswordIs', 'MyPasswordIs',  # keystore password + confirm
         withdrawal_address, withdrawal_address,  # withdrawal address + confirm
         '1',  # builder_amount
@@ -70,9 +71,13 @@ def test_builder_new_mnemonic(monkeypatch) -> None:
     all_uuid = [
         get_uuid(builder_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
+    assert_leanxmss_keystores(
+        builder_keys_folder_path,
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'MyPasswordIs', ['m/5326/3600/560048/1/0'])
 
     # Verify file permissions
     if os.name == 'posix':
@@ -98,7 +103,7 @@ def test_builder_existing_mnemonic_via_confirm() -> None:
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '0', '0',  # builder_start_index + confirm
         '2',  # num_builders
-        'mainnet',  # chain
+        'hoodi',  # chain
         'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address,
         '1',  # builder_amount
@@ -118,7 +123,7 @@ def test_builder_existing_mnemonic_via_confirm() -> None:
     all_uuid = [
         get_uuid(builder_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 2
 
@@ -143,7 +148,7 @@ def test_builder_existing_mnemonic_cli_flag_with_password_confirmation() -> None
         'TREZOR',  # repeat the --mnemonic_password value for confirmation
         '0', '0',  # builder_start_index + confirm (mnemonic is already known)
         '1',  # num_builders
-        'mainnet',  # chain
+        'hoodi',  # chain
         'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address,
         '1',  # builder_amount
@@ -165,7 +170,7 @@ def test_builder_existing_mnemonic_cli_flag_with_password_confirmation() -> None
     all_uuid = [
         get_uuid(builder_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 1
 
@@ -198,7 +203,8 @@ def test_builder_mnemonic_password_requires_existing_mnemonic() -> None:
     clean_builder_folder(my_folder_path)
 
 
-def test_builder_non_interactive() -> None:
+@pytest.mark.parametrize('chain, leanxmss_files', [('hoodi', 1), ('plataberget', 0), ('ephemery', 0)])
+def test_builder_non_interactive(chain: str, leanxmss_files: int) -> None:
     my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -212,7 +218,7 @@ def test_builder_non_interactive() -> None:
         '--mnemonic', 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '--builder_start_index', '0',
         '--num_builders', '1',
-        '--chain', 'mainnet',
+        '--chain', chain,
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--builder_amount', '1',
@@ -223,8 +229,13 @@ def test_builder_non_interactive() -> None:
 
     builder_keys_folder_path = os.path.join(my_folder_path, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
     _, _, key_files = next(os.walk(builder_keys_folder_path))
-    assert len([f for f in key_files if f.startswith('keystore')]) == 1
+    assert len([f for f in key_files if f.startswith('keystore-m_12381_')]) == 1
     assert len([f for f in key_files if f.startswith('builder_deposit_data')]) == 1
+    # Plataberget's chain id is >= 2**31 and ephemery has none without --chain_id: no ERC-8517 path
+    if not leanxmss_available():  # no py-lean-pq wheels for this platform
+        leanxmss_files = 0
+    assert len([f for f in key_files if f.startswith('keystore-m_5326_')]) == leanxmss_files
+    assert ('No leanXMSS keystores were created' in result.output) == (leanxmss_files == 0)
 
     clean_builder_folder(my_folder_path)
 
@@ -243,7 +254,7 @@ def test_builder_amount_below_minimum_rejected() -> None:
         '--mnemonic', 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '--builder_start_index', '0',
         '--num_builders', '1',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--builder_amount', '0.5',
@@ -274,7 +285,7 @@ def test_builder_amount_has_no_upper_bound(builder_amount: str) -> None:
         '--mnemonic', 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '--builder_start_index', '0',
         '--num_builders', '1',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--builder_amount', builder_amount,
@@ -350,6 +361,7 @@ def test_builder_custom_devnet_chain() -> None:
         'english',
         '0', '0',  # builder_start_index + confirm
         '1',  # num_builders
+        '1337',  # chain_id, prompted because devnets have none built in
         'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address,
         '1',  # builder_amount
@@ -367,7 +379,11 @@ def test_builder_custom_devnet_chain() -> None:
 
     builder_keys_folder_path = os.path.join(my_folder_path, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
     _, _, key_files = next(os.walk(builder_keys_folder_path))
-    assert len([f for f in key_files if f.startswith('keystore')]) == 1
+    assert len([f for f in key_files if f.startswith('keystore-m_12381_')]) == 1
+    assert_leanxmss_keystores(
+        builder_keys_folder_path,
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'MyPasswordIs', ['m/5326/3600/1337/1/0'])
 
     clean_builder_folder(my_folder_path)
 
@@ -388,7 +404,7 @@ def test_builder_withdrawal_address_bad_checksum() -> None:
         'english',
         '0', '0',
         '1',
-        'mainnet',
+        'hoodi',
         'MyPasswordIs', 'MyPasswordIs',
         wrong_withdrawal_address, correct_withdrawal_address, correct_withdrawal_address,
         '1',
@@ -432,7 +448,7 @@ def test_builder_missing_withdrawal_address_non_interactive_fails() -> None:
         '--mnemonic', 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '--builder_start_index', '0',
         '--num_builders', '1',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--builder_amount', '1',
         '--folder', my_folder_path,
@@ -466,7 +482,7 @@ def test_pbkdf2_builder() -> None:
         '--mnemonic', 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '--builder_start_index', '0',
         '--num_builders', '1',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--builder_amount', '1',
@@ -479,12 +495,12 @@ def test_pbkdf2_builder() -> None:
     assert result.exit_code == 0
 
     pbkdf2_builder_folder = os.path.join(pbkdf2_folder_path, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
-    keystore_file = [f for f in os.listdir(pbkdf2_builder_folder) if f.startswith('keystore')][0]
+    keystore_file = [f for f in os.listdir(pbkdf2_builder_folder) if f.startswith('keystore-m_12381_')][0]
     with open(os.path.join(pbkdf2_builder_folder, keystore_file), encoding='utf-8') as f:
         pbkdf2_keystore_dict = json.load(f)
 
     scrypt_builder_folder = os.path.join(scrypt_folder_path, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
-    keystore_file = [f for f in os.listdir(scrypt_builder_folder) if f.startswith('keystore')][0]
+    keystore_file = [f for f in os.listdir(scrypt_builder_folder) if f.startswith('keystore-m_12381_')][0]
     with open(os.path.join(scrypt_builder_folder, keystore_file), encoding='utf-8') as f:
         scrypt_keystore_dict = json.load(f)
 

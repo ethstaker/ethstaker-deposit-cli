@@ -1,0 +1,114 @@
+import os
+import sys
+
+import pytest
+
+from ethstaker_deposit.key_handling.key_derivation.path import (
+    mnemonic_and_path_to_pq_seed,
+    path_to_nodes,
+)
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
+    derive_child_node,
+    derive_master_node,
+    derive_xmss_seed,
+    leanxmss_available,
+    leanxmss_cpu_supported,
+    leanxmss_pubkey,
+)
+
+# ERC-8517 test vectors
+MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+PASSPHRASE = 'TREZOR'
+
+
+@pytest.mark.parametrize('path, account_seed', [
+    ('m/5326/3600/1/0/0', '78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1'),
+    ('m/5326/3600/1/0/1', '6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1'),
+    ('m/5326/3600/1/1/0', 'c7e588290de2bacb01c12a2fdab2e5cb7d92d3eaa0ca7dd4964cc5dadc0004c6'),
+    ('m/5326/3600/560048/0/0', '0c605f1757ec93579bd21b36fc405485831805b12c83f7192a6d8e2e2288f029'),
+])
+def test_mnemonic_and_path_to_pq_seed(path: str, account_seed: str) -> None:
+    assert mnemonic_and_path_to_pq_seed(mnemonic=MNEMONIC, path=path, password=PASSPHRASE).hex() == account_seed
+
+
+@pytest.mark.parametrize('seed, master_key, master_chain_code, path, account_seed', [
+    (
+        'c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04',  # noqa: E501
+        '677bd6e9a2326115c3ab6bba3b781135e055220703b4049b3a68f3b44e3bc6ce',
+        '608452b43eb5cffb4c40cad053235bd7daae1dcab03c53ccdfea69a7e92982ce',
+        'm/5326/3600/1/0/0',
+        '78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1',
+    ),
+    (
+        '3141592653589793238462643383279502884197169399375105820974944592',
+        '4c6871abf495324e1cc4cf7822d24dcfca7e268cd86fb81c79447a3bfe33d433',
+        '3f1a9d39e9ecb890cc8f41786055e60eef457d02d00c3f330379057556eb5965',
+        'm/5326/3600/2147483647/0/2147483647',
+        '467efb6bfc0ee03abf8895395464b3b44600de04dd19d1454ca105ddccc3d0c6',
+    ),
+])
+def test_seed_to_pq_seed(seed: str, master_key: str, master_chain_code: str, path: str, account_seed: str) -> None:
+    key, chain_code = derive_master_node(bytes.fromhex(seed))
+    assert (key.hex(), chain_code.hex()) == (master_key, master_chain_code)
+    for index in path_to_nodes(path):
+        key, chain_code = derive_child_node(key, chain_code, index)
+    assert key.hex() == account_seed
+
+
+@pytest.mark.parametrize('length', [15, 65])
+def test_master_node_seed_length(length: int) -> None:
+    with pytest.raises(ValueError):
+        derive_master_node(b'\x00' * length)
+
+
+@pytest.mark.parametrize('index', [-1, 2**31])
+def test_child_node_index_range(index: int) -> None:
+    with pytest.raises(ValueError):
+        derive_child_node(b'\x00' * 32, b'\x00' * 32, index)
+
+
+@pytest.mark.parametrize('account_seed, xmss_seed', [
+    ('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1',
+     'aa81fb7ad2abaadad451a643181480e0c96b3edbfd71a09aea5fe5032072227e'),
+    ('6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1',
+     '635f163bd9e56ed4bfd6728a222848d9b165dc239f14addaa92f0831549555bb'),
+    ('c7e588290de2bacb01c12a2fdab2e5cb7d92d3eaa0ca7dd4964cc5dadc0004c6',
+     '00d635c0a0c0ff0790158dde24c629ccfdf0e91ee5d3d871fc902a470b68c203'),
+    ('0c605f1757ec93579bd21b36fc405485831805b12c83f7192a6d8e2e2288f029',
+     '0e3230b57757ab5f11b934431ddf1e487ef36d66bbd334b00aec0e70f95345ea'),
+    ('467efb6bfc0ee03abf8895395464b3b44600de04dd19d1454ca105ddccc3d0c6',
+     '3379ba16de185155bdb07f291453a6bd7892c2ec2bd18ee4133d849a38b29ca6'),
+])
+def test_derive_xmss_seed(account_seed: str, xmss_seed: str) -> None:
+    assert derive_xmss_seed(bytes.fromhex(account_seed)).hex() == xmss_seed
+
+
+@pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+def test_leanxmss_pubkey_devnet() -> None:
+    account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
+    pubkey = leanxmss_pubkey(account_seed, 16)
+    assert len(pubkey) == 32
+    assert pubkey == leanxmss_pubkey(account_seed, 16)
+    assert pubkey != leanxmss_pubkey(account_seed, 32)
+
+
+@pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),
+                    reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
+def test_leanxmss_pubkey_full() -> None:
+    # ERC-8519 test vector pubkey, for the account seed of ERC-8517 test case 0
+    account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
+    assert leanxmss_pubkey(account_seed).hex() == '9023e9124c4c6a0af5f47af8c4d042dcb93c2341654d727c3d8ec48199d05b04'
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='Windows asks the OS for AVX2 instead of reading /proc/cpuinfo')
+@pytest.mark.parametrize('machine, flags, supported', [
+    ('x86_64', 'fpu sse2 pclmulqdq avx avx2', True),
+    ('x86_64', 'fpu sse2 pclmulqdq avx', False),
+    ('x86_64', 'fpu sse2 avx avx2', False),
+    ('aarch64', 'fp asimd', True),
+])
+def test_leanxmss_cpu_supported(monkeypatch, tmp_path, machine: str, flags: str, supported: bool) -> None:
+    monkeypatch.setattr('platform.machine', lambda: machine)
+    cpuinfo = tmp_path / 'cpuinfo'
+    cpuinfo.write_text(f'processor\t: 0\nflags\t\t: {flags}\n')
+    assert leanxmss_cpu_supported(str(cpuinfo)) is supported

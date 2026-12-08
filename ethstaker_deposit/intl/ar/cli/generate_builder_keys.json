@@ -32,6 +32,14 @@
     },
     "arg_devnet_chain_setting": {
       "help": "[لشبكات التطوير فقط] عيّن قيمة محددة لـ GENESIS_FORK_VERSION. يجب أن تكون هذه سلسلة JSON تحتوي على كائن بالمفاتيح التالية: network_name وgenesis_fork_version وexit_fork_version وgenesis_validator_root وmultiplier وmin_activation_amount وmin_deposit_amount. يجب أن تكون مشابهة لما تجده في settings.py. سيؤدي ذلك إلى تجاوز أي سلسلة محددة."
+    },
+    "arg_chain_id": {
+      "help": "معرّف السلسلة EIP-155 للشبكة، ويُستخدم في مسار متجر مفاتيح بذرة leanXMSS ‏(ERC-8517). لا يلزم إلا للشبكات التي ليس لها معرّف سلسلة مدمج، مثل ephemery أو شبكة تطوير.",
+      "prompt": "الرجاء إدخال معرّف السلسلة EIP-155 لهذه الشبكة"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[لشبكات التطوير فقط] ينشئ مفاتيح leanXMSS مقتصرة على الأوراق من 0 إلى N-1، في ثوانٍ بدلًا من ساعات. مفاتيحها العامة لا تطابق المواصفة، لذا لا تعمل إلا في شبكات التطوير المُعدّة لها. يمكن تعيينه أيضًا بمتغير البيئة DEVNET_LEANXMSS_LEAVES. غير مسموح به على شبكة Ethereum الرئيسية.",
+      "prompt": "الرجاء إدخال عدد أوراق leanXMSS لمفاتيح شبكة التطوير"
     }
   },
   "generate_builder_keys": {

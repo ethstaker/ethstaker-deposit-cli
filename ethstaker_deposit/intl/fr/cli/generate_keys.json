@@ -38,6 +38,14 @@
     },
     "arg_pbkdf2": {
       "help": "Utilise la fonction de hachage pbkdf2 au lieu de scrypt pour les fichiers keystore générés. "
+    },
+    "arg_chain_id": {
+      "help": "L'identifiant de chaîne EIP-155 du réseau, utilisé dans le chemin du keystore de graine leanXMSS (ERC-8517). Nécessaire uniquement pour les réseaux sans identifiant de chaîne intégré, comme ephemery ou un devnet.",
+      "prompt": "Veuillez saisir l'identifiant de chaîne EIP-155 de ce réseau"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[DEVNET UNIQUEMENT] Génère des clés leanXMSS limitées aux feuilles 0 à N-1, en quelques secondes au lieu de plusieurs heures. Leurs clés publiques ne sont pas celles de la spécification : elles ne fonctionnent donc que sur les devnets prévus pour elles. Peut aussi être défini avec la variable d'environnement DEVNET_LEANXMSS_LEAVES. Interdit sur le mainnet Ethereum.",
+      "prompt": "Veuillez saisir le nombre de feuilles leanXMSS pour les clés de devnet"
     }
   },
   "generate_keys": {
@@ -46,5 +54,13 @@
     "msg_pause": "\n\nAppuyez sur n'importe quelle touche.",
     "err_verify_keystores": "Impossible de vérifier les keystores.",
     "err_verify_deposit": "Impossible de vérifier les fichiers JSON des données de dépôt."
+  },
+  "export_leanxmss_keystores": {
+    "msg_unavailable": "\nAucun keystore leanXMSS n'a été créé : la bibliothèque leanXMSS (py-lean-pq) n'est pas disponible sur cette plateforme.",
+    "msg_no_avx2": "\nAucun keystore leanXMSS n'a été créé : la bibliothèque leanXMSS (py-lean-pq) nécessite un processeur prenant en charge AVX2 et PCLMULQDQ, ce qui n'est pas le cas de ce processeur.",
+    "msg_unsupported": "\nAucun keystore leanXMSS n'a été créé : ERC-8517 exige un identifiant de chaîne compris entre 1 et 2147483647 et des indices de clé inférieurs à 2147483648.",
+    "msg_full_keygen": "\nAVERTISSEMENT : La génération de la clé publique leanXMSS de chaque keystore prend des heures : environ {hours} heures pour {num_keys} clé(s) sur {cores} cœur(s) de processeur. Elle ne peut être ni mise en pause ni reprise. Vos keystores BLS et vos données de dépôt sont déjà écrits ci-dessus. Pour un devnet, arrêtez maintenant et utilisez plutôt --devnet_leanxmss_leaves.",
+    "msg_devnet_keygen": "\nAVERTISSEMENT : Création de keystores leanXMSS pour DEVNET UNIQUEMENT. Leurs clés sont limitées et leurs clés publiques ne sont pas celles de la spécification.",
+    "err_verify_keystores": "Impossible de vérifier les keystores leanXMSS."
   }
 }

@@ -49,7 +49,7 @@ def HKDF(*, salt: bytes, IKM: bytes, L: int, info: bytes = b'') -> bytes:
     return res if isinstance(res, bytes) else res[0]  # PyCryptodome can return Tuple[bytes]
 
 
-def AES_128_CTR(*, key: bytes, iv: bytes) -> Any:
-    if len(key) != 16:
-        raise ValueError(f"The key length should be 16. Got {len(key)}.")
+def AES_CTR(*, key: bytes, iv: bytes) -> Any:
+    if len(key) not in (16, 32):
+        raise ValueError(f"The key length should be 16 or 32. Got {len(key)}.")
     return _AES.new(key=key, mode=_AES.MODE_CTR, initial_value=iv, nonce=b'')

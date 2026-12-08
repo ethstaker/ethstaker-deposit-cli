@@ -57,7 +57,7 @@ def test_partial_deposit(amount: str) -> None:
     keystore_file_folder = credential.save_signing_keystore(password, partial_deposit_folder, time.time())
 
     runner = CliRunner()
-    inputs = ['english', 'mainnet', password, amount, withdrawal_address, withdrawal_address, 'no']
+    inputs = ['english', 'hoodi', password, amount, withdrawal_address, withdrawal_address, 'no']
     data = '\n'.join(inputs) + '\n'
     arguments = [
         '--ignore_connectivity',
@@ -184,7 +184,7 @@ def test_partial_deposit_compounding() -> None:
     keystore_file_folder = credential.save_signing_keystore(password, partial_deposit_folder, time.time())
 
     runner = CliRunner()
-    inputs = ['english', 'mainnet', password, '32', withdrawal_address, withdrawal_address, 'yes']
+    inputs = ['english', 'hoodi', password, '32', withdrawal_address, withdrawal_address, 'yes']
     data = '\n'.join(inputs)
     arguments = [
         '--ignore_connectivity',
@@ -297,7 +297,7 @@ def test_partial_deposit_matches_existing_mnemonic_deposit() -> None:
         '--num_validators', '1',
         '--mnemonic', "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
         '--validator_start_index', '1',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', password,
         '--withdrawal_address', f"{withdrawal_address}",
         '--regular_withdrawal',
@@ -309,7 +309,7 @@ def test_partial_deposit_matches_existing_mnemonic_deposit() -> None:
 
     _, _, validator_key_files = next(os.walk(validator_key_folder))
 
-    key_files = [key_file for key_file in validator_key_files if key_file.startswith('keystore')]
+    key_files = [key_file for key_file in validator_key_files if key_file.startswith('keystore-m_12381_')]
 
     deposit_files = [key_file for key_file in validator_key_files if key_file.startswith('deposit')]
 
@@ -317,7 +317,7 @@ def test_partial_deposit_matches_existing_mnemonic_deposit() -> None:
     assert len(deposit_files) == 1
     key_file_location = os.path.join(validator_key_folder, key_files[0])
 
-    inputs = ['english', 'mainnet', password, "32", withdrawal_address, withdrawal_address, 'no']
+    inputs = ['english', 'hoodi', password, "32", withdrawal_address, withdrawal_address, 'no']
     data = '\n'.join(inputs) + '\n'
     arguments = [
         '--ignore_connectivity',
@@ -369,7 +369,7 @@ def test_partial_deposit_does_not_match_if_amount_differs() -> None:
         '--num_validators', '1',
         '--mnemonic', "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
         '--validator_start_index', '1',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', password,
         '--withdrawal_address', f"{withdrawal_address}",
         '--regular-withdrawal',
@@ -381,7 +381,7 @@ def test_partial_deposit_does_not_match_if_amount_differs() -> None:
 
     _, _, validator_key_files = next(os.walk(validator_key_folder))
 
-    key_files = [key_file for key_file in validator_key_files if key_file.startswith('keystore')]
+    key_files = [key_file for key_file in validator_key_files if key_file.startswith('keystore-m_12381_')]
 
     deposit_files = [key_file for key_file in validator_key_files if key_file.startswith('deposit')]
 
@@ -389,7 +389,7 @@ def test_partial_deposit_does_not_match_if_amount_differs() -> None:
     assert len(deposit_files) == 1
     key_file_location = os.path.join(validator_key_folder, key_files[0])
 
-    inputs = ['english', 'mainnet', password, "33", withdrawal_address, withdrawal_address, 'no']
+    inputs = ['english', 'hoodi', password, "33", withdrawal_address, withdrawal_address, 'no']
     data = '\n'.join(inputs) + '\n'
     arguments = [
         '--ignore_connectivity',

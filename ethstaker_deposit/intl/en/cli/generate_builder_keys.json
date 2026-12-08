@@ -32,6 +32,14 @@
         },
         "arg_devnet_chain_setting": {
             "help": "[DEVNET ONLY] Set specific GENESIS_FORK_VERSION value. This should be a JSON string containing an object with the following keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount and min_deposit_amount. It should be similar to what you can find in settings.py. This will override any selected chain."
+        },
+        "arg_chain_id": {
+            "help": "The EIP-155 chain ID of the network, used in the leanXMSS seed keystore path (ERC-8517). Only needed for networks without a built-in chain ID, such as ephemery or a devnet.",
+            "prompt": "Please enter the EIP-155 chain ID of this network"
+        },
+        "arg_devnet_leanxmss_leaves": {
+            "help": "[DEVNET ONLY] Builds leanXMSS keys pruned to leaves 0 to N-1, in seconds instead of hours. Their public keys are not the specification's, so they only work on devnets set up for them. Can also be set with the DEVNET_LEANXMSS_LEAVES environment variable. Not allowed on Ethereum mainnet.",
+            "prompt": "Please enter the number of leanXMSS leaves for devnet keys"
         }
     },
     "generate_builder_keys": {
