@@ -168,7 +168,7 @@ for _kdf in _leanxmss["properties"]["crypto"]["properties"]["kdf"]["allOf"]:
     _kdf["then"]["properties"]["params"]["properties"]["dklen"] = {"const": 64}
 _leanxmss["properties"]["crypto"]["properties"]["cipher"]["properties"]["function"] = {"const": "aes-256-ctr"}
 _leanxmss["properties"]["scheme"] = {"enum": ["leanxmss"]}
-_leanxmss["properties"]["pubkey"] = {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+_leanxmss["properties"]["pubkey"] = {"type": "string", "pattern": "^[0-9a-f]{72}$"}
 _leanxmss["properties"]["path"] = {"type": "string", "pattern": "^(m(/[0-9]+)+)?$"}
 _leanxmss["properties"]["version"] = {"const": 5}
 _leanxmss["required"] = ["crypto", "scheme", "pubkey", "path", "uuid", "version"]

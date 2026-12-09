@@ -16,8 +16,15 @@ test_vector_password = '𝔱𝔢𝔰𝔱𝔭𝔞𝔰𝔰𝔴𝔬𝔯𝔡🔑'
 test_vector_secret = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
 test_vector_folder = os.path.join(os.getcwd(), 'tests', 'test_key_handling', 'leanxmss_keystore_test_vectors')
 test_vector_files = sorted(next(os.walk(test_vector_folder))[2])
+# strict: these start failing loudly once the vector files carry 36-byte pubkeys, so the marks get removed
+pending_36_byte_vectors = pytest.mark.xfail(
+    strict=True,
+    reason='py-lean-pq 0.23 leanXMSS pubkeys are 36 bytes: new test vectors have to come from the ERC, '
+           'https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md',
+)
 
 
+@pending_36_byte_vectors
 @pytest.mark.parametrize('file_name', test_vector_files)
 def test_decrypt_test_vector(file_name: str) -> None:
     keystore = LeanXmssKeystore.from_file(os.path.join(test_vector_folder, file_name))
@@ -26,6 +33,7 @@ def test_decrypt_test_vector(file_name: str) -> None:
         keystore.decrypt('wrong password')
 
 
+@pending_36_byte_vectors
 @pytest.mark.parametrize('file_name', test_vector_files)
 def test_encrypt_reproduces_test_vector(file_name: str) -> None:
     with open(os.path.join(test_vector_folder, file_name), encoding='utf-8') as f:

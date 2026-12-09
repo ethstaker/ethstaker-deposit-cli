@@ -87,7 +87,7 @@ def test_derive_xmss_seed(account_seed: str, xmss_seed: str) -> None:
 def test_leanxmss_pubkey_devnet() -> None:
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     pubkey = leanxmss_pubkey(account_seed, 16)
-    assert len(pubkey) == 32
+    assert len(pubkey) == 36
     assert pubkey == leanxmss_pubkey(account_seed, 16)
     assert pubkey != leanxmss_pubkey(account_seed, 32)
 
