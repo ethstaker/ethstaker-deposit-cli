@@ -236,6 +236,24 @@ class LeanXmssKeystore(Keystore):
     def _pubkey(self, secret: bytes) -> str:
         return leanxmss_pubkey(secret).hex()  # hours: callers that already know the pubkey pass it to encrypt
 
+    def decrypt(self, password: str, kdf_salt: bytes | None = None,
+                decryption_key: bytes | None = None, built_pubkey: str | None = None) -> bytes:
+        """
+        Retrieve the secret, refusing the keystore if its `pubkey` is not the secret's, as ERC-8519 requires.
+
+        Without `built_pubkey`, the public key is rebuilt from the decrypted secret: a full leanXMSS key takes hours.
+
+        `built_pubkey` skips that rebuild. Pass it only if you built it yourself, from the secret you expect this
+        keystore to hold, for example when you generated the keystore; then also check that the returned
+        secret is the one you expect. Never pass a pubkey read from this keystore, from another file or from
+        anyone else: decrypt would then compare the keystore's pubkey with itself, and accept a keystore whose
+        pubkey was replaced by someone without the password.
+        """
+        secret = super().decrypt(password, kdf_salt, decryption_key)
+        if self.pubkey != (built_pubkey if built_pubkey is not None else self._pubkey(secret)):
+            raise ValueError("Keystore pubkey does not match its secret")
+        return secret
+
 
 @dataclass
 class LeanXmssPbkdf2Keystore(LeanXmssKeystore):

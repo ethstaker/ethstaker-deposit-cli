@@ -59,7 +59,7 @@
     "msg_unavailable": "\nleanXMSS 키스토어를 만들지 않았습니다: 이 플랫폼에서는 leanXMSS 라이브러리(py-lean-pq)를 사용할 수 없습니다.",
     "msg_no_avx2": "\nleanXMSS 키스토어를 만들지 않았습니다: leanXMSS 라이브러리(py-lean-pq)에는 AVX2와 PCLMULQDQ를 지원하는 CPU가 필요하지만, 이 CPU는 지원하지 않습니다.",
     "msg_unsupported": "\nleanXMSS 키스토어를 만들지 않았습니다: ERC-8517에는 1에서 2147483647 사이의 체인 ID와 2147483648 미만의 키 인덱스가 필요합니다.",
-    "msg_full_keygen": "\n경고: 각 키스토어의 leanXMSS 공개 키를 생성하는 데 몇 시간이 걸립니다: CPU 코어 {cores}개에서 키 {num_keys}개에 약 {hours}시간. 일시 중지하거나 재개할 수 없습니다. BLS 키스토어와 예치금 데이터는 위에서 이미 작성되었습니다. devnet용이라면 지금 중단하고 대신 --devnet_leanxmss_leaves를 사용하세요.",
+    "msg_full_keygen": "\n경고: 각 키스토어의 leanXMSS 공개 키를 생성하는 데 몇 시간이 걸립니다: CPU 코어 {cores}개에서 키 {num_keys}개에 약 {hours}시간, 메모리 최대 약 {gb}GB. 일시 중지하거나 재개할 수 없습니다. BLS 키스토어와 예치금 데이터는 위에서 이미 작성되었습니다. devnet용이라면 지금 중단하고 대신 --devnet_leanxmss_leaves를 사용하세요.",
     "msg_devnet_keygen": "\n경고: DEVNET 전용 leanXMSS 키스토어를 생성합니다. 이 키는 제한되어 있으며, 공개 키는 사양의 공개 키가 아닙니다.",
     "err_verify_keystores": "leanXMSS 키스토어를 검증하지 못했습니다."
   }

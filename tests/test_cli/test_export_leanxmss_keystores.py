@@ -43,6 +43,8 @@ def test_full_keygen_warns_hours(monkeypatch, capsys, exports) -> None:
     output = capsys.readouterr().out
     # 3 keys on 2 cores is 2 rounds of 17 hours
     assert 'about 34 hours for 3 key(s) on 2 CPU core(s)' in output
+    # 2 keys at a time at 0.5 GB each
+    assert 'up to about 1 GB of memory' in output
     assert '--devnet_leanxmss_leaves' in output
     assert exports == [True]
 

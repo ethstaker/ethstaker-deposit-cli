@@ -59,7 +59,7 @@
     "msg_unavailable": "\nNu s-a creat niciun depozit de chei leanXMSS: biblioteca leanXMSS (py-lean-pq) nu este disponibilă pe această platformă.",
     "msg_no_avx2": "\nNu s-a creat niciun depozit de chei leanXMSS: biblioteca leanXMSS (py-lean-pq) necesită un procesor cu suport AVX2 și PCLMULQDQ, pe care acest procesor nu îl are.",
     "msg_unsupported": "\nNu s-a creat niciun depozit de chei leanXMSS: ERC-8517 necesită un ID de lanț între 1 și 2147483647 și indici de chei sub 2147483648.",
-    "msg_full_keygen": "\nAVERTISMENT: Generarea cheii publice leanXMSS a fiecărui depozit de chei durează ore: aproximativ {hours} ore pentru {num_keys} chei pe {cores} nuclee CPU. Procesul nu poate fi întrerupt temporar sau reluat. Depozitele de chei BLS și datele de depunere au fost deja scrise mai sus. Pentru un devnet, oprește acum și folosește în schimb --devnet_leanxmss_leaves.",
+    "msg_full_keygen": "\nAVERTISMENT: Generarea cheii publice leanXMSS a fiecărui depozit de chei durează ore: aproximativ {hours} ore pentru {num_keys} chei pe {cores} nuclee CPU, folosind până la aproximativ {gb} GB de memorie. Procesul nu poate fi întrerupt temporar sau reluat. Depozitele de chei BLS și datele de depunere au fost deja scrise mai sus. Pentru un devnet, oprește acum și folosește în schimb --devnet_leanxmss_leaves.",
     "msg_devnet_keygen": "\nAVERTISMENT: Se creează depozite de chei leanXMSS DOAR PENTRU DEVNET. Cheile lor sunt limitate, iar cheile lor publice nu sunt cele din specificație.",
     "err_verify_keystores": "Verificarea depozitelor de chei leanXMSS nu a reușit."
   }

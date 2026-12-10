@@ -59,7 +59,7 @@
     "msg_unavailable": "\nNessun archivio chiavi leanXMSS creato: la libreria leanXMSS (py-lean-pq) non è disponibile su questa piattaforma.",
     "msg_no_avx2": "\nNessun archivio chiavi leanXMSS creato: la libreria leanXMSS (py-lean-pq) richiede una CPU con supporto AVX2 e PCLMULQDQ, che questa CPU non ha.",
     "msg_unsupported": "\nNessun archivio chiavi leanXMSS creato: ERC-8517 richiede un ID di catena tra 1 e 2147483647 e indici delle chiavi inferiori a 2147483648.",
-    "msg_full_keygen": "\nATTENZIONE: La generazione della chiave pubblica leanXMSS di ogni archivio chiavi richiede ore: circa {hours} ore per {num_keys} chiave/i su {cores} core della CPU. Non può essere messa in pausa né ripresa. I tuoi archivi chiavi BLS e i dati di deposito sono già stati scritti sopra. Per una devnet, interrompi ora e usa invece --devnet_leanxmss_leaves.",
+    "msg_full_keygen": "\nATTENZIONE: La generazione della chiave pubblica leanXMSS di ogni archivio chiavi richiede ore: circa {hours} ore per {num_keys} chiave/i su {cores} core della CPU, usando fino a circa {gb} GB di memoria. Non può essere messa in pausa né ripresa. I tuoi archivi chiavi BLS e i dati di deposito sono già stati scritti sopra. Per una devnet, interrompi ora e usa invece --devnet_leanxmss_leaves.",
     "msg_devnet_keygen": "\nATTENZIONE: Creazione di archivi chiavi leanXMSS SOLO PER DEVNET. Le loro chiavi sono ridotte e le loro chiavi pubbliche non sono quelle della specifica.",
     "err_verify_keystores": "Verifica degli archivi chiavi leanXMSS non riuscita."
   }

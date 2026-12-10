@@ -21,6 +21,7 @@ from ethstaker_deposit.utils.validation import (
 )
 from ethstaker_deposit.utils.constants import (
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
+    GB_PER_LEANXMSS_KEY,
     HOURS_PER_LEANXMSS_KEY,
     ETH2GWEI
 )
@@ -199,7 +200,9 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     if credentials.credentials[0].devnet_leanxmss_leaves is None:
         num_keys, cores = len(credentials.credentials), os.cpu_count() or 1
         hours = HOURS_PER_LEANXMSS_KEY * -(-num_keys // cores)
-        click.echo(load_text(['msg_full_keygen']).format(num_keys=num_keys, cores=cores, hours=hours))
+        # One key per core at a time
+        gb = f'{GB_PER_LEANXMSS_KEY * min(num_keys, cores):g}'
+        click.echo(load_text(['msg_full_keygen']).format(num_keys=num_keys, cores=cores, hours=hours, gb=gb))
     else:
         click.echo(load_text(['msg_devnet_keygen']))
     filefolders = credentials.export_keystores(password=password, folder=folder, timestamp=timestamp, pq=True)

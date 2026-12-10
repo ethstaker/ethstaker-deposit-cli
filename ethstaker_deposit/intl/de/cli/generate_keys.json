@@ -59,7 +59,7 @@
     "msg_unavailable": "\nEs wurden keine leanXMSS-Keystores erstellt: Die leanXMSS-Bibliothek (py-lean-pq) ist auf dieser Plattform nicht verfügbar.",
     "msg_no_avx2": "\nEs wurden keine leanXMSS-Keystores erstellt: Die leanXMSS-Bibliothek (py-lean-pq) benötigt eine CPU mit AVX2- und PCLMULQDQ-Unterstützung, die diese CPU nicht hat.",
     "msg_unsupported": "\nEs wurden keine leanXMSS-Keystores erstellt: ERC-8517 erfordert eine Chain-ID zwischen 1 und 2147483647 und Schlüsselindizes unter 2147483648.",
-    "msg_full_keygen": "\nWARNUNG: Das Erzeugen des öffentlichen leanXMSS-Schlüssels jedes Keystores dauert Stunden: etwa {hours} Stunden für {num_keys} Schlüssel auf {cores} CPU-Kern(en). Der Vorgang kann weder angehalten noch fortgesetzt werden. Ihre BLS-Keystores und Deposit-Daten wurden oben bereits geschrieben. Brechen Sie für ein Devnet jetzt ab und verwenden Sie stattdessen --devnet_leanxmss_leaves.",
+    "msg_full_keygen": "\nWARNUNG: Das Erzeugen des öffentlichen leanXMSS-Schlüssels jedes Keystores dauert Stunden: etwa {hours} Stunden für {num_keys} Schlüssel auf {cores} CPU-Kern(en), mit bis zu etwa {gb} GB Arbeitsspeicher. Der Vorgang kann weder angehalten noch fortgesetzt werden. Ihre BLS-Keystores und Deposit-Daten wurden oben bereits geschrieben. Brechen Sie für ein Devnet jetzt ab und verwenden Sie stattdessen --devnet_leanxmss_leaves.",
     "msg_devnet_keygen": "\nWARNUNG: Es werden leanXMSS-Keystores NUR FÜR DEVNETS erstellt. Ihre Schlüssel sind beschränkt, und ihre öffentlichen Schlüssel entsprechen nicht der Spezifikation.",
     "err_verify_keystores": "Die leanXMSS-Keystores konnten nicht überprüft werden."
   }

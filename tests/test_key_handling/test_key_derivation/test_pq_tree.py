@@ -95,9 +95,11 @@ def test_leanxmss_pubkey_devnet() -> None:
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),
                     reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
 def test_leanxmss_pubkey_full() -> None:
-    # ERC-8519 test vector pubkey, for the account seed of ERC-8517 test case 0
+    # Pubkey for the account seed of ERC-8517 test case 0, from a py-lean-pq 0.23.0b2 test run, not from the ERC:
+    # ERC-8519 has no 36-byte test vector yet
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
-    assert leanxmss_pubkey(account_seed).hex() == '9023e9124c4c6a0af5f47af8c4d042dcb93c2341654d727c3d8ec48199d05b04'
+    assert leanxmss_pubkey(account_seed).hex() == (
+        '91863bcd98466c7afd219b2b46e9bf251374b5fdfda99ee17cb32802700c49c64d3f321d')
 
 
 @pytest.mark.skipif(sys.platform == 'win32', reason='Windows asks the OS for AVX2 instead of reading /proc/cpuinfo')

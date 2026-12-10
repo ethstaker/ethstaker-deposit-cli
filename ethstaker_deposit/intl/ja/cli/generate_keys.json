@@ -59,7 +59,7 @@
     "msg_unavailable": "\nleanXMSS キーストアは作成されませんでした: leanXMSS ライブラリ (py-lean-pq) はこのプラットフォームでは利用できません。",
     "msg_no_avx2": "\nleanXMSS キーストアは作成されませんでした: leanXMSS ライブラリ (py-lean-pq) には AVX2 と PCLMULQDQ に対応した CPU が必要ですが、この CPU は対応していません。",
     "msg_unsupported": "\nleanXMSS キーストアは作成されませんでした: ERC-8517 では、チェーン ID が 1 から 2147483647 の間で、鍵のインデックスが 2147483648 未満である必要があります。",
-    "msg_full_keygen": "\n警告: 各キーストアの leanXMSS 公開鍵の生成には数時間かかります: {cores} 個の CPU コアで {num_keys} 個の鍵に約 {hours} 時間。一時停止や再開はできません。BLS キーストアと入金データは上記ですでに書き込まれています。devnet の場合は、ここで中止し、代わりに --devnet_leanxmss_leaves を使用してください。",
+    "msg_full_keygen": "\n警告: 各キーストアの leanXMSS 公開鍵の生成には数時間かかります: {cores} 個の CPU コアで {num_keys} 個の鍵に約 {hours} 時間、メモリは最大で約 {gb} GB。一時停止や再開はできません。BLS キーストアと入金データは上記ですでに書き込まれています。devnet の場合は、ここで中止し、代わりに --devnet_leanxmss_leaves を使用してください。",
     "msg_devnet_keygen": "\n警告: DEVNET 専用の leanXMSS キーストアを作成しています。その鍵は限定されており、公開鍵は仕様のものではありません。",
     "err_verify_keystores": "leanXMSS キーストアの確認に失敗しました。"
   }

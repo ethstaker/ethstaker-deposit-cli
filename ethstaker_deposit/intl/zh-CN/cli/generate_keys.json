@@ -59,7 +59,7 @@
     "msg_unavailable": "\n未创建任何 leanXMSS 密钥库：此平台上无法使用 leanXMSS 库（py-lean-pq）。",
     "msg_no_avx2": "\n未创建任何 leanXMSS 密钥库：leanXMSS 库（py-lean-pq）需要支持 AVX2 和 PCLMULQDQ 的 CPU，而此 CPU 不支持。",
     "msg_unsupported": "\n未创建任何 leanXMSS 密钥库：ERC-8517 要求链 ID 介于 1 到 2147483647 之间，且密钥索引小于 2147483648。",
-    "msg_full_keygen": "\n警告：生成每个密钥库的 leanXMSS 公钥需要数小时：在 {cores} 个 CPU 核心上生成 {num_keys} 个密钥约需 {hours} 小时。此过程无法暂停或恢复。您的 BLS 密钥库和存款数据已在上方写入。如果是 devnet，请立即停止，并改用 --devnet_leanxmss_leaves。",
+    "msg_full_keygen": "\n警告：生成每个密钥库的 leanXMSS 公钥需要数小时：在 {cores} 个 CPU 核心上生成 {num_keys} 个密钥约需 {hours} 小时，最多占用约 {gb} GB 内存。此过程无法暂停或恢复。您的 BLS 密钥库和存款数据已在上方写入。如果是 devnet，请立即停止，并改用 --devnet_leanxmss_leaves。",
     "msg_devnet_keygen": "\n警告：正在创建仅限 DEVNET 的 leanXMSS 密钥库。其密钥是受限的，公钥也不是规范中的公钥。",
     "err_verify_keystores": "无法验证 leanXMSS 密钥库。"
   }
