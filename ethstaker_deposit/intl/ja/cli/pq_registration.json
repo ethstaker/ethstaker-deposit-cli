@@ -1,0 +1,57 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "バリデーターまたはビルダー向けの ERC-8519 耐量子キーストアおよび EIP-8483 事前登録用コールデータを生成します。"
+    },
+    "arg_chain_id": {
+      "help": "ネットワークの EIP-155 チェーン ID。leanXMSS シードキーストアのパス (ERC-8517) に使用されます。ephemery や devnet など、組み込みのチェーン ID がないネットワークでのみ必要です。",
+      "prompt": "このネットワークの EIP-155 チェーン ID を入力してください"
+    },
+    "arg_role": {
+      "help": "登録するロール：'validator'（VRF ルート付き 72 バイト pq_data）または 'builder'（VRF なし 36 バイト pq_data）。",
+      "prompt": "登録するロールを選択してください"
+    },
+    "arg_mnemonic_language": {
+      "help": "BIP-39 ニーモニックの言語。"
+    },
+    "arg_mnemonic": {
+      "help": "ERC-8517 PQ シード（および --bls_pubkeys や --bls_keystores が指定されていない場合は対応する BLS 公開鍵）を導出するために使用する既存の BIP-39 ニーモニック。",
+      "prompt": "ニーモニックをスペース（\" \"）で区切って入力してください"
+    },
+    "arg_mnemonic_password": {
+      "help": "オプションの BIP-39 ニーモニックパスフレーズ（キーストアパスワードではありません）。"
+    },
+    "arg_bls_pubkeys": {
+      "help": "PQ 登録を紐づける 48 バイト BLS 公開鍵のカンマ区切りまたはスペース区切りリスト。"
+    },
+    "arg_start_index": {
+      "help": "ERC-8517 の開始アカウントインデックス（共有ニーモニックを再利用する場合は対応する ERC-2334 バリデーター/ビルダーインデックス）。",
+      "prompt": "開始アカウントインデックスを入力してください"
+    },
+    "arg_num_keys": {
+      "help": "共有ニーモニックから BLS 公開鍵を導出する際に生成するバリデーターまたはビルダーの PQ 登録数。",
+      "prompt": "生成する PQ 登録の数を入力してください"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "devnet 専用（--devnet_chain_setting が必要）：高速テスト用に先頭 N 個のリーフだけで剪定された XMSS/VRF ツリーを構築します。"
+    },
+    "arg_folder": {
+      "help": "pq_registrations フォルダを作成する出力ディレクトリ。"
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "EIP-8483 PQ 登録用コールデータを生成する対象ネットワーク。",
+        "prompt": "ネットワーク/チェーン名（メインネットまたはテストネット）を選択してください"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "カスタム devnet JSON 設定（--chain を上書きします。PQ 登録には chain_id を含める必要があります）。"
+      }
+    },
+    "msg_pq_creation": "\n耐量子登録ファイルを作成しています。",
+    "msg_creation_success": "\n成功しました！\nPQ 登録ファイルは次の場所にあります：",
+    "msg_pause": "\n\n任意のキーを押してください。",
+    "err_invalid_bls_pubkey": "無効な BLS 公開鍵です：48 バイトの 16 進数である必要があります。",
+    "err_missing_mnemonic": "非対話モードでは --mnemonic（または --new_mnemonic / --pq_keystore）が必要です。",
+    "err_verify_registration": "生成された pq_registration_data-*.json ファイルの検証に失敗しました。"
+  }
+}

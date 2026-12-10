@@ -1,0 +1,57 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "검증자 또는 빌더용 ERC-8519 양자내성 keystore 및 EIP-8483 사전 등록 calldata를 생성합니다."
+    },
+    "arg_chain_id": {
+      "help": "네트워크의 EIP-155 체인 ID로, leanXMSS 시드 키스토어 경로(ERC-8517)에 사용됩니다. ephemery나 devnet처럼 기본 제공 체인 ID가 없는 네트워크에서만 필요합니다.",
+      "prompt": "이 네트워크의 EIP-155 체인 ID를 입력하세요"
+    },
+    "arg_role": {
+      "help": "등록할 역할: 'validator'(VRF 루트가 포함된 72바이트 pq_data) 또는 'builder'(VRF 없는 36바이트 pq_data).",
+      "prompt": "등록할 역할을 선택하세요"
+    },
+    "arg_mnemonic_language": {
+      "help": "BIP-39 니모닉 언어입니다."
+    },
+    "arg_mnemonic": {
+      "help": "ERC-8517 PQ 시드(및 --bls_pubkeys나 --bls_keystores가 제공되지 않은 경우 일치하는 BLS 공개 키)를 파생하는 데 사용하는 기존 BIP-39 니모닉입니다.",
+      "prompt": "공백(\" \")으로 구분하여 니모닉을 입력하세요"
+    },
+    "arg_mnemonic_password": {
+      "help": "선택적 BIP-39 니모닉 암호문구입니다(keystore 비밀번호가 아님)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "PQ 등록을 연결할 48바이트 BLS 공개 키의 쉼표 또는 공백 구분 목록입니다."
+    },
+    "arg_start_index": {
+      "help": "시작 ERC-8517 계정 인덱스입니다(공유 니모닉 재사용 시 일치하는 ERC-2334 검증자/빌더 인덱스).",
+      "prompt": "시작 계정 인덱스를 입력하세요"
+    },
+    "arg_num_keys": {
+      "help": "공유 니모닉에서 BLS 공개 키를 파생할 때 생성할 검증자 또는 빌더 PQ 등록 수입니다.",
+      "prompt": "생성할 PQ 등록 수를 입력하세요"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "devnet 전용(--devnet_chain_setting 필요): 빠른 테스트를 위해 처음 N개 리프에 대해 가지치기된 XMSS/VRF 트리를 구축합니다."
+    },
+    "arg_folder": {
+      "help": "pq_registrations 폴더가 생성될 출력 디렉터리입니다."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "EIP-8483 PQ 등록 calldata를 생성할 네트워크입니다.",
+        "prompt": "네트워크/체인 이름(메인넷 또는 테스트넷)을 선택하세요"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "사용자 지정 devnet JSON 설정(--chain을 재정의하며 PQ 등록에는 chain_id가 포함되어야 합니다)."
+      }
+    },
+    "msg_pq_creation": "\n양자내성 등록 파일을 생성하고 있습니다.",
+    "msg_creation_success": "\n성공!\nPQ 등록 파일은 다음 위치에 있습니다: ",
+    "msg_pause": "\n\n아무 키나 누르세요.",
+    "err_invalid_bls_pubkey": "유효하지 않은 BLS 공개 키입니다: 48바이트 16진수가 필요합니다.",
+    "err_missing_mnemonic": "비대화형 모드에서는 --mnemonic(또는 --new_mnemonic / --pq_keystore)이 필요합니다.",
+    "err_verify_registration": "생성된 pq_registration_data-*.json 파일 검증에 실패했습니다."
+  }
+}

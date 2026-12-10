@@ -1,0 +1,57 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "Buat keystore pasca-kuantum ERC-8519 dan calldata pra-registrasi EIP-8483 untuk validator atau builder."
+    },
+    "arg_chain_id": {
+      "help": "Chain ID EIP-155 dari jaringan, yang digunakan dalam jalur keystore seed leanXMSS (ERC-8517). Hanya diperlukan untuk jaringan tanpa chain ID bawaan, seperti ephemery atau devnet.",
+      "prompt": "Masukkan chain ID EIP-155 dari jaringan ini"
+    },
+    "arg_role": {
+      "help": "Peran yang akan didaftarkan: 'validator' (pq_data 72-byte dengan VRF root) atau 'builder' (pq_data 36-byte, tanpa VRF).",
+      "prompt": "Pilih peran yang akan didaftarkan"
+    },
+    "arg_mnemonic_language": {
+      "help": "Bahasa mnemonik BIP-39."
+    },
+    "arg_mnemonic": {
+      "help": "Mnemonik BIP-39 yang sudah ada untuk menurunkan seed PQ ERC-8517 (dan kunci publik BLS yang cocok kecuali --bls_pubkeys atau --bls_keystores diberikan).",
+      "prompt": "Silakan masukkan mnemonik Anda yang dipisahkan dengan spasi (\" \")"
+    },
+    "arg_mnemonic_password": {
+      "help": "Frasa sandi mnemonik BIP-39 opsional (bukan kata sandi keystore)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "Daftar kunci publik BLS 48-byte yang dipisahkan koma atau spasi untuk mengikat registrasi PQ."
+    },
+    "arg_start_index": {
+      "help": "Indeks akun awal ERC-8517 (dan indeks validator/builder ERC-2334 yang sesuai saat menggunakan kembali mnemonik bersama).",
+      "prompt": "Masukkan indeks akun awal"
+    },
+    "arg_num_keys": {
+      "help": "Jumlah registrasi PQ validator atau builder yang akan dibuat saat menurunkan kunci publik BLS dari mnemonik bersama.",
+      "prompt": "Berapa banyak registrasi PQ yang ingin Anda buat?"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "Khusus devnet (memerlukan --devnet_chain_setting): bangun pohon XMSS/VRF yang dipangkas untuk N daun pertama guna pengujian cepat."
+    },
+    "arg_folder": {
+      "help": "Direktori keluaran tempat folder pq_registrations akan dibuat."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "Jaringan tujuan untuk pembuatan calldata registrasi PQ EIP-8483.",
+        "prompt": "Silakan pilih nama jaringan/chain (mainnet atau testnet)"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "Pengaturan JSON devnet kustom (menimpa --chain; harus menyertakan chain_id untuk registrasi PQ)."
+      }
+    },
+    "msg_pq_creation": "\nMembuat file registrasi pasca-kuantum Anda.",
+    "msg_creation_success": "\nBerhasil!\nFile registrasi PQ Anda dapat ditemukan di: ",
+    "msg_pause": "\n\nTekan tombol apa saja.",
+    "err_invalid_bls_pubkey": "Kunci publik BLS tidak valid: diharapkan 48 byte dalam format heksadesimal.",
+    "err_missing_mnemonic": "--mnemonic (atau --new_mnemonic / --pq_keystore) diperlukan dalam mode non-interaktif.",
+    "err_verify_registration": "Gagal memverifikasi file pq_registration_data-*.json yang dihasilkan."
+  }
+}

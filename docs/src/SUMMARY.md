@@ -16,6 +16,7 @@
 - [Partial Deposit](partial_deposit.md)
 - [Test Keystore](test_keystore.md)
 - [Builder](builder.md)
+- [PQ Registration](pq_registration.md)
 
 # End to End Usage
 

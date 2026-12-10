@@ -1,0 +1,57 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "Genera keystore post-quantistici ERC-8519 e calldata di pre-registrazione EIP-8483 per validatori o builder."
+    },
+    "arg_chain_id": {
+      "help": "L'ID di catena EIP-155 della rete, usato nel percorso dell'archivio chiavi del seed leanXMSS (ERC-8517). Serve solo per le reti senza un ID di catena predefinito, come ephemery o una devnet.",
+      "prompt": "Inserisci l'ID di catena EIP-155 di questa rete"
+    },
+    "arg_role": {
+      "help": "Ruolo da registrare: 'validator' (pq_data di 72 byte con radice VRF) oppure 'builder' (pq_data di 36 byte, senza VRF).",
+      "prompt": "Scegli il ruolo da registrare"
+    },
+    "arg_mnemonic_language": {
+      "help": "Lingua del mnemonico BIP-39."
+    },
+    "arg_mnemonic": {
+      "help": "Mnemonico BIP-39 esistente usato per derivare i seed PQ ERC-8517 (e le corrispondenti chiavi pubbliche BLS, a meno che non siano forniti --bls_pubkeys o --bls_keystores).",
+      "prompt": "Inserisci il tuo mnemonico separato da spazi (\" \")"
+    },
+    "arg_mnemonic_password": {
+      "help": "Passphrase facoltativa del mnemonico BIP-39 (non è la password del keystore)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "Elenco separato da virgole o spazi di chiavi pubbliche BLS da 48 byte a cui associare la/le registrazione/i PQ."
+    },
+    "arg_start_index": {
+      "help": "Indice di account iniziale ERC-8517 (e corrispondente indice validatore/builder ERC-2334 quando si riutilizza un mnemonico condiviso).",
+      "prompt": "Inserisci l'indice di account iniziale"
+    },
+    "arg_num_keys": {
+      "help": "Numero di registrazioni PQ di validatori o builder da generare quando si derivano le chiavi pubbliche BLS dal mnemonico condiviso.",
+      "prompt": "Quante registrazioni PQ vuoi generare?"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "Solo devnet (richiede --devnet_chain_setting): costruisce alberi XMSS/VRF potati sulle prime N foglie per test rapidi."
+    },
+    "arg_folder": {
+      "help": "Directory di output in cui verrà creata la cartella pq_registrations."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "La rete per cui generare i calldata di registrazione PQ EIP-8483.",
+        "prompt": "Scegli il nome della rete/catena (mainnet o testnet)"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "Impostazione JSON devnet personalizzata (sostituisce --chain; deve includere chain_id per le registrazioni PQ)."
+      }
+    },
+    "msg_pq_creation": "\nCreazione dei tuoi file di registrazione post-quantistica.",
+    "msg_creation_success": "\nOperazione riuscita!\nPuoi trovare i tuoi file di registrazione PQ in: ",
+    "msg_pause": "\n\nPremi un tasto qualsiasi.",
+    "err_invalid_bls_pubkey": "Chiave pubblica BLS non valida: attesi 48 byte esadecimali.",
+    "err_missing_mnemonic": "--mnemonic (oppure --new_mnemonic / --pq_keystore) è obbligatorio in modalità non interattiva.",
+    "err_verify_registration": "Verifica del file pq_registration_data-*.json generato non riuscita."
+  }
+}

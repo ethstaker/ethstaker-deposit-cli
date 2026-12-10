@@ -33,6 +33,13 @@ def derive_xmss_seed(account_seed: bytes) -> bytes:
     return hmac.new(account_seed, b'leanXMSS key' + b'\x01', hashlib.sha256).digest()
 
 
+def derive_vrf_seed(account_seed: bytes) -> bytes:
+    if len(account_seed) != 32:
+        raise ValueError(f"`len(account_seed)` should be 32. Got {len(account_seed)}.")
+    # HKDF-Expand(account_seed, "VRF key", 32) with SHA-256 is a single HMAC block
+    return hmac.new(account_seed, b'VRF key' + b'\x01', hashlib.sha256).digest()
+
+
 def leanxmss_available() -> bool:
     return importlib.util.find_spec('py_lean_pq') is not None
 

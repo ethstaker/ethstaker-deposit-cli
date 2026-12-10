@@ -302,6 +302,9 @@ def choice_prompt_func(prompt_func: Callable[[], str],
 
 def deactivate_prompts_callback(param_names: list[str]) -> Callable[[click.Context, str, str], Any]:
     def callback(ctx: click.Context, param: Any, value: str) -> Any:
+        if ctx.resilient_parsing:
+            return value
+        config.non_interactive = bool(value)
         if value:
             for p in ctx.command.params:
                 if isinstance(p, click.Option) and p.name in param_names and p.prompt is not None:

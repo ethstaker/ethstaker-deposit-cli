@@ -1,0 +1,57 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "Doğrulayıcılar veya builder'lar için ERC-8519 kuantum sonrası keystore dosyaları ve EIP-8483 ön kayıt calldata verileri oluşturun."
+    },
+    "arg_chain_id": {
+      "help": "Ağın EIP-155 zincir kimliği; leanXMSS tohum anahtar deposu yolunda (ERC-8517) kullanılır. Yalnızca ephemery veya bir devnet gibi yerleşik zincir kimliği olmayan ağlar için gereklidir.",
+      "prompt": "Lütfen bu ağın EIP-155 zincir kimliğini girin"
+    },
+    "arg_role": {
+      "help": "Kaydedilecek rol: 'validator' (VRF köklü 72 bayt pq_data) veya 'builder' (VRF olmadan 36 bayt pq_data).",
+      "prompt": "Kaydedilecek rolü seçin"
+    },
+    "arg_mnemonic_language": {
+      "help": "BIP-39 anımsatma ifadesinin dili."
+    },
+    "arg_mnemonic": {
+      "help": "ERC-8517 PQ tohumlarını (ve --bls_pubkeys veya --bls_keystores verilmediyse eşleşen BLS açık anahtarlarını) türetmek için kullanılan mevcut BIP-39 anımsatma ifadesi.",
+      "prompt": "Lütfen anımsatma ifadenizi boşluklarla (\" \") ayırarak girin"
+    },
+    "arg_mnemonic_password": {
+      "help": "İsteğe bağlı BIP-39 anımsatma geçiş ifadesi (keystore parolası değildir)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "PQ kayıtlarının bağlanacağı 48 baytlık BLS açık anahtarlarının virgül veya boşlukla ayrılmış listesi."
+    },
+    "arg_start_index": {
+      "help": "Başlangıç ERC-8517 hesap dizini (ortak anımsatma ifadesi yeniden kullanılırken eşleşen ERC-2334 doğrulayıcı/builder dizini).",
+      "prompt": "Başlangıç hesap dizinini girin"
+    },
+    "arg_num_keys": {
+      "help": "Ortak anımsatma ifadesinden BLS açık anahtarları türetilirken oluşturulacak doğrulayıcı veya builder PQ kayıt sayısı.",
+      "prompt": "Kaç adet PQ kaydı oluşturmak istiyorsunuz?"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "Yalnızca devnet (--devnet_chain_setting gerektirir): hızlı test için ilk N yaprak üzerinde budanmış XMSS/VRF ağaçları oluşturun."
+    },
+    "arg_folder": {
+      "help": "pq_registrations klasörünün oluşturulacağı çıktı dizini."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "EIP-8483 PQ kayıt calldata verisinin oluşturulacağı ağ.",
+        "prompt": "Lütfen ağ/zincir adını seçin (mainnet veya testnet)"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "Özel devnet JSON ayarı (--chain seçeneğini geçersiz kılar; PQ kayıtları için chain_id içermelidir)."
+      }
+    },
+    "msg_pq_creation": "\nKuantum sonrası kayıt dosyalarınız oluşturuluyor.",
+    "msg_creation_success": "\nBaşarılı!\nPQ kayıt dosyalarınız şu konumda bulunabilir: ",
+    "msg_pause": "\n\nDevam etmek için bir tuşa basın.",
+    "err_invalid_bls_pubkey": "Geçersiz BLS açık anahtarı: 48 bayt onaltılık değer bekleniyordu.",
+    "err_missing_mnemonic": "Etkileşimsiz modda --mnemonic (veya --new_mnemonic / --pq_keystore) gereklidir.",
+    "err_verify_registration": "Oluşturulan pq_registration_data-*.json dosyası doğrulanamadı."
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "为验证者或构建者生成 ERC-8519 后量子密钥库以及 EIP-8483 预注册 calldata。"
+    },
+    "arg_chain_id": {
+      "help": "网络的 EIP-155 链 ID，用于 leanXMSS 种子密钥库路径（ERC-8517）。仅在没有内置链 ID 的网络（例如 ephemery 或 devnet）上需要。",
+      "prompt": "请输入此网络的 EIP-155 链 ID"
+    },
+    "arg_role": {
+      "help": "要注册的角色：'validator'（带 VRF 根的 72 字节 pq_data）或 'builder'（无 VRF 的 36 字节 pq_data）。",
+      "prompt": "请选择要注册的角色"
+    },
+    "arg_mnemonic_language": {
+      "help": "BIP-39 助记词的语言。"
+    },
+    "arg_mnemonic": {
+      "help": "用于派生 ERC-8517 PQ 种子（以及除非提供 --bls_pubkeys 或 --bls_keystores 否则对应的 BLS 公钥）的现有 BIP-39 助记词。",
+      "prompt": "请输入您的助记词，以空格（\" \"）分隔"
+    },
+    "arg_mnemonic_password": {
+      "help": "可选的 BIP-39 助记词口令（不是密钥库密码）。"
+    },
+    "arg_bls_pubkeys": {
+      "help": "以逗号或空格分隔的 48 字节 BLS 公钥列表，用于绑定 PQ 注册。"
+    },
+    "arg_start_index": {
+      "help": "起始 ERC-8517 账户索引（复用共享助记词时也对应 ERC-2334 验证者/构建者索引）。",
+      "prompt": "请输入起始账户索引"
+    },
+    "arg_num_keys": {
+      "help": "从共享助记词派生 BLS 公钥时，要生成的验证者或构建者 PQ 注册数量。",
+      "prompt": "您希望生成多少个 PQ 注册？"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "仅限 devnet（需要 --devnet_chain_setting）：仅为前 N 个叶子构建裁剪后的 XMSS/VRF 树以用于快速测试。"
+    },
+    "arg_folder": {
+      "help": "将在其中创建 pq_registrations 文件夹的输出目录。"
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "要为其生成 EIP-8483 PQ 注册 calldata 的网络。",
+        "prompt": "请选择网络/链名称（主网或测试网）"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "自定义 devnet JSON 设置（覆盖 --chain；对于 PQ 注册必须包含 chain_id）。"
+      }
+    },
+    "msg_pq_creation": "\n正在创建您的后量子注册文件。",
+    "msg_creation_success": "\n成功！\n您的 PQ 注册文件位于：",
+    "msg_pause": "\n\n请按任意键。",
+    "err_invalid_bls_pubkey": "无效的 BLS 公钥：需要 48 字节的十六进制值。",
+    "err_missing_mnemonic": "在非交互模式下必须提供 --mnemonic（或 --new_mnemonic / --pq_keystore）。",
+    "err_verify_registration": "验证生成的 pq_registration_data-*.json 文件失败。"
+  }
+}
