@@ -97,6 +97,9 @@ class Credential:
         # https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md
         self.pq_seed_path: str | None = None
         self.pq_seed: bytes | None = None
+        # leanXMSS public key built from pq_seed by export_keystores, never read back from a keystore file:
+        # verify_keystore hands it to LeanXmssKeystore.decrypt to skip a rebuild that takes hours
+        self.leanxmss_pubkey: str | None = None
         chain_id = chain_setting.CHAIN_ID
         if chain_id is not None and 1 <= chain_id < 2**31 and index < 2**31:
             role = 1 if is_builder else 0
@@ -265,7 +268,7 @@ class Credential:
             pubkey = leanxmss_pubkey(secret, self.devnet_leanxmss_leaves).hex()
             description = (f'DEVNET ONLY: leanXMSS key pruned to leaves 0 to {self.devnet_leanxmss_leaves - 1}. '
                            'Its pubkey is not the specification\'s.')
-        return keystore.encrypt(
+        signing_keystore = keystore.encrypt(
             secret=secret,
             password=password,
             path=path,
@@ -273,6 +276,9 @@ class Credential:
             decryption_key=decryption_key,
             pubkey=pubkey,
             description=description)
+        if pq:
+            self.leanxmss_pubkey = signing_keystore.pubkey
+        return signing_keystore
 
     def save_signing_keystore(self, password: str, folder: str, timestamp: float,
                               kdf_salt: bytes | None = None,
@@ -284,8 +290,12 @@ class Credential:
 
     def verify_keystore(self, keystore_filefolder: str, password: str, kdf_salt: bytes | None = None,
                               decryption_key: bytes | None = None, pq: bool = False) -> bool:
-        saved_keystore = (LeanXmssKeystore if pq else Keystore).from_file(keystore_filefolder)
-        secret_bytes = saved_keystore.decrypt(password, kdf_salt, decryption_key)
+        if pq:
+            saved_keystore = LeanXmssKeystore.from_file(keystore_filefolder)
+            secret_bytes = saved_keystore.decrypt(password, kdf_salt, decryption_key,
+                                                  built_pubkey=self.leanxmss_pubkey)
+        else:
+            secret_bytes = Keystore.from_file(keystore_filefolder).decrypt(password, kdf_salt, decryption_key)
         return secret_bytes == self._keystore_target(pq)[1]
 
     def _get_keystore_key(self, keystore_filefolder: str, password: str, pq: bool = False) -> tuple[bytes, bytes]:
@@ -361,9 +371,10 @@ def _credential_builder(kwargs: dict[str, Any]) -> Credential:
     return Credential(**kwargs)
 
 
-def _keystore_exporter(kwargs: dict[str, Any]) -> str:
+def _keystore_exporter(kwargs: dict[str, Any]) -> tuple[str, str | None]:
     credential: Credential = kwargs.pop('credential')
-    return credential.save_signing_keystore(**kwargs)
+    # The worker's credential is a copy: send the pubkey it built back to the parent's
+    return credential.save_signing_keystore(**kwargs), credential.leanxmss_pubkey
 
 
 def _deposit_data_builder(credential: Credential) -> dict[str, bytes]:
@@ -469,7 +480,9 @@ class CredentialList:
             # Ctrl-C must stop leanXMSS key builds, which take hours and which a signal cannot interrupt.
             # A Pool terminates its workers on exit; workers ignore SIGINT so none dies holding the queue lock.
             with multiprocessing.Pool(initializer=signal.signal, initargs=(signal.SIGINT, signal.SIG_IGN)) as pool:
-                for filefolder in pool.imap(_keystore_exporter, executor_kwargs):
+                for credential, (filefolder, pubkey) in zip(self.credentials,
+                                                            pool.imap(_keystore_exporter, executor_kwargs)):
+                    credential.leanxmss_pubkey = pubkey
                     filefolders.append(filefolder)
                     bar.update(1)
         return filefolders

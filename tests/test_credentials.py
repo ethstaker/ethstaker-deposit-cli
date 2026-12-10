@@ -174,6 +174,16 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
 
     assert not credentials.verify_keystores(filepaths, password, pq=pq)
 
+    if pq:
+        # ERC-8519: a pubkey swapped in without the password is refused
+        with open(filepaths[1], encoding='utf-8') as file:
+            tampered = json.load(file)
+        tampered['pubkey'] = '00' * 36
+        os.chmod(filepaths[1], stat.S_IRUSR | stat.S_IWUSR)
+        with open(filepaths[1], 'w', encoding='utf-8') as file:
+            json.dump(tampered, file)
+        assert not credentials.verify_keystores(filepaths[1:], password, pq=pq)
+
 
 @pytest.mark.parametrize('chain_setting, index, is_builder, path, seed', [
     (MainnetSetting, 1, False, 'm/5326/3600/1/0/1', '6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1'),

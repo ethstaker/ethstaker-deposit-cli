@@ -53,8 +53,7 @@ def assert_leanxmss_keystores(folder_path: str, mnemonic: str, password: str, ex
     for keystore in keystores:
         assert keystore.version == 5 and keystore.scheme == 'leanxmss'
         account_seed = mnemonic_and_path_to_pq_seed(mnemonic=mnemonic, path=keystore.path, password='')
-        assert keystore.decrypt(password) == account_seed
-        assert keystore.pubkey == leanxmss_pubkey(account_seed, leaves).hex()
+        assert keystore.decrypt(password, built_pubkey=leanxmss_pubkey(account_seed, leaves).hex()) == account_seed
         assert keystore.description.startswith('DEVNET ONLY')
 
 
