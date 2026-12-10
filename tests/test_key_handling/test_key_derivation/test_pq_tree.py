@@ -13,8 +13,11 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     derive_vrf_seed,
     derive_xmss_seed,
     leanxmss_available,
+    leanxmss_check_cache,
     leanxmss_cpu_supported,
-    leanxmss_pubkey,
+    leanxmss_key,
+    tree_cache_from_library,
+    tree_cache_to_library,
 )
 
 # ERC-8517 test vectors
@@ -85,22 +88,66 @@ def test_derive_xmss_seed(account_seed: str, xmss_seed: str) -> None:
 
 
 @pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
-def test_leanxmss_pubkey_devnet() -> None:
+def test_leanxmss_key_devnet() -> None:
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
-    pubkey = leanxmss_pubkey(account_seed, 16)
+    pubkey, cache = leanxmss_key(account_seed, 16)
     assert len(pubkey) == 36
-    assert pubkey == leanxmss_pubkey(account_seed, 16)
-    assert pubkey != leanxmss_pubkey(account_seed, 32)
+    assert cache is None  # an ERC-8519 tree cache holds a whole level of the full tree
+    assert pubkey == leanxmss_key(account_seed, 16)[0]
+    assert pubkey != leanxmss_key(account_seed, 32)[0]
+
+
+FULL_KEY_LEAVES = bytes.fromhex('00000000ffffffff')
+
+
+@pytest.mark.parametrize('level', [32, 31, 30, 22])
+def test_tree_cache_format(level: int) -> None:
+    nodes = os.urandom(18 * 2**(32 - level))
+    cache = tree_cache_from_library(FULL_KEY_LEAVES + nodes)
+    # ERC-8519: version 1, the level, then its 2^(32 - level) nodes of 18 octets
+    assert cache == bytes([1, level]) + nodes
+    assert len(cache) == 2 + 18 * 2**(32 - level)
+    assert tree_cache_to_library(cache) == FULL_KEY_LEAVES + nodes
+
+
+@pytest.mark.parametrize('library_cache', [
+    bytes.fromhex('000000000f000000') + bytes(18),  # a pruned key's, leaves 0 to 15
+    FULL_KEY_LEAVES,  # no node
+    FULL_KEY_LEAVES + bytes(18 * 3),  # not a level
+    FULL_KEY_LEAVES + bytes(18 + 1),  # not whole nodes
+])
+def test_tree_cache_from_library_refuses(library_cache: bytes) -> None:
+    with pytest.raises(ValueError):
+        tree_cache_from_library(library_cache)
+
+
+@pytest.mark.parametrize('cache', [
+    b'',
+    b'\x01',
+    bytes([2, 32]) + bytes(18),  # unknown version
+    bytes([1, 33]) + bytes(18),  # no such level
+    bytes([1, 32]) + bytes(18 * 2),  # length of level 31
+    bytes([1, 31]) + bytes(18),  # length of level 32
+])
+def test_tree_cache_to_library_refuses(cache: bytes) -> None:
+    with pytest.raises(ValueError):
+        tree_cache_to_library(cache)
 
 
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),
                     reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
-def test_leanxmss_pubkey_full() -> None:
+def test_leanxmss_key_full() -> None:
     # Pubkey for the account seed of ERC-8517 test case 0, from a py-lean-pq 0.23.0b2 test run, not from the ERC:
-    # ERC-8519 has no 36-byte test vector yet
+    # ERC-8519's test vectors are still the two-layer scheme's
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
-    assert leanxmss_pubkey(account_seed).hex() == (
-        '91863bcd98466c7afd219b2b46e9bf251374b5fdfda99ee17cb32802700c49c64d3f321d')
+    pubkey, cache = leanxmss_key(account_seed)
+    assert pubkey.hex() == '91863bcd98466c7afd219b2b46e9bf251374b5fdfda99ee17cb32802700c49c64d3f321d'
+    assert cache is not None
+    # py-lean-pq 0.23.0b3 caches level 10: 2^22 nodes
+    assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + 18 * 2**22
+    leanxmss_check_cache(account_seed, pubkey, cache)
+    with pytest.raises(ValueError):
+        leanxmss_check_cache(account_seed, pubkey, cache[:-1] + bytes([cache[-1] ^ 1]))
 
 
 @pytest.mark.skipif(sys.platform == 'win32', reason='Windows asks the OS for AVX2 instead of reading /proc/cpuinfo')
