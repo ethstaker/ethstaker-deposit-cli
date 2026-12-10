@@ -10,6 +10,7 @@ from ethstaker_deposit.key_handling.key_derivation.path import (
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     derive_child_node,
     derive_master_node,
+    derive_vrf_seed,
     derive_xmss_seed,
     leanxmss_available,
     leanxmss_cpu_supported,
@@ -114,3 +115,18 @@ def test_leanxmss_cpu_supported(monkeypatch, tmp_path, machine: str, flags: str,
     cpuinfo = tmp_path / 'cpuinfo'
     cpuinfo.write_text(f'processor\t: 0\nflags\t\t: {flags}\n')
     assert leanxmss_cpu_supported(str(cpuinfo)) is supported
+
+
+@pytest.mark.parametrize('account_seed, vrf_seed', [
+    # Official ERC-8517 Test Cases 0, 1, 3, 4 (validator accounts)
+    ('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1',
+     'e5048c4e07939596458c5b78ce63143c8ba44d228254ab5d8e8325349d740b42'),
+    ('6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1',
+     '8d3511f06d95a8e1a6ec04693bb5ad23c6315981472872529f70ef95795f528b'),
+    ('0c605f1757ec93579bd21b36fc405485831805b12c83f7192a6d8e2e2288f029',
+     '170aed89e7a5927d5d51f4879f26c35f20fc09fdc4d921bae4e9decd336b8e53'),
+    ('467efb6bfc0ee03abf8895395464b3b44600de04dd19d1454ca105ddccc3d0c6',
+     '44c79c2244df1d8e6b4b30393e223681ed1e6f60c8d74640a63dcd7841b49ca6'),
+])
+def test_derive_vrf_seed(account_seed: str, vrf_seed: str) -> None:
+    assert derive_vrf_seed(bytes.fromhex(account_seed)).hex() == vrf_seed

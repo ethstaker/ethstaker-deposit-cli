@@ -1,0 +1,57 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "Generate EIP-8483 post-quantum registration calldata for validators or builders."
+    },
+    "arg_chain_id": {
+      "help": "EIP-155 chain ID of the network (needed for networks without a built-in chain ID, such as ephemery or a devnet).",
+      "prompt": "Please enter the EIP-155 chain ID of this network"
+    },
+    "arg_role": {
+      "help": "Role to register: 'validator' (72-byte pq_data with VRF root) or 'builder' (36-byte pq_data, no VRF).",
+      "prompt": "Choose the role to register"
+    },
+    "arg_mnemonic_language": {
+      "help": "Language of the BIP-39 mnemonic."
+    },
+    "arg_mnemonic": {
+      "help": "Existing BIP-39 mnemonic used to derive ERC-8517 PQ seeds (and matching BLS pubkeys unless --bls_pubkeys is provided).",
+      "prompt": "Please enter your mnemonic separated by spaces (\" \")"
+    },
+    "arg_mnemonic_password": {
+      "help": "Optional BIP-39 mnemonic passphrase (not the keystore password)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "Comma- or space-separated list of 48-byte BLS public keys to bind the PQ registration(s) to."
+    },
+    "arg_start_index": {
+      "help": "Starting ERC-8517 account index (and matching ERC-2334 index when deriving BLS pubkeys from the mnemonic).",
+      "prompt": "Enter the starting account index"
+    },
+    "arg_num_keys": {
+      "help": "Number of PQ registrations to generate when deriving BLS pubkeys from the mnemonic.",
+      "prompt": "How many PQ registrations do you want to generate?"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "Devnet only (requires --devnet_chain_setting): build pruned XMSS/VRF trees over the first N leaves for fast testing."
+    },
+    "arg_folder": {
+      "help": "Output directory where the pq_registrations folder will be created."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "The network for which to generate EIP-8483 PQ registration calldata.",
+        "prompt": "Please choose the (mainnet or testnet) network/chain name"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "Custom devnet JSON setting (overrides --chain; pass --chain_id for PQ registrations)."
+      }
+    },
+    "msg_pq_creation": "\nCreating your post-quantum registration files.",
+    "msg_creation_success": "\nSuccess!\nYour PQ registration files can be found at: ",
+    "msg_pause": "\n\nPress any key.",
+    "err_invalid_bls_pubkey": "Invalid BLS public key: expected 48 bytes of hex.",
+    "err_missing_mnemonic": "--mnemonic is required in non-interactive mode.",
+    "err_verify_registration": "Failed to verify the generated pq_registration_data-*.json file."
+  }
+}

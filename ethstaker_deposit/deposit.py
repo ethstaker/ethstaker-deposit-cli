@@ -12,6 +12,7 @@ from ethstaker_deposit.cli.generate_bls_to_execution_change_keystore import gene
 from ethstaker_deposit.cli.new_mnemonic import new_mnemonic
 from ethstaker_deposit.cli.generate_mnemonic import generate_mnemonic
 from ethstaker_deposit.cli.partial_deposit import partial_deposit
+from ethstaker_deposit.cli.pq_registration import pq_registration
 from ethstaker_deposit.cli.test_keystore import test_keystore
 from ethstaker_deposit.exceptions import MultiLanguageError, ValidationError
 from ethstaker_deposit.utils.click import (
@@ -59,6 +60,7 @@ commands = [
     partial_deposit,
     test_keystore,
     builder,
+    pq_registration,
 ]
 
 
@@ -100,6 +102,7 @@ class SortedGroup(click.Group):
     '--non_interactive',
     callback=deactivate_prompts_callback(["language"]),
     default=False,
+    is_eager=True,
     is_flag=True,
     help=(
         'Disables interactive prompts. Warning: With this flag, there will be no confirmation step(s) to verify the '

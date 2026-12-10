@@ -3,6 +3,7 @@ bls_to_execution_changes_keystore
 builder_keys
 exit_transactions
 partial_deposits
+pq_registrations
 validator_keys
 
 # Python testing & linting:

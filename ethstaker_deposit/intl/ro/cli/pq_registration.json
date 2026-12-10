@@ -1,0 +1,57 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "Generează fișiere keystore post-cuantice ERC-8519 și calldata de pre-înregistrare EIP-8483 pentru validatori sau builderi."
+    },
+    "arg_chain_id": {
+      "help": "ID-ul de lanț EIP-155 al rețelei, folosit în calea depozitului de chei pentru seed-ul leanXMSS (ERC-8517). Este necesar doar pentru rețelele fără un ID de lanț integrat, precum ephemery sau un devnet.",
+      "prompt": "Introdu ID-ul de lanț EIP-155 al acestei rețele"
+    },
+    "arg_role": {
+      "help": "Rolul de înregistrat: 'validator' (pq_data de 72 de octeți cu rădăcină VRF) sau 'builder' (pq_data de 36 de octeți, fără VRF).",
+      "prompt": "Alege rolul de înregistrat"
+    },
+    "arg_mnemonic_language": {
+      "help": "Limba mnemonicului BIP-39."
+    },
+    "arg_mnemonic": {
+      "help": "Mnemonic BIP-39 existent folosit pentru a deriva seed-uri PQ ERC-8517 (și cheile publice BLS corespunzătoare, cu excepția cazului în care este furnizat --bls_pubkeys sau --bls_keystores).",
+      "prompt": "Te rugăm să introduci mnemonicul separat cu spații (\" \")"
+    },
+    "arg_mnemonic_password": {
+      "help": "Frază de acces opțională a mnemonicului BIP-39 (nu este parola keystore-ului)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "Listă separată prin virgule sau spații de chei publice BLS de 48 de octeți la care să fie asociate înregistrările PQ."
+    },
+    "arg_start_index": {
+      "help": "Indexul inițial de cont ERC-8517 (și indexul corespunzător de validator/builder ERC-2334 când se reutilizează un mnemonic comun).",
+      "prompt": "Introdu indexul inițial de cont"
+    },
+    "arg_num_keys": {
+      "help": "Numărul de înregistrări PQ de validator sau builder de generat la derivarea cheilor publice BLS din mnemonicul comun.",
+      "prompt": "Câte înregistrări PQ vrei să generezi?"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "Doar pentru devnet (necesită --devnet_chain_setting): construiește arbori XMSS/VRF trunchiați pe primele N frunze pentru testare rapidă."
+    },
+    "arg_folder": {
+      "help": "Directorul de ieșire în care va fi creat folderul pq_registrations."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "Rețeaua pentru care se generează calldata de înregistrare PQ EIP-8483.",
+        "prompt": "Alege numele rețelei/lanțului (mainnet sau testnet)"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "Setare JSON personalizată pentru devnet (suprascrie --chain; trebuie să includă chain_id pentru înregistrările PQ)."
+      }
+    },
+    "msg_pq_creation": "\nSe creează fișierele tale de înregistrare post-cuantică.",
+    "msg_creation_success": "\nSucces!\nFișierele tale de înregistrare PQ pot fi găsite la: ",
+    "msg_pause": "\n\nApasă orice tastă.",
+    "err_invalid_bls_pubkey": "Cheie publică BLS invalidă: se așteptau 48 de octeți în format hexazecimal.",
+    "err_missing_mnemonic": "--mnemonic (sau --new_mnemonic / --pq_keystore) este necesar în modul neinteractiv.",
+    "err_verify_registration": "Nu s-a putut verifica fișierul pq_registration_data-*.json generat."
+  }
+}

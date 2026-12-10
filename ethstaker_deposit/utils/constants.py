@@ -30,6 +30,7 @@ DEFAULT_BLS_TO_EXECUTION_CHANGES_FOLDER_NAME = 'bls_to_execution_changes'
 DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME = 'bls_to_execution_changes_keystore'
 DEFAULT_EXIT_TRANSACTION_FOLDER_NAME = 'exit_transactions'
 DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME = 'partial_deposits'
+DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME = 'pq_registrations'
 
 # Internationalisation constants
 INTL_CONTENT_PATH = os.path.join('ethstaker_deposit', 'intl')

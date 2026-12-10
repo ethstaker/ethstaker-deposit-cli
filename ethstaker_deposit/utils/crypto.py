@@ -3,6 +3,7 @@ from typing import Any
 from Crypto.Hash import (  # noqa: S413
     SHA256 as _sha256,
     SHA512 as _sha512,
+    keccak as _keccak,
 )
 from Crypto.Protocol.KDF import (
     scrypt as _scrypt,
@@ -16,6 +17,10 @@ from Crypto.Cipher import (  # noqa: S413
 
 def SHA256(x: bytes) -> bytes:
     return _sha256.new(x).digest()
+
+
+def keccak256(x: bytes) -> bytes:
+    return _keccak.new(digest_bits=256, data=x).digest()
 
 
 def scrypt(*, password: str, salt: str, n: int, r: int, p: int, dklen: int) -> bytes:
