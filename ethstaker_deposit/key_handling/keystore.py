@@ -5,6 +5,7 @@ from dataclasses import (
     field as dataclass_field
 )
 import json
+import os
 from jsonschema import validate as js_validate
 
 from py_ecc.bls import G2ProofOfPossession as bls
@@ -13,7 +14,7 @@ from typing import Any, ClassVar, Self
 from unicodedata import normalize
 from uuid import uuid4
 
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_pubkey
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_key
 from ethstaker_deposit.utils.crypto import (
     AES_CTR,
     PBKDF2,
@@ -89,6 +90,7 @@ class Keystore(BytesDataclass):
     Ref: https://github.com/ethereum/EIPs/blob/master/EIPS/eip-2335.md
     """
     SCHEMA: ClassVar[dict[str, Any]] = KEYSTORE_JSON_SCHEMA
+    CHECKSUM_ERROR: ClassVar[str] = "Checksum message error"
 
     crypto: KeystoreCrypto = dataclass_field(default_factory=KeystoreCrypto)
     description: str = ''
@@ -120,6 +122,9 @@ class Keystore(BytesDataclass):
 
     def _pubkey(self, secret: bytes) -> str:
         return bls.SkToPk(int.from_bytes(secret, 'big')).hex()
+
+    def _checksum(self, checksum_key: bytes) -> bytes:
+        return SHA256(checksum_key + self.crypto.cipher.message)
 
     @staticmethod
     def _process_password(password: str) -> bytes:
@@ -164,8 +169,8 @@ class Keystore(BytesDataclass):
         half = len(decryption_key) // 2
         cipher = AES_CTR(key=decryption_key[:half], **keystore.crypto.cipher.params)
         keystore.crypto.cipher.message = cipher.encrypt(secret)
-        keystore.crypto.checksum.message = SHA256(decryption_key[half:] + keystore.crypto.cipher.message)
-        keystore.pubkey = pubkey if pubkey is not None else keystore._pubkey(secret)
+        keystore.pubkey = pubkey if pubkey is not None else keystore._pubkey(secret)  # before the checksum (ERC-8519)
+        keystore.crypto.checksum.message = keystore._checksum(decryption_key[half:])
         keystore.path = path
         keystore.description = description
         return keystore
@@ -187,8 +192,8 @@ class Keystore(BytesDataclass):
         decryption_key = self._get_decryption_key(password, kdf_salt=kdf_salt, decryption_key=decryption_key)
 
         half = len(decryption_key) // 2
-        if SHA256(decryption_key[half:] + self.crypto.cipher.message) != self.crypto.checksum.message:
-            raise ValueError("Checksum message error")
+        if self._checksum(decryption_key[half:]) != self.crypto.checksum.message:
+            raise ValueError(self.CHECKSUM_ERROR)
 
         cipher = AES_CTR(key=decryption_key[:half], **self.crypto.cipher.params)
         return cipher.decrypt(self.crypto.cipher.message)
@@ -224,35 +229,30 @@ class ScryptKeystore(Keystore):
 class LeanXmssKeystore(Keystore):
     """
     Implement an ERC-8519 keystore: EIP 2335 with a 64-byte decryption key, AES-256 and version 5,
-    encrypting an ERC-8517 account seed.
+    encrypting an ERC-8517 account seed. Its checksum also covers `pubkey`, so that `pubkey` cannot be changed
+    without the password: decrypt verifies `pubkey` with the password, and never rebuilds the leanXMSS key.
 
     Ref: https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md
+    and the checksum over `pubkey`: https://github.com/ethereum/ERCs/pull/2364
     """
     SCHEMA: ClassVar[dict[str, Any]] = LEANXMSS_KEYSTORE_JSON_SCHEMA
+    CHECKSUM_ERROR: ClassVar[str] = "Wrong password, or the keystore was modified"
 
     version: int = 5
     scheme: str = 'leanxmss'
 
     def _pubkey(self, secret: bytes) -> str:
-        return leanxmss_pubkey(secret).hex()  # hours: callers that already know the pubkey pass it to encrypt
+        return leanxmss_key(secret)[0].hex()  # hours: callers that already know the pubkey pass it to encrypt
 
-    def decrypt(self, password: str, kdf_salt: bytes | None = None,
-                decryption_key: bytes | None = None, built_pubkey: str | None = None) -> bytes:
+    @staticmethod
+    def cache_path(keystore_path: str) -> str:
         """
-        Retrieve the secret, refusing the keystore if its `pubkey` is not the secret's, as ERC-8519 requires.
-
-        Without `built_pubkey`, the public key is rebuilt from the decrypted secret: a full leanXMSS key takes hours.
-
-        `built_pubkey` skips that rebuild. Pass it only if you built it yourself, from the secret you expect this
-        keystore to hold, for example when you generated the keystore; then also check that the returned
-        secret is the one you expect. Never pass a pubkey read from this keystore, from another file or from
-        anyone else: decrypt would then compare the keystore's pubkey with itself, and accept a keystore whose
-        pubkey was replaced by someone without the password.
+        Path of the tree cache file written next to the keystore at `keystore_path`.
         """
-        secret = super().decrypt(password, kdf_salt, decryption_key)
-        if self.pubkey != (built_pubkey if built_pubkey is not None else self._pubkey(secret)):
-            raise ValueError("Keystore pubkey does not match its secret")
-        return secret
+        return os.path.splitext(keystore_path)[0] + '.treecache'
+
+    def _checksum(self, checksum_key: bytes) -> bytes:
+        return SHA256(checksum_key + self.crypto.cipher.message + bytes.fromhex(self.pubkey))
 
 
 @dataclass

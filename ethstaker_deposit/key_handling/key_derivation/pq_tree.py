@@ -60,15 +60,60 @@ def leanxmss_cpu_supported(cpuinfo_path: str = '/proc/cpuinfo') -> bool:
     return {'avx2', 'pclmulqdq'} <= set(flags)
 
 
-def leanxmss_pubkey(account_seed: bytes, devnet_leaves: int | None = None) -> bytes:
+# ERC-8519 tree cache: version | level L | the 2**(32 - L) nodes of level L, node 0 first
+TREE_CACHE_VERSION = 1
+LEANXMSS_TREE_HEIGHT = 32
+LEANXMSS_NODE_SIZE = 18
+# py-lean-pq's own tree cache starts with the key's first and last leaf index, little endian: all of them for a full key
+_FULL_KEY_LEAVES = (0).to_bytes(4, 'little') + (2**32 - 1).to_bytes(4, 'little')
+
+
+def leanxmss_key(account_seed: bytes, devnet_leaves: int | None = None) -> tuple[bytes, bytes | None]:
     """
-    Return the leanXMSS public key of an ERC-8517 account seed. The full key hashes all 2**32 one-time keys, which
-    takes hours. With `devnet_leaves`, the key is pruned to leaves 0 to `devnet_leaves - 1` and builds in seconds,
-    but its public key is not the specification's.
+    Return the leanXMSS public key of an ERC-8517 account seed and its ERC-8519 tree cache. The full key hashes all
+    2**32 one-time keys, which takes hours. With `devnet_leaves`, the key is pruned to leaves 0 to
+    `devnet_leaves - 1` and builds in seconds, but its public key is not the specification's, and it has no tree
+    cache: an ERC-8519 tree cache holds a whole level of the full tree.
     """
     from py_lean_pq import XmssSecretKey  # not available on every platform
 
     xmss_seed = derive_xmss_seed(account_seed)
-    if devnet_leaves is None:
-        return XmssSecretKey.from_seed(xmss_seed).public_key
-    return XmssSecretKey.from_seed_pruned(xmss_seed, 0, devnet_leaves - 1).public_key
+    if devnet_leaves is not None:
+        return XmssSecretKey.from_seed_pruned(xmss_seed, 0, devnet_leaves - 1).public_key, None
+    key = XmssSecretKey.from_seed(xmss_seed)
+    return key.public_key, tree_cache_from_library(key.cache_to_bytes())
+
+
+def tree_cache_from_library(library_cache: bytes) -> bytes:
+    """
+    The ERC-8519 tree cache of a full key's py-lean-pq tree cache: its leaf indices replaced by version and level.
+    """
+    nodes = library_cache[len(_FULL_KEY_LEAVES):]
+    count = len(nodes) // LEANXMSS_NODE_SIZE
+    level = LEANXMSS_TREE_HEIGHT - (count.bit_length() - 1)
+    if (library_cache[:len(_FULL_KEY_LEAVES)] != _FULL_KEY_LEAVES or not 0 <= level <= LEANXMSS_TREE_HEIGHT
+            or len(nodes) != LEANXMSS_NODE_SIZE * 2**(LEANXMSS_TREE_HEIGHT - level)):
+        raise ValueError("Not the tree cache of a full leanXMSS key")
+    return bytes([TREE_CACHE_VERSION, level]) + nodes
+
+
+def tree_cache_to_library(cache: bytes) -> bytes:
+    """
+    The py-lean-pq tree cache of a full key's ERC-8519 tree cache, refusing a version it does not know or a length
+    that does not match its level, as ERC-8519 requires.
+    """
+    if (len(cache) < 2 or cache[0] != TREE_CACHE_VERSION or cache[1] > LEANXMSS_TREE_HEIGHT
+            or len(cache) != 2 + LEANXMSS_NODE_SIZE * 2**(LEANXMSS_TREE_HEIGHT - cache[1])):
+        raise ValueError("Not an ERC-8519 leanXMSS tree cache")
+    return _FULL_KEY_LEAVES + cache[2:]
+
+
+def leanxmss_check_cache(account_seed: bytes, pubkey: bytes, cache: bytes) -> None:
+    """
+    Raise ValueError unless `cache` is an ERC-8519 tree cache whose nodes give the root of `pubkey`, the public key
+    of the full leanXMSS key of `account_seed`. Takes seconds, where rebuilding the public key takes hours.
+    py-lean-pq 0.23.0b3 only loads level 10, the level it writes, and refuses any other.
+    """
+    from py_lean_pq import XmssSecretKey  # not available on every platform
+
+    XmssSecretKey.from_cache_bytes(derive_xmss_seed(account_seed), pubkey, tree_cache_to_library(cache))

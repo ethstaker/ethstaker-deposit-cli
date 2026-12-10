@@ -102,7 +102,10 @@ def test_pq_registration_validator_and_builder_cli(tmp_path: Path) -> None:
     'extra_args',
     [
         ['--chain', 'mainnet', '--mnemonic', MNEMONIC_24, '--devnet_leanxmss_leaves', '16'],
-        ['--devnet_chain_setting', DEVNET_JSON, '--mnemonic', MNEMONIC_24, '--devnet_leanxmss_leaves', '16'],
+        [  # no chain_id
+            '--devnet_chain_setting', json.dumps({k: v for k, v in json.loads(DEVNET_JSON).items() if k != 'chain_id'}),
+            '--mnemonic', MNEMONIC_24, '--devnet_leanxmss_leaves', '16',
+        ],
         ['--devnet_chain_setting', DEVNET_JSON],
         [
             '--devnet_chain_setting', DEVNET_JSON,

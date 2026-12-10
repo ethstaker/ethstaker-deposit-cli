@@ -6,7 +6,7 @@ import sys
 
 from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.key_handling.key_derivation.path import mnemonic_and_path_to_pq_seed
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_pubkey
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_key
 from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
 from ethstaker_deposit.settings import DEPOSIT_CLI_VERSION, BaseChainSetting
 from ethstaker_deposit.utils.constants import ETH2GWEI
@@ -43,17 +43,20 @@ def get_uuid(key_file: str) -> str:
 
 def assert_leanxmss_keystores(folder_path: str, mnemonic: str, password: str, expected_paths: list[str]) -> None:
     _, _, files = next(os.walk(folder_path))
-    keystores = [LeanXmssKeystore.from_file(os.path.join(folder_path, f))
-                 for f in sorted(files) if f.startswith('keystore-m_5326_')]
+    keystore_files = [os.path.join(folder_path, f)
+                      for f in sorted(files) if f.startswith('keystore-m_5326_') and f.endswith('.json')]
     if not leanxmss_available():  # no py-lean-pq wheels for this platform
-        assert keystores == []
+        assert keystore_files == []
         return
+    keystores = [LeanXmssKeystore.from_file(f) for f in keystore_files]
     assert sorted(keystore.path for keystore in keystores) == sorted(expected_paths)
     leaves = int(os.environ['DEVNET_LEANXMSS_LEAVES'])  # set for every test in conftest.py
-    for keystore in keystores:
+    for keystore_file, keystore in zip(keystore_files, keystores):
         assert keystore.version == 5 and keystore.scheme == 'leanxmss'
         account_seed = mnemonic_and_path_to_pq_seed(mnemonic=mnemonic, path=keystore.path, password='')
-        assert keystore.decrypt(password, built_pubkey=leanxmss_pubkey(account_seed, leaves).hex()) == account_seed
+        assert keystore.pubkey == leanxmss_key(account_seed, leaves)[0].hex()
+        assert not os.path.exists(LeanXmssKeystore.cache_path(keystore_file))  # pruned keys have no tree cache
+        assert keystore.decrypt(password) == account_seed
         assert keystore.description.startswith('DEVNET ONLY')
 
 

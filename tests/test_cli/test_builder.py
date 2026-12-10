@@ -234,7 +234,8 @@ def test_builder_non_interactive(chain: str, leanxmss_files: int) -> None:
     # Plataberget's chain id is >= 2**31 and ephemery has none: no ERC-8517 path
     if not leanxmss_available():  # no py-lean-pq wheels for this platform
         leanxmss_files = 0
-    assert len([f for f in key_files if f.startswith('keystore-m_5326_')]) == leanxmss_files
+    leanxmss_extensions = sorted(os.path.splitext(f)[1] for f in key_files if f.startswith('keystore-m_5326_'))
+    assert leanxmss_extensions == ['.json'] * leanxmss_files  # pruned devnet keys have no tree cache
     assert ('No leanXMSS keystores were created' in result.output) == (leanxmss_files == 0)
 
     clean_builder_folder(my_folder_path)

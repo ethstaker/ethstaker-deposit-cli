@@ -6,9 +6,10 @@ import pytest
 from jsonschema.exceptions import ValidationError as JSValidationError
 from py_ecc.bls import G2ProofOfPossession as bls
 
-from ethstaker_deposit.credentials import Credential, CredentialList, WithdrawalType
+from ethstaker_deposit import credentials as credentials_module
+from ethstaker_deposit.credentials import Credential, CredentialList, WithdrawalType, _keystore_verifier
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
-from ethstaker_deposit.key_handling.keystore import Keystore
+from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
 from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
     EphemerySetting,
@@ -175,6 +176,10 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
     assert not credentials.verify_keystores(filepaths, password, pq=pq)
 
     if pq:
+        # Pruned devnet keys have no tree cache: an ERC-8519 tree cache holds a whole level of the full tree
+        assert not any(os.path.exists(LeanXmssKeystore.cache_path(f)) for f in filepaths)
+        second = CredentialList(credentials.credentials[1:])
+
         # ERC-8519: a pubkey swapped in without the password is refused
         with open(filepaths[1], encoding='utf-8') as file:
             tampered = json.load(file)
@@ -182,7 +187,36 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
         os.chmod(filepaths[1], stat.S_IRUSR | stat.S_IWUSR)
         with open(filepaths[1], 'w', encoding='utf-8') as file:
             json.dump(tampered, file)
-        assert not credentials.verify_keystores(filepaths[1:], password, pq=pq)
+        assert not second.verify_keystores(filepaths[1:], password, pq=pq)
+
+
+def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypatch) -> None:
+    # A full leanXMSS key takes hours to build: py-lean-pq is stood in for, to test what is written and checked
+    pubkey, cache = bytes(range(36)), bytes([1, 32]) + bytes(18)
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
+    checked = []
+    monkeypatch.setattr(credentials_module, 'leanxmss_check_cache', lambda *args: checked.append(args))
+    credential = Credential(
+        mnemonic=MNEMONIC,
+        mnemonic_password='',
+        index=0,
+        amount=32 * ETH2GWEI,
+        chain_setting=MainnetSetting,
+        hex_withdrawal_address=WITHDRAWAL_ADDRESS,
+    )
+    filepath = credential.save_signing_keystore('password', str(tmp_path), 123, pq=True)
+    cache_path = LeanXmssKeystore.cache_path(filepath)
+    assert cache_path == filepath[:-len('.json')] + '.treecache'
+    with open(cache_path, 'rb') as file:
+        assert file.read() == cache
+    assert LeanXmssKeystore.from_file(filepath).pubkey == pubkey.hex()
+
+    assert credential.verify_keystore(filepath, 'password', pq=True)
+    assert checked == [(credential.pq_seed, pubkey, cache)]
+    os.chmod(cache_path, stat.S_IRUSR | stat.S_IWUSR)
+    os.remove(cache_path)
+    assert not _keystore_verifier({'credential': credential, 'keystore_filefolder': filepath,
+                                   'password': 'password', 'pq': True})
 
 
 @pytest.mark.parametrize('chain_setting, index, is_builder, path, seed', [
