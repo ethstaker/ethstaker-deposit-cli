@@ -3,10 +3,6 @@
     "arg_pq_registration": {
       "help": "ERC-8519-Post-Quanten-Keystores und EIP-8483-Vorregistrierungs-Calldata für Validatoren oder Builder erzeugen."
     },
-    "arg_chain_id": {
-      "help": "Die EIP-155-Chain-ID des Netzwerks, die im Pfad des leanXMSS-Seed-Keystores (ERC-8517) verwendet wird. Nur für Netzwerke ohne eingebaute Chain-ID nötig, etwa ephemery oder ein Devnet.",
-      "prompt": "Bitte geben Sie die EIP-155-Chain-ID dieses Netzwerks ein"
-    },
     "arg_role": {
       "help": "Zu registrierende Rolle: 'validator' (72-Byte-pq_data mit VRF-Root) oder 'builder' (36-Byte-pq_data, ohne VRF).",
       "prompt": "Wählen Sie die zu registrierende Rolle"

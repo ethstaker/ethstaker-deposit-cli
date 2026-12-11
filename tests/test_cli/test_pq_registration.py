@@ -22,6 +22,7 @@ MNEMONIC_24 = (
 DEVNET_JSON = json.dumps({
     'network_name': 'hegota-devnet-0',
     'genesis_fork_version': '20000910',
+    'chain_id': 31337,
     'exit_fork_version': '40000910',
     'genesis_validator_root': '21' * 32,
 })
@@ -54,7 +55,6 @@ def test_pq_registration_validator_and_builder_cli(tmp_path: Path) -> None:
             'pq-registration',
             '--role', 'validator',
             '--devnet_chain_setting', DEVNET_JSON,
-            '--chain_id', '31337',
             '--mnemonic', MNEMONIC_24,
             '--start_index', '0',
             '--num_keys', '2',
@@ -82,7 +82,6 @@ def test_pq_registration_validator_and_builder_cli(tmp_path: Path) -> None:
             'pq-registration',
             '--role', 'builder',
             '--devnet_chain_setting', DEVNET_JSON,
-            '--chain_id', '31337',
             '--mnemonic', MNEMONIC_24,
             '--bls_pubkeys', SAMPLE_BLS_PUBKEY,
             '--devnet_leanxmss_leaves', '16',
@@ -104,9 +103,9 @@ def test_pq_registration_validator_and_builder_cli(tmp_path: Path) -> None:
     [
         ['--chain', 'mainnet', '--mnemonic', MNEMONIC_24, '--devnet_leanxmss_leaves', '16'],
         ['--devnet_chain_setting', DEVNET_JSON, '--mnemonic', MNEMONIC_24, '--devnet_leanxmss_leaves', '16'],
-        ['--devnet_chain_setting', DEVNET_JSON, '--chain_id', '31337'],
+        ['--devnet_chain_setting', DEVNET_JSON],
         [
-            '--devnet_chain_setting', DEVNET_JSON, '--chain_id', '31337',
+            '--devnet_chain_setting', DEVNET_JSON,
             '--mnemonic', MNEMONIC_24, '--bls_pubkeys', '0x1234',
         ],
     ],
@@ -129,5 +128,5 @@ def test_pq_registration_rejects_invalid_args(tmp_path: Path, extra_args: list[s
 def test_pq_registration_help() -> None:
     res = CliRunner().invoke(cli, ['--language', 'english', 'pq-registration', '--help'])
     assert res.exit_code == 0
-    for opt in ('--role', '--chain_id', '--bls_pubkeys', '--devnet_leanxmss_leaves'):
+    for opt in ('--role', '--bls_pubkeys', '--devnet_leanxmss_leaves'):
         assert opt in res.output

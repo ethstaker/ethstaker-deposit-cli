@@ -3,10 +3,6 @@
     "arg_pq_registration": {
       "help": "Generează fișiere keystore post-cuantice ERC-8519 și calldata de pre-înregistrare EIP-8483 pentru validatori sau builderi."
     },
-    "arg_chain_id": {
-      "help": "ID-ul de lanț EIP-155 al rețelei, folosit în calea depozitului de chei pentru seed-ul leanXMSS (ERC-8517). Este necesar doar pentru rețelele fără un ID de lanț integrat, precum ephemery sau un devnet.",
-      "prompt": "Introdu ID-ul de lanț EIP-155 al acestei rețele"
-    },
     "arg_role": {
       "help": "Rolul de înregistrat: 'validator' (pq_data de 72 de octeți cu rădăcină VRF) sau 'builder' (pq_data de 36 de octeți, fără VRF).",
       "prompt": "Alege rolul de înregistrat"

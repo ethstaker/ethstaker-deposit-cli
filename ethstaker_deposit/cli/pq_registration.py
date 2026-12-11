@@ -25,7 +25,6 @@ from ethstaker_deposit.utils.click import (
     chain_arguments_decorator,
     choice_prompt_func,
     jit_option,
-    prompt_if_no_chain_id,
     prompt_if_none,
 )
 from ethstaker_deposit.utils.constants import (
@@ -76,17 +75,6 @@ def _derive_bls_pubkeys(mnemonic: str, mnemonic_password: str, start_index: int,
     help=load_text(['arg_pq_registration', 'help'], func=FUNC_NAME),
 )
 @chain_arguments_decorator(FUNC_NAME, __file__, 'arg_chain')
-@jit_option(
-    callback=captive_prompt_callback(
-        lambda num, _: None if num is None else validate_int_range(num, 1, HARDENED_OFFSET),
-        lambda: load_text(['arg_chain_id', 'prompt'], func=FUNC_NAME),
-        prompt_if=prompt_if_no_chain_id,
-    ),
-    default=None,
-    help=lambda: load_text(['arg_chain_id', 'help'], func=FUNC_NAME),
-    param_decls='--chain_id',
-    prompt=False,
-)
 @jit_option(
     callback=captive_prompt_callback(
         lambda value, _: parse_role(value),
@@ -179,7 +167,6 @@ def _derive_bls_pubkeys(mnemonic: str, mnemonic_password: str, start_index: int,
 def pq_registration(
     ctx: click.Context,
     chain_setting: BaseChainSetting,
-    chain_id: int | None,
     role: str,
     mnemonic_language: str | None,
     mnemonic: str | None,
@@ -191,9 +178,6 @@ def pq_registration(
     folder: str,
     **kwargs: Any,
 ) -> None:
-    if chain_setting.CHAIN_ID is None and chain_id is not None:
-        chain_setting = chain_setting._replace(CHAIN_ID=chain_id)
-
     if mnemonic is None:
         if config.non_interactive:
             raise ValidationError(load_text(['err_missing_mnemonic'], func=FUNC_NAME))

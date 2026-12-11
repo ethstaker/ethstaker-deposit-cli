@@ -3,10 +3,6 @@
     "arg_pq_registration": {
       "help": "Buat keystore pasca-kuantum ERC-8519 dan calldata pra-registrasi EIP-8483 untuk validator atau builder."
     },
-    "arg_chain_id": {
-      "help": "Chain ID EIP-155 dari jaringan, yang digunakan dalam jalur keystore seed leanXMSS (ERC-8517). Hanya diperlukan untuk jaringan tanpa chain ID bawaan, seperti ephemery atau devnet.",
-      "prompt": "Masukkan chain ID EIP-155 dari jaringan ini"
-    },
     "arg_role": {
       "help": "Peran yang akan didaftarkan: 'validator' (pq_data 72-byte dengan VRF root) atau 'builder' (pq_data 36-byte, tanpa VRF).",
       "prompt": "Pilih peran yang akan didaftarkan"

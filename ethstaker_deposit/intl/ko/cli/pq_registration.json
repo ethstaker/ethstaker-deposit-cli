@@ -3,10 +3,6 @@
     "arg_pq_registration": {
       "help": "검증자 또는 빌더용 ERC-8519 양자내성 keystore 및 EIP-8483 사전 등록 calldata를 생성합니다."
     },
-    "arg_chain_id": {
-      "help": "네트워크의 EIP-155 체인 ID로, leanXMSS 시드 키스토어 경로(ERC-8517)에 사용됩니다. ephemery나 devnet처럼 기본 제공 체인 ID가 없는 네트워크에서만 필요합니다.",
-      "prompt": "이 네트워크의 EIP-155 체인 ID를 입력하세요"
-    },
     "arg_role": {
       "help": "등록할 역할: 'validator'(VRF 루트가 포함된 72바이트 pq_data) 또는 'builder'(VRF 없는 36바이트 pq_data).",
       "prompt": "등록할 역할을 선택하세요"

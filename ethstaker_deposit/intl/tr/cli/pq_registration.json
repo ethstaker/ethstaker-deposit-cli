@@ -3,10 +3,6 @@
     "arg_pq_registration": {
       "help": "Doğrulayıcılar veya builder'lar için ERC-8519 kuantum sonrası keystore dosyaları ve EIP-8483 ön kayıt calldata verileri oluşturun."
     },
-    "arg_chain_id": {
-      "help": "Ağın EIP-155 zincir kimliği; leanXMSS tohum anahtar deposu yolunda (ERC-8517) kullanılır. Yalnızca ephemery veya bir devnet gibi yerleşik zincir kimliği olmayan ağlar için gereklidir.",
-      "prompt": "Lütfen bu ağın EIP-155 zincir kimliğini girin"
-    },
     "arg_role": {
       "help": "Kaydedilecek rol: 'validator' (VRF köklü 72 bayt pq_data) veya 'builder' (VRF olmadan 36 bayt pq_data).",
       "prompt": "Kaydedilecek rolü seçin"
