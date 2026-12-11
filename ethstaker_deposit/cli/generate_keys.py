@@ -25,6 +25,7 @@ from ethstaker_deposit.utils.constants import (
     HOURS_PER_LEANXMSS_KEY,
     ETH2GWEI
 )
+from ethstaker_deposit.utils.cpu import physical_cores
 from ethstaker_deposit.utils.ascii_art import RHINO_0
 from ethstaker_deposit.utils.click import (
     chain_arguments_decorator_list,
@@ -186,7 +187,7 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
         click.echo(load_text(['msg_unsupported']))
         return
     if credentials.credentials[0].devnet_leanxmss_leaves is None:
-        num_keys, cores = len(credentials.credentials), os.cpu_count() or 1
+        num_keys, cores = len(credentials.credentials), len(physical_cores())
         hours = HOURS_PER_LEANXMSS_KEY * -(-num_keys // cores)
         # One key per core at a time
         gb = f'{GB_PER_LEANXMSS_KEY * min(num_keys, cores):g}'

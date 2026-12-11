@@ -60,6 +60,10 @@ def leanxmss_cpu_supported(cpuinfo_path: str = '/proc/cpuinfo') -> bool:
     return {'avx2', 'pclmulqdq'} <= set(flags)
 
 
+# shortcut: py-lean-pq builds a key on one thread; once it can use more, set this, pass it the number of CPUs of each
+# build, and scale the estimate of build_leanxmss_keystores by the speedup
+LEANXMSS_MULTITHREADED = False
+
 # ERC-8519 tree cache: version | level L | the 2**(32 - L) nodes of level L, node 0 first
 TREE_CACHE_VERSION = 1
 LEANXMSS_TREE_HEIGHT = 32

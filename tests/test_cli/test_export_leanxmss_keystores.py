@@ -1,5 +1,8 @@
+from multiprocessing.pool import ThreadPool
+
 import pytest
 
+from ethstaker_deposit import credentials as credentials_module
 from ethstaker_deposit.cli import generate_keys
 from ethstaker_deposit.credentials import Credential, CredentialList
 from ethstaker_deposit.exceptions import ValidationError
@@ -38,7 +41,7 @@ def exports(monkeypatch) -> list[bool]:
 
 
 def test_full_keygen_warns_hours(monkeypatch, capsys, exports) -> None:
-    monkeypatch.setattr(generate_keys.os, 'cpu_count', lambda: 2)
+    monkeypatch.setattr(generate_keys, 'physical_cores', lambda: [[0, 1], [2, 3]])
     generate_keys.export_leanxmss_keystores(credential_list(3), 'password', 'folder', 0)
     output = capsys.readouterr().out
     # 3 keys on 2 cores is 2 rounds of 17 hours
@@ -82,3 +85,34 @@ def test_failed_verification_raises(monkeypatch, exports) -> None:
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, **kwargs: False)
     with pytest.raises(ValidationError):
         generate_keys.export_leanxmss_keystores(credential_list(1, devnet_leanxmss_leaves=16), 'password', 'f', 0)
+
+
+@pytest.mark.parametrize('seconds, expected', [
+    (0, (0, 1)), (-5, (0, 1)), (59, (0, 1)), (61, (0, 2)), (3600, (1, 0)), (3601, (1, 1)), (17 * 3600, (17, 0)),
+])
+def test_hours_minutes_rounds_up(seconds, expected) -> None:
+    assert credentials_module.hours_minutes(seconds) == expected
+
+
+def test_build_leanxmss_keystores_one_key_per_core(monkeypatch) -> None:
+    # Threads stand in for the pinned processes, which would not see these patches
+    pools = []
+
+    def pool(workers, initializer, initargs):
+        pools.append(workers)
+        return ThreadPool(workers, initializer, initargs)
+    pinned: list[list[int]] = []
+    monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', pool)
+    monkeypatch.setattr(credentials_module.signal, 'signal', lambda *args: None)  # main thread only
+    monkeypatch.setattr(credentials_module, 'physical_cores', lambda: [[0, 1], [2, 3], [4, 5]])
+    monkeypatch.setattr(credentials_module, 'pin_to_cpus', pinned.append)
+    monkeypatch.setattr(credentials_module, '_leanxmss_baseline', lambda: 0.001)
+    monkeypatch.setattr(credentials_module, '_keystore_exporter', lambda kwargs: f"keystore-{kwargs['index']}")
+
+    assert credentials_module.build_leanxmss_keystores([{'index': i} for i in range(5)]) == [
+        f'keystore-{i}' for i in range(5)]
+    assert pools == [3] and sorted(pinned) == [[0], [2], [4]]
+
+    pinned.clear()
+    assert credentials_module.build_leanxmss_keystores([{'index': 0}]) == ['keystore-0']
+    assert pools == [3, 1] and pinned == [[0]]
