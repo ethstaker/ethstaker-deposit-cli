@@ -13,8 +13,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 ## Options
 
 - `--role`: `validator` (default, 72-byte `pq_data` with VRF root, 2014-byte `calldata`) or `builder` (36-byte `pq_data`, 1978-byte `calldata`).
-- `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`).
-- `--chain_id`: EIP-155 chain ID, required when using `--devnet_chain_setting` or a network without a built-in chain ID such as `ephemery`. Must be between `1` and `2^31 - 1` for ERC-8517 derivation.
+- `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`). A `--devnet_chain_setting` must include `chain_id`, the EIP-155 chain ID, between `1` and `2^31 - 1` for ERC-8517 derivation. `ephemery` has no built-in chain ID and is not supported.
 - `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: existing BIP-39 mnemonic used to derive ERC-8517 PQ seeds (and matching `m/12381/3600/<index>/0/0` BLS pubkeys unless `--bls_pubkeys` is given).
 - `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind instead of deriving them from the mnemonic.
 - `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed).
@@ -32,8 +31,7 @@ Generate pruned registration calldata on a devnet:
 ```sh
 ./deposit.sh --non_interactive pq-registration \
   --role validator \
-  --devnet_chain_setting '{"network_name":"hegota-devnet-0","genesis_fork_version":"<FORK_VER>","exit_fork_version":"<EXIT_VER>"}' \
-  --chain_id <CHAIN_ID> \
+  --devnet_chain_setting '{"network_name":"hegota-devnet-0","genesis_fork_version":"<FORK_VER>","exit_fork_version":"<EXIT_VER>","chain_id":<CHAIN_ID>}' \
   --mnemonic "<MNEMONIC>" \
   --start_index 0 \
   --num_keys 1 \

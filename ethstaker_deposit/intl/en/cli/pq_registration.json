@@ -3,10 +3,6 @@
     "arg_pq_registration": {
       "help": "Generate EIP-8483 post-quantum registration calldata for validators or builders."
     },
-    "arg_chain_id": {
-      "help": "EIP-155 chain ID of the network (needed for networks without a built-in chain ID, such as ephemery or a devnet).",
-      "prompt": "Please enter the EIP-155 chain ID of this network"
-    },
     "arg_role": {
       "help": "Role to register: 'validator' (72-byte pq_data with VRF root) or 'builder' (36-byte pq_data, no VRF).",
       "prompt": "Choose the role to register"
@@ -44,7 +40,7 @@
         "prompt": "Please choose the (mainnet or testnet) network/chain name"
       },
       "arg_devnet_chain_setting": {
-        "help": "Custom devnet JSON setting (overrides --chain; pass --chain_id for PQ registrations)."
+        "help": "Custom devnet JSON setting (overrides --chain; must include chain_id for PQ registrations)."
       }
     },
     "msg_pq_creation": "\nCreating your post-quantum registration files.",

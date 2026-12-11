@@ -3,10 +3,6 @@
     "arg_pq_registration": {
       "help": "Gere keystores pós-quânticos ERC-8519 e calldata de pré-registro EIP-8483 para validadores ou builders."
     },
-    "arg_chain_id": {
-      "help": "O ID de cadeia EIP-155 da rede, usado no caminho do keystore da semente leanXMSS (ERC-8517). Necessário apenas para redes sem ID de cadeia embutido, como ephemery ou uma devnet.",
-      "prompt": "Digite o ID de cadeia EIP-155 desta rede"
-    },
     "arg_role": {
       "help": "Função a registrar: 'validator' (pq_data de 72 bytes com raiz VRF) ou 'builder' (pq_data de 36 bytes, sem VRF).",
       "prompt": "Escolha a função a registrar"

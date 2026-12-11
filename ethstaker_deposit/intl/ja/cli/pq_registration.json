@@ -3,10 +3,6 @@
     "arg_pq_registration": {
       "help": "バリデーターまたはビルダー向けの ERC-8519 耐量子キーストアおよび EIP-8483 事前登録用コールデータを生成します。"
     },
-    "arg_chain_id": {
-      "help": "ネットワークの EIP-155 チェーン ID。leanXMSS シードキーストアのパス (ERC-8517) に使用されます。ephemery や devnet など、組み込みのチェーン ID がないネットワークでのみ必要です。",
-      "prompt": "このネットワークの EIP-155 チェーン ID を入力してください"
-    },
     "arg_role": {
       "help": "登録するロール：'validator'（VRF ルート付き 72 バイト pq_data）または 'builder'（VRF なし 36 バイト pq_data）。",
       "prompt": "登録するロールを選択してください"
