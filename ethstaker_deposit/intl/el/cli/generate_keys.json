@@ -10,7 +10,7 @@
         "prompt": "Παρακαλώ επιλέξτε το όνομα δικτύου/αλυσίδας (κεντρικό δίκτυο ή δίκτυο δοκιμών)"
       },
       "arg_devnet_chain_setting": {
-        "help": "[ΜΟΝΟ DEVNET] Ορίστε συγκεκριμένη τιμή GENESIS_FORK_VERSION. Αυτή πρέπει να είναι συμβολοσειρά JSON που περιέχει ένα αντικείμενο με τα ακόλουθα JSON keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount και min_deposit_amount. Πρέπει να είναι παρόμοια με αυτή που θα βρείτε στο settings.py. Αυτό θα παρακάμψει οποιαδήποτε επιλεγμένη αλυσίδα."
+        "help": "[ΜΟΝΟ DEVNET] Ορίστε συγκεκριμένη τιμή GENESIS_FORK_VERSION. Αυτή πρέπει να είναι συμβολοσειρά JSON που περιέχει ένα αντικείμενο με τα ακόλουθα JSON keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, chain_id, multiplier, min_activation_amount και min_deposit_amount. Πρέπει να είναι παρόμοια με αυτή που θα βρείτε στο settings.py. Αυτό θα παρακάμψει οποιαδήποτε επιλεγμένη αλυσίδα."
       }
     },
     "keystore_password": {
@@ -38,10 +38,6 @@
     },
     "arg_pbkdf2": {
       "help": "Χρησιμοποιεί τη συνάρτηση κατακερματισμού pbkdf2 αντί για scrypt για τα αρχεία keystore που δημιουργούνται. "
-    },
-    "arg_chain_id": {
-      "help": "Το αναγνωριστικό αλυσίδας EIP-155 του δικτύου, που χρησιμοποιείται στη διαδρομή του keystore σπόρου leanXMSS (ERC-8517). Χρειάζεται μόνο για δίκτυα χωρίς ενσωματωμένο αναγνωριστικό αλυσίδας, όπως το ephemery ή ένα devnet.",
-      "prompt": "Παρακαλώ εισαγάγετε το αναγνωριστικό αλυσίδας EIP-155 αυτού του δικτύου"
     },
     "arg_devnet_leanxmss_leaves": {
       "help": "[ΜΟΝΟ DEVNET] Δημιουργεί κλειδιά leanXMSS περιορισμένα στα φύλλα 0 έως N-1, σε δευτερόλεπτα αντί για ώρες. Τα δημόσια κλειδιά τους δεν είναι αυτά της προδιαγραφής, οπότε λειτουργούν μόνο σε devnet που έχουν ρυθμιστεί γι' αυτά. Μπορεί επίσης να οριστεί με τη μεταβλητή περιβάλλοντος DEVNET_LEANXMSS_LEAVES. Δεν επιτρέπεται στο mainnet του Ethereum.",

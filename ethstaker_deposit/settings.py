@@ -117,7 +117,8 @@ def get_devnet_chain_setting(network_name: str,
                              genesis_validator_root: str | None,
                              multiplier: int = 1,
                              min_activation_amount: float = 32,
-                             min_deposit_amount: float = 1) -> BaseChainSetting:
+                             min_deposit_amount: float = 1,
+                             chain_id: int | None = None) -> BaseChainSetting:
 
     return BaseChainSetting(
         NETWORK_NAME=network_name,
@@ -127,4 +128,5 @@ def get_devnet_chain_setting(network_name: str,
         MULTIPLIER=multiplier,
         MIN_ACTIVATION_AMOUNT=min_activation_amount,
         MIN_DEPOSIT_AMOUNT=min_deposit_amount,
+        CHAIN_ID=chain_id,
     )

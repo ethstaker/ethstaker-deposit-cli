@@ -31,11 +31,7 @@
       "help": "Usa a função de hash pbkdf2 em vez de scrypt nos arquivos keystore gerados. "
     },
     "arg_devnet_chain_setting": {
-      "help": "[SOMENTE DEVNET] Defina um valor específico para GENESIS_FORK_VERSION. Deve ser uma string JSON contendo um objeto com as seguintes chaves: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount e min_deposit_amount. Deve ser semelhante ao que você encontra em settings.py. Isso substituirá qualquer cadeia selecionada."
-    },
-    "arg_chain_id": {
-      "help": "O ID de cadeia EIP-155 da rede, usado no caminho do keystore da semente leanXMSS (ERC-8517). Necessário apenas para redes sem ID de cadeia embutido, como ephemery ou uma devnet.",
-      "prompt": "Digite o ID de cadeia EIP-155 desta rede"
+      "help": "[SOMENTE DEVNET] Defina um valor específico para GENESIS_FORK_VERSION. Deve ser uma string JSON contendo um objeto com as seguintes chaves: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, chain_id, multiplier, min_activation_amount e min_deposit_amount. Deve ser semelhante ao que você encontra em settings.py. Isso substituirá qualquer cadeia selecionada."
     },
     "arg_devnet_leanxmss_leaves": {
       "help": "[SOMENTE DEVNET] Gera chaves leanXMSS limitadas às folhas 0 a N-1, em segundos em vez de horas. Suas chaves públicas não são as da especificação, então só funcionam em devnets configuradas para elas. Também pode ser definido com a variável de ambiente DEVNET_LEANXMSS_LEAVES. Não permitido na mainnet do Ethereum.",

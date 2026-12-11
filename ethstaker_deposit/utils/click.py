@@ -173,16 +173,6 @@ def prompt_if_other_is_none(other: str) -> Callable[[click.Context, Any, str], b
     return callback
 
 
-def prompt_if_no_chain_id(ctx: click.Context, param: Any, user_input: str) -> bool:
-    '''
-    Returns true if the selected chain has no built-in chain id. To be used with the prompt_if argument from
-    captive_prompt_callback, after the chain options.
-    '''
-    chain_setting = (ctx.params.get('devnet_chain_setting') or ctx.params.get('chain_setting')
-                     or get_chain_setting(ctx.params.get('chain', MAINNET)))
-    return chain_setting.CHAIN_ID is None
-
-
 def prompt_if_other_exists(other: str) -> Callable[[click.Context, Any, str], bool]:
     '''
     Returns true if the other param exists. To be used with the prompt_if argument from captive_prompt_callback.

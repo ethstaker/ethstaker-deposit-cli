@@ -31,11 +31,7 @@
       "help": "생성된 keystore 파일에 scrypt 대신 pbkdf2 해시 함수를 사용합니다. "
     },
     "arg_devnet_chain_setting": {
-      "help": "[DEVNET ONLY] 특정 GENESIS_FORK_VERSION 값을 설정합니다. 다음 키를 포함하는 객체가 담긴 JSON 문자열이어야 합니다: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount 및 min_deposit_amount. settings.py에서 확인할 수 있는 형식과 유사해야 합니다. 이 설정은 선택한 체인을 재정의합니다."
-    },
-    "arg_chain_id": {
-      "help": "네트워크의 EIP-155 체인 ID로, leanXMSS 시드 키스토어 경로(ERC-8517)에 사용됩니다. ephemery나 devnet처럼 기본 제공 체인 ID가 없는 네트워크에서만 필요합니다.",
-      "prompt": "이 네트워크의 EIP-155 체인 ID를 입력하세요"
+      "help": "[DEVNET ONLY] 특정 GENESIS_FORK_VERSION 값을 설정합니다. 다음 키를 포함하는 객체가 담긴 JSON 문자열이어야 합니다: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, chain_id, multiplier, min_activation_amount 및 min_deposit_amount. settings.py에서 확인할 수 있는 형식과 유사해야 합니다. 이 설정은 선택한 체인을 재정의합니다."
     },
     "arg_devnet_leanxmss_leaves": {
       "help": "[DEVNET ONLY] 리프 0부터 N-1까지로 제한된 leanXMSS 키를 몇 시간이 아니라 몇 초 만에 생성합니다. 이 키의 공개 키는 사양의 공개 키가 아니므로, 이를 위해 설정된 devnet에서만 작동합니다. 환경 변수 DEVNET_LEANXMSS_LEAVES로도 설정할 수 있습니다. Ethereum 메인넷에서는 사용할 수 없습니다.",

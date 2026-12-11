@@ -10,7 +10,7 @@
         "prompt": "(mainnet または testnet) ネットワーク/チェーン名を選択してください"
       },
       "arg_devnet_chain_setting": {
-        "help": "[DEVNET ONLY] 特定の GENESIS_FORK_VERSION 値を設定します。network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、multiplier、min_activation_amount、min_deposit_amount のキーを含むオブジェクトの JSON 文字列を指定してください。settings.py にあるものと同様です。選択したチェーンの設定は上書きされます。"
+        "help": "[DEVNET ONLY] 特定の GENESIS_FORK_VERSION 値を設定します。network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、chain_id、multiplier、min_activation_amount、min_deposit_amount のキーを含むオブジェクトの JSON 文字列を指定してください。settings.py にあるものと同様です。選択したチェーンの設定は上書きされます。"
       }
     },
     "keystore_password": {
@@ -38,10 +38,6 @@
     },
     "arg_pbkdf2": {
       "help": "生成されたキーストアファイルに scrypt ではなく pbkdf2 ハッシュ関数を使用します。 "
-    },
-    "arg_chain_id": {
-      "help": "ネットワークの EIP-155 チェーン ID。leanXMSS シードキーストアのパス (ERC-8517) に使用されます。ephemery や devnet など、組み込みのチェーン ID がないネットワークでのみ必要です。",
-      "prompt": "このネットワークの EIP-155 チェーン ID を入力してください"
     },
     "arg_devnet_leanxmss_leaves": {
       "help": "[DEVNET ONLY] リーフ 0 から N-1 に限定した leanXMSS 鍵を、数時間ではなく数秒で生成します。その公開鍵は仕様のものではないため、それに合わせて設定された devnet でのみ機能します。環境変数 DEVNET_LEANXMSS_LEAVES でも設定できます。Ethereum メインネットでは使用できません。",

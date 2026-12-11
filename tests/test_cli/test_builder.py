@@ -231,7 +231,7 @@ def test_builder_non_interactive(chain: str, leanxmss_files: int) -> None:
     _, _, key_files = next(os.walk(builder_keys_folder_path))
     assert len([f for f in key_files if f.startswith('keystore-m_12381_')]) == 1
     assert len([f for f in key_files if f.startswith('builder_deposit_data')]) == 1
-    # Plataberget's chain id is >= 2**31 and ephemery has none without --chain_id: no ERC-8517 path
+    # Plataberget's chain id is >= 2**31 and ephemery has none: no ERC-8517 path
     if not leanxmss_available():  # no py-lean-pq wheels for this platform
         leanxmss_files = 0
     assert len([f for f in key_files if f.startswith('keystore-m_5326_')]) == leanxmss_files
@@ -349,6 +349,7 @@ def test_builder_custom_devnet_chain() -> None:
 
     devnet_chain = {
         "network_name": "hoodicopy",
+        "chain_id": 1337,
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f"
@@ -361,7 +362,6 @@ def test_builder_custom_devnet_chain() -> None:
         'english',
         '0', '0',  # builder_start_index + confirm
         '1',  # num_builders
-        '1337',  # chain_id, prompted because devnets have none built in
         'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address,
         '1',  # builder_amount

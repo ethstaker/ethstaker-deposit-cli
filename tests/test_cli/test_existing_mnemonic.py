@@ -445,6 +445,7 @@ def test_existing_mnemonic_custom_testnet() -> None:
 
     devnet_chain = {
         "network_name": "hoodicopy",
+        "chain_id": 1337,
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f"
@@ -467,7 +468,6 @@ def test_existing_mnemonic_custom_testnet() -> None:
         '--folder', my_folder_path,
         '--mnemonic_password', 'TREZOR',
         '--devnet_chain_setting', devnet_chain_setting,
-        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
 
