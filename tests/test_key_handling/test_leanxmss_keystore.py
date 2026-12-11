@@ -12,10 +12,8 @@ from ethstaker_deposit.key_handling.keystore import (
     LeanXmssScryptKeystore,
 )
 
-# ERC-8519 test vectors, except the pubkey and with it the checksum: the ERC's vectors are still the two-layer scheme's,
-# so the vector files carry a pubkey from py-lean-pq 0.23.0b2 and 0.23.0b3 test runs (see test_pq_tree.py), not from
-# the ERC, and a checksum over it as https://github.com/ethereum/ERCs/pull/2364 specifies,
-# https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md
+# ERC-8519 test vectors, with the single-tree pubkey and the checksum over it from
+# https://github.com/ethereum/ERCs/pull/2364, https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md
 test_vector_password = '𝔱𝔢𝔰𝔱𝔭𝔞𝔰𝔰𝔴𝔬𝔯𝔡🔑'
 test_vector_secret = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
 test_vector_folder = os.path.join(os.getcwd(), 'tests', 'test_key_handling', 'leanxmss_keystore_test_vectors')

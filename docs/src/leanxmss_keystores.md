@@ -25,7 +25,7 @@ The BLS keystores and the deposit data file are written before the leanXMSS buil
 
 Each leanXMSS keystore, `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json`, is written into the same folder as the BLS keystores. `<role>` is `0` for a validator and `1` for a builder. Its format is described in [leanXMSS keystore file](keystore_file.md#leanxmss-keystore-file).
 
-Next to each keystore, a `.treecache` file with the same name holds one level of the leanXMSS tree, about 72 MiB per key, so that a signer does not have to spend hours building the tree again. It holds no secret. Keep it with its keystore: a signer that does not have it can rebuild the tree from the keystore.
+Next to each keystore, a `.treecache` file with the same name holds one level of the leanXMSS tree, about 72 MiB per key, so that a signer does not have to spend hours building the tree again. It holds level 10 of the tree, as described in [leanXMSS keystore file](keystore_file.md#leanxmss-keystore-file). It holds no secret. Keep it with its keystore: a signer that does not have it can rebuild the tree from the keystore.
 
 After writing the files, the command decrypts each leanXMSS keystore and checks its tree cache against its public key.
 
