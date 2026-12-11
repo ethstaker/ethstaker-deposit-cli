@@ -8,7 +8,7 @@ In the context of staking on the Ethereum blockchain, the keystore file is used 
 
 ## leanXMSS keystore file
 
-Next to each validator or builder keystore, these commands also create a post-quantum keystore, `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json`, when the network and the platform support it. Its format is defined in [ERC-8519: Post-Quantum Validator Keystore](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md): an ERC-2335 keystore with version `5`, which encrypts the [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) account seed of the validator or builder and holds its leanXMSS public key in clear.
+Next to each validator or builder keystore, these commands also create a post-quantum keystore, as described in [leanXMSS Keystores](leanxmss_keystores.md), `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json`, when the network and the platform support it. Its format is defined in [ERC-8519: Post-Quantum Validator Keystore](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md): an ERC-2335 keystore with version `5`, which encrypts the [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) account seed of the validator or builder and holds its leanXMSS public key in clear.
 
 The checksum of a leanXMSS keystore also covers its public key, as proposed in [ERC-8519 pull request #2364](https://github.com/ethereum/ERCs/pull/2364), which is not merged yet. A public key changed without the password is therefore refused, like a wrong password: the two cannot be told apart.
 
