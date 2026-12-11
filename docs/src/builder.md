@@ -33,8 +33,10 @@ Generates builder keys and a builder deposit, per [EIP-8282](https://eips.ethere
 
 - **`--devnet_chain_setting`**: The custom chain setting of a devnet or testnet. Note that it will override your `--chain` choice. This should be a JSON string containing an object with the following keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, chain_id, multiplier, min_activation_amount and min_deposit_amount. leanXMSS keystores are only created when chain_id, the EIP-155 chain ID of the network, is set.
 
+- **`--devnet_leanxmss_leaves`**: [DEVNET ONLY] Builds the leanXMSS keys pruned to leaves 0 to N-1, which takes seconds per key instead of hours. N is between 1 and 2^32. The public keys of pruned keys are not those of the full keys the specification describes, so they only work on a devnet set up for pruned keys. This can also be set with the `DEVNET_LEANXMSS_LEAVES` environment variable. Not allowed on Ethereum mainnet.
+
 ## Output files
-A successful call to this command will result in one or many [keystore files](keystore_file.md) created, one per builder, and one builder deposit data (`builder_deposit_data-*.json`) file created. This file follows the same structure as the [Deposit Data file](deposit_data_file.md), with two differences: `withdrawal_credentials` always uses the builder prefix (`0xb0`) followed by the withdrawal address, and `amount` has no protocol-defined maximum.
+A successful call to this command will result in one or many [keystore files](keystore_file.md) created, one per builder, and one builder deposit data (`builder_deposit_data-*.json`) file created. This file follows the same structure as the [Deposit Data file](deposit_data_file.md), with two differences: `withdrawal_credentials` always uses the builder prefix (`0xb0`) followed by the withdrawal address, and `amount` has no protocol-defined maximum. Where the network and platform support it, a [leanXMSS keystore](leanxmss_keystores.md) and its tree cache are also created for each builder, which takes hours.
 
 ## Example Usage
 

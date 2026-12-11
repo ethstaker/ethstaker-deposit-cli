@@ -22,6 +22,7 @@
 
 - [Fully Automatic Key Generation](scripted_keygen.md)
 - [Mnemonic Verification](verify_mnemonic.md)
+- [leanXMSS Keystores](leanxmss_keystores.md)
 
 # File formats
 
