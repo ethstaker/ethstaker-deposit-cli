@@ -1,3 +1,4 @@
+import hashlib
 import os
 import sys
 
@@ -137,14 +138,15 @@ def test_tree_cache_to_library_refuses(cache: bytes) -> None:
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),
                     reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
 def test_leanxmss_key_full() -> None:
-    # Pubkey for the account seed of ERC-8517 test case 0, from a py-lean-pq 0.23.0b2 test run, not from the ERC:
-    # ERC-8519's test vectors are still the two-layer scheme's
+    # Pubkey and cache for the account seed of ERC-8517 test case 0, from py-lean-pq 0.23.0b2 and 0.23.0b3 test runs,
+    # not from the ERC: ERC-8519's test vectors are still the two-layer scheme's
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     pubkey, cache = leanxmss_key(account_seed)
     assert pubkey.hex() == '91863bcd98466c7afd219b2b46e9bf251374b5fdfda99ee17cb32802700c49c64d3f321d'
     assert cache is not None
     # py-lean-pq 0.23.0b3 caches level 10: 2^22 nodes
     assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + 18 * 2**22
+    assert hashlib.sha256(cache).hexdigest() == 'a47c1e6ec33474302b5122b5c041671dd37e1318be32db3cd71dd8dc63fe3e3a'
     leanxmss_check_cache(account_seed, pubkey, cache)
     with pytest.raises(ValueError):
         leanxmss_check_cache(account_seed, pubkey, cache[:-1] + bytes([cache[-1] ^ 1]))
