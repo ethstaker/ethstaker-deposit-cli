@@ -10,7 +10,7 @@
         "prompt": "请选择（主网或测试网）网络名/链名"
       },
       "arg_devnet_chain_setting": {
-        "help": "[DEVNET ONLY] 设置特定的 GENESIS_FORK_VERSION 值。该值应为包含以下键的对象的 JSON 字符串：network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、multiplier、min_activation_amount 和 min_deposit_amount。其格式应类似于 settings.py 中的设置。这将覆盖所选链。"
+        "help": "[DEVNET ONLY] 设置特定的 GENESIS_FORK_VERSION 值。该值应为包含以下键的对象的 JSON 字符串：network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、chain_id、multiplier、min_activation_amount 和 min_deposit_amount。其格式应类似于 settings.py 中的设置。这将覆盖所选链。"
       }
     },
     "keystore_password": {
@@ -38,10 +38,6 @@
     },
     "arg_pbkdf2": {
       "help": "为生成的密钥库文件使用 pbkdf2 哈希函数而不是 scrypt。 "
-    },
-    "arg_chain_id": {
-      "help": "网络的 EIP-155 链 ID，用于 leanXMSS 种子密钥库路径（ERC-8517）。仅在没有内置链 ID 的网络（例如 ephemery 或 devnet）上需要。",
-      "prompt": "请输入此网络的 EIP-155 链 ID"
     },
     "arg_devnet_leanxmss_leaves": {
       "help": "[DEVNET ONLY] 生成限定于叶子 0 到 N-1 的 leanXMSS 密钥，只需几秒钟而不是几个小时。它们的公钥不是规范中的公钥，因此只能在为其设置的 devnet 上使用。也可以通过环境变量 DEVNET_LEANXMSS_LEAVES 设置。不能在以太坊主网上使用。",

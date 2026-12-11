@@ -31,7 +31,7 @@ Generates builder keys and a builder deposit, per [EIP-8282](https://eips.ethere
 
 - **`--folder`**: The folder where keystore and builder deposit data files will be saved.
 
-- **`--devnet_chain_setting`**: The custom chain setting of a devnet or testnet. Note that it will override your `--chain` choice. This should be a JSON string containing an object with the following keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount and min_deposit_amount.
+- **`--devnet_chain_setting`**: The custom chain setting of a devnet or testnet. Note that it will override your `--chain` choice. This should be a JSON string containing an object with the following keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, chain_id, multiplier, min_activation_amount and min_deposit_amount. leanXMSS keystores are only created when chain_id, the EIP-155 chain ID of the network, is set.
 
 ## Output files
 A successful call to this command will result in one or many [keystore files](keystore_file.md) created, one per builder, and one builder deposit data (`builder_deposit_data-*.json`) file created. This file follows the same structure as the [Deposit Data file](deposit_data_file.md), with two differences: `withdrawal_credentials` always uses the builder prefix (`0xb0`) followed by the withdrawal address, and `amount` has no protocol-defined maximum.

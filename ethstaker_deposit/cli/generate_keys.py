@@ -30,7 +30,6 @@ from ethstaker_deposit.utils.click import (
     chain_arguments_decorator_list,
     captive_prompt_callback,
     jit_option,
-    prompt_if_no_chain_id,
     prompt_if_none,
     prompt_if_other_exists,
     prompt_if_other_value,
@@ -69,17 +68,6 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
             type=click.Path(exists=True, file_okay=False, dir_okay=True),
         ),
         *chain_arguments_decorator_list(file_path=__file__),
-        jit_option(
-            callback=captive_prompt_callback(
-                lambda num, _: None if num is None else validate_int_range(num, 1, 2**64),
-                lambda: load_text(['arg_chain_id', 'prompt'], func='generate_keys_arguments_decorator'),
-                prompt_if=prompt_if_no_chain_id,
-            ),
-            default=None,
-            help=lambda: load_text(['arg_chain_id', 'help'], func='generate_keys_arguments_decorator'),
-            param_decls='--chain_id',
-            prompt=False,  # the callback handles the prompt
-        ),
         jit_option(
             callback=captive_prompt_callback(
                 lambda password, _: validate_password_strength(password),
@@ -215,13 +203,10 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
 def generate_keys(ctx: click.Context, validator_start_index: int,
                   num_validators: int, folder: str, chain_setting: BaseChainSetting, keystore_password: str,
                   withdrawal_address: HexAddress, compounding: bool, amount: float, pbkdf2: bool,
-                  chain_id: int | None, devnet_leanxmss_leaves: int | None,
+                  devnet_leanxmss_leaves: int | None,
                   **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
-
-    if chain_setting.CHAIN_ID is None:
-        chain_setting = chain_setting._replace(CHAIN_ID=chain_id)
 
     if not compounding:
         amount = chain_setting.MIN_ACTIVATION_AMOUNT * ETH2GWEI

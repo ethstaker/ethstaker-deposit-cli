@@ -845,6 +845,7 @@ def test_new_mnemonic_custom_testnet(monkeypatch) -> None:
 
     devnet_chain = {
         "network_name": "hoodicopy",
+        "chain_id": 1337,
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f"
@@ -863,7 +864,6 @@ def test_new_mnemonic_custom_testnet(monkeypatch) -> None:
         '--withdrawal_address', withdrawal_address,
         '--folder', my_folder_path,
         '--devnet_chain_setting', devnet_chain_setting,
-        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
     assert result.exit_code == 0
@@ -909,6 +909,7 @@ def test_new_mnemonic_custom_testnet_with_custom_multiplier(monkeypatch) -> None
 
     devnet_chain = {
         "network_name": "devnet",
+        "chain_id": 1337,
         "genesis_fork_version": "01017000",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "9143aa7c615a7f7115e2b6aac319c03529df8242ae705fba9df39b79c59fa8b1",
@@ -928,7 +929,6 @@ def test_new_mnemonic_custom_testnet_with_custom_multiplier(monkeypatch) -> None
         'new-mnemonic',
         '--folder', my_folder_path,
         '--devnet_chain_setting', devnet_chain_setting,
-        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
     assert result.exit_code == 0
@@ -982,6 +982,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet(monkey
 
     devnet_chain = {
         "network_name": "devnet",
+        "chain_id": 1337,
         "genesis_fork_version": "01017000",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "9143aa7c615a7f7115e2b6aac319c03529df8242ae705fba9df39b79c59fa8b1",
@@ -1002,7 +1003,6 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet(monkey
         'new-mnemonic',
         '--folder', my_folder_path,
         '--devnet_chain_setting', devnet_chain_setting,
-        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
     assert result.exit_code == 0
@@ -1056,6 +1056,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet_custom
 
     devnet_chain = {
         "network_name": "devnet",
+        "chain_id": 1337,
         "genesis_fork_version": "01017000",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "9143aa7c615a7f7115e2b6aac319c03529df8242ae705fba9df39b79c59fa8b1",
@@ -1078,7 +1079,6 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet_custom
         'new-mnemonic',
         '--folder', my_folder_path,
         '--devnet_chain_setting', devnet_chain_setting,
-        '--chain_id', '1337',
     ]
     result = runner.invoke(cli, arguments, input=data)
     assert result.exit_code == 0

@@ -10,7 +10,7 @@
         "prompt": "Pilih nama jaringan / rantai (mainnet atau testnet)"
       },
       "arg_devnet_chain_setting": {
-        "help": "[DEVNET ONLY] Tetapkan nilai GENESIS_FORK_VERSION tertentu. Ini harus berupa string JSON yang berisi objek dengan kunci berikut: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount dan min_deposit_amount. Isinya harus serupa dengan yang dapat Anda temukan di settings.py. Ini akan menggantikan chain yang dipilih."
+        "help": "[DEVNET ONLY] Tetapkan nilai GENESIS_FORK_VERSION tertentu. Ini harus berupa string JSON yang berisi objek dengan kunci berikut: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, chain_id, multiplier, min_activation_amount dan min_deposit_amount. Isinya harus serupa dengan yang dapat Anda temukan di settings.py. Ini akan menggantikan chain yang dipilih."
       }
     },
     "keystore_password": {
@@ -38,10 +38,6 @@
     },
     "arg_pbkdf2": {
       "help": "Menggunakan fungsi hash pbkdf2, bukan scrypt, untuk file keystore yang dibuat. "
-    },
-    "arg_chain_id": {
-      "help": "Chain ID EIP-155 dari jaringan, yang digunakan dalam jalur keystore seed leanXMSS (ERC-8517). Hanya diperlukan untuk jaringan tanpa chain ID bawaan, seperti ephemery atau devnet.",
-      "prompt": "Masukkan chain ID EIP-155 dari jaringan ini"
     },
     "arg_devnet_leanxmss_leaves": {
       "help": "[DEVNET ONLY] Membuat kunci leanXMSS yang dipangkas ke daun 0 sampai N-1, dalam hitungan detik, bukan jam. Kunci publiknya tidak sesuai spesifikasi, sehingga hanya berfungsi di devnet yang disiapkan untuknya. Dapat juga diatur dengan variabel lingkungan DEVNET_LEANXMSS_LEAVES. Tidak diizinkan di mainnet Ethereum.",
