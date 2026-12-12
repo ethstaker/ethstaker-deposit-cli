@@ -40,12 +40,14 @@ def exports(monkeypatch) -> list[bool]:
     return calls
 
 
-def test_full_keygen_warns_hours(monkeypatch, capsys, exports) -> None:
+@pytest.mark.parametrize('avx512, hours', [(True, 32), (False, 48)])
+def test_full_keygen_warns_hours(monkeypatch, capsys, exports, avx512: bool, hours: int) -> None:
     monkeypatch.setattr(generate_keys, 'physical_cores', lambda: [[0, 1], [2, 3]])
+    monkeypatch.setattr(generate_keys, 'leanxmss_avx512', lambda: avx512)
     generate_keys.export_leanxmss_keystores(credential_list(3), 'password', 'folder', 0)
     output = capsys.readouterr().out
-    # 3 keys on 2 cores is 2 rounds of 16 hours
-    assert 'about 32 hours for 3 key(s) on 2 CPU core(s)' in output
+    # 3 keys on 2 cores is 2 rounds of 16 hours with AVX-512, of 24 with AVX2
+    assert f'about {hours} hours for 3 key(s) on 2 CPU core(s)' in output
     # 2 keys at a time at 0.5 GB each
     assert 'up to about 1 GB of memory' in output
     assert '--devnet_leanxmss_leaves' in output

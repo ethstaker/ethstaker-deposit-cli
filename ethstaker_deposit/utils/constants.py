@@ -85,7 +85,10 @@ MNEMONIC_LANG_OPTIONS = _add_index_to_options({
 UNICODE_CONTROL_CHARS = list(range(0x00, 0x20)) + list(range(0x7F, 0xA0))
 
 # A full key build with py-lean-pq 0.23.0b3 on one core of a recent desktop CPU with AVX-512 (15.1 hours), rounded up
-HOURS_PER_LEANXMSS_KEY = 16
+HOURS_PER_LEANXMSS_KEY_AVX512 = 16
+# The same core with AVX-512 hidden from py-lean-pq, which then hashes with AVX2: a 2^22-leaf key took 75.3 s against
+# 47.5 s, so 15.1 hours times that, rounded up. Also used on ARM, which is not measured
+HOURS_PER_LEANXMSS_KEY_AVX2 = 24
 # Peak memory of a full key build with py-lean-pq 0.23.0b2 (442 MB, Python included), rounded up
 GB_PER_LEANXMSS_KEY = 0.5
 # A pruned key of 2^22 of the 2^32 leaves, timed before building full keys to estimate their time: about a minute

@@ -52,12 +52,32 @@ def leanxmss_cpu_supported(cpuinfo_path: str = '/proc/cpuinfo') -> bool:
         import ctypes
         # PF_AVX2_INSTRUCTIONS_AVAILABLE; Windows cannot report PCLMULQDQ, which every AVX2 CPU has
         return bool(ctypes.windll.kernel32.IsProcessorFeaturePresent(40))
+    flags = _cpu_flags(cpuinfo_path)
+    # shortcut: no /proc/cpuinfo (e.g. BSD) means we cannot tell, so let py-lean-pq try
+    return flags is None or {'avx2', 'pclmulqdq'} <= flags
+
+
+def leanxmss_avx512(cpuinfo_path: str = '/proc/cpuinfo') -> bool:
+    '''
+    Whether py-lean-pq hashes with AVX-512F here, which its keccak256 picks at run time: 8 states at a time, not 4.
+    '''
+    if platform.machine().lower() not in ('x86_64', 'amd64'):
+        return False
+    if sys.platform == 'win32':
+        import ctypes
+        return bool(ctypes.windll.kernel32.IsProcessorFeaturePresent(41))  # PF_AVX512F_INSTRUCTIONS_AVAILABLE
+    return 'avx512f' in (_cpu_flags(cpuinfo_path) or set())
+
+
+def _cpu_flags(cpuinfo_path: str) -> set[str] | None:
+    '''
+    The CPU flags /proc/cpuinfo lists, which Linux leaves out when the OS does not enable them. None without it.
+    '''
     try:
         with open(cpuinfo_path, encoding='utf-8') as f:
-            flags = next((line.split(':', 1)[1].split() for line in f if line.startswith('flags')), [])
+            return set(next((line.split(':', 1)[1].split() for line in f if line.startswith('flags')), []))
     except OSError:
-        return True  # shortcut: no /proc/cpuinfo (e.g. BSD) means we cannot tell, so let py-lean-pq try
-    return {'avx2', 'pclmulqdq'} <= set(flags)
+        return None
 
 
 # shortcut: py-lean-pq builds a key on one thread; once it can use more, set this, pass it the number of CPUs of each
