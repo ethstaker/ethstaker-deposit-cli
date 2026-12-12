@@ -55,7 +55,7 @@
     "msg_unavailable": "\nHiçbir leanXMSS anahtar deposu oluşturulmadı: leanXMSS kütüphanesi (py-lean-pq) bu platformda kullanılamıyor.",
     "msg_no_avx2": "\nHiçbir leanXMSS anahtar deposu oluşturulmadı: leanXMSS kütüphanesi (py-lean-pq) AVX2 ve PCLMULQDQ destekli bir işlemci gerektiriyor, ancak bu işlemcide bu destek yok.",
     "msg_unsupported": "\nHiçbir leanXMSS anahtar deposu oluşturulmadı: ERC-8517, 1 ile 2147483647 arasında bir zincir kimliği ve 2147483648'in altında anahtar dizinleri gerektirir.",
-    "msg_full_keygen": "\nUYARI: Her anahtar deposunun leanXMSS genel anahtarını oluşturmak saatler sürer: {cores} CPU çekirdeğinde {num_keys} anahtar için yaklaşık {hours} saat ve en fazla yaklaşık {gb} GB bellek. İşlem duraklatılamaz veya devam ettirilemez. BLS anahtar depolarınız ve depozito verileriniz yukarıda zaten yazıldı. Bir devnet için şimdi durdurun ve bunun yerine --devnet_leanxmss_leaves kullanın.",
+    "msg_full_keygen": "\nUYARI: Her anahtar deposunun leanXMSS genel anahtarını oluşturmak saatler sürer: {cores} CPU çekirdeğinde {num_keys} anahtar için yaklaşık {time} ve en fazla yaklaşık {gb} GB bellek. İşlem duraklatılamaz veya devam ettirilemez. BLS anahtar depolarınız ve depozito verileriniz yukarıda zaten yazıldı. Bir devnet için şimdi durdurun ve bunun yerine --devnet_leanxmss_leaves kullanın.",
     "msg_devnet_keygen": "\nUYARI: YALNIZCA DEVNET için leanXMSS anahtar depoları oluşturuluyor. Anahtarları sınırlıdır ve genel anahtarları spesifikasyondakiler değildir.",
     "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı."
   }

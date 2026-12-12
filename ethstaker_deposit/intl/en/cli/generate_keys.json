@@ -55,7 +55,7 @@
     "msg_unavailable": "\nNo leanXMSS keystores were created: the leanXMSS library (py-lean-pq) is not available on this platform.",
     "msg_no_avx2": "\nNo leanXMSS keystores were created: the leanXMSS library (py-lean-pq) needs a CPU with AVX2 and PCLMULQDQ support, which this CPU does not have.",
     "msg_unsupported": "\nNo leanXMSS keystores were created: ERC-8517 needs a chain ID between 1 and 2147483647 and key indices below 2147483648.",
-    "msg_full_keygen": "\nWARNING: Building the leanXMSS public key of each keystore takes hours: about {hours} hours for {num_keys} key(s) on {cores} CPU core(s), using up to about {gb} GB of memory. It cannot be paused or resumed. Your BLS keystores and deposit data are already written above. For a devnet, stop now and use --devnet_leanxmss_leaves instead.",
+    "msg_full_keygen": "\nWARNING: Building the leanXMSS public key of each keystore takes hours: about {time} for {num_keys} key(s) on {cores} CPU core(s), using up to about {gb} GB of memory. It cannot be paused or resumed. Your BLS keystores and deposit data are already written above. For a devnet, stop now and use --devnet_leanxmss_leaves instead.",
     "msg_devnet_keygen": "\nWARNING: Creating DEVNET ONLY leanXMSS keystores. Their keys are pruned and their public keys are not the specification's.",
     "err_verify_keystores": "Failed to verify the leanXMSS keystores."
   }
