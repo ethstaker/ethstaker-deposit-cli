@@ -6,6 +6,7 @@ import time
 import json
 import concurrent.futures
 import multiprocessing
+import multiprocessing.pool
 import signal
 from typing import Any, Self
 from collections.abc import Sequence
@@ -402,25 +403,33 @@ def _leanxmss_baseline() -> float:
     return time.monotonic() - start
 
 
-def hours_minutes(seconds: float) -> tuple[int, int]:
+def format_duration(seconds: float) -> str:
     '''
-    `seconds` in whole hours and minutes, rounded up to at least a minute.
+    `seconds` in hours and minutes, or in minutes under an hour, rounded up to at least a minute.
     '''
-    return divmod(max(1, math.ceil(seconds / 60)), 60)
+    hours, minutes = divmod(max(1, math.ceil(seconds / 60)), 60)
+    if hours:
+        return load_text(['msg_hours_minutes']).format(hours=hours, minutes=minutes)
+    return load_text(['msg_minutes']).format(minutes=minutes)
 
 
-def build_leanxmss_keystores(executor_kwargs: list[dict[str, Any]]) -> list[str]:
+def _pinned_pool(allocation: list[list[int]]) -> multiprocessing.pool.Pool:
     '''
-    Exports full leanXMSS keystores, one key per physical core at a time, each pinned to its core. Shows the time
-    remaining, estimated from a pruned key built first: py-lean-pq does not report progress.
+    A Pool of one worker per entry of `allocation`, each pinned to its CPUs. Ctrl-C must stop leanXMSS key builds,
+    which a signal cannot interrupt: a Pool terminates its workers on exit, and they ignore SIGINT.
     '''
-    allocation = allocate_cpus(len(executor_kwargs), physical_cores(), LEANXMSS_MULTITHREADED)
-    workers = len(allocation)
     cpus: multiprocessing.queues.Queue[list[int]] = multiprocessing.Queue()
     for key_cpus in allocation:
         cpus.put(key_cpus)
-    # Ctrl-C must stop the builds, which a signal cannot interrupt: a Pool terminates its workers on exit
-    with multiprocessing.Pool(workers, initializer=_pin_worker, initargs=(cpus,)) as pool:
+    return multiprocessing.Pool(len(allocation), initializer=_pin_worker, initargs=(cpus,))
+
+
+def leanxmss_key_seconds() -> float:
+    '''
+    The seconds one full leanXMSS key takes on this machine, on the CPUs a key build gets: a pruned key timed, with a
+    progress bar, and scaled to all 2**32 leaves.
+    '''
+    with _pinned_pool(allocate_cpus(1, physical_cores()[:1], LEANXMSS_MULTITHREADED)) as pool:
         baseline = pool.apply_async(_leanxmss_baseline)
         # update_min_steps=0: redraw every second, though a step of a full key's bar takes about a minute
         with click.progressbar(length=1000, label=load_text(['msg_leanxmss_baseline']), show_eta=False,
@@ -430,12 +439,20 @@ def build_leanxmss_keystores(executor_kwargs: list[dict[str, Any]]) -> list[str]
                 baseline.wait(1)
                 bar.update(int(min((time.monotonic() - start) / LEANXMSS_BASELINE_SECONDS, 0.99) * 1000) - bar.pos)
             bar.update(1000 - bar.pos)
-        key_seconds = baseline.get() * 2**32 / LEANXMSS_BASELINE_LEAVES
+        return baseline.get() * 2**32 / LEANXMSS_BASELINE_LEAVES
 
+
+def build_leanxmss_keystores(executor_kwargs: list[dict[str, Any]], key_seconds: float) -> list[str]:
+    '''
+    Exports full leanXMSS keystores, one key per physical core at a time, each pinned to its core. Shows the time
+    remaining, from `key_seconds` per key, corrected after each round of keys: py-lean-pq does not report progress.
+    '''
+    allocation = allocate_cpus(len(executor_kwargs), physical_cores(), LEANXMSS_MULTITHREADED)
+    workers = len(allocation)
+    with _pinned_pool(allocation) as pool:
         results = [pool.apply_async(_keystore_exporter, (kwargs,)) for kwargs in executor_kwargs]
         rounds, rounds_done = -(-len(results) // workers), 0
-        hours_text, minutes_text = load_text(['msg_time_remaining_hours']), load_text(['msg_time_remaining_minutes'])
-        overrun_text = load_text(['msg_time_remaining_overrun'])
+        remaining_text, overrun_text = load_text(['msg_time_remaining']), load_text(['msg_time_remaining_overrun'])
         with click.progressbar(length=1000, label=load_text(['msg_keystore_creation'], func='export_keystores'),
                                show_eta=False, show_percent=True, item_show_func=lambda text: text,
                                update_min_steps=0) as bar:
@@ -445,13 +462,10 @@ def build_leanxmss_keystores(executor_kwargs: list[dict[str, Any]]) -> list[str]
                 if len(done) // workers > rounds_done:  # a round of keys finished: time the others by it
                     rounds_done = len(done) // workers
                     key_seconds = elapsed / rounds_done
-                hours, minutes = hours_minutes(rounds * key_seconds - elapsed)
                 if elapsed >= rounds * key_seconds:  # no estimate left to count down: say so, not "1 min" for hours
                     remaining = overrun_text
-                elif hours:
-                    remaining = hours_text.format(hours=hours, minutes=minutes)
                 else:
-                    remaining = minutes_text.format(minutes=minutes)
+                    remaining = remaining_text.format(time=format_duration(rounds * key_seconds - elapsed))
                 # Never backwards, as when a round took longer than estimated: the time remaining says so
                 bar.update(max(int(min(elapsed / (rounds * key_seconds), 0.99) * 1000) - bar.pos, 0), remaining)
                 time.sleep(1)
@@ -532,7 +546,12 @@ class CredentialList:
                     bar.update(1)
         return cls(credentials)
 
-    def export_keystores(self, password: str, folder: str, timestamp: float, pq: bool = False) -> list[str]:
+    def export_keystores(self, password: str, folder: str, timestamp: float, pq: bool = False,
+                         leanxmss_seconds: float | None = None) -> list[str]:
+        '''
+        Exports the BLS keystores, or with `pq` the leanXMSS ones. Full leanXMSS keys take `leanxmss_seconds` each
+        for the time remaining, which is measured first when not given.
+        '''
         filefolders: list[str] = []
         # Re-use same decryption key and salt
         if len(self.credentials) < 1:
@@ -556,7 +575,8 @@ class CredentialList:
             'pq': pq,
         } for credential in self.credentials]
         if pq and self.credentials[0].devnet_leanxmss_leaves is None:
-            return build_leanxmss_keystores(executor_kwargs)
+            return build_leanxmss_keystores(
+                executor_kwargs, leanxmss_key_seconds() if leanxmss_seconds is None else leanxmss_seconds)
         with click.progressbar(length=len(self.credentials),
                                label=load_text(['msg_keystore_creation']),
                                show_percent=False, show_pos=True) as bar:

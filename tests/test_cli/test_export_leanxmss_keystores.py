@@ -40,14 +40,13 @@ def exports(monkeypatch) -> list[bool]:
     return calls
 
 
-@pytest.mark.parametrize('avx512, hours', [(True, 32), (False, 48)])
-def test_full_keygen_warns_hours(monkeypatch, capsys, exports, avx512: bool, hours: int) -> None:
+def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     monkeypatch.setattr(generate_keys, 'physical_cores', lambda: [[0, 1], [2, 3]])
-    monkeypatch.setattr(generate_keys, 'leanxmss_avx512', lambda: avx512)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 15 * 3600 + 20 * 60)
     generate_keys.export_leanxmss_keystores(credential_list(3), 'password', 'folder', 0)
     output = capsys.readouterr().out
-    # 3 keys on 2 cores is 2 rounds of 16 hours with AVX-512, of 24 with AVX2
-    assert f'about {hours} hours for 3 key(s) on 2 CPU core(s)' in output
+    # 3 keys on 2 cores is 2 rounds of the 15 h 20 min this machine measured
+    assert 'about 30 h 40 min for 3 key(s) on 2 CPU core(s)' in output
     # 2 keys at a time at 0.5 GB each
     assert 'up to about 1 GB of memory' in output
     assert '--devnet_leanxmss_leaves' in output
@@ -90,10 +89,11 @@ def test_failed_verification_raises(monkeypatch, exports) -> None:
 
 
 @pytest.mark.parametrize('seconds, expected', [
-    (0, (0, 1)), (-5, (0, 1)), (59, (0, 1)), (61, (0, 2)), (3600, (1, 0)), (3601, (1, 1)), (17 * 3600, (17, 0)),
+    (0, '1 min'), (-5, '1 min'), (59, '1 min'), (61, '2 min'), (3600, '1 h 0 min'), (3601, '1 h 1 min'),
+    (17 * 3600, '17 h 0 min'),
 ])
-def test_hours_minutes_rounds_up(seconds, expected) -> None:
-    assert credentials_module.hours_minutes(seconds) == expected
+def test_format_duration_rounds_up(seconds, expected) -> None:
+    assert credentials_module.format_duration(seconds) == expected
 
 
 def test_build_leanxmss_keystores_one_key_per_core(monkeypatch) -> None:
@@ -111,10 +111,15 @@ def test_build_leanxmss_keystores_one_key_per_core(monkeypatch) -> None:
     monkeypatch.setattr(credentials_module, '_leanxmss_baseline', lambda: 0.001)
     monkeypatch.setattr(credentials_module, '_keystore_exporter', lambda kwargs: f"keystore-{kwargs['index']}")
 
-    assert credentials_module.build_leanxmss_keystores([{'index': i} for i in range(5)]) == [
+    assert credentials_module.build_leanxmss_keystores([{'index': i} for i in range(5)], 60) == [
         f'keystore-{i}' for i in range(5)]
     assert pools == [3] and sorted(pinned) == [[0], [2], [4]]
 
     pinned.clear()
-    assert credentials_module.build_leanxmss_keystores([{'index': 0}]) == ['keystore-0']
+    assert credentials_module.build_leanxmss_keystores([{'index': 0}], 60) == ['keystore-0']
     assert pools == [3, 1] and pinned == [[0]]
+
+    # The baseline runs on one thread of the first core, scaled from its 2^22 leaves to 2^32
+    pinned.clear()
+    assert credentials_module.leanxmss_key_seconds() == pytest.approx(0.001 * 1024)
+    assert pools == [3, 1, 1] and pinned == [[0]]

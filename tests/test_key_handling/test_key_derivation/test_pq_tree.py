@@ -1,7 +1,6 @@
 import hashlib
 import os
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -16,7 +15,6 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     derive_xmss_seed,
     leanxmss_available,
     leanxmss_check_cache,
-    leanxmss_avx512,
     leanxmss_cpu_supported,
     leanxmss_key,
     tree_cache_from_library,
@@ -167,21 +165,6 @@ def test_leanxmss_cpu_supported(monkeypatch, tmp_path, machine: str, flags: str,
     cpuinfo = tmp_path / 'cpuinfo'
     cpuinfo.write_text(f'processor\t: 0\nflags\t\t: {flags}\n')
     assert leanxmss_cpu_supported(str(cpuinfo)) is supported
-
-
-@pytest.mark.skipif(sys.platform == 'win32', reason='Windows asks the OS for AVX-512 instead of reading /proc/cpuinfo')
-@pytest.mark.parametrize('machine, flags, avx512', [
-    ('x86_64', 'fpu sse2 pclmulqdq avx avx2 avx512f avx512bw avx512vl', True),
-    ('x86_64', 'fpu sse2 pclmulqdq avx avx2', False),
-    ('aarch64', 'fp asimd', False),
-])
-def test_leanxmss_avx512(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, machine: str, flags: str,
-                         avx512: bool) -> None:
-    monkeypatch.setattr('platform.machine', lambda: machine)
-    cpuinfo = tmp_path / 'cpuinfo'
-    cpuinfo.write_text(f'processor\t: 0\nflags\t\t: {flags}\n')
-    assert leanxmss_avx512(str(cpuinfo)) is avx512
-    assert leanxmss_avx512(str(tmp_path / 'missing')) is False
 
 
 @pytest.mark.parametrize('account_seed, vrf_seed', [

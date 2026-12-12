@@ -7,13 +7,11 @@ from collections.abc import Callable
 from eth_typing import HexAddress
 from ethstaker_deposit.credentials import (
     CredentialList,
+    format_duration,
+    leanxmss_key_seconds,
 )
 from ethstaker_deposit.exceptions import ValidationError
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
-    leanxmss_available,
-    leanxmss_avx512,
-    leanxmss_cpu_supported,
-)
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_cpu_supported
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.validation import (
     verify_deposit_data_json,
@@ -26,8 +24,6 @@ from ethstaker_deposit.utils.validation import (
 from ethstaker_deposit.utils.constants import (
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
     GB_PER_LEANXMSS_KEY,
-    HOURS_PER_LEANXMSS_KEY_AVX2,
-    HOURS_PER_LEANXMSS_KEY_AVX512,
     ETH2GWEI
 )
 from ethstaker_deposit.utils.cpu import physical_cores
@@ -192,15 +188,18 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
         click.echo(load_text(['msg_unsupported']))
         return
     if credentials.credentials[0].devnet_leanxmss_leaves is None:
+        # Measured on this machine, before the warning, so that it gives this machine's time
+        leanxmss_seconds = leanxmss_key_seconds()
         num_keys, cores = len(credentials.credentials), len(physical_cores())
-        hours_per_key = HOURS_PER_LEANXMSS_KEY_AVX512 if leanxmss_avx512() else HOURS_PER_LEANXMSS_KEY_AVX2
-        hours = hours_per_key * -(-num_keys // cores)
         # One key per core at a time
+        duration = format_duration(leanxmss_seconds * -(-num_keys // cores))
         gb = f'{GB_PER_LEANXMSS_KEY * min(num_keys, cores):g}'
-        click.echo(load_text(['msg_full_keygen']).format(num_keys=num_keys, cores=cores, hours=hours, gb=gb))
+        click.echo(load_text(['msg_full_keygen']).format(num_keys=num_keys, cores=cores, time=duration, gb=gb))
     else:
+        leanxmss_seconds = None
         click.echo(load_text(['msg_devnet_keygen']))
-    filefolders = credentials.export_keystores(password=password, folder=folder, timestamp=timestamp, pq=True)
+    filefolders = credentials.export_keystores(password=password, folder=folder, timestamp=timestamp, pq=True,
+                                               leanxmss_seconds=leanxmss_seconds)
     if not credentials.verify_keystores(keystore_filefolders=filefolders, password=password, pq=True):
         raise ValidationError(load_text(['err_verify_keystores']))
 
