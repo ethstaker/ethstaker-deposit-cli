@@ -144,7 +144,7 @@ def test_leanxmss_key_full() -> None:
     pubkey, cache = leanxmss_key(account_seed)
     assert pubkey.hex() == '91863bcd98466c7afd219b2b46e9bf251374b5fdfda99ee17cb32802700c49c64d3f321d'
     assert cache is not None
-    # py-lean-pq 0.23.0b3 caches level 10: 2^22 nodes
+    # py-lean-pq 0.23.0 caches level 10: 2^22 nodes
     assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + 18 * 2**22
     # SHA-256 of the binary .treecache file as written, so `sha256sum` on the file gives the same: no text formatting
     assert hashlib.sha256(cache).hexdigest() == 'a47c1e6ec33474302b5122b5c041671dd37e1318be32db3cd71dd8dc63fe3e3a'
