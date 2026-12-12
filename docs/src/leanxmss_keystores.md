@@ -17,7 +17,7 @@ The commands skip leanXMSS keystores, with a message saying why, when:
 
 ## Time and memory
 
-Building the public key of a leanXMSS key means building its whole tree of `2^32` leaves. This takes about 17 hours per key on one core of a recent desktop CPU, and about 0.5 GB of memory. Keys are built in parallel, one per physical CPU core, and on Linux and Windows each build is pinned to one thread of its core. Before it starts, the command shows its estimate of the hours and memory needed. It then times a small pruned key, for about a minute, and shows a progress bar with the estimated time remaining, which it corrects each time a round of keys finishes. A build cannot be paused or resumed: if it is stopped, it starts again from the beginning.
+Building the public key of a leanXMSS key means building its whole tree of `2^32` leaves. This takes about 15 to 16 hours per key on one core of a recent desktop CPU with AVX-512, which the leanXMSS library uses when the CPU has it, and about 0.5 GB of memory. A CPU with only AVX2 takes longer. Keys are built in parallel, one per physical CPU core, and on Linux and Windows each build is pinned to one thread of its core. Before it starts, the command shows its estimate of the hours and memory needed. It then times a small pruned key, for about a minute, and shows a progress bar with the estimated time remaining, which it corrects each time a round of keys finishes. A build cannot be paused or resumed: if it is stopped, it starts again from the beginning.
 
 The BLS keystores and the deposit data file are written before the leanXMSS build starts, so they are not lost if it is stopped.
 

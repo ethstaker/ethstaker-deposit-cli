@@ -84,8 +84,8 @@ MNEMONIC_LANG_OPTIONS = _add_index_to_options({
 # Sundry constants
 UNICODE_CONTROL_CHARS = list(range(0x00, 0x20)) + list(range(0x7F, 0xA0))
 
-# A 2^20-leaf build with py-lean-pq 0.23.0b2 on one core of a recent desktop CPU, times 2^12, rounded up
-HOURS_PER_LEANXMSS_KEY = 17
+# A full key build with py-lean-pq 0.23.0b3 on one core of a recent desktop CPU with AVX-512 (15.1 hours), rounded up
+HOURS_PER_LEANXMSS_KEY = 16
 # Peak memory of a full key build with py-lean-pq 0.23.0b2 (442 MB, Python included), rounded up
 GB_PER_LEANXMSS_KEY = 0.5
 # A pruned key of 2^22 of the 2^32 leaves, timed before building full keys to estimate their time: about a minute
