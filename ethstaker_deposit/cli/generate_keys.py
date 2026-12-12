@@ -9,7 +9,11 @@ from ethstaker_deposit.credentials import (
     CredentialList,
 )
 from ethstaker_deposit.exceptions import ValidationError
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_cpu_supported
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
+    leanxmss_available,
+    leanxmss_avx512,
+    leanxmss_cpu_supported,
+)
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.validation import (
     verify_deposit_data_json,
@@ -22,7 +26,8 @@ from ethstaker_deposit.utils.validation import (
 from ethstaker_deposit.utils.constants import (
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
     GB_PER_LEANXMSS_KEY,
-    HOURS_PER_LEANXMSS_KEY,
+    HOURS_PER_LEANXMSS_KEY_AVX2,
+    HOURS_PER_LEANXMSS_KEY_AVX512,
     ETH2GWEI
 )
 from ethstaker_deposit.utils.cpu import physical_cores
@@ -188,7 +193,8 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
         return
     if credentials.credentials[0].devnet_leanxmss_leaves is None:
         num_keys, cores = len(credentials.credentials), len(physical_cores())
-        hours = HOURS_PER_LEANXMSS_KEY * -(-num_keys // cores)
+        hours_per_key = HOURS_PER_LEANXMSS_KEY_AVX512 if leanxmss_avx512() else HOURS_PER_LEANXMSS_KEY_AVX2
+        hours = hours_per_key * -(-num_keys // cores)
         # One key per core at a time
         gb = f'{GB_PER_LEANXMSS_KEY * min(num_keys, cores):g}'
         click.echo(load_text(['msg_full_keygen']).format(num_keys=num_keys, cores=cores, hours=hours, gb=gb))
