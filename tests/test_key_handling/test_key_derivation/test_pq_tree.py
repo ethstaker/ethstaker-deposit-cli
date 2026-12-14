@@ -1,8 +1,10 @@
 import hashlib
 import os
 import sys
+from pathlib import Path
 
 import pytest
+from Crypto.Hash import keccak  # noqa: S413
 
 from ethstaker_deposit.key_handling.key_derivation.path import (
     mnemonic_and_path_to_pq_seed,
@@ -138,8 +140,9 @@ def test_tree_cache_to_library_refuses(cache: bytes) -> None:
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),
                     reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
 def test_leanxmss_key_full() -> None:
-    # Pubkey for the account seed of ERC-8517 test case 0, as in ERC-8519's test vectors; the cache hash is from a
-    # py-lean-pq 0.23.0b3 test run
+    # Pubkey and tree cache of the account seed of ERC-8517 test case 0, as in ERC-8519's test vectors. The ERC gives
+    # the cache at level 16 and py-lean-pq writes level 10: the level-10 hash is from a py-lean-pq 0.23.0b3 test run,
+    # and its nodes hash up to the ERC's level 16
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     pubkey, cache = leanxmss_key(account_seed)
     assert pubkey.hex() == '91863bcd98466c7afd219b2b46e9bf251374b5fdfda99ee17cb32802700c49c64d3f321d'
@@ -151,6 +154,25 @@ def test_leanxmss_key_full() -> None:
     leanxmss_check_cache(account_seed, pubkey, cache)
     with pytest.raises(ValueError):
         leanxmss_check_cache(account_seed, pubkey, cache[:-1] + bytes([cache[-1] ^ 1]))
+    erc_cache = tree_cache_up(cache, pubkey, 16)
+    assert erc_cache[:8].hex() == '011029db74398160'
+    assert len(erc_cache) == 1179650
+    assert hashlib.sha256(erc_cache).hexdigest() == '09ea078ee4a0596aa8fc745b1c8eaebd9d3382b0c551252d6a3d86433f479198'
+    assert tree_cache_up(erc_cache, pubkey, 32) == bytes([1, 32]) + pubkey[:18]  # the root: the hashing is right
+
+
+def tree_cache_up(cache: bytes, pubkey: bytes, level: int) -> bytes:
+    """
+    The ERC-8519 tree cache of `level` from one of a lower level: each node `j` of level `L` is
+    Truncate_18(Keccak-256(P | ADRS(TREE, 0, L, j) | left | right)), P the second half of `pubkey`.
+    """
+    public_param, nodes = pubkey[18:], [cache[i:i + 18] for i in range(2, len(cache), 18)]
+    for parent_level in range(cache[1] + 1, level + 1):
+        nodes = [keccak.new(digest_bits=256, data=public_param + bytes(9) + bytes([2])
+                            + (0).to_bytes(4, 'big') + parent_level.to_bytes(4, 'big') + j.to_bytes(4, 'big')
+                            + nodes[2 * j] + nodes[2 * j + 1]).digest()[:18]
+                 for j in range(len(nodes) // 2)]
+    return bytes([1, level]) + b''.join(nodes)
 
 
 @pytest.mark.skipif(sys.platform == 'win32', reason='Windows asks the OS for AVX2 instead of reading /proc/cpuinfo')
@@ -160,7 +182,8 @@ def test_leanxmss_key_full() -> None:
     ('x86_64', 'fpu sse2 avx avx2', False),
     ('aarch64', 'fp asimd', True),
 ])
-def test_leanxmss_cpu_supported(monkeypatch, tmp_path, machine: str, flags: str, supported: bool) -> None:
+def test_leanxmss_cpu_supported(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                                machine: str, flags: str, supported: bool) -> None:
     monkeypatch.setattr('platform.machine', lambda: machine)
     cpuinfo = tmp_path / 'cpuinfo'
     cpuinfo.write_text(f'processor\t: 0\nflags\t\t: {flags}\n')
