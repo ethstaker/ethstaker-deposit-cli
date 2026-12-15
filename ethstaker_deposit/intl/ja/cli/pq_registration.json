@@ -28,6 +28,14 @@
       "help": "共有ニーモニックから BLS 公開鍵を導出する際に生成するバリデーターまたはビルダーの PQ 登録数。",
       "prompt": "生成する PQ 登録の数を入力してください"
     },
+    "arg_sweep_thresholds": {
+      "help": "各バリデータのカスタムスイープしきい値（整数の ETH、{min}〜{max}）を順に、カンマまたはスペース区切りで指定します。0 または none はしきい値を設定しません。値を 1 つだけ指定すると、登録するすべてのバリデータに適用されます。",
+      "prompt": "各バリデータのカスタムスイープしきい値を ETH でカンマ区切りで入力するか、全員に 1 つを入力してください（なしは none）"
+    },
+    "arg_consolidation_targets": {
+      "help": "ポスト量子への切り替え時に各バリデータを統合する先のバリデータの BLS 公開鍵を順に、カンマまたはスペース区切りで指定します。none、self、またはそのバリデータ自身の鍵は、代わりに PQ 鍵を登録することを意味します。値を 1 つだけ指定するとすべてのバリデータに適用され、統合先自身がその中にあれば登録し、他はそこへ統合されます。統合されるバリデータには PQ 鍵もスイープしきい値も不要です。",
+      "prompt": "各バリデータの統合先の BLS 公開鍵をカンマ区切りで入力するか、全員に 1 つを入力してください（すべて登録するなら none）"
+    },
     "arg_devnet_leanxmss_leaves": {
       "help": "devnet 専用（--devnet_chain_setting が必要）：高速テスト用に先頭 N 個のリーフだけで剪定された XMSS/VRF ツリーを構築します。"
     },
@@ -60,6 +68,13 @@
     "msg_leaf_zero_warning": "重要: 各登録は leanXMSS 鍵のリーフ 0 で署名されています。\nリーフ 0 は使用済みです。バリデータクライアントや他の署名者に、これらの鍵の\nリーフ 0 で再び署名させないでください。同じリーフで 2 回署名すると鍵が漏洩する\nおそれがあります。署名者がリーフ 1 から始めることを確認してください。",
     "err_pq_keystore_missing": "leanXMSS キーストアが見つかりません: {path}",
     "err_pq_keystore_ambiguous": "leanXMSS キーストアが複数見つかりました。1 つだけ残してください: {path}",
-    "err_verify_keystores": "leanXMSS キーストアの検証に失敗しました: --keystore_password が誤っている、このニーモニックのものではない、またはツリーキャッシュが一致しません。"
+    "err_verify_keystores": "leanXMSS キーストアの検証に失敗しました: --keystore_password が誤っている、このニーモニックのものではない、またはツリーキャッシュが一致しません。",
+    "msg_consolidation_order": "\n統合より先に登録を送信し、取り込まれるまで待ってください。処理時に統合先が有効かつ登録済みでなければ、統合は無視され、手数料は失われます。",
+    "err_invalid_sweep_threshold": "無効なスイープしきい値 {value}: {min}〜{max} の整数の ETH、または 0 か none を指定してください。",
+    "err_invalid_consolidation_target": "無効な統合先: 16 進数の 48 バイトの BLS 公開鍵、none、または self を指定してください。",
+    "err_list_length": "{option} に {count} 個の値があります。1 つ、または {num_keys} 個のバリデータそれぞれに 1 つずつ指定してください。",
+    "err_threshold_on_consolidation": "バリデータ {index} は別のバリデータに統合されるため、スイープしきい値を持てません。none を指定してください。",
+    "err_builder_options": "--sweep_thresholds と --consolidation_targets はバリデータ専用です。",
+    "err_too_many_consolidations": "{count} 個のバリデータが {target} に統合されますが、1 つの統合先に統合できるのは最大 {max} 個です。"
   }
 }

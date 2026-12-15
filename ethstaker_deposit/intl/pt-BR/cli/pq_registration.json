@@ -28,6 +28,14 @@
       "help": "Número de registros PQ de validador ou builder a gerar ao derivar chaves públicas BLS a partir do mnemônico compartilhado.",
       "prompt": "Quantos registros PQ você deseja gerar?"
     },
+    "arg_sweep_thresholds": {
+      "help": "Limite de varredura personalizado em ETH inteiros ({min} a {max}) de cada validador, em ordem, separados por vírgulas ou espaços; 0 ou none não define limite. Um único valor vale para todo validador que se registra.",
+      "prompt": "Informe um limite de varredura personalizado em ETH para cada validador, separados por vírgulas, ou um para todos (none para nenhum)"
+    },
+    "arg_consolidation_targets": {
+      "help": "Chave pública BLS do validador no qual cada validador é consolidado na transição pós-quântica, em ordem, separadas por vírgulas ou espaços. none, self ou a própria chave do validador significa que ele registra sua chave PQ. Um único valor vale para todo validador: o próprio alvo, se estiver entre eles, se registra e os outros são consolidados nele. Validadores consolidados não precisam de chave PQ nem de limite de varredura.",
+      "prompt": "Informe a chave pública BLS na qual cada validador é consolidado, separadas por vírgulas, ou uma para todos (none para registrar todos os validadores)"
+    },
     "arg_devnet_leanxmss_leaves": {
       "help": "Apenas devnet (requer --devnet_chain_setting): construir árvores XMSS/VRF podadas nas primeiras N folhas para testes rápidos."
     },
@@ -60,6 +68,13 @@
     "msg_leaf_zero_warning": "IMPORTANTE: cada registro é assinado com a folha 0 da sua chave leanXMSS.\nA folha 0 agora está usada. Nunca deixe um cliente validador ou outro\nassinante assinar de novo com a folha 0 dessas chaves: assinar duas vezes com\na mesma folha pode expor a chave. Garanta que seu assinante comece na folha 1.",
     "err_pq_keystore_missing": "Nenhum keystore leanXMSS encontrado: {path}",
     "err_pq_keystore_ambiguous": "Mais de um keystore leanXMSS encontrado, mantenha apenas um: {path}",
-    "err_verify_keystores": "Falha ao verificar os keystores leanXMSS: --keystore_password incorreta, eles não são deste mnemônico, ou um cache de árvore não confere."
+    "err_verify_keystores": "Falha ao verificar os keystores leanXMSS: --keystore_password incorreta, eles não são deste mnemônico, ou um cache de árvore não confere.",
+    "msg_consolidation_order": "\nEnvie os registros antes das consolidações e espere que sejam incluídos: uma consolidação é ignorada, e sua taxa perdida, se o alvo não estiver ativo e já registrado quando ela for processada.",
+    "err_invalid_sweep_threshold": "Limite de varredura {value} inválido: esperado ETH inteiro de {min} a {max}, ou 0 ou none.",
+    "err_invalid_consolidation_target": "Alvo de consolidação inválido: esperada uma chave pública BLS de 48 bytes em hex, none ou self.",
+    "err_list_length": "{option} tem {count} valores: informe um, ou um para cada um dos {num_keys} validadores.",
+    "err_threshold_on_consolidation": "O validador {index} é consolidado em outro validador, então não pode ter limite de varredura: informe none.",
+    "err_builder_options": "--sweep_thresholds e --consolidation_targets são apenas para validadores.",
+    "err_too_many_consolidations": "{count} validadores são consolidados em {target}, mas no máximo {max} podem ser consolidados em um alvo."
   }
 }

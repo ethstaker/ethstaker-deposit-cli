@@ -28,6 +28,14 @@
       "help": "Number of registrations to generate. Ignored when --bls_pubkeys is given.",
       "prompt": "How many PQ registrations do you want to generate?"
     },
+    "arg_sweep_thresholds": {
+      "help": "Custom sweep threshold in whole ETH ({min} to {max}) of each validator, in order, comma- or space-separated; 0 or none sets no threshold. A single value applies to every registering validator.",
+      "prompt": "Enter a custom sweep threshold in ETH for each validator, comma-separated, or one for all (none for no custom threshold)"
+    },
+    "arg_consolidation_targets": {
+      "help": "BLS public key of the validator each validator consolidates into at the post-quantum switchover, in order, comma- or space-separated. none, self or the validator's own key means it registers its PQ key instead. A single value applies to every validator, so the target itself, if among them, registers and the others consolidate into it. Consolidating validators need no PQ key and no sweep threshold.",
+      "prompt": "Enter the BLS public key each validator consolidates into, comma-separated, or one for all (none to register every validator)"
+    },
     "arg_devnet_leanxmss_leaves": {
       "help": "Devnet only (requires --devnet_chain_setting): build pruned XMSS/VRF trees over the first N leaves for fast testing."
     },
@@ -60,6 +68,13 @@
     "msg_leaf_zero_warning": "IMPORTANT: each registration is signed with leaf 0 of its leanXMSS key.\nLeaf 0 is now used. Never let a validator client or other signer sign\nwith leaf 0 of these keys again: signing twice with the same leaf can\nexpose the key. Make sure your signer starts at leaf 1.",
     "err_pq_keystore_missing": "No leanXMSS keystore found: {path}",
     "err_pq_keystore_ambiguous": "More than one leanXMSS keystore found, keep only one: {path}",
-    "err_verify_keystores": "Failed to verify the leanXMSS keystores: wrong --keystore_password, or they are not this mnemonic's, or a tree cache does not match."
+    "err_verify_keystores": "Failed to verify the leanXMSS keystores: wrong --keystore_password, or they are not this mnemonic's, or a tree cache does not match.",
+    "msg_consolidation_order": "\nSubmit the registrations before the consolidations, and wait until they are included: a consolidation is ignored, and its fee lost, unless its target is active and already registered when it is processed.",
+    "err_invalid_sweep_threshold": "Invalid sweep threshold {value}: expected whole ETH from {min} to {max}, or 0 or none.",
+    "err_invalid_consolidation_target": "Invalid consolidation target: expected a 48-byte BLS public key in hex, none or self.",
+    "err_list_length": "{option} has {count} values: give one, or one for each of the {num_keys} validators.",
+    "err_threshold_on_consolidation": "Validator {index} consolidates into another validator, so it cannot have a sweep threshold: give it none.",
+    "err_builder_options": "--sweep_thresholds and --consolidation_targets are for validators only.",
+    "err_too_many_consolidations": "{count} validators consolidate into {target}, but at most {max} can consolidate into one target."
   }
 }

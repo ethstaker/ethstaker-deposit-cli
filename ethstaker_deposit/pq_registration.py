@@ -20,6 +20,7 @@ from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
     BaseChainSetting,
 )
+from ethstaker_deposit.utils.constants import ETH2GWEI, MAX_DEPOSIT_AMOUNT
 from ethstaker_deposit.utils.crypto import keccak256
 
 POP_DOMAIN = keccak256(b'leanXMSS registration proof of possession v1')
@@ -32,12 +33,23 @@ VRF_ROOT_LENGTH = 40
 XMSS_MESSAGE_LENGTH = 40
 XMSS_SIGNATURE_LENGTH = 2264
 XMSS_LEAF_INDEX_LENGTH = 4
+SWEEP_THRESHOLD_LENGTH = 2
+# EIP-8148 bounds, in whole ETH: MIN_ACTIVATION_BALANCE to MAX_EFFECTIVE_BALANCE_ELECTRA. 0 sets no threshold
+MIN_SWEEP_THRESHOLD = 32
+MAX_SWEEP_THRESHOLD = MAX_DEPOSIT_AMOUNT // ETH2GWEI
+# A consolidation's pq_data: 32 zero bytes, then the target's BLS public key
+CONSOLIDATION_PREFIX = bytes(32)
+# A target holds at most 2048 ETH, 64 validators of 32 ETH: itself and 63 consolidated into it. Adjust if the
+# maximum effective balance goes to 8192 ETH, which may allow up to 256
+MAX_CONSOLIDATIONS_PER_TARGET = 63
 XMSS_MAX_LEAVES = 2**32
 
 VALIDATOR_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH + VRF_ROOT_LENGTH  # 80
 BUILDER_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH  # 40
-VALIDATOR_CALLDATA_LENGTH = BLS_PUBKEY_LENGTH + VALIDATOR_PQ_DATA_LENGTH + XMSS_SIGNATURE_LENGTH  # 2392
+VALIDATOR_CALLDATA_LENGTH = (
+    BLS_PUBKEY_LENGTH + VALIDATOR_PQ_DATA_LENGTH + SWEEP_THRESHOLD_LENGTH + XMSS_SIGNATURE_LENGTH)  # 2394
 BUILDER_CALLDATA_LENGTH = BLS_PUBKEY_LENGTH + BUILDER_PQ_DATA_LENGTH + XMSS_SIGNATURE_LENGTH  # 2352
+CONSOLIDATION_CALLDATA_LENGTH = BLS_PUBKEY_LENGTH + len(CONSOLIDATION_PREFIX) + BLS_PUBKEY_LENGTH  # 128
 
 ROLE_TO_INDEX: dict[str, int] = {
     'validator': 0,
@@ -81,6 +93,17 @@ def compute_pop_message(*, chain_id: int, bls_pubkey: bytes, xmss_pubkey: bytes)
     return keccak256(POP_DOMAIN + chain_id.to_bytes(32, 'big') + bls_pubkey + xmss_pubkey) + POP_MESSAGE_PADDING
 
 
+def validate_sweep_threshold(sweep_threshold: int) -> int:
+    """
+    Raise ValueError unless `sweep_threshold` is 0, for none, or whole ETH within EIP-8148's bounds.
+    """
+    if isinstance(sweep_threshold, bool) or not isinstance(sweep_threshold, int) or not (
+            sweep_threshold == 0 or MIN_SWEEP_THRESHOLD <= sweep_threshold <= MAX_SWEEP_THRESHOLD):
+        raise ValueError(f"A sweep threshold must be 0 (none) or between {MIN_SWEEP_THRESHOLD} and "
+                         f"{MAX_SWEEP_THRESHOLD} ETH. Got {sweep_threshold!r}.")
+    return sweep_threshold
+
+
 def build_pq_registration_calldata(
     *,
     role: str,
@@ -88,9 +111,11 @@ def build_pq_registration_calldata(
     xmss_pubkey: bytes,
     signature: bytes,
     vrf_root: bytes | None = None,
+    sweep_threshold: int = 0,
 ) -> tuple[bytes, bytes]:
     """
-    Build `(pq_data, calldata)` for an EIP-8483 validator or builder registration.
+    Build `(pq_data, calldata)` for an EIP-8483 validator or builder registration. A validator's `sweep_threshold`,
+    in ETH, goes before the signature, little-endian; 0 sets none.
     """
     role = parse_role(role)
     if len(bls_pubkey) != BLS_PUBKEY_LENGTH:
@@ -104,11 +129,26 @@ def build_pq_registration_calldata(
         if vrf_root is None or len(vrf_root) != VRF_ROOT_LENGTH:
             raise ValueError(f"Validator registration requires a {VRF_ROOT_LENGTH}-byte `vrf_root`.")
         pq_data = xmss_pubkey + vrf_root
-        return pq_data, bls_pubkey + pq_data + signature
+        threshold = validate_sweep_threshold(sweep_threshold).to_bytes(SWEEP_THRESHOLD_LENGTH, 'little')
+        return pq_data, bls_pubkey + pq_data + threshold + signature
 
     if vrf_root is not None:
         raise ValueError("Builder registration does not accept a `vrf_root`.")
+    if sweep_threshold != 0:
+        raise ValueError("Builder registration does not accept a `sweep_threshold`.")
     return xmss_pubkey, bls_pubkey + xmss_pubkey + signature
+
+
+def build_pq_consolidation_calldata(bls_pubkey: bytes, target_pubkey: bytes) -> bytes:
+    """
+    Build the calldata of an EIP-8483 consolidation of the validator with `bls_pubkey` into another validator,
+    `target_pubkey`. It carries no PQ material and no sweep threshold, and needs no proof of possession.
+    """
+    if len(bls_pubkey) != BLS_PUBKEY_LENGTH or len(target_pubkey) != BLS_PUBKEY_LENGTH:
+        raise ValueError(f"Both BLS public keys must be {BLS_PUBKEY_LENGTH} bytes.")
+    if target_pubkey == bls_pubkey:
+        raise ValueError("A validator cannot consolidate into itself: register it instead.")
+    return bls_pubkey + CONSOLIDATION_PREFIX + target_pubkey
 
 
 def verify_xmss_signature(public_key: bytes, message: bytes, signature: bytes) -> bool:
@@ -146,9 +186,11 @@ def validate_pq_registration_setting(chain_setting: BaseChainSetting, devnet_lea
     return chain_id
 
 
-def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_pubkey: bytes) -> dict[str, Any]:
+def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_pubkey: bytes,
+                          sweep_threshold: int = 0) -> dict[str, Any]:
     """
-    The EIP-8483 registration of `credential`'s leanXMSS key, saved at `keystore_filefolder`, for `bls_pubkey`. The
+    The EIP-8483 registration of `credential`'s leanXMSS key, saved at `keystore_filefolder`, for `bls_pubkey`, with
+    a validator's `sweep_threshold` in ETH, 0 for none. The
     keystore must have been verified: its pubkey is trusted. A full key is loaded from its tree cache in seconds; a
     validator's VRF tree is built, which takes minutes for a full one.
     """
@@ -187,6 +229,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
         xmss_pubkey=xmss_pubkey,
         signature=signature,
         vrf_root=vrf,
+        sweep_threshold=sweep_threshold,
     )
 
     entry: dict[str, Any] = {
@@ -196,6 +239,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
     }
     if vrf is not None:
         entry['vrf_root'] = '0x' + vrf.hex()
+        entry['sweep_threshold'] = sweep_threshold
     entry.update({
         'pq_data': '0x' + pq_data.hex(),
         'signature': '0x' + signature.hex(),
@@ -213,6 +257,21 @@ def _pq_registration_builder(kwargs: dict[str, Any]) -> dict[str, Any]:
     return pq_registration_entry(**kwargs)
 
 
+def pq_consolidation_entry(bls_pubkey: bytes, target_pubkey: bytes, chain_setting: BaseChainSetting) -> dict[str, Any]:
+    """
+    The EIP-8483 consolidation of the validator with `bls_pubkey` into the one with `target_pubkey`.
+    """
+    return {
+        'role': 'validator',
+        'bls_pubkey': '0x' + bls_pubkey.hex(),
+        'target_pubkey': '0x' + target_pubkey.hex(),
+        'calldata': '0x' + build_pq_consolidation_calldata(bls_pubkey, target_pubkey).hex(),
+        'chain_id': chain_setting.CHAIN_ID,
+        'network_name': chain_setting.NETWORK_NAME,
+        'deposit_cli_version': DEPOSIT_CLI_VERSION,
+    }
+
+
 def verify_pq_registration_entry(entry: dict[str, Any], chain_setting: BaseChainSetting) -> bool:
     try:
         role = parse_role(entry['role'])
@@ -224,6 +283,9 @@ def verify_pq_registration_entry(entry: dict[str, Any], chain_setting: BaseChain
             return False
 
         bls_pubkey = decode_hex(entry['bls_pubkey'])
+        if 'target_pubkey' in entry:
+            return role == 'validator' and decode_hex(entry['calldata']) == build_pq_consolidation_calldata(
+                bls_pubkey, decode_hex(entry['target_pubkey']))
         xmss_pubkey = decode_hex(entry['xmss_pubkey'])
         pq_data = decode_hex(entry['pq_data'])
         signature = decode_hex(entry['signature'])
@@ -236,6 +298,7 @@ def verify_pq_registration_entry(entry: dict[str, Any], chain_setting: BaseChain
             xmss_pubkey=xmss_pubkey,
             signature=signature,
             vrf_root=vrf_root,
+            sweep_threshold=entry['sweep_threshold'] if role == 'validator' else 0,
         )
         if pq_data != expected_pq_data or calldata != expected_calldata:
             return False

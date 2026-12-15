@@ -28,6 +28,14 @@
       "help": "Nombre d'enregistrements PQ de validateur ou de constructeur à générer lors de la dérivation des clés publiques BLS à partir de la phrase mnémonique partagée.",
       "prompt": "Combien d'enregistrements PQ souhaitez-vous générer ?"
     },
+    "arg_sweep_thresholds": {
+      "help": "Seuil de balayage personnalisé en ETH entiers ({min} à {max}) de chaque validateur, dans l'ordre, séparés par des virgules ou des espaces ; 0 ou none ne fixe aucun seuil. Une seule valeur s'applique à chaque validateur qui s'enregistre.",
+      "prompt": "Saisissez un seuil de balayage personnalisé en ETH pour chaque validateur, séparés par des virgules, ou un pour tous (none pour aucun)"
+    },
+    "arg_consolidation_targets": {
+      "help": "Clé publique BLS du validateur dans lequel chaque validateur est consolidé lors du passage post-quantique, dans l'ordre, séparées par des virgules ou des espaces. none, self ou la propre clé du validateur signifie qu'il enregistre plutôt sa clé PQ. Une seule valeur s'applique à chaque validateur : la cible elle-même, si elle en fait partie, s'enregistre et les autres y sont consolidés. Les validateurs consolidés n'ont besoin ni de clé PQ ni de seuil de balayage.",
+      "prompt": "Saisissez la clé publique BLS dans laquelle chaque validateur est consolidé, séparées par des virgules, ou une pour tous (none pour enregistrer chaque validateur)"
+    },
     "arg_devnet_leanxmss_leaves": {
       "help": "Devnet uniquement (nécessite --devnet_chain_setting) : construire des arbres XMSS/VRF élagués sur les N premières feuilles pour des tests rapides."
     },
@@ -60,6 +68,13 @@
     "msg_leaf_zero_warning": "IMPORTANT : chaque enregistrement est signé avec la feuille 0 de sa clé leanXMSS.\nLa feuille 0 est désormais utilisée. Ne laissez jamais un client validateur ou\nun autre signataire signer à nouveau avec la feuille 0 de ces clés : signer deux\nfois avec la même feuille peut exposer la clé. Assurez-vous que votre signataire\ncommence à la feuille 1.",
     "err_pq_keystore_missing": "Aucun keystore leanXMSS trouvé : {path}",
     "err_pq_keystore_ambiguous": "Plusieurs keystores leanXMSS trouvés, n'en gardez qu'un : {path}",
-    "err_verify_keystores": "Échec de la vérification des keystores leanXMSS : --keystore_password incorrect, ils ne proviennent pas de cette phrase mnémonique, ou un cache d'arbre ne correspond pas."
+    "err_verify_keystores": "Échec de la vérification des keystores leanXMSS : --keystore_password incorrect, ils ne proviennent pas de cette phrase mnémonique, ou un cache d'arbre ne correspond pas.",
+    "msg_consolidation_order": "\nSoumettez les enregistrements avant les consolidations, et attendez qu'ils soient inclus : une consolidation est ignorée, et ses frais perdus, si sa cible n'est pas active et déjà enregistrée lors de son traitement.",
+    "err_invalid_sweep_threshold": "Seuil de balayage {value} invalide : ETH entiers de {min} à {max} attendus, ou 0 ou none.",
+    "err_invalid_consolidation_target": "Cible de consolidation invalide : une clé publique BLS de 48 octets en hexadécimal, none ou self est attendue.",
+    "err_list_length": "{option} a {count} valeurs : donnez-en une, ou une pour chacun des {num_keys} validateurs.",
+    "err_threshold_on_consolidation": "Le validateur {index} est consolidé dans un autre validateur et ne peut donc pas avoir de seuil de balayage : indiquez none.",
+    "err_builder_options": "--sweep_thresholds et --consolidation_targets sont réservés aux validateurs.",
+    "err_too_many_consolidations": "{count} validateurs sont consolidés dans {target}, mais au plus {max} peuvent être consolidés dans une même cible."
   }
 }

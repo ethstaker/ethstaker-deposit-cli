@@ -28,6 +28,14 @@
       "help": "Ortak anımsatma ifadesinden BLS açık anahtarları türetilirken oluşturulacak doğrulayıcı veya builder PQ kayıt sayısı.",
       "prompt": "Kaç adet PQ kaydı oluşturmak istiyorsunuz?"
     },
+    "arg_sweep_thresholds": {
+      "help": "Her doğrulayıcının tam ETH cinsinden ({min} ile {max} arası) özel süpürme eşiği, sırayla, virgül veya boşlukla ayrılmış; 0 veya none eşik ayarlamaz. Tek bir değer kayıt olan her doğrulayıcıya uygulanır.",
+      "prompt": "Her doğrulayıcı için ETH cinsinden özel süpürme eşiğini virgülle ayırarak veya hepsi için bir tane girin (yoksa none)"
+    },
+    "arg_consolidation_targets": {
+      "help": "Her doğrulayıcının kuantum sonrası geçişte birleştirileceği doğrulayıcının BLS açık anahtarı, sırayla, virgül veya boşlukla ayrılmış. none, self veya doğrulayıcının kendi anahtarı, onun bunun yerine PQ anahtarını kaydettiği anlamına gelir. Tek bir değer her doğrulayıcıya uygulanır: hedefin kendisi aralarındaysa kaydolur, diğerleri onunla birleştirilir. Birleştirilen doğrulayıcılar PQ anahtarı ve süpürme eşiği gerektirmez.",
+      "prompt": "Her doğrulayıcının birleştirileceği BLS açık anahtarını virgülle ayırarak veya hepsi için bir tane girin (her doğrulayıcıyı kaydetmek için none)"
+    },
     "arg_devnet_leanxmss_leaves": {
       "help": "Yalnızca devnet (--devnet_chain_setting gerektirir): hızlı test için ilk N yaprak üzerinde budanmış XMSS/VRF ağaçları oluşturun."
     },
@@ -60,6 +68,13 @@
     "msg_leaf_zero_warning": "ÖNEMLİ: her kayıt, leanXMSS anahtarının 0 numaralı yaprağıyla imzalanır.\n0 numaralı yaprak artık kullanılmıştır. Hiçbir doğrulayıcı istemcisinin veya\nbaşka bir imzalayıcının bu anahtarların 0 numaralı yaprağıyla yeniden\nimzalamasına izin vermeyin: aynı yaprakla iki kez imzalamak anahtarı açığa\nçıkarabilir. İmzalayıcınızın 1 numaralı yapraktan başladığından emin olun.",
     "err_pq_keystore_missing": "leanXMSS anahtar deposu bulunamadı: {path}",
     "err_pq_keystore_ambiguous": "Birden fazla leanXMSS anahtar deposu bulundu, yalnızca birini tutun: {path}",
-    "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı: --keystore_password yanlış, bu anımsatma ifadesine ait değiller ya da bir ağaç önbelleği eşleşmiyor."
+    "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı: --keystore_password yanlış, bu anımsatma ifadesine ait değiller ya da bir ağaç önbelleği eşleşmiyor.",
+    "msg_consolidation_order": "\nKayıtları birleştirmelerden önce gönderin ve dahil edilmelerini bekleyin: hedefi işlendiği anda etkin ve önceden kayıtlı değilse birleştirme yok sayılır ve ücreti kaybolur.",
+    "err_invalid_sweep_threshold": "Geçersiz süpürme eşiği {value}: {min} ile {max} arasında tam ETH ya da 0 veya none bekleniyor.",
+    "err_invalid_consolidation_target": "Geçersiz birleştirme hedefi: onaltılık 48 baytlık BLS açık anahtarı, none veya self bekleniyor.",
+    "err_list_length": "{option} {count} değer içeriyor: bir tane, ya da {num_keys} doğrulayıcının her biri için bir tane verin.",
+    "err_threshold_on_consolidation": "{index} numaralı doğrulayıcı başka bir doğrulayıcıyla birleştiriliyor, bu yüzden süpürme eşiği olamaz: none verin.",
+    "err_builder_options": "--sweep_thresholds ve --consolidation_targets yalnızca doğrulayıcılar içindir.",
+    "err_too_many_consolidations": "{count} doğrulayıcı {target} ile birleştiriliyor, ancak bir hedefle en fazla {max} doğrulayıcı birleştirilebilir."
   }
 }

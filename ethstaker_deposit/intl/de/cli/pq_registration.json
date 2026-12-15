@@ -28,6 +28,14 @@
       "help": "Anzahl der zu erzeugenden Validator- oder Builder-PQ-Registrierungen bei Ableitung der BLS-Public-Keys aus der gemeinsamen Mnemonik.",
       "prompt": "Wie viele PQ-Registrierungen möchten Sie erzeugen?"
     },
+    "arg_sweep_thresholds": {
+      "help": "Benutzerdefinierter Sweep-Schwellenwert in ganzen ETH ({min} bis {max}) für jeden Validator, in Reihenfolge, durch Kommas oder Leerzeichen getrennt; 0 oder none setzt keinen Schwellenwert. Ein einzelner Wert gilt für jeden sich registrierenden Validator.",
+      "prompt": "Gib für jeden Validator einen benutzerdefinierten Sweep-Schwellenwert in ETH ein, durch Kommas getrennt, oder einen für alle (none für keinen)"
+    },
+    "arg_consolidation_targets": {
+      "help": "BLS-Public-Key des Validators, in den jeder Validator beim Post-Quanten-Umstieg konsolidiert wird, in Reihenfolge, durch Kommas oder Leerzeichen getrennt. none, self oder der eigene Schlüssel des Validators bedeutet, dass er stattdessen seinen PQ-Schlüssel registriert. Ein einzelner Wert gilt für jeden Validator: Ist das Ziel selbst darunter, registriert es sich, und die anderen werden in es konsolidiert. Konsolidierende Validatoren brauchen keinen PQ-Schlüssel und keinen Sweep-Schwellenwert.",
+      "prompt": "Gib den BLS-Public-Key ein, in den jeder Validator konsolidiert wird, durch Kommas getrennt, oder einen für alle (none, um jeden Validator zu registrieren)"
+    },
     "arg_devnet_leanxmss_leaves": {
       "help": "Nur für Devnets (erfordert --devnet_chain_setting): gekürzte XMSS-/VRF-Bäume über die ersten N Blätter für schnelle Tests aufbauen."
     },
@@ -60,6 +68,13 @@
     "msg_leaf_zero_warning": "WICHTIG: Jede Registrierung wird mit Blatt 0 ihres leanXMSS-Schlüssels signiert.\nBlatt 0 ist damit verbraucht. Lass niemals einen Validator-Client oder einen\nanderen Signierer erneut mit Blatt 0 dieser Schlüssel signieren: zweimal mit\ndemselben Blatt zu signieren kann den Schlüssel preisgeben. Stelle sicher,\ndass dein Signierer bei Blatt 1 beginnt.",
     "err_pq_keystore_missing": "Kein leanXMSS-Keystore gefunden: {path}",
     "err_pq_keystore_ambiguous": "Mehr als ein leanXMSS-Keystore gefunden, behalte nur einen: {path}",
-    "err_verify_keystores": "Die leanXMSS-Keystores konnten nicht verifiziert werden: falsches --keystore_password, sie gehören nicht zu dieser Mnemonik, oder ein Tree-Cache passt nicht."
+    "err_verify_keystores": "Die leanXMSS-Keystores konnten nicht verifiziert werden: falsches --keystore_password, sie gehören nicht zu dieser Mnemonik, oder ein Tree-Cache passt nicht.",
+    "msg_consolidation_order": "\nReiche die Registrierungen vor den Konsolidierungen ein und warte, bis sie aufgenommen sind: Eine Konsolidierung wird ignoriert und ihre Gebühr ist verloren, wenn ihr Ziel bei der Verarbeitung nicht aktiv und bereits registriert ist.",
+    "err_invalid_sweep_threshold": "Ungültiger Sweep-Schwellenwert {value}: erwartet werden ganze ETH von {min} bis {max}, oder 0 oder none.",
+    "err_invalid_consolidation_target": "Ungültiges Konsolidierungsziel: erwartet wird ein 48-Byte-BLS-Public-Key in Hex, none oder self.",
+    "err_list_length": "{option} hat {count} Werte: gib einen an, oder einen für jeden der {num_keys} Validatoren.",
+    "err_threshold_on_consolidation": "Validator {index} wird in einen anderen Validator konsolidiert und kann daher keinen Sweep-Schwellenwert haben: gib none an.",
+    "err_builder_options": "--sweep_thresholds und --consolidation_targets gelten nur für Validatoren.",
+    "err_too_many_consolidations": "{count} Validatoren werden in {target} konsolidiert, aber höchstens {max} können in ein Ziel konsolidiert werden."
   }
 }
