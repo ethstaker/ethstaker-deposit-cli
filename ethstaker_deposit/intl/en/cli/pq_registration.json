@@ -4,7 +4,7 @@
       "help": "Generate EIP-8483 post-quantum registration calldata for validators or builders."
     },
     "arg_role": {
-      "help": "Role to register: 'validator' (72-byte pq_data with VRF root) or 'builder' (36-byte pq_data, no VRF).",
+      "help": "Role to register: 'validator' (80-byte pq_data with VRF root) or 'builder' (40-byte pq_data, no VRF).",
       "prompt": "Choose the role to register"
     },
     "arg_mnemonic_language": {

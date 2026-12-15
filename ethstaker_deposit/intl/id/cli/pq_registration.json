@@ -4,7 +4,7 @@
       "help": "Buat keystore pasca-kuantum ERC-8519 dan calldata pra-registrasi EIP-8483 untuk validator atau builder."
     },
     "arg_role": {
-      "help": "Peran yang akan didaftarkan: 'validator' (pq_data 72-byte dengan VRF root) atau 'builder' (pq_data 36-byte, tanpa VRF).",
+      "help": "Peran yang akan didaftarkan: 'validator' (pq_data 80-byte dengan VRF root) atau 'builder' (pq_data 40-byte, tanpa VRF).",
       "prompt": "Pilih peran yang akan didaftarkan"
     },
     "arg_mnemonic_language": {

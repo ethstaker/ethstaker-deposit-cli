@@ -12,7 +12,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 
 ## Options
 
-- `--role`: `validator` (default, 72-byte `pq_data` with VRF root, 2014-byte `calldata`) or `builder` (36-byte `pq_data`, 1978-byte `calldata`).
+- `--role`: `validator` (default, 80-byte `pq_data` with VRF root, 2392-byte `calldata`) or `builder` (40-byte `pq_data`, 2352-byte `calldata`).
 - `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`). A `--devnet_chain_setting` must include `chain_id`, the EIP-155 chain ID, between `1` and `2^31 - 1` for ERC-8517 derivation. `ephemery` has no built-in chain ID and is not supported.
 - `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: existing BIP-39 mnemonic used to derive ERC-8517 PQ seeds (and matching `m/12381/3600/<index>/0/0` BLS pubkeys unless `--bls_pubkeys` is given).
 - `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind instead of deriving them from the mnemonic.
@@ -22,7 +22,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 
 ## Output file
 
-Writes `<folder>/pq_registrations/pq_registration_data-<timestamp>.json` containing an array of entries. Each entry includes `role`, `bls_pubkey`, `xmss_pubkey` (36 bytes), `vrf_root` (36 bytes, validators only), `pq_data`, `signature` (1894-byte leaf-0 proof of possession), `calldata`, `chain_id`, `network_name`, and `deposit_cli_version` (plus `pruned_range` for devnet pruned keys).
+Writes `<folder>/pq_registrations/pq_registration_data-<timestamp>.json` containing an array of entries. Each entry includes `role`, `bls_pubkey`, `xmss_pubkey` (40 bytes), `vrf_root` (40 bytes, validators only), `pq_data`, `signature` (2264-byte leaf-0 proof of possession), `calldata`, `chain_id`, `network_name`, and `deposit_cli_version` (plus `pruned_range` for devnet pruned keys).
 
 ## Devnet example
 

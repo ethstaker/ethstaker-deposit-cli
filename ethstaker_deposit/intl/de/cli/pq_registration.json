@@ -4,7 +4,7 @@
       "help": "ERC-8519-Post-Quanten-Keystores und EIP-8483-Vorregistrierungs-Calldata für Validatoren oder Builder erzeugen."
     },
     "arg_role": {
-      "help": "Zu registrierende Rolle: 'validator' (72-Byte-pq_data mit VRF-Root) oder 'builder' (36-Byte-pq_data, ohne VRF).",
+      "help": "Zu registrierende Rolle: 'validator' (80-Byte-pq_data mit VRF-Root) oder 'builder' (40-Byte-pq_data, ohne VRF).",
       "prompt": "Wählen Sie die zu registrierende Rolle"
     },
     "arg_mnemonic_language": {

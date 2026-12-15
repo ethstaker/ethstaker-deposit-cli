@@ -4,7 +4,7 @@
       "help": "Δημιουργία μετα-κβαντικών keystore ERC-8519 και δεδομένων κλήσης προεγγραφής EIP-8483 για επικυρωτές ή builders."
     },
     "arg_role": {
-      "help": "Ρόλος προς εγγραφή: 'validator' (pq_data 72 byte με ρίζα VRF) ή 'builder' (pq_data 36 byte, χωρίς VRF).",
+      "help": "Ρόλος προς εγγραφή: 'validator' (pq_data 80 byte με ρίζα VRF) ή 'builder' (pq_data 40 byte, χωρίς VRF).",
       "prompt": "Επιλέξτε τον ρόλο προς εγγραφή"
     },
     "arg_mnemonic_language": {

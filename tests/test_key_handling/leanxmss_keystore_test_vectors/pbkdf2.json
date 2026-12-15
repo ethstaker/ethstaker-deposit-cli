@@ -13,7 +13,7 @@
         "checksum": {
             "function": "sha256",
             "params": {},
-            "message": "d972b9dc0a1ee5b755cba7d14610c81a5a3344075c15a27e9119e211eeafab34"
+            "message": "cc664cb8e099dd9fecb84a51c81eeda314f9a1a73da5fa4dd5224f901c5fc334"
         },
         "cipher": {
             "function": "aes-256-ctr",
@@ -25,7 +25,7 @@
     },
     "description": "This is a test keystore that uses PBKDF2 to secure the secret.",
     "scheme": "leanxmss",
-    "pubkey": "91863bcd98466c7afd219b2b46e9bf251374b5fdfda99ee17cb32802700c49c64d3f321d",
+    "pubkey": "783b39ff49d3bd750b317fb11a4c1b5d14cf2666a981d7cfc5f9ca875237a6beb0db78ecc00eb892",
     "path": "m/5326/3600/1/0/0",
     "uuid": "3e1f7a92-6c4d-4b8e-b5a1-9d2c0f6e7b34",
     "version": 5

@@ -4,7 +4,7 @@
       "help": "Gere keystores pós-quânticos ERC-8519 e calldata de pré-registro EIP-8483 para validadores ou builders."
     },
     "arg_role": {
-      "help": "Função a registrar: 'validator' (pq_data de 72 bytes com raiz VRF) ou 'builder' (pq_data de 36 bytes, sem VRF).",
+      "help": "Função a registrar: 'validator' (pq_data de 80 bytes com raiz VRF) ou 'builder' (pq_data de 40 bytes, sem VRF).",
       "prompt": "Escolha a função a registrar"
     },
     "arg_mnemonic_language": {
