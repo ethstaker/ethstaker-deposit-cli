@@ -11,7 +11,7 @@
       "help": "Limba mnemonicului BIP-39."
     },
     "arg_mnemonic": {
-      "help": "Mnemonic BIP-39 existent folosit pentru a deriva seed-uri PQ ERC-8517 (și cheile publice BLS corespunzătoare, cu excepția cazului în care este furnizat --bls_pubkeys sau --bls_keystores).",
+      "help": "Mnemonic BIP-39 existent folosit pentru a deriva seed-uri PQ ERC-8517 (și cheile publice BLS corespunzătoare, cu excepția cazului în care este furnizat --bls_pubkeys).",
       "prompt": "Te rugăm să introduci mnemonicul separat cu spații (\" \")"
     },
     "arg_mnemonic_password": {
@@ -32,7 +32,13 @@
       "help": "Doar pentru devnet (necesită --devnet_chain_setting): construiește arbori XMSS/VRF trunchiați pe primele N frunze pentru testare rapidă."
     },
     "arg_folder": {
-      "help": "Directorul de ieșire în care va fi creat folderul pq_registrations."
+      "help": "Folderul în care se creează folderul validator_keys (sau builder_keys) pentru keystore-urile leanXMSS și cache-urile lor de arbore."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Folderul în care se creează folderul pq_registrations pentru fișierul de înregistrare. Implicit, --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Folder cu keystore-uri leanXMSS existente și cache-urile lor de arbore din acest mnemonic (cum ar fi folderul validator_keys de la new-mnemonic) de înregistrat, în loc să reconstruiești cheile, ceea ce durează ore. --keystore_password este parola lor."
     },
     "dynamic": {
       "arg_chain": {
@@ -47,7 +53,13 @@
     "msg_creation_success": "\nSucces!\nFișierele tale de înregistrare PQ pot fi găsite la: ",
     "msg_pause": "\n\nApasă orice tastă.",
     "err_invalid_bls_pubkey": "Cheie publică BLS invalidă: se așteptau 48 de octeți în format hexazecimal.",
-    "err_missing_mnemonic": "--mnemonic (sau --new_mnemonic / --pq_keystore) este necesar în modul neinteractiv.",
-    "err_verify_registration": "Nu s-a putut verifica fișierul pq_registration_data-*.json generat."
+    "err_missing_mnemonic": "--mnemonic este necesar în modul neinteractiv.",
+    "err_verify_registration": "Nu s-a putut verifica fișierul pq_registration_data-*.json generat.",
+    "msg_registration_creation": "Se semnează înregistrările tale PQ:\t",
+    "msg_keystores_success": "\nKeystore-urile tale leanXMSS și cache-urile de arbore se află la: ",
+    "msg_leaf_zero_warning": "IMPORTANT: fiecare înregistrare este semnată cu frunza 0 a cheii sale leanXMSS.\nFrunza 0 este acum folosită. Nu lăsa niciodată un client de validator sau alt\nsemnatar să semneze din nou cu frunza 0 a acestor chei: a semna de două ori cu\naceeași frunză poate expune cheia. Asigură-te că semnatarul tău începe de la\nfrunza 1.",
+    "err_pq_keystore_missing": "Nu s-a găsit niciun keystore leanXMSS: {path}",
+    "err_pq_keystore_ambiguous": "S-a găsit mai mult de un keystore leanXMSS, păstrează doar unul: {path}",
+    "err_verify_keystores": "Verificarea keystore-urilor leanXMSS a eșuat: --keystore_password greșită, nu provin din acest mnemonic, sau un cache de arbore nu se potrivește."
   }
 }

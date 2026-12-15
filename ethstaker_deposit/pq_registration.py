@@ -4,15 +4,17 @@ from typing import Any
 
 from eth_utils import decode_hex
 
+from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.exceptions import ValidationError
-from ethstaker_deposit.key_handling.key_derivation.path import mnemonic_and_path_to_pq_seed
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     HARDENED_OFFSET,
-    derive_vrf_seed,
     derive_xmss_seed,
     leanxmss_available,
     leanxmss_cpu_supported,
+    leanxmss_key_from_cache,
+    vrf_root,
 )
+from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
 from ethstaker_deposit.settings import (
     ALL_CHAINS,
     DEPOSIT_CLI_VERSION,
@@ -124,24 +126,16 @@ def verify_xmss_signature(public_key: bytes, message: bytes, signature: bytes) -
         return False
 
 
-def build_pq_registration_entry(
-    *,
-    mnemonic: str,
-    mnemonic_password: str,
-    account_index: int,
-    role: str,
-    bls_pubkey: bytes,
-    chain_setting: BaseChainSetting,
-    devnet_leanxmss_leaves: int | None = None,
-) -> dict[str, Any]:
-    role = parse_role(role)
+def validate_pq_registration_setting(chain_setting: BaseChainSetting, devnet_leanxmss_leaves: int | None) -> int:
+    """
+    The chain id of `chain_setting`. Raise ValidationError unless ERC-8517 can derive keys for this chain, and pruned
+    keys stay off built-in chains.
+    """
     chain_id = chain_setting.CHAIN_ID
     if chain_id is None or not (1 <= chain_id < HARDENED_OFFSET):
         raise ValidationError(
             f"ERC-8517 requires a chain_id between 1 and {HARDENED_OFFSET - 1}. Got {chain_id!r}."
         )
-    if not (0 <= account_index < HARDENED_OFFSET):
-        raise ValidationError(f"`account_index` must satisfy 0 <= index < {HARDENED_OFFSET}. Got {account_index}.")
     if devnet_leanxmss_leaves is not None:
         if chain_setting.NETWORK_NAME in ALL_CHAINS:
             raise ValidationError(
@@ -149,26 +143,38 @@ def build_pq_registration_entry(
             )
         if not (1 <= devnet_leanxmss_leaves <= XMSS_MAX_LEAVES):
             raise ValidationError(f"--devnet_leanxmss_leaves must be between 1 and {XMSS_MAX_LEAVES}.")
+    return chain_id
 
+
+def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_pubkey: bytes) -> dict[str, Any]:
+    """
+    The EIP-8483 registration of `credential`'s leanXMSS key, saved at `keystore_filefolder`, for `bls_pubkey`. The
+    keystore must have been verified: its pubkey is trusted. A full key is loaded from its tree cache in seconds; a
+    validator's VRF tree is built, which takes minutes for a full one.
+    """
     lpq = _require_lean_pq()
-    path = f'm/5326/3600/{chain_id}/{ROLE_TO_INDEX[role]}/{account_index}'
-    account_seed = mnemonic_and_path_to_pq_seed(mnemonic=mnemonic, path=path, password=mnemonic_password)
-    xmss_seed = derive_xmss_seed(account_seed)
+    chain_setting = credential.chain_setting
+    devnet_leanxmss_leaves = credential.devnet_leanxmss_leaves
+    chain_id = validate_pq_registration_setting(chain_setting, devnet_leanxmss_leaves)
+    if credential.pq_seed is None:
+        raise ValidationError("No ERC-8517 seed: chain id or index out of its range.")
+    role = 'builder' if credential.is_builder else 'validator'
 
+    xmss_pubkey = bytes.fromhex(LeanXmssKeystore.from_file(keystore_filefolder).pubkey)
     if devnet_leanxmss_leaves is not None:
-        xmss_key = lpq.XmssSecretKey.from_seed_pruned(xmss_seed, 0, devnet_leanxmss_leaves - 1)
+        xmss_key = lpq.XmssSecretKey.from_seed_pruned(
+            derive_xmss_seed(credential.pq_seed), 0, devnet_leanxmss_leaves - 1)
+        if bytes(xmss_key.public_key) != xmss_pubkey:
+            raise ValidationError(
+                f"--devnet_leanxmss_leaves {devnet_leanxmss_leaves} does not match the keystore {keystore_filefolder}."
+            )
     else:
-        xmss_key = lpq.XmssSecretKey.from_seed(xmss_seed)
-    xmss_pubkey = bytes(xmss_key.public_key)
+        with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
+            xmss_key = leanxmss_key_from_cache(credential.pq_seed, xmss_pubkey, f.read())
 
-    vrf_root: bytes | None = None
+    vrf: bytes | None = None
     if role == 'validator':
-        vrf_seed = derive_vrf_seed(account_seed)
-        if devnet_leanxmss_leaves is not None:
-            vrf_key = lpq.VrfKey.from_seed_pruned(vrf_seed, 0, devnet_leanxmss_leaves - 1)
-        else:
-            vrf_key = lpq.VrfKey.from_seed(vrf_seed)
-        vrf_root = bytes(vrf_key.root())
+        vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves)
 
     pop_message = compute_pop_message(chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
     signature = bytes(xmss_key.sign(pop_message, POP_LEAF_INDEX))
@@ -180,7 +186,7 @@ def build_pq_registration_entry(
         bls_pubkey=bls_pubkey,
         xmss_pubkey=xmss_pubkey,
         signature=signature,
-        vrf_root=vrf_root,
+        vrf_root=vrf,
     )
 
     entry: dict[str, Any] = {
@@ -188,8 +194,8 @@ def build_pq_registration_entry(
         'bls_pubkey': '0x' + bls_pubkey.hex(),
         'xmss_pubkey': '0x' + xmss_pubkey.hex(),
     }
-    if vrf_root is not None:
-        entry['vrf_root'] = '0x' + vrf_root.hex()
+    if vrf is not None:
+        entry['vrf_root'] = '0x' + vrf.hex()
     entry.update({
         'pq_data': '0x' + pq_data.hex(),
         'signature': '0x' + signature.hex(),
@@ -201,6 +207,10 @@ def build_pq_registration_entry(
     if devnet_leanxmss_leaves is not None:
         entry['pruned_range'] = {'first': 0, 'last': devnet_leanxmss_leaves - 1}
     return entry
+
+
+def _pq_registration_builder(kwargs: dict[str, Any]) -> dict[str, Any]:
+    return pq_registration_entry(**kwargs)
 
 
 def verify_pq_registration_entry(entry: dict[str, Any], chain_setting: BaseChainSetting) -> bool:

@@ -11,7 +11,7 @@
       "help": "Lingua del mnemonico BIP-39."
     },
     "arg_mnemonic": {
-      "help": "Mnemonico BIP-39 esistente usato per derivare i seed PQ ERC-8517 (e le corrispondenti chiavi pubbliche BLS, a meno che non siano forniti --bls_pubkeys o --bls_keystores).",
+      "help": "Mnemonico BIP-39 esistente usato per derivare i seed PQ ERC-8517 (e le corrispondenti chiavi pubbliche BLS, a meno che non sia fornito --bls_pubkeys).",
       "prompt": "Inserisci il tuo mnemonico separato da spazi (\" \")"
     },
     "arg_mnemonic_password": {
@@ -32,7 +32,13 @@
       "help": "Solo devnet (richiede --devnet_chain_setting): costruisce alberi XMSS/VRF potati sulle prime N foglie per test rapidi."
     },
     "arg_folder": {
-      "help": "Directory di output in cui verrà creata la cartella pq_registrations."
+      "help": "Cartella in cui viene creata la cartella validator_keys (o builder_keys) per i keystore leanXMSS e le relative cache dell'albero."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Cartella in cui viene creata la cartella pq_registrations per il file di registrazione. Per impostazione predefinita, --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Cartella di keystore leanXMSS esistenti e relative cache dell'albero di questo mnemonico (come la cartella validator_keys di new-mnemonic) da registrare, invece di ricostruire le chiavi, operazione che richiede ore. --keystore_password è la loro password."
     },
     "dynamic": {
       "arg_chain": {
@@ -47,7 +53,13 @@
     "msg_creation_success": "\nOperazione riuscita!\nPuoi trovare i tuoi file di registrazione PQ in: ",
     "msg_pause": "\n\nPremi un tasto qualsiasi.",
     "err_invalid_bls_pubkey": "Chiave pubblica BLS non valida: attesi 48 byte esadecimali.",
-    "err_missing_mnemonic": "--mnemonic (oppure --new_mnemonic / --pq_keystore) è obbligatorio in modalità non interattiva.",
-    "err_verify_registration": "Verifica del file pq_registration_data-*.json generato non riuscita."
+    "err_missing_mnemonic": "--mnemonic è obbligatorio in modalità non interattiva.",
+    "err_verify_registration": "Verifica del file pq_registration_data-*.json generato non riuscita.",
+    "msg_registration_creation": "Firma delle tue registrazioni PQ:\t",
+    "msg_keystores_success": "\nI tuoi keystore leanXMSS e le relative cache dell'albero si trovano in: ",
+    "msg_leaf_zero_warning": "IMPORTANTE: ogni registrazione è firmata con la foglia 0 della sua chiave leanXMSS.\nLa foglia 0 è ora usata. Non lasciare mai che un client validatore o un altro\nfirmatario firmi di nuovo con la foglia 0 di queste chiavi: firmare due volte con\nla stessa foglia può esporre la chiave. Assicurati che il tuo firmatario parta\ndalla foglia 1.",
+    "err_pq_keystore_missing": "Nessun keystore leanXMSS trovato: {path}",
+    "err_pq_keystore_ambiguous": "Trovato più di un keystore leanXMSS, tienine solo uno: {path}",
+    "err_verify_keystores": "Verifica dei keystore leanXMSS non riuscita: --keystore_password errata, non appartengono a questo mnemonico, oppure una cache dell'albero non corrisponde."
   }
 }

@@ -17,7 +17,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     derive_vrf_seed,
     derive_xmss_seed,
     leanxmss_available,
-    leanxmss_check_cache,
+    leanxmss_key_from_cache,
     leanxmss_cpu_supported,
     leanxmss_key,
     tree_cache_from_library,
@@ -152,9 +152,9 @@ def test_leanxmss_key_full() -> None:
     assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + N * 2**22
     # SHA-256 of the binary .treecache file as written, so `sha256sum` on the file gives the same: no text formatting
     assert hashlib.sha256(cache).hexdigest() == '20c760fc9f47220fde99f69c4422012639df049ca4e3a3e67f90efd0a1b3dfa2'
-    leanxmss_check_cache(account_seed, pubkey, cache)
+    leanxmss_key_from_cache(account_seed, pubkey, cache)
     with pytest.raises(ValueError):
-        leanxmss_check_cache(account_seed, pubkey, cache[:-1] + bytes([cache[-1] ^ 1]))
+        leanxmss_key_from_cache(account_seed, pubkey, cache[:-1] + bytes([cache[-1] ^ 1]))
     erc_cache = tree_cache_up(cache, pubkey, 16)
     assert erc_cache[:8].hex() == '01101d4c6def6454'
     assert len(erc_cache) == 1310722

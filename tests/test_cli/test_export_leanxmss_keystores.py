@@ -96,11 +96,11 @@ def test_format_duration_rounds_up(seconds, expected) -> None:
     assert credentials_module.format_duration(seconds) == expected
 
 
-def test_build_leanxmss_keystores_one_key_per_core(monkeypatch) -> None:
+def test_run_key_jobs_one_key_per_core(monkeypatch) -> None:
     # Threads stand in for the pinned processes, which would not see these patches
     pools = []
 
-    def pool(workers, initializer, initargs):
+    def pool(workers=None, initializer=None, initargs=()):
         pools.append(workers)
         return ThreadPool(workers, initializer, initargs)
     pinned: list[list[int]] = []
@@ -109,17 +109,29 @@ def test_build_leanxmss_keystores_one_key_per_core(monkeypatch) -> None:
     monkeypatch.setattr(credentials_module, 'physical_cores', lambda: [[0, 1], [2, 3], [4, 5]])
     monkeypatch.setattr(credentials_module, 'pin_to_cpus', pinned.append)
     monkeypatch.setattr(credentials_module, '_leanxmss_baseline', lambda: 0.001)
-    monkeypatch.setattr(credentials_module, '_keystore_exporter', lambda kwargs: f"keystore-{kwargs['index']}")
+    monkeypatch.setattr(credentials_module, '_vrf_baseline', lambda: 0.002)
 
-    assert credentials_module.build_leanxmss_keystores([{'index': i} for i in range(5)], 60) == [
+    def job(kwargs):
+        return f"keystore-{kwargs['index']}"
+
+    assert credentials_module.run_key_jobs(job, [{'index': i} for i in range(5)], 'label', 60) == [
         f'keystore-{i}' for i in range(5)]
     assert pools == [3] and sorted(pinned) == [[0], [2], [4]]
 
     pinned.clear()
-    assert credentials_module.build_leanxmss_keystores([{'index': 0}], 60) == ['keystore-0']
+    assert credentials_module.run_key_jobs(job, [{'index': 0}], 'label', 60) == ['keystore-0']
     assert pools == [3, 1] and pinned == [[0]]
 
     # The baseline runs on one thread of the first core, scaled from its 2^22 leaves to 2^32
     pinned.clear()
     assert credentials_module.leanxmss_key_seconds() == pytest.approx(0.001 * 1024)
     assert pools == [3, 1, 1] and pinned == [[0]]
+    pinned.clear()
+    assert credentials_module.leanxmss_key_seconds(vrf=True) == pytest.approx(0.002 * 1024)
+    assert pools == [3, 1, 1, 1] and pinned == [[0]]
+
+    # Without a time per job, jobs are counted, not pinned
+    pinned.clear()
+    assert credentials_module.run_key_jobs(job, [{'index': i} for i in range(3)], 'label') == [
+        f'keystore-{i}' for i in range(3)]
+    assert pools == [3, 1, 1, 1, None] and pinned == []

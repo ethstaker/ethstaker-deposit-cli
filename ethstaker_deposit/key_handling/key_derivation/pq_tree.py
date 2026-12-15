@@ -8,6 +8,7 @@ import importlib.util
 import hmac
 import platform
 import sys
+from typing import Any
 
 MASTER_KEY_DOMAIN = b'Ethereum PQ seed'
 HARDENED_OFFSET = 2**31
@@ -61,7 +62,7 @@ def leanxmss_cpu_supported(cpuinfo_path: str = '/proc/cpuinfo') -> bool:
 
 
 # shortcut: py-lean-pq builds a key on one thread; once it can use more, set this, pass it the number of CPUs of each
-# build, and scale the estimate of build_leanxmss_keystores by the speedup
+# build, and scale the estimate of run_key_jobs by the speedup
 LEANXMSS_MULTITHREADED = False
 
 # ERC-8519 tree cache: version | level L | the 2**(32 - L) nodes of level L, node 0 first
@@ -88,6 +89,19 @@ def leanxmss_key(account_seed: bytes, devnet_leaves: int | None = None) -> tuple
     return key.public_key, tree_cache_from_library(key.cache_to_bytes())
 
 
+def vrf_root(account_seed: bytes, devnet_leaves: int | None = None) -> bytes:
+    """
+    The root of the VRF tree of an ERC-8517 account seed. The full tree covers all 2**32 leaves, which takes minutes;
+    with `devnet_leaves`, it is pruned to leaves 0 to `devnet_leaves - 1`, as the leanXMSS key is.
+    """
+    from py_lean_pq import VrfKey  # not available on every platform
+
+    vrf_seed = derive_vrf_seed(account_seed)
+    if devnet_leaves is not None:
+        return bytes(VrfKey.from_seed_pruned(vrf_seed, 0, devnet_leaves - 1).root())
+    return bytes(VrfKey.from_seed(vrf_seed).root())
+
+
 def tree_cache_from_library(library_cache: bytes) -> bytes:
     """
     The ERC-8519 tree cache of a full key's py-lean-pq tree cache: its leaf indices replaced by version and level.
@@ -112,13 +126,13 @@ def tree_cache_to_library(cache: bytes) -> bytes:
     return _FULL_KEY_LEAVES + cache[2:]
 
 
-def leanxmss_check_cache(account_seed: bytes, pubkey: bytes, cache: bytes) -> None:
+def leanxmss_key_from_cache(account_seed: bytes, pubkey: bytes, cache: bytes) -> Any:
     """
-    Raise ValueError unless `cache` is an ERC-8519 tree cache whose nodes give the root of `pubkey`, the public key
-    of the full leanXMSS key of `account_seed`. Takes seconds, where rebuilding the public key takes hours.
-    py-lean-pq 0.24.0b1 only loads level 10, the level it writes, and refuses any other. `pubkey` must be authentic,
-    as a keystore's checksum makes it: the check does not tie the root to the seed.
+    The full leanXMSS signing key of `account_seed`, loaded from `cache`. Raise ValueError unless `cache` is an
+    ERC-8519 tree cache whose nodes give the root of `pubkey`, the public key of that key. Takes seconds, where
+    rebuilding the key takes hours. py-lean-pq 0.24.0b1 only loads level 10, the level it writes, and refuses any
+    other. `pubkey` must be authentic, as a keystore's checksum makes it: the check does not tie the root to the seed.
     """
     from py_lean_pq import XmssSecretKey  # not available on every platform
 
-    XmssSecretKey.from_cache_bytes(derive_xmss_seed(account_seed), pubkey, tree_cache_to_library(cache))
+    return XmssSecretKey.from_cache_bytes(derive_xmss_seed(account_seed), pubkey, tree_cache_to_library(cache))

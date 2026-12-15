@@ -48,6 +48,22 @@ from ethstaker_deposit.settings import (
 )
 
 
+keystore_password_option = jit_option(
+    callback=captive_prompt_callback(
+        lambda password, _: validate_password_strength(password),
+        lambda: load_text(['keystore_password', 'prompt'], func='generate_keys_arguments_decorator'),
+        lambda: load_text(['keystore_password', 'confirm'], func='generate_keys_arguments_decorator'),
+        lambda: load_text(['keystore_password', 'mismatch'], func='generate_keys_arguments_decorator'),
+        True,
+        prompt_if=prompt_if_none,
+    ),
+    help=lambda: load_text(['keystore_password', 'help'], func='generate_keys_arguments_decorator'),
+    hide_input=True,
+    param_decls='--keystore_password',
+    prompt=False,  # the callback handles the prompt
+)
+
+
 def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[..., Any]:
     '''
     This is a decorator that, when applied to a parent-command, implements the
@@ -70,20 +86,7 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
             type=click.Path(exists=True, file_okay=False, dir_okay=True),
         ),
         *chain_arguments_decorator_list(file_path=__file__),
-        jit_option(
-            callback=captive_prompt_callback(
-                lambda password, _: validate_password_strength(password),
-                lambda: load_text(['keystore_password', 'prompt'], func='generate_keys_arguments_decorator'),
-                lambda: load_text(['keystore_password', 'confirm'], func='generate_keys_arguments_decorator'),
-                lambda: load_text(['keystore_password', 'mismatch'], func='generate_keys_arguments_decorator'),
-                True,
-                prompt_if=prompt_if_none,
-            ),
-            help=lambda: load_text(['keystore_password', 'help'], func='generate_keys_arguments_decorator'),
-            hide_input=True,
-            param_decls='--keystore_password',
-            prompt=False,  # the callback handles the prompt
-        ),
+        keystore_password_option,
         jit_option(
             callback=captive_prompt_callback(
                 lambda address, _: validate_withdrawal_address(None, None, address, True),
@@ -174,19 +177,21 @@ def get_default_amount() -> str:
     return str(chain_setting.MIN_ACTIVATION_AMOUNT)
 
 
-def export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str, timestamp: float) -> None:
+def export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str,
+                              timestamp: float) -> list[str] | None:
     '''
-    Writes and verifies the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours.
+    Writes and verifies the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours. Returns
+    their paths, or None when this machine or chain cannot have them.
     '''
     if not leanxmss_available():
         click.echo(load_text(['msg_unavailable']))
-        return
+        return None
     if not leanxmss_cpu_supported():
         click.echo(load_text(['msg_no_avx2']))
-        return
+        return None
     if any(credential.pq_seed is None for credential in credentials.credentials):
         click.echo(load_text(['msg_unsupported']))
-        return
+        return None
     if credentials.credentials[0].devnet_leanxmss_leaves is None:
         # Measured on this machine, before the warning, so that it gives this machine's time
         leanxmss_seconds = leanxmss_key_seconds()
@@ -202,6 +207,7 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
                                                leanxmss_seconds=leanxmss_seconds)
     if not credentials.verify_keystores(keystore_filefolders=filefolders, password=password, pq=True):
         raise ValidationError(load_text(['err_verify_keystores']))
+    return filefolders
 
 
 @click.command()

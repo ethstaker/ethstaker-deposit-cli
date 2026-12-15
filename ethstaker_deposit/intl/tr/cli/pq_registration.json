@@ -11,7 +11,7 @@
       "help": "BIP-39 anımsatma ifadesinin dili."
     },
     "arg_mnemonic": {
-      "help": "ERC-8517 PQ tohumlarını (ve --bls_pubkeys veya --bls_keystores verilmediyse eşleşen BLS açık anahtarlarını) türetmek için kullanılan mevcut BIP-39 anımsatma ifadesi.",
+      "help": "ERC-8517 PQ tohumlarını (ve --bls_pubkeys verilmediyse eşleşen BLS açık anahtarlarını) türetmek için kullanılan mevcut BIP-39 anımsatma ifadesi.",
       "prompt": "Lütfen anımsatma ifadenizi boşluklarla (\" \") ayırarak girin"
     },
     "arg_mnemonic_password": {
@@ -32,7 +32,13 @@
       "help": "Yalnızca devnet (--devnet_chain_setting gerektirir): hızlı test için ilk N yaprak üzerinde budanmış XMSS/VRF ağaçları oluşturun."
     },
     "arg_folder": {
-      "help": "pq_registrations klasörünün oluşturulacağı çıktı dizini."
+      "help": "leanXMSS anahtar depoları ve ağaç önbellekleri için validator_keys (veya builder_keys) klasörünün oluşturulacağı klasör."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Kayıt dosyası için pq_registrations klasörünün oluşturulacağı klasör. Varsayılan olarak --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Anahtarları yeniden oluşturmak (saatler sürer) yerine kaydedilecek, bu anımsatma ifadesine ait mevcut leanXMSS anahtar depoları ve ağaç önbelleklerinin klasörü (new-mnemonic'in validator_keys klasörü gibi). --keystore_password bunların parolasıdır."
     },
     "dynamic": {
       "arg_chain": {
@@ -47,7 +53,13 @@
     "msg_creation_success": "\nBaşarılı!\nPQ kayıt dosyalarınız şu konumda bulunabilir: ",
     "msg_pause": "\n\nDevam etmek için bir tuşa basın.",
     "err_invalid_bls_pubkey": "Geçersiz BLS açık anahtarı: 48 bayt onaltılık değer bekleniyordu.",
-    "err_missing_mnemonic": "Etkileşimsiz modda --mnemonic (veya --new_mnemonic / --pq_keystore) gereklidir.",
-    "err_verify_registration": "Oluşturulan pq_registration_data-*.json dosyası doğrulanamadı."
+    "err_missing_mnemonic": "Etkileşimsiz modda --mnemonic gereklidir.",
+    "err_verify_registration": "Oluşturulan pq_registration_data-*.json dosyası doğrulanamadı.",
+    "msg_registration_creation": "PQ kayıtlarınız imzalanıyor:\t",
+    "msg_keystores_success": "\nleanXMSS anahtar depolarınız ve ağaç önbellekleriniz şurada: ",
+    "msg_leaf_zero_warning": "ÖNEMLİ: her kayıt, leanXMSS anahtarının 0 numaralı yaprağıyla imzalanır.\n0 numaralı yaprak artık kullanılmıştır. Hiçbir doğrulayıcı istemcisinin veya\nbaşka bir imzalayıcının bu anahtarların 0 numaralı yaprağıyla yeniden\nimzalamasına izin vermeyin: aynı yaprakla iki kez imzalamak anahtarı açığa\nçıkarabilir. İmzalayıcınızın 1 numaralı yapraktan başladığından emin olun.",
+    "err_pq_keystore_missing": "leanXMSS anahtar deposu bulunamadı: {path}",
+    "err_pq_keystore_ambiguous": "Birden fazla leanXMSS anahtar deposu bulundu, yalnızca birini tutun: {path}",
+    "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı: --keystore_password yanlış, bu anımsatma ifadesine ait değiller ya da bir ağaç önbelleği eşleşmiyor."
   }
 }

@@ -11,7 +11,7 @@
       "help": "BIP-39 ニーモニックの言語。"
     },
     "arg_mnemonic": {
-      "help": "ERC-8517 PQ シード（および --bls_pubkeys や --bls_keystores が指定されていない場合は対応する BLS 公開鍵）を導出するために使用する既存の BIP-39 ニーモニック。",
+      "help": "ERC-8517 PQ シード（および --bls_pubkeys が指定されていない場合は対応する BLS 公開鍵）を導出するために使用する既存の BIP-39 ニーモニック。",
       "prompt": "ニーモニックをスペース（\" \"）で区切って入力してください"
     },
     "arg_mnemonic_password": {
@@ -32,7 +32,13 @@
       "help": "devnet 専用（--devnet_chain_setting が必要）：高速テスト用に先頭 N 個のリーフだけで剪定された XMSS/VRF ツリーを構築します。"
     },
     "arg_folder": {
-      "help": "pq_registrations フォルダを作成する出力ディレクトリ。"
+      "help": "leanXMSS キーストアとツリーキャッシュ用の validator_keys（または builder_keys）フォルダを作成するフォルダ。"
+    },
+    "arg_pq_registrations_folder": {
+      "help": "登録ファイル用の pq_registrations フォルダを作成するフォルダ。既定値は --folder です。"
+    },
+    "arg_pq_keystores_folder": {
+      "help": "鍵を再構築する（数時間かかります）代わりに登録する、このニーモニックの既存の leanXMSS キーストアとツリーキャッシュのフォルダ（new-mnemonic の validator_keys フォルダなど）。--keystore_password はそのパスワードです。"
     },
     "dynamic": {
       "arg_chain": {
@@ -47,7 +53,13 @@
     "msg_creation_success": "\n成功しました！\nPQ 登録ファイルは次の場所にあります：",
     "msg_pause": "\n\n任意のキーを押してください。",
     "err_invalid_bls_pubkey": "無効な BLS 公開鍵です：48 バイトの 16 進数である必要があります。",
-    "err_missing_mnemonic": "非対話モードでは --mnemonic（または --new_mnemonic / --pq_keystore）が必要です。",
-    "err_verify_registration": "生成された pq_registration_data-*.json ファイルの検証に失敗しました。"
+    "err_missing_mnemonic": "非対話モードでは --mnemonic が必要です。",
+    "err_verify_registration": "生成された pq_registration_data-*.json ファイルの検証に失敗しました。",
+    "msg_registration_creation": "PQ 登録に署名しています:\t",
+    "msg_keystores_success": "\nleanXMSS キーストアとツリーキャッシュの場所: ",
+    "msg_leaf_zero_warning": "重要: 各登録は leanXMSS 鍵のリーフ 0 で署名されています。\nリーフ 0 は使用済みです。バリデータクライアントや他の署名者に、これらの鍵の\nリーフ 0 で再び署名させないでください。同じリーフで 2 回署名すると鍵が漏洩する\nおそれがあります。署名者がリーフ 1 から始めることを確認してください。",
+    "err_pq_keystore_missing": "leanXMSS キーストアが見つかりません: {path}",
+    "err_pq_keystore_ambiguous": "leanXMSS キーストアが複数見つかりました。1 つだけ残してください: {path}",
+    "err_verify_keystores": "leanXMSS キーストアの検証に失敗しました: --keystore_password が誤っている、このニーモニックのものではない、またはツリーキャッシュが一致しません。"
   }
 }

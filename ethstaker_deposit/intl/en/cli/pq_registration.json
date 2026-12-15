@@ -11,28 +11,34 @@
       "help": "Language of the BIP-39 mnemonic."
     },
     "arg_mnemonic": {
-      "help": "Existing BIP-39 mnemonic used to derive ERC-8517 PQ seeds (and matching BLS pubkeys unless --bls_pubkeys is provided).",
+      "help": "Existing BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; BLS pubkeys are too, unless --bls_pubkeys is given.",
       "prompt": "Please enter your mnemonic separated by spaces (\" \")"
     },
     "arg_mnemonic_password": {
       "help": "Optional BIP-39 mnemonic passphrase (not the keystore password)."
     },
     "arg_bls_pubkeys": {
-      "help": "Comma- or space-separated list of 48-byte BLS public keys to bind the PQ registration(s) to."
+      "help": "Comma- or space-separated 48-byte BLS public keys to bind to, for keys not derived from --mnemonic (other mnemonic, DVT, imported keystores). One registration per pubkey; --num_keys is ignored."
     },
     "arg_start_index": {
-      "help": "Starting ERC-8517 account index (and matching ERC-2334 index when deriving BLS pubkeys from the mnemonic).",
+      "help": "First account index: used for the ERC-8517 PQ seeds and, when BLS pubkeys are derived, for the ERC-2334 BLS keys.",
       "prompt": "Enter the starting account index"
     },
     "arg_num_keys": {
-      "help": "Number of PQ registrations to generate when deriving BLS pubkeys from the mnemonic.",
+      "help": "Number of registrations to generate. Ignored when --bls_pubkeys is given.",
       "prompt": "How many PQ registrations do you want to generate?"
     },
     "arg_devnet_leanxmss_leaves": {
       "help": "Devnet only (requires --devnet_chain_setting): build pruned XMSS/VRF trees over the first N leaves for fast testing."
     },
     "arg_folder": {
-      "help": "Output directory where the pq_registrations folder will be created."
+      "help": "Folder in which the validator_keys (or builder_keys) folder is created for the leanXMSS keystores and tree caches."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Folder in which the pq_registrations folder is created for the registration file. Defaults to --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Folder of existing leanXMSS keystores and tree caches of this mnemonic (such as the validator_keys folder of new-mnemonic) to register, instead of building the keys again, which takes hours. --keystore_password is their password."
     },
     "dynamic": {
       "arg_chain": {
@@ -48,6 +54,12 @@
     "msg_pause": "\n\nPress any key.",
     "err_invalid_bls_pubkey": "Invalid BLS public key: expected 48 bytes of hex.",
     "err_missing_mnemonic": "--mnemonic is required in non-interactive mode.",
-    "err_verify_registration": "Failed to verify the generated pq_registration_data-*.json file."
+    "err_verify_registration": "Failed to verify the generated pq_registration_data-*.json file.",
+    "msg_registration_creation": "Signing your PQ registrations:\t",
+    "msg_keystores_success": "\nYour leanXMSS keystores and tree caches can be found at: ",
+    "msg_leaf_zero_warning": "IMPORTANT: each registration is signed with leaf 0 of its leanXMSS key.\nLeaf 0 is now used. Never let a validator client or other signer sign\nwith leaf 0 of these keys again: signing twice with the same leaf can\nexpose the key. Make sure your signer starts at leaf 1.",
+    "err_pq_keystore_missing": "No leanXMSS keystore found: {path}",
+    "err_pq_keystore_ambiguous": "More than one leanXMSS keystore found, keep only one: {path}",
+    "err_verify_keystores": "Failed to verify the leanXMSS keystores: wrong --keystore_password, or they are not this mnemonic's, or a tree cache does not match."
   }
 }

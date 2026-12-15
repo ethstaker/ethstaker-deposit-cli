@@ -11,7 +11,7 @@
       "help": "Γλώσσα του μνημονικού BIP-39."
     },
     "arg_mnemonic": {
-      "help": "Υπάρχον μνημονικό BIP-39 που χρησιμοποιείται για την παραγωγή σπόρων PQ κατά ERC-8517 (και αντίστοιχων δημόσιων κλειδιών BLS εκτός αν δοθεί --bls_pubkeys ή --bls_keystores).",
+      "help": "Υπάρχον μνημονικό BIP-39 που χρησιμοποιείται για την παραγωγή σπόρων PQ κατά ERC-8517 (και αντίστοιχων δημόσιων κλειδιών BLS εκτός αν δοθεί --bls_pubkeys).",
       "prompt": "Εισαγάγετε το μνημονικό σας διαχωρισμένο με κενά (\" \")"
     },
     "arg_mnemonic_password": {
@@ -32,7 +32,13 @@
       "help": "Μόνο για devnet (απαιτεί --devnet_chain_setting): κατασκευή περικομμένων δέντρων XMSS/VRF για τα πρώτα N φύλλα για γρήγορες δοκιμές."
     },
     "arg_folder": {
-      "help": "Κατάλογος εξόδου όπου θα δημιουργηθεί ο φάκελος pq_registrations."
+      "help": "Φάκελος στον οποίο δημιουργείται ο φάκελος validator_keys (ή builder_keys) για τα keystores leanXMSS και τις κρυφές μνήμες δέντρου τους."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Φάκελος στον οποίο δημιουργείται ο φάκελος pq_registrations για το αρχείο εγγραφής. Προεπιλογή: --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Φάκελος με υπάρχοντα keystores leanXMSS και κρυφές μνήμες δέντρου αυτού του μνημονικού (όπως ο φάκελος validator_keys του new-mnemonic) προς εγγραφή, αντί να δημιουργηθούν ξανά τα κλειδιά, κάτι που διαρκεί ώρες. Το --keystore_password είναι ο κωδικός τους."
     },
     "dynamic": {
       "arg_chain": {
@@ -47,7 +53,13 @@
     "msg_creation_success": "\nΕπιτυχία!\nΤα αρχεία εγγραφής PQ σας βρίσκονται στη διαδρομή: ",
     "msg_pause": "\n\nΠατήστε οποιοδήποτε πλήκτρο.",
     "err_invalid_bls_pubkey": "Μη έγκυρο δημόσιο κλειδί BLS: αναμένονται 48 byte σε δεκαεξαδική μορφή.",
-    "err_missing_mnemonic": "Το --mnemonic (ή --new_mnemonic / --pq_keystore) απαιτείται σε μη διαδραστική λειτουργία.",
-    "err_verify_registration": "Αποτυχία επαλήθευσης του παραγόμενου αρχείου pq_registration_data-*.json."
+    "err_missing_mnemonic": "Το --mnemonic απαιτείται σε μη διαδραστική λειτουργία.",
+    "err_verify_registration": "Αποτυχία επαλήθευσης του παραγόμενου αρχείου pq_registration_data-*.json.",
+    "msg_registration_creation": "Υπογραφή των εγγραφών PQ σας:\t",
+    "msg_keystores_success": "\nΤα keystores leanXMSS και οι κρυφές μνήμες δέντρου σας βρίσκονται στο: ",
+    "msg_leaf_zero_warning": "ΣΗΜΑΝΤΙΚΟ: κάθε εγγραφή υπογράφεται με το φύλλο 0 του κλειδιού leanXMSS της.\nΤο φύλλο 0 έχει πλέον χρησιμοποιηθεί. Μην αφήσετε ποτέ έναν πελάτη επικυρωτή ή\nάλλον υπογράφοντα να υπογράψει ξανά με το φύλλο 0 αυτών των κλειδιών: η διπλή\nυπογραφή με το ίδιο φύλλο μπορεί να εκθέσει το κλειδί. Βεβαιωθείτε ότι ο\nυπογράφων σας ξεκινά από το φύλλο 1.",
+    "err_pq_keystore_missing": "Δεν βρέθηκε keystore leanXMSS: {path}",
+    "err_pq_keystore_ambiguous": "Βρέθηκαν περισσότερα από ένα keystores leanXMSS, κρατήστε μόνο ένα: {path}",
+    "err_verify_keystores": "Η επαλήθευση των keystores leanXMSS απέτυχε: λάθος --keystore_password, δεν ανήκουν σε αυτό το μνημονικό, ή μια κρυφή μνήμη δέντρου δεν ταιριάζει."
   }
 }
