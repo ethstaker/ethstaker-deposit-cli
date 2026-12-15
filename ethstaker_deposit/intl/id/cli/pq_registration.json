@@ -11,7 +11,7 @@
       "help": "Bahasa mnemonik BIP-39."
     },
     "arg_mnemonic": {
-      "help": "Mnemonik BIP-39 yang sudah ada untuk menurunkan seed PQ ERC-8517 (dan kunci publik BLS yang cocok kecuali --bls_pubkeys atau --bls_keystores diberikan).",
+      "help": "Mnemonik BIP-39 yang sudah ada untuk menurunkan seed PQ ERC-8517 (dan kunci publik BLS yang cocok kecuali --bls_pubkeys diberikan).",
       "prompt": "Silakan masukkan mnemonik Anda yang dipisahkan dengan spasi (\" \")"
     },
     "arg_mnemonic_password": {
@@ -32,7 +32,13 @@
       "help": "Khusus devnet (memerlukan --devnet_chain_setting): bangun pohon XMSS/VRF yang dipangkas untuk N daun pertama guna pengujian cepat."
     },
     "arg_folder": {
-      "help": "Direktori keluaran tempat folder pq_registrations akan dibuat."
+      "help": "Folder tempat folder validator_keys (atau builder_keys) dibuat untuk keystore leanXMSS dan cache pohonnya."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Folder tempat folder pq_registrations dibuat untuk file registrasi. Bawaannya --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Folder berisi keystore leanXMSS dan cache pohon yang sudah ada dari mnemonik ini (seperti folder validator_keys dari new-mnemonic) untuk didaftarkan, alih-alih membangun ulang kunci, yang memakan waktu berjam-jam. --keystore_password adalah kata sandinya."
     },
     "dynamic": {
       "arg_chain": {
@@ -47,7 +53,13 @@
     "msg_creation_success": "\nBerhasil!\nFile registrasi PQ Anda dapat ditemukan di: ",
     "msg_pause": "\n\nTekan tombol apa saja.",
     "err_invalid_bls_pubkey": "Kunci publik BLS tidak valid: diharapkan 48 byte dalam format heksadesimal.",
-    "err_missing_mnemonic": "--mnemonic (atau --new_mnemonic / --pq_keystore) diperlukan dalam mode non-interaktif.",
-    "err_verify_registration": "Gagal memverifikasi file pq_registration_data-*.json yang dihasilkan."
+    "err_missing_mnemonic": "--mnemonic diperlukan dalam mode non-interaktif.",
+    "err_verify_registration": "Gagal memverifikasi file pq_registration_data-*.json yang dihasilkan.",
+    "msg_registration_creation": "Menandatangani registrasi PQ Anda:\t",
+    "msg_keystores_success": "\nKeystore leanXMSS dan cache pohon Anda dapat ditemukan di: ",
+    "msg_leaf_zero_warning": "PENTING: setiap registrasi ditandatangani dengan daun 0 dari kunci leanXMSS-nya.\nDaun 0 kini sudah terpakai. Jangan pernah biarkan klien validator atau penanda\ntangan lain menandatangani lagi dengan daun 0 dari kunci ini: menandatangani dua\nkali dengan daun yang sama dapat membocorkan kunci. Pastikan penanda tangan Anda\nmulai dari daun 1.",
+    "err_pq_keystore_missing": "Keystore leanXMSS tidak ditemukan: {path}",
+    "err_pq_keystore_ambiguous": "Ditemukan lebih dari satu keystore leanXMSS, simpan hanya satu: {path}",
+    "err_verify_keystores": "Gagal memverifikasi keystore leanXMSS: --keystore_password salah, keystore bukan dari mnemonik ini, atau cache pohon tidak cocok."
   }
 }

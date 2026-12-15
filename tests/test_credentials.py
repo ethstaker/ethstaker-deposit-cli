@@ -195,7 +195,7 @@ def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypat
     pubkey, cache = bytes(range(40)), bytes([1, 32]) + bytes(20)
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
     checked = []
-    monkeypatch.setattr(credentials_module, 'leanxmss_check_cache', lambda *args: checked.append(args))
+    monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', lambda *args: checked.append(args))
     credential = Credential(
         mnemonic=MNEMONIC,
         mnemonic_password='',

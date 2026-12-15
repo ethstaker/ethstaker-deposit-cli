@@ -11,7 +11,7 @@
       "help": "BIP-39 助记词的语言。"
     },
     "arg_mnemonic": {
-      "help": "用于派生 ERC-8517 PQ 种子（以及除非提供 --bls_pubkeys 或 --bls_keystores 否则对应的 BLS 公钥）的现有 BIP-39 助记词。",
+      "help": "用于派生 ERC-8517 PQ 种子（以及除非提供 --bls_pubkeys 否则对应的 BLS 公钥）的现有 BIP-39 助记词。",
       "prompt": "请输入您的助记词，以空格（\" \"）分隔"
     },
     "arg_mnemonic_password": {
@@ -32,7 +32,13 @@
       "help": "仅限 devnet（需要 --devnet_chain_setting）：仅为前 N 个叶子构建裁剪后的 XMSS/VRF 树以用于快速测试。"
     },
     "arg_folder": {
-      "help": "将在其中创建 pq_registrations 文件夹的输出目录。"
+      "help": "在其中为 leanXMSS 密钥库和树缓存创建 validator_keys（或 builder_keys）文件夹的文件夹。"
+    },
+    "arg_pq_registrations_folder": {
+      "help": "在其中为注册文件创建 pq_registrations 文件夹的文件夹。默认为 --folder。"
+    },
+    "arg_pq_keystores_folder": {
+      "help": "此助记词现有的 leanXMSS 密钥库和树缓存所在的文件夹（例如 new-mnemonic 的 validator_keys 文件夹），用于注册，而不是重新构建密钥（需要数小时）。--keystore_password 是它们的密码。"
     },
     "dynamic": {
       "arg_chain": {
@@ -47,7 +53,13 @@
     "msg_creation_success": "\n成功！\n您的 PQ 注册文件位于：",
     "msg_pause": "\n\n请按任意键。",
     "err_invalid_bls_pubkey": "无效的 BLS 公钥：需要 48 字节的十六进制值。",
-    "err_missing_mnemonic": "在非交互模式下必须提供 --mnemonic（或 --new_mnemonic / --pq_keystore）。",
-    "err_verify_registration": "验证生成的 pq_registration_data-*.json 文件失败。"
+    "err_missing_mnemonic": "在非交互模式下必须提供 --mnemonic。",
+    "err_verify_registration": "验证生成的 pq_registration_data-*.json 文件失败。",
+    "msg_registration_creation": "正在签署你的 PQ 注册：\t",
+    "msg_keystores_success": "\n你的 leanXMSS 密钥库和树缓存位于：",
+    "msg_leaf_zero_warning": "重要：每个注册都使用其 leanXMSS 密钥的叶子 0 签名。\n叶子 0 现已被使用。切勿让验证者客户端或其他签名者再次使用这些密钥的叶子 0\n签名：用同一叶子签名两次可能会泄露密钥。请确保你的签名者从叶子 1 开始。",
+    "err_pq_keystore_missing": "未找到 leanXMSS 密钥库：{path}",
+    "err_pq_keystore_ambiguous": "找到多个 leanXMSS 密钥库，只保留一个：{path}",
+    "err_verify_keystores": "验证 leanXMSS 密钥库失败：--keystore_password 错误、它们不属于此助记词，或树缓存不匹配。"
   }
 }

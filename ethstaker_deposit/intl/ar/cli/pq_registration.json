@@ -11,7 +11,7 @@
       "help": "لغة عبارة التذكّر BIP-39."
     },
     "arg_mnemonic": {
-      "help": "عبارة تذكّر BIP-39 موجودة تُستخدم لاشتقاق بذور PQ وفق ERC-8517 (ومفاتيح BLS العامة المطابقة ما لم يُقدّم --bls_pubkeys أو --bls_keystores).",
+      "help": "عبارة تذكّر BIP-39 موجودة تُستخدم لاشتقاق بذور PQ وفق ERC-8517 (ومفاتيح BLS العامة المطابقة ما لم يُقدّم --bls_pubkeys).",
       "prompt": "يرجى إدخال عبارة التذكّر مفصولة بمسافات (\" \")"
     },
     "arg_mnemonic_password": {
@@ -32,7 +32,13 @@
       "help": "لشبكات التطوير فقط (يتطلب --devnet_chain_setting): بناء أشجار XMSS/VRF مُقَلّمة لأول N ورقة للاختبار السريع."
     },
     "arg_folder": {
-      "help": "مجلد الإخراج الذي سيُنشأ فيه المجلد pq_registrations."
+      "help": "المجلد الذي يُنشأ فيه مجلد validator_keys (أو builder_keys) لمخازن مفاتيح leanXMSS وذاكرات الشجرة المؤقتة الخاصة بها."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "المجلد الذي يُنشأ فيه مجلد pq_registrations لملف التسجيل. القيمة الافتراضية هي ‎--folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "مجلد مخازن مفاتيح leanXMSS الموجودة وذاكرات الشجرة المؤقتة لعبارة التذكّر هذه (مثل مجلد validator_keys الناتج عن new-mnemonic) لتسجيلها بدلًا من بناء المفاتيح من جديد، وهو ما يستغرق ساعات. ‏--keystore_password هي كلمة مرورها."
     },
     "dynamic": {
       "arg_chain": {
@@ -47,7 +53,13 @@
     "msg_creation_success": "\nنجح الأمر!\nيمكن العثور على ملفات تسجيل PQ الخاصة بك في: ",
     "msg_pause": "\n\nاضغط على أي مفتاح.",
     "err_invalid_bls_pubkey": "مفتاح BLS عام غير صالح: المتوقع 48 بايت بصيغة سداسية عشرية.",
-    "err_missing_mnemonic": "الخيار --mnemonic (أو --new_mnemonic / --pq_keystore) مطلوب في الوضع غير التفاعلي.",
-    "err_verify_registration": "فشل التحقق من ملف pq_registration_data-*.json المنشأ."
+    "err_missing_mnemonic": "الخيار --mnemonic مطلوب في الوضع غير التفاعلي.",
+    "err_verify_registration": "فشل التحقق من ملف pq_registration_data-*.json المنشأ.",
+    "msg_registration_creation": "جارٍ توقيع تسجيلات PQ الخاصة بك:\t",
+    "msg_keystores_success": "\nيمكن العثور على مخازن مفاتيح leanXMSS وذاكرات الشجرة المؤقتة في: ",
+    "msg_leaf_zero_warning": "مهم: كل تسجيل موقَّع بالورقة 0 من مفتاح leanXMSS الخاص به.\nالورقة 0 مستخدمة الآن. لا تدع أبدًا عميل مدقّق أو أي موقِّع آخر يوقّع مرة أخرى\nبالورقة 0 من هذه المفاتيح: التوقيع مرتين بالورقة نفسها قد يكشف المفتاح.\nتأكد من أن الموقِّع لديك يبدأ من الورقة 1.",
+    "err_pq_keystore_missing": "لم يُعثر على مخزن مفاتيح leanXMSS: {path}",
+    "err_pq_keystore_ambiguous": "عُثر على أكثر من مخزن مفاتيح leanXMSS، احتفظ بواحد فقط: {path}",
+    "err_verify_keystores": "فشل التحقق من مخازن مفاتيح leanXMSS: كلمة ‎--keystore_password خاطئة، أو أنها ليست من عبارة التذكّر هذه، أو أن ذاكرة شجرة مؤقتة لا تطابق."
   }
 }

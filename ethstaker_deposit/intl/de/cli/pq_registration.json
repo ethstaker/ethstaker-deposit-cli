@@ -11,7 +11,7 @@
       "help": "Sprache der BIP-39-Mnemonik."
     },
     "arg_mnemonic": {
-      "help": "Vorhandene BIP-39-Mnemonik zur Ableitung von ERC-8517-PQ-Seeds (sowie zugehörigen BLS-Public-Keys, sofern nicht --bls_pubkeys oder --bls_keystores angegeben ist).",
+      "help": "Vorhandene BIP-39-Mnemonik zur Ableitung von ERC-8517-PQ-Seeds (sowie zugehörigen BLS-Public-Keys, sofern nicht --bls_pubkeys angegeben ist).",
       "prompt": "Bitte geben Sie Ihre Mnemonik durch Leerzeichen getrennt ein (\" \")"
     },
     "arg_mnemonic_password": {
@@ -32,7 +32,13 @@
       "help": "Nur für Devnets (erfordert --devnet_chain_setting): gekürzte XMSS-/VRF-Bäume über die ersten N Blätter für schnelle Tests aufbauen."
     },
     "arg_folder": {
-      "help": "Ausgabeverzeichnis, in dem der Ordner pq_registrations erstellt wird."
+      "help": "Ordner, in dem der Ordner validator_keys (oder builder_keys) für die leanXMSS-Keystores und Tree-Caches angelegt wird."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Ordner, in dem der Ordner pq_registrations für die Registrierungsdatei angelegt wird. Standardmäßig --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Ordner mit vorhandenen leanXMSS-Keystores und Tree-Caches dieser Mnemonik (etwa der Ordner validator_keys von new-mnemonic), die registriert werden sollen, statt die Schlüssel erneut zu erzeugen, was Stunden dauert. --keystore_password ist ihr Passwort."
     },
     "dynamic": {
       "arg_chain": {
@@ -47,7 +53,13 @@
     "msg_creation_success": "\nErfolg!\nIhre PQ-Registrierungsdateien befinden sich unter: ",
     "msg_pause": "\n\nDrücken Sie eine beliebige Taste.",
     "err_invalid_bls_pubkey": "Ungültiger BLS-Public-Key: 48 Bytes im Hexadezimalformat erwartet.",
-    "err_missing_mnemonic": "--mnemonic (oder --new_mnemonic / --pq_keystore) ist im nicht-interaktiven Modus erforderlich.",
-    "err_verify_registration": "Überprüfung der erzeugten Datei pq_registration_data-*.json fehlgeschlagen."
+    "err_missing_mnemonic": "--mnemonic ist im nicht-interaktiven Modus erforderlich.",
+    "err_verify_registration": "Überprüfung der erzeugten Datei pq_registration_data-*.json fehlgeschlagen.",
+    "msg_registration_creation": "Signiere deine PQ-Registrierungen:\t",
+    "msg_keystores_success": "\nDeine leanXMSS-Keystores und Tree-Caches befinden sich unter: ",
+    "msg_leaf_zero_warning": "WICHTIG: Jede Registrierung wird mit Blatt 0 ihres leanXMSS-Schlüssels signiert.\nBlatt 0 ist damit verbraucht. Lass niemals einen Validator-Client oder einen\nanderen Signierer erneut mit Blatt 0 dieser Schlüssel signieren: zweimal mit\ndemselben Blatt zu signieren kann den Schlüssel preisgeben. Stelle sicher,\ndass dein Signierer bei Blatt 1 beginnt.",
+    "err_pq_keystore_missing": "Kein leanXMSS-Keystore gefunden: {path}",
+    "err_pq_keystore_ambiguous": "Mehr als ein leanXMSS-Keystore gefunden, behalte nur einen: {path}",
+    "err_verify_keystores": "Die leanXMSS-Keystores konnten nicht verifiziert werden: falsches --keystore_password, sie gehören nicht zu dieser Mnemonik, oder ein Tree-Cache passt nicht."
   }
 }

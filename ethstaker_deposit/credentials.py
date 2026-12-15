@@ -9,7 +9,7 @@ import multiprocessing
 import multiprocessing.pool
 import signal
 from typing import Any, Self
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from eth_typing import Address, HexAddress
 from eth_utils import to_canonical_address
@@ -23,8 +23,9 @@ from ethstaker_deposit.key_handling.key_derivation.path import (
 )
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     LEANXMSS_MULTITHREADED,
-    leanxmss_check_cache,
     leanxmss_key,
+    leanxmss_key_from_cache,
+    vrf_root,
 )
 from ethstaker_deposit.key_handling.keystore import (
     Keystore,
@@ -83,7 +84,7 @@ class Credential:
     """
     def __init__(self, *, mnemonic: str, mnemonic_password: str,
                  index: int, amount: int, chain_setting: BaseChainSetting,
-                 hex_withdrawal_address: HexAddress,
+                 hex_withdrawal_address: HexAddress | None,
                  compounding: bool | None = False,
                  use_pbkdf2: bool | None = False,
                  is_builder: bool | None = False,
@@ -130,6 +131,8 @@ class Credential:
 
     @property
     def withdrawal_address(self) -> Address:
+        if self.hex_withdrawal_address is None:
+            raise ValueError("This credential has no withdrawal address.")
         return to_canonical_address(self.hex_withdrawal_address)
 
     @property
@@ -309,7 +312,7 @@ class Credential:
             secret_bytes = saved_keystore.decrypt(password, kdf_salt, decryption_key)
             if self.devnet_leanxmss_leaves is None:  # pruned devnet keys have no tree cache
                 with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
-                    leanxmss_check_cache(secret_bytes, bytes.fromhex(saved_keystore.pubkey), f.read())
+                    leanxmss_key_from_cache(secret_bytes, bytes.fromhex(saved_keystore.pubkey), f.read())
         else:
             secret_bytes = Keystore.from_file(keystore_filefolder).decrypt(password, kdf_salt, decryption_key)
         return secret_bytes == self._keystore_target(pq)[1]
@@ -403,6 +406,12 @@ def _leanxmss_baseline() -> float:
     return time.monotonic() - start
 
 
+def _vrf_baseline() -> float:
+    start = time.monotonic()
+    vrf_root(bytes(32), LEANXMSS_BASELINE_LEAVES)
+    return time.monotonic() - start
+
+
 def format_duration(seconds: float) -> str:
     '''
     `seconds` in hours and minutes, or in minutes under an hour, rounded up to at least a minute.
@@ -424,13 +433,13 @@ def _pinned_pool(allocation: list[list[int]]) -> multiprocessing.pool.Pool:
     return multiprocessing.Pool(len(allocation), initializer=_pin_worker, initargs=(cpus,))
 
 
-def leanxmss_key_seconds() -> float:
+def leanxmss_key_seconds(vrf: bool = False) -> float:
     '''
-    The seconds one full leanXMSS key takes on this machine, on the CPUs a key build gets: a pruned key timed, with a
-    progress bar, and scaled to all 2**32 leaves.
+    The seconds one full leanXMSS key, or with `vrf` one full VRF tree, takes on this machine, on the CPUs a
+    key build gets: a pruned one timed, with a progress bar, and scaled to all 2**32 leaves.
     '''
     with _pinned_pool(allocate_cpus(1, physical_cores()[:1], LEANXMSS_MULTITHREADED)) as pool:
-        baseline = pool.apply_async(_leanxmss_baseline)
+        baseline = pool.apply_async(_vrf_baseline if vrf else _leanxmss_baseline)
         # update_min_steps=0: redraw every second, though a step of a full key's bar takes about a minute
         with click.progressbar(length=1000, label=load_text(['msg_leanxmss_baseline']), show_eta=False,
                                update_min_steps=0) as bar:
@@ -442,22 +451,37 @@ def leanxmss_key_seconds() -> float:
         return baseline.get() * 2**32 / LEANXMSS_BASELINE_LEAVES
 
 
-def build_leanxmss_keystores(executor_kwargs: list[dict[str, Any]], key_seconds: float) -> list[str]:
+def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dict[str, Any]], label: str,
+                 key_seconds: float | None = None) -> list[Any]:
     '''
-    Exports full leanXMSS keystores, one key per physical core at a time, each pinned to its core. Shows the time
-    remaining, from `key_seconds` per key, corrected after each round of keys: py-lean-pq does not report progress.
+    Runs `job` on each of `executor_kwargs` in worker processes, with a progress bar labelled `label`, and returns the
+    results in order. Ctrl-C must stop leanXMSS key builds, which take hours and which a signal cannot interrupt: a
+    Pool terminates its workers on exit, and they ignore SIGINT so that none dies holding the queue lock.
+
+    With `key_seconds`, for jobs that take hours, runs one job per physical core at a time, each pinned to its core,
+    and shows the time remaining, from `key_seconds` per job, corrected after each round of jobs: py-lean-pq does not
+    report progress. Without, runs a job per CPU and counts the jobs done.
     '''
+    if key_seconds is None:
+        results: list[Any] = []
+        with click.progressbar(length=len(executor_kwargs), label=label, show_percent=False, show_pos=True) as bar:
+            with multiprocessing.Pool(initializer=signal.signal, initargs=(signal.SIGINT, signal.SIG_IGN)) as pool:
+                for result in pool.imap(job, executor_kwargs):
+                    results.append(result)
+                    bar.update(1)
+        return results
     allocation = allocate_cpus(len(executor_kwargs), physical_cores(), LEANXMSS_MULTITHREADED)
     workers = len(allocation)
     with _pinned_pool(allocation) as pool:
-        results = [pool.apply_async(_keystore_exporter, (kwargs,)) for kwargs in executor_kwargs]
-        rounds, rounds_done = -(-len(results) // workers), 0
+        async_results = [pool.apply_async(job, (kwargs,)) for kwargs in executor_kwargs]
+        rounds, rounds_done = -(-len(async_results) // workers), 0
         remaining_text, overrun_text = load_text(['msg_time_remaining']), load_text(['msg_time_remaining_overrun'])
-        with click.progressbar(length=1000, label=load_text(['msg_keystore_creation'], func='export_keystores'),
+        with click.progressbar(length=1000, label=label,
                                show_eta=False, show_percent=True, item_show_func=lambda text: text,
                                update_min_steps=0) as bar:
             start = time.monotonic()
-            while len(done := [result.get() for result in results if result.ready()]) < len(results):  # get() raises
+            # get() raises
+            while len(done := [result.get() for result in async_results if result.ready()]) < len(async_results):
                 elapsed = time.monotonic() - start
                 if len(done) // workers > rounds_done:  # a round of keys finished: time the others by it
                     rounds_done = len(done) // workers
@@ -510,7 +534,7 @@ class CredentialList:
                       amounts: Sequence[float],
                       chain_setting: BaseChainSetting,
                       start_index: int,
-                      hex_withdrawal_address: HexAddress,
+                      hex_withdrawal_address: HexAddress | None,
                       compounding: bool | None = False,
                       use_pbkdf2: bool | None = False,
                       is_builder: bool | None = False,
@@ -552,10 +576,9 @@ class CredentialList:
         Exports the BLS keystores, or with `pq` the leanXMSS ones. Full leanXMSS keys take `leanxmss_seconds` each
         for the time remaining, which is measured first when not given.
         '''
-        filefolders: list[str] = []
         # Re-use same decryption key and salt
         if len(self.credentials) < 1:
-            return filefolders
+            return []
         decryption_key = None
         kdf_salt = None
         is_pbkdf2 = self.credentials[0].use_pbkdf2
@@ -574,19 +597,10 @@ class CredentialList:
             'decryption_key': decryption_key,
             'pq': pq,
         } for credential in self.credentials]
+        key_seconds = None
         if pq and self.credentials[0].devnet_leanxmss_leaves is None:
-            return build_leanxmss_keystores(
-                executor_kwargs, leanxmss_key_seconds() if leanxmss_seconds is None else leanxmss_seconds)
-        with click.progressbar(length=len(self.credentials),
-                               label=load_text(['msg_keystore_creation']),
-                               show_percent=False, show_pos=True) as bar:
-            # Ctrl-C must stop leanXMSS key builds, which take hours and which a signal cannot interrupt.
-            # A Pool terminates its workers on exit; workers ignore SIGINT so none dies holding the queue lock.
-            with multiprocessing.Pool(initializer=signal.signal, initargs=(signal.SIGINT, signal.SIG_IGN)) as pool:
-                for filefolder in pool.imap(_keystore_exporter, executor_kwargs):
-                    filefolders.append(filefolder)
-                    bar.update(1)
-        return filefolders
+            key_seconds = leanxmss_key_seconds() if leanxmss_seconds is None else leanxmss_seconds
+        return run_key_jobs(_keystore_exporter, executor_kwargs, load_text(['msg_keystore_creation']), key_seconds)
 
     def export_deposit_data_json(self, folder: str, timestamp: float) -> str:
         deposit_data = []

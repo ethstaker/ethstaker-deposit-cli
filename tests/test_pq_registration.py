@@ -4,8 +4,11 @@ from pathlib import Path
 
 import pytest
 
+from ethstaker_deposit import credentials as credentials_module
+from ethstaker_deposit import pq_registration as pq_registration_module
+from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.exceptions import ValidationError
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import derive_xmss_seed, leanxmss_available
 from ethstaker_deposit.pq_registration import (
     BUILDER_CALLDATA_LENGTH,
     POP_DOMAIN,
@@ -15,9 +18,10 @@ from ethstaker_deposit.pq_registration import (
     XMSS_PUBKEY_LENGTH,
     XMSS_SIGNATURE_LENGTH,
     build_pq_registration_calldata,
-    build_pq_registration_entry,
     compute_pop_message,
     extract_xmss_leaf_index,
+    pq_registration_entry,
+    validate_pq_registration_setting,
     verify_pq_registration_data_json,
     verify_pq_registration_entry,
 )
@@ -128,16 +132,28 @@ def test_pruned_leaves_forbidden_on_all_builtin_chains() -> None:
         chain_setting = get_chain_setting(name)
         if chain_setting.CHAIN_ID is None or chain_setting.CHAIN_ID >= 2**31:
             continue
+        validate_pq_registration_setting(chain_setting, None)
         with pytest.raises(ValidationError, match='forbidden'):
-            build_pq_registration_entry(
-                mnemonic=TREZOR_MNEMONIC,
-                mnemonic_password='',
-                account_index=0,
-                role='validator',
-                bls_pubkey=SAMPLE_BLS_PUBKEY,
-                chain_setting=chain_setting,
-                devnet_leanxmss_leaves=16,
-            )
+            validate_pq_registration_setting(chain_setting, 16)
+
+
+@pytest.mark.parametrize('chain_id', [None, 0, 2**31])
+def test_chain_id_outside_erc_8517_range_rejected(chain_id: int | None) -> None:
+    with pytest.raises(ValidationError, match='chain_id'):
+        validate_pq_registration_setting(_make_devnet(chain_id=chain_id), None)
+
+
+def _credential(role: str, devnet_leanxmss_leaves: int | None = 16) -> Credential:
+    return Credential(
+        mnemonic=TREZOR_MNEMONIC,
+        mnemonic_password='',
+        index=0,
+        amount=0,
+        chain_setting=_make_devnet(),
+        hex_withdrawal_address=None,
+        is_builder=role == 'builder',
+        devnet_leanxmss_leaves=devnet_leanxmss_leaves,
+    )
 
 
 @WAITING_FOR_VECTOR
@@ -204,18 +220,44 @@ def test_official_leanxmss_pop_vector_with_real_backend() -> None:
 @pytest.mark.parametrize('role', ['validator', 'builder'])
 def test_build_export_and_verify_pruned_roundtrip(role: str, tmp_path: Path) -> None:
     devnet = _make_devnet(chain_id=31337)
-    entry = build_pq_registration_entry(
-        mnemonic=TREZOR_MNEMONIC,
-        mnemonic_password='',
-        account_index=0,
-        role=role,
-        bls_pubkey=SAMPLE_BLS_PUBKEY,
-        chain_setting=devnet,
-        devnet_leanxmss_leaves=16,
-    )
+    credential = _credential(role)
+    keystore = credential.save_signing_keystore('password', str(tmp_path), 0, pq=True)
+    entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY)
     assert entry['role'] == role
+    assert entry['xmss_pubkey'] == '0x' + json.loads(Path(keystore).read_text(encoding='utf-8'))['pubkey']
     assert entry['pruned_range'] == {'first': 0, 'last': 15}
     assert ('vrf_root' in entry) == (role == 'validator')
 
     reg_file = export_pq_registration_data_json(str(tmp_path), 1700000000.0, [entry])
     assert verify_pq_registration_data_json(reg_file, [entry], devnet) is True
+
+
+@pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+def test_pruned_keystore_with_other_leaf_count_rejected(tmp_path: Path) -> None:
+    keystore = _credential('validator', 16).save_signing_keystore('password', str(tmp_path), 0, pq=True)
+    with pytest.raises(ValidationError, match='does not match the keystore'):
+        pq_registration_entry(_credential('validator', 32), keystore, SAMPLE_BLS_PUBKEY)
+
+
+@pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
+    # A full key and VRF tree take hours and minutes: a pruned key stands in, loaded "from the cache"
+    from py_lean_pq import XmssSecretKey
+
+    credential = _credential('validator', None)
+    assert credential.pq_seed is not None
+    key = XmssSecretKey.from_seed_pruned(derive_xmss_seed(credential.pq_seed), 0, 15)
+    pubkey, cache, vrf = bytes(key.public_key), b'tree cache', bytes(range(VRF_ROOT_LENGTH))
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
+    loads, vrfs = [], []
+    monkeypatch.setattr(pq_registration_module, 'leanxmss_key_from_cache',
+                        lambda *args: loads.append(args) or key)
+    monkeypatch.setattr(pq_registration_module, 'vrf_root', lambda *args: vrfs.append(args) or vrf)
+
+    keystore = credential.save_signing_keystore('password', str(tmp_path), 0, pq=True)
+    entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY)
+    assert loads == [(credential.pq_seed, pubkey, cache)]
+    assert vrfs == [(credential.pq_seed, None)]
+    assert entry['xmss_pubkey'] == '0x' + pubkey.hex() and entry['vrf_root'] == '0x' + vrf.hex()
+    assert 'pruned_range' not in entry
+    assert verify_pq_registration_entry(entry, _make_devnet()) is True
