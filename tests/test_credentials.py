@@ -183,7 +183,7 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
         # ERC-8519: a pubkey swapped in without the password is refused
         with open(filepaths[1], encoding='utf-8') as file:
             tampered = json.load(file)
-        tampered['pubkey'] = '00' * 36
+        tampered['pubkey'] = '00' * 40
         os.chmod(filepaths[1], stat.S_IRUSR | stat.S_IWUSR)
         with open(filepaths[1], 'w', encoding='utf-8') as file:
             json.dump(tampered, file)
@@ -192,7 +192,7 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
 
 def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypatch) -> None:
     # A full leanXMSS key takes hours to build: py-lean-pq is stood in for, to test what is written and checked
-    pubkey, cache = bytes(range(36)), bytes([1, 32]) + bytes(18)
+    pubkey, cache = bytes(range(40)), bytes([1, 32]) + bytes(20)
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
     checked = []
     monkeypatch.setattr(credentials_module, 'leanxmss_check_cache', lambda *args: checked.append(args))

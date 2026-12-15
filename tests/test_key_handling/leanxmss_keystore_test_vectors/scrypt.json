@@ -14,7 +14,7 @@
         "checksum": {
             "function": "sha256",
             "params": {},
-            "message": "d5ac288ddab9cf9fe8fd1bf5366067309953f123ffd3fa59b43cc852406c8905"
+            "message": "ec103821a5fbdda943b3ecfb58d6f754f25cbd3abf673a34a1bb07715cd67fa8"
         },
         "cipher": {
             "function": "aes-256-ctr",
@@ -26,7 +26,7 @@
     },
     "description": "This is a test keystore that uses scrypt to secure the secret.",
     "scheme": "leanxmss",
-    "pubkey": "91863bcd98466c7afd219b2b46e9bf251374b5fdfda99ee17cb32802700c49c64d3f321d",
+    "pubkey": "783b39ff49d3bd750b317fb11a4c1b5d14cf2666a981d7cfc5f9ca875237a6beb0db78ecc00eb892",
     "path": "m/5326/3600/1/0/0",
     "uuid": "8c5b9f4a-2f0e-4b6d-9a3c-1e7d5f2b8a60",
     "version": 5

@@ -4,7 +4,7 @@
       "help": "Genera keystore post-quantistici ERC-8519 e calldata di pre-registrazione EIP-8483 per validatori o builder."
     },
     "arg_role": {
-      "help": "Ruolo da registrare: 'validator' (pq_data di 72 byte con radice VRF) oppure 'builder' (pq_data di 36 byte, senza VRF).",
+      "help": "Ruolo da registrare: 'validator' (pq_data di 80 byte con radice VRF) oppure 'builder' (pq_data di 40 byte, senza VRF).",
       "prompt": "Scegli il ruolo da registrare"
     },
     "arg_mnemonic_language": {

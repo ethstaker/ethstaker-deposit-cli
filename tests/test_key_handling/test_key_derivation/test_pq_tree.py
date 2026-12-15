@@ -11,6 +11,7 @@ from ethstaker_deposit.key_handling.key_derivation.path import (
     path_to_nodes,
 )
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
+    LEANXMSS_NODE_SIZE as N,
     derive_child_node,
     derive_master_node,
     derive_vrf_seed,
@@ -94,7 +95,7 @@ def test_derive_xmss_seed(account_seed: str, xmss_seed: str) -> None:
 def test_leanxmss_key_devnet() -> None:
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     pubkey, cache = leanxmss_key(account_seed, 16)
-    assert len(pubkey) == 36
+    assert len(pubkey) == 40
     assert cache is None  # an ERC-8519 tree cache holds a whole level of the full tree
     assert pubkey == leanxmss_key(account_seed, 16)[0]
     assert pubkey != leanxmss_key(account_seed, 32)[0]
@@ -105,19 +106,19 @@ FULL_KEY_LEAVES = bytes.fromhex('00000000ffffffff')
 
 @pytest.mark.parametrize('level', [32, 31, 30, 22])
 def test_tree_cache_format(level: int) -> None:
-    nodes = os.urandom(18 * 2**(32 - level))
+    nodes = os.urandom(N * 2**(32 - level))
     cache = tree_cache_from_library(FULL_KEY_LEAVES + nodes)
-    # ERC-8519: version 1, the level, then its 2^(32 - level) nodes of 18 octets
+    # ERC-8519: version 1, the level, then its 2^(32 - level) nodes of N octets
     assert cache == bytes([1, level]) + nodes
-    assert len(cache) == 2 + 18 * 2**(32 - level)
+    assert len(cache) == 2 + N * 2**(32 - level)
     assert tree_cache_to_library(cache) == FULL_KEY_LEAVES + nodes
 
 
 @pytest.mark.parametrize('library_cache', [
-    bytes.fromhex('000000000f000000') + bytes(18),  # a pruned key's, leaves 0 to 15
+    bytes.fromhex('000000000f000000') + bytes(N),  # a pruned key's, leaves 0 to 15
     FULL_KEY_LEAVES,  # no node
-    FULL_KEY_LEAVES + bytes(18 * 3),  # not a level
-    FULL_KEY_LEAVES + bytes(18 + 1),  # not whole nodes
+    FULL_KEY_LEAVES + bytes(N * 3),  # not a level
+    FULL_KEY_LEAVES + bytes(N + 1),  # not whole nodes
 ])
 def test_tree_cache_from_library_refuses(library_cache: bytes) -> None:
     with pytest.raises(ValueError):
@@ -127,10 +128,10 @@ def test_tree_cache_from_library_refuses(library_cache: bytes) -> None:
 @pytest.mark.parametrize('cache', [
     b'',
     b'\x01',
-    bytes([2, 32]) + bytes(18),  # unknown version
-    bytes([1, 33]) + bytes(18),  # no such level
-    bytes([1, 32]) + bytes(18 * 2),  # length of level 31
-    bytes([1, 31]) + bytes(18),  # length of level 32
+    bytes([2, 32]) + bytes(N),  # unknown version
+    bytes([1, 33]) + bytes(N),  # no such level
+    bytes([1, 32]) + bytes(N * 2),  # length of level 31
+    bytes([1, 31]) + bytes(N),  # length of level 32
 ])
 def test_tree_cache_to_library_refuses(cache: bytes) -> None:
     with pytest.raises(ValueError):
@@ -140,37 +141,37 @@ def test_tree_cache_to_library_refuses(cache: bytes) -> None:
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),
                     reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
 def test_leanxmss_key_full() -> None:
-    # Pubkey and tree cache of the account seed of ERC-8517 test case 0, as in ERC-8519's test vectors. The ERC gives
-    # the cache at level 16 and py-lean-pq writes level 10: the level-10 hash is from a py-lean-pq 0.23.0b3 test run,
-    # and its nodes hash up to the ERC's level 16
+    # Pubkey and tree cache of the account seed of ERC-8517 test case 0, as in ERC-8519's test vectors (ERCs PR 2381,
+    # leanVM 0.24.0-beta.1). The ERC gives the cache at level 16 and py-lean-pq writes level 10: the level-10 hash is
+    # from a py-lean-pq 0.24.0b1 run, and its nodes hash up to the ERC's level 16
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     pubkey, cache = leanxmss_key(account_seed)
-    assert pubkey.hex() == '91863bcd98466c7afd219b2b46e9bf251374b5fdfda99ee17cb32802700c49c64d3f321d'
+    assert pubkey.hex() == '783b39ff49d3bd750b317fb11a4c1b5d14cf2666a981d7cfc5f9ca875237a6beb0db78ecc00eb892'
     assert cache is not None
-    # py-lean-pq 0.23.0 caches level 10: 2^22 nodes
-    assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + 18 * 2**22
+    # py-lean-pq 0.24.0b1 caches level 10: 2^22 nodes
+    assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + N * 2**22
     # SHA-256 of the binary .treecache file as written, so `sha256sum` on the file gives the same: no text formatting
-    assert hashlib.sha256(cache).hexdigest() == 'a47c1e6ec33474302b5122b5c041671dd37e1318be32db3cd71dd8dc63fe3e3a'
+    assert hashlib.sha256(cache).hexdigest() == '20c760fc9f47220fde99f69c4422012639df049ca4e3a3e67f90efd0a1b3dfa2'
     leanxmss_check_cache(account_seed, pubkey, cache)
     with pytest.raises(ValueError):
         leanxmss_check_cache(account_seed, pubkey, cache[:-1] + bytes([cache[-1] ^ 1]))
     erc_cache = tree_cache_up(cache, pubkey, 16)
-    assert erc_cache[:8].hex() == '011029db74398160'
-    assert len(erc_cache) == 1179650
-    assert hashlib.sha256(erc_cache).hexdigest() == '09ea078ee4a0596aa8fc745b1c8eaebd9d3382b0c551252d6a3d86433f479198'
-    assert tree_cache_up(erc_cache, pubkey, 32) == bytes([1, 32]) + pubkey[:18]  # the root: the hashing is right
+    assert erc_cache[:8].hex() == '01101d4c6def6454'
+    assert len(erc_cache) == 1310722
+    assert hashlib.sha256(erc_cache).hexdigest() == '5f05df9687a55a3415c5cf9c716babe4d2a5804f08958e5629c13b062d6db14d'
+    assert tree_cache_up(erc_cache, pubkey, 32) == bytes([1, 32]) + pubkey[:N]  # the root: the hashing is right
 
 
 def tree_cache_up(cache: bytes, pubkey: bytes, level: int) -> bytes:
     """
     The ERC-8519 tree cache of `level` from one of a lower level: each node `j` of level `L` is
-    Truncate_18(Keccak-256(P | ADRS(TREE, 0, L, j) | left | right)), P the second half of `pubkey`.
+    Truncate_N(Keccak-256(P | ADRS(TREE, 0, L, j) | left | right)), P the second half of `pubkey`.
     """
-    public_param, nodes = pubkey[18:], [cache[i:i + 18] for i in range(2, len(cache), 18)]
+    public_param, nodes = pubkey[N:], [cache[i:i + N] for i in range(2, len(cache), N)]
     for parent_level in range(cache[1] + 1, level + 1):
         nodes = [keccak.new(digest_bits=256, data=public_param + bytes(9) + bytes([2])
                             + (0).to_bytes(4, 'big') + parent_level.to_bytes(4, 'big') + j.to_bytes(4, 'big')
-                            + nodes[2 * j] + nodes[2 * j + 1]).digest()[:18]
+                            + nodes[2 * j] + nodes[2 * j + 1]).digest()[:N]
                  for j in range(len(nodes) // 2)]
     return bytes([1, level]) + b''.join(nodes)
 

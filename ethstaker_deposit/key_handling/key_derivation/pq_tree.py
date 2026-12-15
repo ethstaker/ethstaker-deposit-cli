@@ -67,7 +67,7 @@ LEANXMSS_MULTITHREADED = False
 # ERC-8519 tree cache: version | level L | the 2**(32 - L) nodes of level L, node 0 first
 TREE_CACHE_VERSION = 1
 LEANXMSS_TREE_HEIGHT = 32
-LEANXMSS_NODE_SIZE = 18
+LEANXMSS_NODE_SIZE = 20
 # py-lean-pq's own tree cache starts with the key's first and last leaf index, little endian: all of them for a full key
 _FULL_KEY_LEAVES = (0).to_bytes(4, 'little') + (2**32 - 1).to_bytes(4, 'little')
 
@@ -116,7 +116,7 @@ def leanxmss_check_cache(account_seed: bytes, pubkey: bytes, cache: bytes) -> No
     """
     Raise ValueError unless `cache` is an ERC-8519 tree cache whose nodes give the root of `pubkey`, the public key
     of the full leanXMSS key of `account_seed`. Takes seconds, where rebuilding the public key takes hours.
-    py-lean-pq 0.23.0 only loads level 10, the level it writes, and refuses any other. `pubkey` must be authentic,
+    py-lean-pq 0.24.0b1 only loads level 10, the level it writes, and refuses any other. `pubkey` must be authentic,
     as a keystore's checksum makes it: the check does not tie the root to the seed.
     """
     from py_lean_pq import XmssSecretKey  # not available on every platform

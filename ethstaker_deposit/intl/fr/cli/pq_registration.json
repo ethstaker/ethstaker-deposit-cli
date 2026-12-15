@@ -4,7 +4,7 @@
       "help": "Générer des keystores post-quantiques ERC-8519 et des calldata de pré-enregistrement EIP-8483 pour des validateurs ou des constructeurs."
     },
     "arg_role": {
-      "help": "Rôle à enregistrer : 'validator' (pq_data de 72 octets avec racine VRF) ou 'builder' (pq_data de 36 octets, sans VRF).",
+      "help": "Rôle à enregistrer : 'validator' (pq_data de 80 octets avec racine VRF) ou 'builder' (pq_data de 40 octets, sans VRF).",
       "prompt": "Choisissez le rôle à enregistrer"
     },
     "arg_mnemonic_language": {

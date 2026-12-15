@@ -4,7 +4,7 @@
       "help": "バリデーターまたはビルダー向けの ERC-8519 耐量子キーストアおよび EIP-8483 事前登録用コールデータを生成します。"
     },
     "arg_role": {
-      "help": "登録するロール：'validator'（VRF ルート付き 72 バイト pq_data）または 'builder'（VRF なし 36 バイト pq_data）。",
+      "help": "登録するロール：'validator'（VRF ルート付き 80 バイト pq_data）または 'builder'（VRF なし 40 バイト pq_data）。",
       "prompt": "登録するロールを選択してください"
     },
     "arg_mnemonic_language": {

@@ -21,21 +21,21 @@ from ethstaker_deposit.settings import (
 from ethstaker_deposit.utils.crypto import keccak256
 
 POP_DOMAIN = keccak256(b'leanXMSS registration proof of possession v1')
-POP_MESSAGE_PADDING = b'\x00\x00\x00\x00'
+POP_MESSAGE_PADDING = bytes(8)
 POP_LEAF_INDEX = 0
 
 BLS_PUBKEY_LENGTH = 48
-XMSS_PUBKEY_LENGTH = 36
-VRF_ROOT_LENGTH = 36
-XMSS_MESSAGE_LENGTH = 36
-XMSS_SIGNATURE_LENGTH = 1894
+XMSS_PUBKEY_LENGTH = 40
+VRF_ROOT_LENGTH = 40
+XMSS_MESSAGE_LENGTH = 40
+XMSS_SIGNATURE_LENGTH = 2264
 XMSS_LEAF_INDEX_LENGTH = 4
 XMSS_MAX_LEAVES = 2**32
 
-VALIDATOR_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH + VRF_ROOT_LENGTH  # 72
-BUILDER_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH  # 36
-VALIDATOR_CALLDATA_LENGTH = BLS_PUBKEY_LENGTH + VALIDATOR_PQ_DATA_LENGTH + XMSS_SIGNATURE_LENGTH  # 2014
-BUILDER_CALLDATA_LENGTH = BLS_PUBKEY_LENGTH + BUILDER_PQ_DATA_LENGTH + XMSS_SIGNATURE_LENGTH  # 1978
+VALIDATOR_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH + VRF_ROOT_LENGTH  # 80
+BUILDER_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH  # 40
+VALIDATOR_CALLDATA_LENGTH = BLS_PUBKEY_LENGTH + VALIDATOR_PQ_DATA_LENGTH + XMSS_SIGNATURE_LENGTH  # 2392
+BUILDER_CALLDATA_LENGTH = BLS_PUBKEY_LENGTH + BUILDER_PQ_DATA_LENGTH + XMSS_SIGNATURE_LENGTH  # 2352
 
 ROLE_TO_INDEX: dict[str, int] = {
     'validator': 0,
@@ -67,8 +67,8 @@ def extract_xmss_leaf_index(signature: bytes) -> int:
 
 def compute_pop_message(*, chain_id: int, bls_pubkey: bytes, xmss_pubkey: bytes) -> bytes:
     """
-    Compute the 36-byte EIP-8483 proof-of-possession message:
-    keccak256(POP_DOMAIN || uint256(chain_id).to_bytes(32, 'big') || bls_pubkey || xmss_pubkey) || 0x00000000.
+    Compute the 40-byte EIP-8483 proof-of-possession message:
+    keccak256(POP_DOMAIN || uint256(chain_id).to_bytes(32, 'big') || bls_pubkey || xmss_pubkey) || 0x0000000000000000.
     """
     if isinstance(chain_id, bool) or not isinstance(chain_id, int) or not (1 <= chain_id < 2**256):
         raise ValueError(f"`chain_id` must satisfy 1 <= chain_id < 2**256. Got {chain_id!r}.")

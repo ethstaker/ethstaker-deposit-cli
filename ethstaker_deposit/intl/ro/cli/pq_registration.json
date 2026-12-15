@@ -4,7 +4,7 @@
       "help": "Generează fișiere keystore post-cuantice ERC-8519 și calldata de pre-înregistrare EIP-8483 pentru validatori sau builderi."
     },
     "arg_role": {
-      "help": "Rolul de înregistrat: 'validator' (pq_data de 72 de octeți cu rădăcină VRF) sau 'builder' (pq_data de 36 de octeți, fără VRF).",
+      "help": "Rolul de înregistrat: 'validator' (pq_data de 80 de octeți cu rădăcină VRF) sau 'builder' (pq_data de 40 de octeți, fără VRF).",
       "prompt": "Alege rolul de înregistrat"
     },
     "arg_mnemonic_language": {
