@@ -28,6 +28,14 @@
       "help": "Numărul de înregistrări PQ de validator sau builder de generat la derivarea cheilor publice BLS din mnemonicul comun.",
       "prompt": "Câte înregistrări PQ vrei să generezi?"
     },
+    "arg_sweep_thresholds": {
+      "help": "Pragul de sweep personalizat în ETH întregi ({min} - {max}) al fiecărui validator, în ordine, separate prin virgule sau spații; 0 sau none nu setează niciun prag. O singură valoare se aplică fiecărui validator care se înregistrează.",
+      "prompt": "Introdu un prag de sweep personalizat în ETH pentru fiecare validator, separate prin virgule, sau unul pentru toți (none pentru niciunul)"
+    },
+    "arg_consolidation_targets": {
+      "help": "Cheia publică BLS a validatorului în care este consolidat fiecare validator la trecerea post-cuantică, în ordine, separate prin virgule sau spații. none, self sau propria cheie a validatorului înseamnă că își înregistrează în schimb cheia PQ. O singură valoare se aplică fiecărui validator: ținta însăși, dacă este printre ei, se înregistrează, iar ceilalți sunt consolidați în ea. Validatorii consolidați nu au nevoie de cheie PQ și nici de prag de sweep.",
+      "prompt": "Introdu cheia publică BLS în care este consolidat fiecare validator, separate prin virgule, sau una pentru toți (none pentru a înregistra fiecare validator)"
+    },
     "arg_devnet_leanxmss_leaves": {
       "help": "Doar pentru devnet (necesită --devnet_chain_setting): construiește arbori XMSS/VRF trunchiați pe primele N frunze pentru testare rapidă."
     },
@@ -60,6 +68,13 @@
     "msg_leaf_zero_warning": "IMPORTANT: fiecare înregistrare este semnată cu frunza 0 a cheii sale leanXMSS.\nFrunza 0 este acum folosită. Nu lăsa niciodată un client de validator sau alt\nsemnatar să semneze din nou cu frunza 0 a acestor chei: a semna de două ori cu\naceeași frunză poate expune cheia. Asigură-te că semnatarul tău începe de la\nfrunza 1.",
     "err_pq_keystore_missing": "Nu s-a găsit niciun keystore leanXMSS: {path}",
     "err_pq_keystore_ambiguous": "S-a găsit mai mult de un keystore leanXMSS, păstrează doar unul: {path}",
-    "err_verify_keystores": "Verificarea keystore-urilor leanXMSS a eșuat: --keystore_password greșită, nu provin din acest mnemonic, sau un cache de arbore nu se potrivește."
+    "err_verify_keystores": "Verificarea keystore-urilor leanXMSS a eșuat: --keystore_password greșită, nu provin din acest mnemonic, sau un cache de arbore nu se potrivește.",
+    "msg_consolidation_order": "\nTrimite înregistrările înaintea consolidărilor și așteaptă să fie incluse: o consolidare este ignorată, iar taxa ei pierdută, dacă ținta nu este activă și deja înregistrată când este procesată.",
+    "err_invalid_sweep_threshold": "Prag de sweep invalid {value}: se așteaptă ETH întregi de la {min} la {max}, sau 0 sau none.",
+    "err_invalid_consolidation_target": "Țintă de consolidare invalidă: se așteaptă o cheie publică BLS de 48 de octeți în hex, none sau self.",
+    "err_list_length": "{option} are {count} valori: dă una, sau câte una pentru fiecare dintre cei {num_keys} validatori.",
+    "err_threshold_on_consolidation": "Validatorul {index} este consolidat în alt validator, deci nu poate avea prag de sweep: dă none.",
+    "err_builder_options": "--sweep_thresholds și --consolidation_targets sunt doar pentru validatori.",
+    "err_too_many_consolidations": "{count} validatori sunt consolidați în {target}, dar cel mult {max} pot fi consolidați într-o țintă."
   }
 }

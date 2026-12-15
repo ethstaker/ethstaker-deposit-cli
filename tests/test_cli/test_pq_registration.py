@@ -9,6 +9,7 @@ from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
 from ethstaker_deposit.pq_registration import (
     BUILDER_CALLDATA_LENGTH,
+    CONSOLIDATION_CALLDATA_LENGTH,
     VALIDATOR_CALLDATA_LENGTH,
     verify_pq_registration_entry,
 )
@@ -230,3 +231,116 @@ def test_full_keys_time_vrf_and_pin_jobs(tmp_path: Path, monkeypatch, role: str,
     assert exported == [2]
     assert timed == ([True] if role == 'validator' else [])
     assert runs == [(['a', 'b'], key_seconds)]
+
+
+EXTERNAL_TARGET = '0x' + 'b2' * 48
+
+
+def _pubkey(index: int) -> str:
+    return '0x' + Credential(
+        mnemonic=MNEMONIC_24, mnemonic_password='', index=index, amount=0,
+        chain_setting=_devnet_setting(), hex_withdrawal_address=None,
+    ).signing_pk.hex()
+
+
+def _calldata(entry: dict) -> bytes:
+    return bytes.fromhex(entry['calldata'][2:])
+
+
+@needs_lean_pq
+@pytest.mark.parametrize('thresholds, expected', [('32,none,2048', [32, 0, 2048]), ('100', [100, 100, 100]),
+                                                  ('NONE', [0, 0, 0]), ('0 64 0', [0, 64, 0])])
+def test_sweep_thresholds_per_validator(tmp_path: Path, thresholds: str, expected: list[int]) -> None:
+    res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
+                  '--sweep_thresholds', thresholds)
+    assert res.exit_code == 0, res.output
+    entries = _entries(tmp_path)
+    assert [entry['sweep_threshold'] for entry in entries] == expected
+    for entry, threshold in zip(entries, expected):
+        calldata = _calldata(entry)
+        assert len(calldata) == VALIDATOR_CALLDATA_LENGTH
+        assert calldata[128:130] == threshold.to_bytes(2, 'little')
+        assert verify_pq_registration_entry(entry, _devnet_setting()) is True
+
+
+@needs_lean_pq
+def test_one_target_for_all_registers_the_target(tmp_path: Path) -> None:
+    target = _pubkey(0)
+    res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
+                  '--consolidation_targets', target, '--sweep_thresholds', '64')
+    assert res.exit_code == 0, res.output
+    assert [f.name.rsplit('-', 1)[0] for f in (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).iterdir()] == [
+        'keystore-m_5326_3600_31337_0_0']
+    registration, *consolidations = _entries(tmp_path)
+    assert registration['bls_pubkey'] == target and registration['sweep_threshold'] == 64
+    assert [entry['bls_pubkey'] for entry in consolidations] == [_pubkey(1), _pubkey(2)]
+    for entry in consolidations:
+        assert entry['target_pubkey'] == target and 'sweep_threshold' not in entry
+        assert _calldata(entry) == bytes.fromhex(entry['bls_pubkey'][2:]) + bytes(32) + bytes.fromhex(target[2:])
+        assert verify_pq_registration_entry(entry, _devnet_setting()) is True
+    assert 'Submit the registrations before the consolidations' in res.output
+    assert 'leaf 0' in res.output
+
+
+@needs_lean_pq
+def test_targets_list_mixes_self_none_and_external(tmp_path: Path) -> None:
+    res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
+                  '--consolidation_targets', f'{EXTERNAL_TARGET}, SELF, none')
+    assert res.exit_code == 0, res.output
+    entries = _entries(tmp_path)
+    # Registrations first, then consolidations
+    assert [(entry['bls_pubkey'], entry.get('target_pubkey')) for entry in entries] == [
+        (_pubkey(1), None), (_pubkey(2), None), (_pubkey(0), EXTERNAL_TARGET)]
+    assert len(_keystore_pubkeys(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)) == 2
+
+
+def test_consolidation_only_run_builds_nothing(tmp_path: Path) -> None:
+    res = _invoke('--num_keys', '2', '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
+    assert res.exit_code == 0, res.output
+    assert not (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).exists()
+    entries = _entries(tmp_path)
+    assert [entry['target_pubkey'] for entry in entries] == [EXTERNAL_TARGET] * 2
+    assert all(len(_calldata(entry)) == CONSOLIDATION_CALLDATA_LENGTH for entry in entries)
+    assert 'leaf 0' not in res.output and 'leanXMSS keystores' not in res.output
+
+
+def test_at_most_63_consolidations_per_target(tmp_path: Path) -> None:
+    def sources(count: int) -> str:
+        return ','.join('0x' + bytes([i + 1]).hex() * 48 for i in range(count))
+
+    res = _invoke('--bls_pubkeys', sources(63), '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
+    assert res.exit_code == 0, res.output
+    assert len(_entries(tmp_path)) == 63
+    res = _invoke('--bls_pubkeys', sources(64), '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
+    assert res.exit_code != 0
+    assert 'at most 63 can consolidate into one target' in str(res.exception)
+
+
+@pytest.mark.parametrize('args, error', [
+    (['--num_keys', '3', '--sweep_thresholds', '32,64'], '--sweep_thresholds has 2 values'),
+    (['--num_keys', '3', '--consolidation_targets', f'{EXTERNAL_TARGET},none'], '--consolidation_targets has 2'),
+    (['--num_keys', '2', '--consolidation_targets', f'self,{EXTERNAL_TARGET}', '--sweep_thresholds', 'none,64'],
+     'Validator 1 consolidates into another validator'),
+    (['--sweep_thresholds', '31'], 'Invalid sweep threshold 31'),
+    (['--sweep_thresholds', '2049'], 'Invalid sweep threshold 2049'),
+    (['--sweep_thresholds', 'lots'], 'Invalid sweep threshold lots'),
+    (['--consolidation_targets', '0x1234'], 'Invalid consolidation target'),
+    (['--role', 'builder', '--sweep_thresholds', '64'], 'for validators only'),
+    (['--role', 'builder', '--consolidation_targets', EXTERNAL_TARGET], 'for validators only'),
+])
+def test_threshold_and_target_errors(tmp_path: Path, args: list[str], error: str) -> None:
+    res = _invoke('--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path), *args)
+    assert res.exit_code != 0
+    assert error in str(res.exception) + res.output
+    assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
+
+
+@needs_lean_pq
+def test_reuse_with_thresholds(tmp_path: Path) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    regs = tmp_path / 'reuse'
+    regs.mkdir()
+    res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(regs), '--sweep_thresholds', '32 2048')
+    assert res.exit_code == 0, res.output
+    assert [entry['sweep_threshold'] for entry in _entries(regs)] == [32, 2048]

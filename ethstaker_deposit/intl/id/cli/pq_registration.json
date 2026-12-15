@@ -28,6 +28,14 @@
       "help": "Jumlah registrasi PQ validator atau builder yang akan dibuat saat menurunkan kunci publik BLS dari mnemonik bersama.",
       "prompt": "Berapa banyak registrasi PQ yang ingin Anda buat?"
     },
+    "arg_sweep_thresholds": {
+      "help": "Ambang sweep kustom dalam ETH bulat ({min} sampai {max}) untuk setiap validator, berurutan, dipisahkan koma atau spasi; 0 atau none tidak menetapkan ambang. Satu nilai berlaku untuk setiap validator yang mendaftar.",
+      "prompt": "Masukkan ambang sweep kustom dalam ETH untuk setiap validator, dipisahkan koma, atau satu untuk semua (none untuk tidak ada)"
+    },
+    "arg_consolidation_targets": {
+      "help": "Kunci publik BLS validator tempat setiap validator dikonsolidasikan saat peralihan pasca-kuantum, berurutan, dipisahkan koma atau spasi. none, self, atau kunci validator itu sendiri berarti ia mendaftarkan kunci PQ-nya. Satu nilai berlaku untuk setiap validator: target itu sendiri, jika termasuk di antaranya, mendaftar dan yang lain dikonsolidasikan ke dalamnya. Validator yang dikonsolidasikan tidak memerlukan kunci PQ maupun ambang sweep.",
+      "prompt": "Masukkan kunci publik BLS tempat setiap validator dikonsolidasikan, dipisahkan koma, atau satu untuk semua (none untuk mendaftarkan setiap validator)"
+    },
     "arg_devnet_leanxmss_leaves": {
       "help": "Khusus devnet (memerlukan --devnet_chain_setting): bangun pohon XMSS/VRF yang dipangkas untuk N daun pertama guna pengujian cepat."
     },
@@ -60,6 +68,13 @@
     "msg_leaf_zero_warning": "PENTING: setiap registrasi ditandatangani dengan daun 0 dari kunci leanXMSS-nya.\nDaun 0 kini sudah terpakai. Jangan pernah biarkan klien validator atau penanda\ntangan lain menandatangani lagi dengan daun 0 dari kunci ini: menandatangani dua\nkali dengan daun yang sama dapat membocorkan kunci. Pastikan penanda tangan Anda\nmulai dari daun 1.",
     "err_pq_keystore_missing": "Keystore leanXMSS tidak ditemukan: {path}",
     "err_pq_keystore_ambiguous": "Ditemukan lebih dari satu keystore leanXMSS, simpan hanya satu: {path}",
-    "err_verify_keystores": "Gagal memverifikasi keystore leanXMSS: --keystore_password salah, keystore bukan dari mnemonik ini, atau cache pohon tidak cocok."
+    "err_verify_keystores": "Gagal memverifikasi keystore leanXMSS: --keystore_password salah, keystore bukan dari mnemonik ini, atau cache pohon tidak cocok.",
+    "msg_consolidation_order": "\nKirim registrasi sebelum konsolidasi, dan tunggu hingga disertakan: konsolidasi diabaikan, dan biayanya hilang, kecuali targetnya aktif dan sudah terdaftar saat diproses.",
+    "err_invalid_sweep_threshold": "Ambang sweep {value} tidak valid: diharapkan ETH bulat dari {min} sampai {max}, atau 0 atau none.",
+    "err_invalid_consolidation_target": "Target konsolidasi tidak valid: diharapkan kunci publik BLS 48 byte dalam hex, none, atau self.",
+    "err_list_length": "{option} memiliki {count} nilai: berikan satu, atau satu untuk setiap {num_keys} validator.",
+    "err_threshold_on_consolidation": "Validator {index} dikonsolidasikan ke validator lain, sehingga tidak dapat memiliki ambang sweep: berikan none.",
+    "err_builder_options": "--sweep_thresholds dan --consolidation_targets hanya untuk validator.",
+    "err_too_many_consolidations": "{count} validator dikonsolidasikan ke {target}, tetapi paling banyak {max} dapat dikonsolidasikan ke satu target."
   }
 }

@@ -17,11 +17,15 @@ from ethstaker_deposit.pq_registration import (
     XMSS_MESSAGE_LENGTH,
     XMSS_PUBKEY_LENGTH,
     XMSS_SIGNATURE_LENGTH,
+    CONSOLIDATION_CALLDATA_LENGTH,
+    build_pq_consolidation_calldata,
     build_pq_registration_calldata,
     compute_pop_message,
     extract_xmss_leaf_index,
+    pq_consolidation_entry,
     pq_registration_entry,
     validate_pq_registration_setting,
+    validate_sweep_threshold,
     verify_pq_registration_data_json,
     verify_pq_registration_entry,
 )
@@ -89,8 +93,21 @@ def test_build_calldata_layouts_and_leaf_zero_check() -> None:
         signature=leaf0_sig,
     )
     assert len(val_pq_data) == 80
-    assert len(val_calldata) == VALIDATOR_CALLDATA_LENGTH == 2392
-    assert val_calldata == SAMPLE_BLS_PUBKEY + xmss_pk + vrf_root + leaf0_sig
+    assert len(val_calldata) == VALIDATOR_CALLDATA_LENGTH == 2394
+    # No threshold: two zero bytes before the signature
+    assert val_calldata == SAMPLE_BLS_PUBKEY + xmss_pk + vrf_root + bytes(2) + leaf0_sig
+
+    _, val_calldata = build_pq_registration_calldata(
+        role='validator',
+        bls_pubkey=SAMPLE_BLS_PUBKEY,
+        xmss_pubkey=xmss_pk,
+        vrf_root=vrf_root,
+        signature=leaf0_sig,
+        sweep_threshold=1000,
+    )
+    # EIPs#12927: the threshold at 128:130, little-endian ETH
+    assert val_calldata[128:130] == (1000).to_bytes(2, 'little') == b'\xe8\x03'
+    assert val_calldata[130:] == leaf0_sig
 
     bldr_pq_data, bldr_calldata = build_pq_registration_calldata(
         role='builder',
@@ -125,6 +142,45 @@ def test_build_calldata_layouts_and_leaf_zero_check() -> None:
             vrf_root=vrf_root,
             signature=leaf0_sig,
         )
+    with pytest.raises(ValueError, match='sweep_threshold'):
+        build_pq_registration_calldata(
+            role='builder',
+            bls_pubkey=SAMPLE_BLS_PUBKEY,
+            xmss_pubkey=xmss_pk,
+            signature=leaf0_sig,
+            sweep_threshold=64,
+        )
+
+
+@pytest.mark.parametrize('threshold, valid', [
+    (0, True), (32, True), (2048, True), (100, True), (1, False), (31, False), (2049, False), (-1, False),
+    (True, False), (32.0, False),
+])
+def test_sweep_threshold_bounds(threshold, valid: bool) -> None:
+    if valid:
+        assert validate_sweep_threshold(threshold) == threshold
+    else:
+        with pytest.raises(ValueError):
+            validate_sweep_threshold(threshold)
+
+
+def test_consolidation_calldata_and_entry() -> None:
+    target = b'\x33' * 48
+    calldata = build_pq_consolidation_calldata(SAMPLE_BLS_PUBKEY, target)
+    assert len(calldata) == CONSOLIDATION_CALLDATA_LENGTH == 128
+    assert calldata == SAMPLE_BLS_PUBKEY + bytes(32) + target
+    with pytest.raises(ValueError, match='itself'):
+        build_pq_consolidation_calldata(SAMPLE_BLS_PUBKEY, SAMPLE_BLS_PUBKEY)
+    with pytest.raises(ValueError):
+        build_pq_consolidation_calldata(SAMPLE_BLS_PUBKEY, target[:47])
+
+    devnet = _make_devnet()
+    entry = pq_consolidation_entry(SAMPLE_BLS_PUBKEY, target, devnet)
+    assert entry['target_pubkey'] == '0x' + target.hex() and entry['calldata'] == '0x' + calldata.hex()
+    assert verify_pq_registration_entry(entry, devnet) is True
+    for key, value in (('target_pubkey', '0x' + '44' * 48), ('calldata', '0x' + (calldata[:-1] + b'\x00').hex()),
+                       ('role', 'builder'), ('chain_id', 1)):
+        assert verify_pq_registration_entry({**entry, key: value}, devnet) is False
 
 
 def test_pruned_leaves_forbidden_on_all_builtin_chains() -> None:
@@ -222,14 +278,18 @@ def test_build_export_and_verify_pruned_roundtrip(role: str, tmp_path: Path) -> 
     devnet = _make_devnet(chain_id=31337)
     credential = _credential(role)
     keystore = credential.save_signing_keystore('password', str(tmp_path), 0, pq=True)
-    entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY)
+    threshold = 64 if role == 'validator' else 0
+    entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY, threshold)
     assert entry['role'] == role
+    assert entry.get('sweep_threshold') == (64 if role == 'validator' else None)
     assert entry['xmss_pubkey'] == '0x' + json.loads(Path(keystore).read_text(encoding='utf-8'))['pubkey']
     assert entry['pruned_range'] == {'first': 0, 'last': 15}
     assert ('vrf_root' in entry) == (role == 'validator')
 
     reg_file = export_pq_registration_data_json(str(tmp_path), 1700000000.0, [entry])
     assert verify_pq_registration_data_json(reg_file, [entry], devnet) is True
+    if role == 'validator':  # the threshold is not signed: only the calldata ties it to the entry
+        assert verify_pq_registration_entry({**entry, 'sweep_threshold': 65}, devnet) is False
 
 
 @pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
