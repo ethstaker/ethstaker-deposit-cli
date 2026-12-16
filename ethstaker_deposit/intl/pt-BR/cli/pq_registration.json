@@ -65,7 +65,7 @@
     "err_verify_registration": "Falha ao verificar o arquivo pq_registration_data-*.json gerado.",
     "msg_registration_creation": "Assinando seus registros PQ:\t",
     "msg_keystores_success": "\nSeus keystores leanXMSS e caches de árvore estão em: ",
-    "msg_leaf_zero_warning": "IMPORTANTE: cada registro é assinado com a folha 0 da sua chave leanXMSS.\nA folha 0 agora está usada. Nunca deixe um cliente validador ou outro\nassinante assinar de novo com a folha 0 dessas chaves: assinar duas vezes com\na mesma folha pode expor a chave. Garanta que seu assinante comece na folha 1.",
+    "msg_leaf_zero_warning": "IMPORTANTE: cada registro é assinado com a folha 0 da sua chave leanXMSS.\nA folha 0 agora está usada. Nunca deixe um cliente validador ou outro\nassinante assinar de novo com a folha 0 dessas chaves: assinar duas vezes com\na mesma folha pode expor a chave. Garanta que seu assinante comece na folha 1.\n\nA folha 0 está registrada no arquivo de proteção de assinatura EIP-8559 de cada chave:\n{files}\nSempre importe este arquivo no seu cliente validador ou assinante junto\ncom a sua chave.",
     "err_pq_keystore_missing": "Nenhum keystore leanXMSS encontrado: {path}",
     "err_pq_keystore_ambiguous": "Mais de um keystore leanXMSS encontrado, mantenha apenas um: {path}",
     "err_verify_keystores": "Falha ao verificar os keystores leanXMSS: --keystore_password incorreta, eles não são deste mnemônico, ou um cache de árvore não confere.",

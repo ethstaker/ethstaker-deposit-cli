@@ -14,6 +14,7 @@ from ethstaker_deposit.pq_registration import (
     verify_pq_registration_entry,
 )
 from ethstaker_deposit.settings import get_devnet_chain_setting
+from ethstaker_deposit.signing_protection import signing_protection_path
 from ethstaker_deposit.utils.constants import (
     DEFAULT_BUILDER_KEYS_FOLDER_NAME,
     DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME,
@@ -71,7 +72,16 @@ def _entries(registrations_folder: Path) -> list[dict]:
 
 
 def _keystore_pubkeys(keystore_folder: Path) -> list[str]:
-    return ['0x' + json.loads(f.read_text(encoding='utf-8'))['pubkey'] for f in sorted(keystore_folder.glob('*.json'))]
+    return ['0x' + json.loads(f.read_text(encoding='utf-8'))['pubkey']
+            for f in sorted(keystore_folder.glob('keystore-*.json'))]
+
+
+def _used_leaf_ranges(keystore: Path) -> list[dict]:
+    interchange = json.loads(Path(signing_protection_path(str(keystore))).read_text(encoding='utf-8'))
+    assert interchange['metadata'] == {'interchange_format_version': '6', 'genesis_validators_root': '0x' + '21' * 32}
+    [item] = interchange['data']
+    assert item['pubkey'] == '0x' + json.loads(keystore.read_text(encoding='utf-8'))['pubkey']
+    return item['used_leaf_ranges']
 
 
 def _build_validators(tmp_path: Path) -> tuple[Path, Path]:
@@ -88,7 +98,10 @@ def _build_validators(tmp_path: Path) -> tuple[Path, Path]:
 def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> None:
     keystores, regs = _build_validators(tmp_path)
     assert [f.name.rsplit('-', 1)[0] for f in sorted(keystores.iterdir())] == [
-        'keystore-m_5326_3600_31337_0_0', 'keystore-m_5326_3600_31337_0_1']
+        'keystore-m_5326_3600_31337_0_0', 'keystore-m_5326_3600_31337_0_1',
+        'signing_protection-m_5326_3600_31337_0_0', 'signing_protection-m_5326_3600_31337_0_1']
+    for keystore in keystores.glob('keystore-*.json'):
+        assert _used_leaf_ranges(keystore) == [{'first': '0', 'last': '0'}]
     entries = _entries(regs)
     assert [entry['xmss_pubkey'] for entry in entries] == _keystore_pubkeys(keystores)
     for index, entry in enumerate(entries):
@@ -109,7 +122,10 @@ def test_build_ends_with_leaf_zero_warning(tmp_path: Path) -> None:
     res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '16',
                   '--folder', str(keys), '--pq_registrations_folder', str(regs))
     assert res.exit_code == 0, res.output
-    assert 'leaf 0' in res.output.rsplit('Success!', 1)[1]
+    warning = res.output.rsplit('Success!', 1)[1]
+    assert 'leaf 0' in warning
+    [keystore] = (keys / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).glob('keystore-*.json')
+    assert signing_protection_path(str(keystore)) in warning.replace('\n', '')
     assert res.output.rstrip().endswith('!' * 72)
 
 
@@ -140,6 +156,9 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
     assert res.exit_code == 0, res.output
     assert 'leanXMSS keystores and tree caches can be found' not in res.output
     assert sorted(keystores.iterdir()) == before
+    # Leaf 0 again: the same message, so the same signature, and no second range
+    for keystore in keystores.glob('keystore-*.json'):
+        assert _used_leaf_ranges(keystore) == [{'first': '0', 'last': '0'}]
     reused, built = _entries(regs2), _entries(regs)
     for key in ('bls_pubkey', 'xmss_pubkey', 'vrf_root'):
         assert [entry[key] for entry in reused] == [entry[key] for entry in built]
@@ -162,9 +181,47 @@ def test_reuse_errors(tmp_path: Path, args: list[str], error: str) -> None:
 
 
 @needs_lean_pq
+def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    first, second = sorted(keystores.glob('keystore-*.json'))
+    # A signer used more leaves of the first key; the second key's file is missing, as before this file existed
+    path = Path(signing_protection_path(str(first)))
+    interchange = json.loads(path.read_text(encoding='utf-8'))
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': '1', 'last': '9'}]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    Path(signing_protection_path(str(second))).unlink()
+    res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(tmp_path))
+    assert res.exit_code == 0, res.output
+    assert _used_leaf_ranges(first) == [{'first': '1', 'last': '9'}, {'first': '0', 'last': '0'}]
+    assert _used_leaf_ranges(second) == [{'first': '0', 'last': '0'}]
+
+
+@needs_lean_pq
+def test_reuse_refuses_another_chains_signing_protection(tmp_path: Path) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    path = Path(signing_protection_path(str(sorted(keystores.glob('keystore-*.json'))[0])))
+    interchange = json.loads(path.read_text(encoding='utf-8'))
+    interchange['metadata']['genesis_validators_root'] = '0x' + '22' * 32
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(tmp_path))
+    assert res.exit_code != 0
+    assert 'not the EIP-8559 signing protection file of this key' in str(res.exception) + res.output
+
+
+def test_devnet_without_genesis_validators_root_is_refused(tmp_path: Path) -> None:
+    no_gvr = json.dumps({k: v for k, v in json.loads(DEVNET_JSON).items() if k != 'genesis_validator_root'})
+    res = _invoke('--devnet_chain_setting', no_gvr, '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path))
+    assert res.exit_code != 0
+    assert 'genesis_validator_root' in str(res.exception) + res.output
+    assert list(tmp_path.iterdir()) == []
+
+
+@needs_lean_pq
 def test_reuse_ambiguous_keystore(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
-    first = sorted(keystores.glob('*.json'))[0]
+    first = sorted(keystores.glob('keystore-*.json'))[0]
     (keystores / first.name.replace(first.name.rsplit('-', 1)[1], '1.json')).write_bytes(first.read_bytes())
     res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
                   '--pq_registrations_folder', str(tmp_path))
@@ -269,7 +326,7 @@ def test_one_target_for_all_registers_the_target(tmp_path: Path) -> None:
     res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
                   '--consolidation_targets', target, '--sweep_thresholds', '64')
     assert res.exit_code == 0, res.output
-    assert [f.name.rsplit('-', 1)[0] for f in (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).iterdir()] == [
+    assert [f.name.rsplit('-', 1)[0] for f in (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).glob('keystore-*')] == [
         'keystore-m_5326_3600_31337_0_0']
     registration, *consolidations = _entries(tmp_path)
     assert registration['bls_pubkey'] == target and registration['sweep_threshold'] == 64

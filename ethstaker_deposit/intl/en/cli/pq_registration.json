@@ -65,7 +65,7 @@
     "err_verify_registration": "Failed to verify the generated pq_registration_data-*.json file.",
     "msg_registration_creation": "Signing your PQ registrations:\t",
     "msg_keystores_success": "\nYour leanXMSS keystores and tree caches can be found at: ",
-    "msg_leaf_zero_warning": "IMPORTANT: each registration is signed with leaf 0 of its leanXMSS key.\nLeaf 0 is now used. Never let a validator client or other signer sign\nwith leaf 0 of these keys again: signing twice with the same leaf can\nexpose the key. Make sure your signer starts at leaf 1.",
+    "msg_leaf_zero_warning": "IMPORTANT: each registration is signed with leaf 0 of its leanXMSS key.\nLeaf 0 is now used. Never let a validator client or other signer sign\nwith leaf 0 of these keys again: signing twice with the same leaf can\nexpose the key. Make sure your signer starts at leaf 1.\n\nLeaf 0 is recorded in the EIP-8559 signing protection file of each key:\n{files}\nAlways import this file into your validator client or signer together\nwith its key.",
     "err_pq_keystore_missing": "No leanXMSS keystore found: {path}",
     "err_pq_keystore_ambiguous": "More than one leanXMSS keystore found, keep only one: {path}",
     "err_verify_keystores": "Failed to verify the leanXMSS keystores: wrong --keystore_password, or they are not this mnemonic's, or a tree cache does not match.",

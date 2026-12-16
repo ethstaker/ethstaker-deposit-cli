@@ -65,7 +65,7 @@
     "err_verify_registration": "Gagal memverifikasi file pq_registration_data-*.json yang dihasilkan.",
     "msg_registration_creation": "Menandatangani registrasi PQ Anda:\t",
     "msg_keystores_success": "\nKeystore leanXMSS dan cache pohon Anda dapat ditemukan di: ",
-    "msg_leaf_zero_warning": "PENTING: setiap registrasi ditandatangani dengan daun 0 dari kunci leanXMSS-nya.\nDaun 0 kini sudah terpakai. Jangan pernah biarkan klien validator atau penanda\ntangan lain menandatangani lagi dengan daun 0 dari kunci ini: menandatangani dua\nkali dengan daun yang sama dapat membocorkan kunci. Pastikan penanda tangan Anda\nmulai dari daun 1.",
+    "msg_leaf_zero_warning": "PENTING: setiap registrasi ditandatangani dengan daun 0 dari kunci leanXMSS-nya.\nDaun 0 kini sudah terpakai. Jangan pernah biarkan klien validator atau penanda\ntangan lain menandatangani lagi dengan daun 0 dari kunci ini: menandatangani dua\nkali dengan daun yang sama dapat membocorkan kunci. Pastikan penanda tangan Anda\nmulai dari daun 1.\n\nDaun 0 tercatat dalam file perlindungan penandatanganan EIP-8559 setiap kunci:\n{files}\nSelalu impor file ini ke klien validator atau penanda tangan Anda bersama\ndengan kuncinya.",
     "err_pq_keystore_missing": "Keystore leanXMSS tidak ditemukan: {path}",
     "err_pq_keystore_ambiguous": "Ditemukan lebih dari satu keystore leanXMSS, simpan hanya satu: {path}",
     "err_verify_keystores": "Gagal memverifikasi keystore leanXMSS: --keystore_password salah, keystore bukan dari mnemonik ini, atau cache pohon tidak cocok.",

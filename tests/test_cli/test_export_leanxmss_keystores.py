@@ -66,6 +66,13 @@ def test_unsupported_chain_skips(capsys, exports) -> None:
     assert exports == []
 
 
+def test_devnet_without_genesis_validators_root_is_refused(exports) -> None:
+    setting = MainnetSetting._replace(NETWORK_NAME='devnet', GENESIS_VALIDATORS_ROOT=None)
+    with pytest.raises(ValidationError, match='genesis_validator_root'):
+        generate_keys.export_leanxmss_keystores(credential_list(1, setting, 16), 'password', 'folder', 0)
+    assert exports == []
+
+
 def test_unavailable_library_skips(monkeypatch, capsys, exports) -> None:
     monkeypatch.setattr(generate_keys, 'leanxmss_available', lambda: False)
     generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)

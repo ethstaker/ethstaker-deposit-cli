@@ -1,7 +1,7 @@
 import os
 import pytest
 from ethstaker_deposit.utils.constants import DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
-from tests.shared_helpers import get_permissions
+from tests.shared_helpers import expected_permissions, get_permissions
 from tests.test_integration.helpers import run_deposit_cli, run_deposit_cli_capture
 
 
@@ -30,7 +30,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
 
 @pytest.mark.asyncio
@@ -58,7 +58,7 @@ async def test_script_abbreviated_mnemonic(deposit_cli_installed, cli_output_fol
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
 
 def test_script_invalid_checksum(deposit_cli_installed, cli_output_folder) -> None:

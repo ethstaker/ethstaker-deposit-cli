@@ -12,6 +12,7 @@ from ethstaker_deposit.credentials import (
 )
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_cpu_supported
+from ethstaker_deposit.signing_protection import require_genesis_validators_root
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.validation import (
     verify_deposit_data_json,
@@ -192,6 +193,7 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     if any(credential.pq_seed is None for credential in credentials.credentials):
         click.echo(load_text(['msg_unsupported']))
         return None
+    require_genesis_validators_root(credentials.credentials[0].chain_setting)  # before hours of key building
     if credentials.credentials[0].devnet_leanxmss_leaves is None:
         # Measured on this machine, before the warning, so that it gives this machine's time
         leanxmss_seconds = leanxmss_key_seconds()

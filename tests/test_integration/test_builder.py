@@ -12,7 +12,7 @@ from ethstaker_deposit.utils.constants import (
     ETH2GWEI,
 )
 from ethstaker_deposit.utils.validation import verify_builder_deposit_data_json
-from tests.shared_helpers import get_permissions, read_json_file
+from tests.shared_helpers import expected_permissions, get_permissions, read_json_file
 from tests.test_integration.helpers import run_deposit_cli, run_deposit_cli_capture
 
 MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -82,7 +82,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in files:
-            assert get_permissions(builder_keys_folder, file_name) == '0o400'
+            assert get_permissions(builder_keys_folder, file_name) == expected_permissions(file_name)
 
 
 def test_script_builder_amount_below_minimum(deposit_cli_installed, cli_output_folder) -> None:

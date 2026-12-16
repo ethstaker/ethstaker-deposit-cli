@@ -64,10 +64,15 @@ def get_permissions(path: str, file_name: str) -> str:
     return oct(os.stat(os.path.join(path, file_name)).st_mode & 0o777)
 
 
+def expected_permissions(file_name: str) -> str:
+    # The EIP-8559 file is updated by pq-registration, so it stays writable by its owner
+    return '0o600' if file_name.startswith('signing_protection-') else '0o400'
+
+
 def verify_file_permission(os_ref, folder_path, files):
     if os_ref.name == 'posix':
         for file_name in files:
-            assert get_permissions(folder_path, file_name) == '0o400'
+            assert get_permissions(folder_path, file_name) == expected_permissions(file_name)
 
 
 def read_json_file(path: str, file_name: str):

@@ -66,6 +66,11 @@ from ethstaker_deposit.utils.ssz import (
     DepositMessage,
     SignedBLSToExecutionChange,
 )
+from ethstaker_deposit.signing_protection import (
+    create_signing_protection,
+    require_genesis_validators_root,
+    signing_protection_path,
+)
 from ethstaker_deposit.utils.file_handling import (
     sensitive_opener,
 )
@@ -302,6 +307,10 @@ class Credential:
         if cache is not None:
             with open(LeanXmssKeystore.cache_path(filefolder), 'wb', opener=sensitive_opener) as f:
                 f.write(cache)
+        if pq:
+            create_signing_protection(signing_protection_path(filefolder),
+                                      require_genesis_validators_root(self.chain_setting),
+                                      bytes.fromhex(keystore.pubkey))
         return filefolder
 
     def verify_keystore(self, keystore_filefolder: str, password: str, kdf_salt: bytes | None = None,
