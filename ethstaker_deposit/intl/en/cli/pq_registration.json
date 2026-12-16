@@ -7,6 +7,9 @@
       "help": "Role to register: 'validator' (80-byte pq_data with VRF root) or 'builder' (40-byte pq_data, no VRF).",
       "prompt": "Choose the role to register"
     },
+    "arg_from_json": {
+      "help": "JSON file describing the whole batch: role, and per entry the BLS public key with an optional index, sweep threshold or consolidation target. Replaces --bls_pubkeys, --num_keys, --sweep_thresholds and --consolidation_targets. See the documentation for its format."
+    },
     "arg_mnemonic_language": {
       "help": "Language of the BIP-39 mnemonic."
     },
@@ -29,7 +32,7 @@
       "prompt": "How many PQ registrations do you want to generate?"
     },
     "arg_sweep_thresholds": {
-      "help": "Custom sweep threshold in whole ETH ({min} to {max}) of each validator, in order, comma- or space-separated; 0 or none sets no threshold. A single value applies to every registering validator.",
+      "help": "Custom sweep threshold in whole ETH ({min} to {max}) of each validator, in order, comma- or space-separated; 0 or none sets no threshold. A single value applies to every registering validator. The chain also requires a threshold of at least the validator's effective balance, which this offline tool cannot check.",
       "prompt": "Enter a custom sweep threshold in ETH for each validator, comma-separated, or one for all (none for no custom threshold)"
     },
     "arg_consolidation_targets": {
@@ -75,6 +78,27 @@
     "err_list_length": "{option} has {count} values: give one, or one for each of the {num_keys} validators.",
     "err_threshold_on_consolidation": "Validator {index} consolidates into another validator, so it cannot have a sweep threshold: give it none.",
     "err_builder_options": "--sweep_thresholds and --consolidation_targets are for validators only.",
-    "err_too_many_consolidations": "{count} validators consolidate into {target}, but at most {max} can consolidate into one target."
+    "err_too_many_consolidations": "{count} validators consolidate into {target}, but at most {max} can consolidate into one target.",
+    "err_from_json_unreadable": "Cannot read the --from_json file {path}: {error}",
+    "err_from_json": "Invalid --from_json file at {where}: {reason}",
+    "err_from_json_option": "{option} cannot be combined with --from_json: the file describes the whole batch.",
+    "err_from_json_start_index": "--start_index cannot be combined with a --from_json file that gives an index for its entries: these are two different ways of choosing the indices.",
+    "err_from_json_role": "--role {role} conflicts with the role \"{json_role}\" of the --from_json file.",
+    "from_json_errors": {
+      "not_object": "expected a JSON object.",
+      "unexpected_key": "unexpected key. Allowed keys: {allowed}.",
+      "missing_key": "missing required key.",
+      "bad_role": "expected \"validator\" or \"builder\".",
+      "bad_data": "expected a non-empty array of entries.",
+      "bad_pubkey": "expected a 48-byte BLS public key in hex.",
+      "bad_index": "expected an integer from 0 to {max}.",
+      "bad_threshold": "expected an integer from {min} to {max} (whole ETH). Leave the key out for no custom sweep threshold.",
+      "with_target": "not allowed together with consolidation_target: a consolidating validator needs no PQ key and no sweep threshold.",
+      "self_target": "a validator cannot consolidate into itself. Leave consolidation_target out to register it.",
+      "chained_target": "this target consolidates into another validator in the same file, so it never registers and the consolidation would be ignored.",
+      "duplicate_pubkey": "the same public key as $.data[{first}].",
+      "duplicate_index": "the same index as $.data[{first}].",
+      "missing_index": "missing index. Give an index to every registering entry, or to none."
+    }
   }
 }

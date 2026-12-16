@@ -86,6 +86,19 @@ def test_from_mnemonic() -> None:
         )
 
 
+def test_from_mnemonic_indices() -> None:
+    def from_mnemonic(**kwargs) -> list[Credential]:
+        return CredentialList.from_mnemonic(
+            mnemonic=MNEMONIC, mnemonic_password='', amounts=[0] * kwargs['num_keys'], chain_setting=HoodiSetting,
+            hex_withdrawal_address=None, **kwargs).credentials
+
+    chosen = from_mnemonic(num_keys=2, start_index=0, indices=[5, 2])
+    singles = [*from_mnemonic(num_keys=1, start_index=5), *from_mnemonic(num_keys=1, start_index=2)]
+    assert [(c.signing_pk, c.pq_seed) for c in chosen] == [(c.signing_pk, c.pq_seed) for c in singles]
+    with pytest.raises(ValueError):
+        from_mnemonic(num_keys=1, start_index=0, indices=[5, 2])
+
+
 @pytest.mark.parametrize('chain_setting, allowed', [
     (MainnetSetting, False),
     (MainnetSetting._replace(NETWORK_NAME='custom'), False),  # a custom chain with chain ID 1 is still mainnet

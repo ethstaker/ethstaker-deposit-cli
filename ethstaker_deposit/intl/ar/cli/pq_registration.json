@@ -7,6 +7,9 @@
       "help": "الدور المراد تسجيله: 'validator' (حقل pq_data بحجم 80 بايت مع جذر VRF) أو 'builder' (حقل pq_data بحجم 40 بايت من دون VRF).",
       "prompt": "اختر الدور المراد تسجيله"
     },
+    "arg_from_json": {
+      "help": "ملف JSON يصف الدفعة كاملة: الدور، ولكل إدخال مفتاح BLS العام مع فهرس أو حد سحب أو هدف دمج اختياري. يحل محل ‎--bls_pubkeys و‎--num_keys و‎--sweep_thresholds و‎--consolidation_targets. راجع الوثائق لمعرفة صيغته."
+    },
     "arg_mnemonic_language": {
       "help": "لغة عبارة التذكّر BIP-39."
     },
@@ -29,7 +32,7 @@
       "prompt": "كم عدد تسجيلات PQ التي تريد إنشاءها؟"
     },
     "arg_sweep_thresholds": {
-      "help": "حد السحب المخصص بوحدات ETH كاملة (من {min} إلى {max}) لكل مدقّق، بالترتيب، مفصولة بفواصل أو مسافات؛ 0 أو none لا يضبط أي حد. القيمة الواحدة تنطبق على كل مدقّق يسجّل.",
+      "help": "حد السحب المخصص بوحدات ETH كاملة (من {min} إلى {max}) لكل مدقّق، بالترتيب، مفصولة بفواصل أو مسافات؛ 0 أو none لا يضبط أي حد. القيمة الواحدة تنطبق على كل مدقّق يسجّل. تشترط السلسلة أيضًا ألّا يقل الحد عن الرصيد الفعلي للمدقّق، وهو ما لا تستطيع هذه الأداة غير المتصلة التحقق منه.",
       "prompt": "أدخل حد سحب مخصصًا بوحدات ETH لكل مدقّق، مفصولة بفواصل، أو قيمة واحدة للجميع (none لعدم الضبط)"
     },
     "arg_consolidation_targets": {
@@ -75,6 +78,27 @@
     "err_list_length": "يحتوي {option} على {count} قيم: أعطِ قيمة واحدة، أو قيمة لكل واحد من المدقّقين الـ {num_keys}.",
     "err_threshold_on_consolidation": "المدقّق {index} يُدمج في مدقّق آخر، لذا لا يمكن أن يكون له حد سحب: أعطه none.",
     "err_builder_options": "‏--sweep_thresholds و ‎--consolidation_targets مخصّصان للمدقّقين فقط.",
-    "err_too_many_consolidations": "يُدمج {count} مدقّقًا في {target}، لكن لا يمكن دمج أكثر من {max} في هدف واحد."
+    "err_too_many_consolidations": "يُدمج {count} مدقّقًا في {target}، لكن لا يمكن دمج أكثر من {max} في هدف واحد.",
+    "err_from_json_unreadable": "تعذّرت قراءة ملف ‎--from_json {path}: {error}",
+    "err_from_json": "ملف ‎--from_json غير صالح عند {where}: {reason}",
+    "err_from_json_option": "لا يمكن الجمع بين {option} و‎--from_json: الملف يصف الدفعة كاملة.",
+    "err_from_json_start_index": "لا يمكن الجمع بين ‎--start_index وملف ‎--from_json يحدد فهرسًا لإدخالاته: هاتان طريقتان مختلفتان لاختيار الفهارس.",
+    "err_from_json_role": "يتعارض ‎--role {role} مع الدور \"{json_role}\" في ملف ‎--from_json.",
+    "from_json_errors": {
+      "not_object": "المتوقع كائن JSON.",
+      "unexpected_key": "مفتاح غير متوقع. المفاتيح المسموح بها: {allowed}.",
+      "missing_key": "مفتاح مطلوب مفقود.",
+      "bad_role": "المتوقع \"validator\" أو \"builder\".",
+      "bad_data": "المتوقع مصفوفة غير فارغة من الإدخالات.",
+      "bad_pubkey": "المتوقع مفتاح BLS عام من 48 بايت بصيغة hex.",
+      "bad_index": "المتوقع عدد صحيح من 0 إلى {max}.",
+      "bad_threshold": "المتوقع عدد صحيح من {min} إلى {max} (بوحدات ETH كاملة). احذف المفتاح لعدم ضبط حد سحب مخصص.",
+      "with_target": "غير مسموح به مع consolidation_target: المدقّق المدمج لا يحتاج إلى مفتاح PQ ولا إلى حد سحب.",
+      "self_target": "لا يمكن دمج المدقّق في نفسه. احذف consolidation_target لتسجيله.",
+      "chained_target": "هذا الهدف يُدمج في مدقّق آخر في الملف نفسه، لذا لا يسجّل أبدًا وسيُتجاهَل الدمج.",
+      "duplicate_pubkey": "المفتاح العام نفسه الموجود في $.data[{first}].",
+      "duplicate_index": "الفهرس نفسه الموجود في $.data[{first}].",
+      "missing_index": "الفهرس مفقود. أعطِ فهرسًا لكل إدخال يسجّل، أو لا تعطِ أيًّا منها."
+    }
   }
 }

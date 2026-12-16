@@ -7,6 +7,9 @@
       "help": "Rolul de înregistrat: 'validator' (pq_data de 80 de octeți cu rădăcină VRF) sau 'builder' (pq_data de 40 de octeți, fără VRF).",
       "prompt": "Alege rolul de înregistrat"
     },
+    "arg_from_json": {
+      "help": "Fișier JSON care descrie întregul lot: rolul și, pentru fiecare intrare, cheia publică BLS cu un index, un prag de sweep sau o țintă de consolidare opționale. Înlocuiește --bls_pubkeys, --num_keys, --sweep_thresholds și --consolidation_targets. Vezi documentația pentru formatul său."
+    },
     "arg_mnemonic_language": {
       "help": "Limba mnemonicului BIP-39."
     },
@@ -29,7 +32,7 @@
       "prompt": "Câte înregistrări PQ vrei să generezi?"
     },
     "arg_sweep_thresholds": {
-      "help": "Pragul de sweep personalizat în ETH întregi ({min} - {max}) al fiecărui validator, în ordine, separate prin virgule sau spații; 0 sau none nu setează niciun prag. O singură valoare se aplică fiecărui validator care se înregistrează.",
+      "help": "Pragul de sweep personalizat în ETH întregi ({min} - {max}) al fiecărui validator, în ordine, separate prin virgule sau spații; 0 sau none nu setează niciun prag. O singură valoare se aplică fiecărui validator care se înregistrează. Lanțul cere de asemenea un prag de cel puțin soldul efectiv al validatorului, lucru pe care acest instrument offline nu îl poate verifica.",
       "prompt": "Introdu un prag de sweep personalizat în ETH pentru fiecare validator, separate prin virgule, sau unul pentru toți (none pentru niciunul)"
     },
     "arg_consolidation_targets": {
@@ -75,6 +78,27 @@
     "err_list_length": "{option} are {count} valori: dă una, sau câte una pentru fiecare dintre cei {num_keys} validatori.",
     "err_threshold_on_consolidation": "Validatorul {index} este consolidat în alt validator, deci nu poate avea prag de sweep: dă none.",
     "err_builder_options": "--sweep_thresholds și --consolidation_targets sunt doar pentru validatori.",
-    "err_too_many_consolidations": "{count} validatori sunt consolidați în {target}, dar cel mult {max} pot fi consolidați într-o țintă."
+    "err_too_many_consolidations": "{count} validatori sunt consolidați în {target}, dar cel mult {max} pot fi consolidați într-o țintă.",
+    "err_from_json_unreadable": "Fișierul --from_json {path} nu poate fi citit: {error}",
+    "err_from_json": "Fișier --from_json invalid la {where}: {reason}",
+    "err_from_json_option": "{option} nu poate fi combinat cu --from_json: fișierul descrie întregul lot.",
+    "err_from_json_start_index": "--start_index nu poate fi combinat cu un fișier --from_json care dă un index intrărilor sale: acestea sunt două moduri diferite de a alege indexurile.",
+    "err_from_json_role": "--role {role} este în conflict cu rolul \"{json_role}\" din fișierul --from_json.",
+    "from_json_errors": {
+      "not_object": "se așteaptă un obiect JSON.",
+      "unexpected_key": "cheie neașteptată. Chei permise: {allowed}.",
+      "missing_key": "lipsește o cheie obligatorie.",
+      "bad_role": "se așteaptă \"validator\" sau \"builder\".",
+      "bad_data": "se așteaptă un array nevid de intrări.",
+      "bad_pubkey": "se așteaptă o cheie publică BLS de 48 de octeți în hex.",
+      "bad_index": "se așteaptă un număr întreg de la 0 la {max}.",
+      "bad_threshold": "se așteaptă un număr întreg de la {min} la {max} (ETH întregi). Omite cheia pentru a nu avea un prag de sweep personalizat.",
+      "with_target": "nu este permis împreună cu consolidation_target: un validator consolidat nu are nevoie de cheie PQ și nici de prag de sweep.",
+      "self_target": "un validator nu poate fi consolidat în el însuși. Omite consolidation_target pentru a-l înregistra.",
+      "chained_target": "această țintă este consolidată în alt validator din același fișier, deci nu se înregistrează niciodată, iar consolidarea ar fi ignorată.",
+      "duplicate_pubkey": "aceeași cheie publică ca $.data[{first}].",
+      "duplicate_index": "același index ca $.data[{first}].",
+      "missing_index": "lipsește indexul. Dă un index fiecărei intrări care se înregistrează, sau niciuneia."
+    }
   }
 }

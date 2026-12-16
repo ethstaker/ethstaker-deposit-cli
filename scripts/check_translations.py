@@ -172,8 +172,8 @@ def translation_references(root: Path) -> tuple[dict[Path, set[str]], dict[Path,
             if func is None and isinstance(keywords.get("func"), ast.Name):
                 func = assigned_strings_map.get(keywords["func"].id)
             if params is None or ("func" in keywords and func is None):
-                dynamic_func = literal_string(keywords.get("func")) or source_file.stem
-                if dynamic_func == source_file.stem:
+                dynamic_func = func or source_file.stem
+                if func is None:
                     for parent, name in function_names.items():
                         if parent.lineno <= node.lineno <= (getattr(parent, "end_lineno", parent.lineno)):
                             dynamic_func = name

@@ -305,7 +305,7 @@ def _calldata(entry: dict) -> bytes:
 
 
 @needs_lean_pq
-@pytest.mark.parametrize('thresholds, expected', [('32,none,2048', [32, 0, 2048]), ('100', [100, 100, 100]),
+@pytest.mark.parametrize('thresholds, expected', [('32,none,8191', [32, 0, 8191]), ('100', [100, 100, 100]),
                                                   ('NONE', [0, 0, 0]), ('0 64 0', [0, 64, 0])])
 def test_sweep_thresholds_per_validator(tmp_path: Path, thresholds: str, expected: list[int]) -> None:
     res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
@@ -361,16 +361,16 @@ def test_consolidation_only_run_builds_nothing(tmp_path: Path) -> None:
     assert 'leaf 0' not in res.output and 'leanXMSS keystores' not in res.output
 
 
-def test_at_most_63_consolidations_per_target(tmp_path: Path) -> None:
+def test_at_most_255_consolidations_per_target(tmp_path: Path) -> None:
     def sources(count: int) -> str:
-        return ','.join('0x' + bytes([i + 1]).hex() * 48 for i in range(count))
+        return ','.join('0x' + (i + 1).to_bytes(2, 'big').hex() * 24 for i in range(count))
 
-    res = _invoke('--bls_pubkeys', sources(63), '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
+    res = _invoke('--bls_pubkeys', sources(255), '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
     assert res.exit_code == 0, res.output
-    assert len(_entries(tmp_path)) == 63
-    res = _invoke('--bls_pubkeys', sources(64), '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
+    assert len(_entries(tmp_path)) == 255
+    res = _invoke('--bls_pubkeys', sources(256), '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
     assert res.exit_code != 0
-    assert 'at most 63 can consolidate into one target' in str(res.exception)
+    assert 'at most 255 can consolidate into one target' in str(res.exception)
 
 
 @pytest.mark.parametrize('args, error', [
@@ -379,7 +379,7 @@ def test_at_most_63_consolidations_per_target(tmp_path: Path) -> None:
     (['--num_keys', '2', '--consolidation_targets', f'self,{EXTERNAL_TARGET}', '--sweep_thresholds', 'none,64'],
      'Validator 1 consolidates into another validator'),
     (['--sweep_thresholds', '31'], 'Invalid sweep threshold 31'),
-    (['--sweep_thresholds', '2049'], 'Invalid sweep threshold 2049'),
+    (['--sweep_thresholds', '8192'], 'Invalid sweep threshold 8192'),
     (['--sweep_thresholds', 'lots'], 'Invalid sweep threshold lots'),
     (['--consolidation_targets', '0x1234'], 'Invalid consolidation target'),
     (['--role', 'builder', '--sweep_thresholds', '64'], 'for validators only'),
@@ -398,6 +398,163 @@ def test_reuse_with_thresholds(tmp_path: Path) -> None:
     regs = tmp_path / 'reuse'
     regs.mkdir()
     res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
-                  '--pq_registrations_folder', str(regs), '--sweep_thresholds', '32 2048')
+                  '--pq_registrations_folder', str(regs), '--sweep_thresholds', '32 8191')
     assert res.exit_code == 0, res.output
-    assert [entry['sweep_threshold'] for entry in _entries(regs)] == [32, 2048]
+    assert [entry['sweep_threshold'] for entry in _entries(regs)] == [32, 8191]
+
+
+THIRD_BLS_PUBKEY = '0x' + 'c3' * 48
+
+
+def _json_file(tmp_path: Path, document) -> str:
+    path = tmp_path / 'batch.json'
+    path.write_text(document if isinstance(document, str) else json.dumps(document), encoding='utf-8')
+    return str(path)
+
+
+def _validators(*data: dict) -> dict:
+    return {'role': 'validator', 'data': list(data)}
+
+
+CONSOLIDATION_ONLY = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET})
+BAD_THRESHOLD = 'at $.data[0].sweep_threshold: expected an integer from 32 to 8191'
+BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
+
+
+@pytest.mark.parametrize('document, args, error', [
+    ('{"role": "validator", "data": [', [], 'Cannot read the --from_json file'),
+    ('{"role": "validator", "role": "builder", "data": []}', [], "duplicate key 'role'"),
+    ('{"role": "validator", "data": [{"pubkey": "0x", "sweep_threshold": NaN}]}', [], 'NaN is not a number'),
+    ([], [], 'at $: expected a JSON object'),
+    ({'role': 'validator'}, [], 'at $.data: missing required key'),
+    ({**CONSOLIDATION_ONLY, 'extra': 1}, [], 'at $.extra: unexpected key. Allowed keys: role, data'),
+    ({'role': 'Validator', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY}]}, [], 'at $.role: expected "validator" or'),
+    (_validators(), [], 'at $.data: expected a non-empty array'),
+    ({'role': 'validator', 'data': {}}, [], 'at $.data: expected a non-empty array'),
+    (_validators('x'), [], 'at $.data[0]: expected a JSON object'),
+    (_validators({'validator_pubkey': SAMPLE_BLS_PUBKEY}), [], 'at $.data[0].validator_pubkey: unexpected key'),
+    (_validators({}), [], 'at $.data[0].pubkey: missing required key'),
+    (_validators({'pubkey': '0x1234'}), [], 'at $.data[0].pubkey: expected a 48-byte BLS public key'),
+    (_validators({'pubkey': 1234}), [], 'at $.data[0].pubkey: expected a 48-byte BLS public key'),
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': None}), [],
+     'at $.data[0].consolidation_target: expected a 48-byte BLS public key'),
+    ({'role': 'builder', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': 64}]}, [],
+     'at $.data[0].sweep_threshold: unexpected key. Allowed keys: pubkey, index'),
+    ({'role': 'builder', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET}]}, [],
+     'at $.data[0].consolidation_target: unexpected key'),
+    *[(_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': threshold}), [], BAD_THRESHOLD)
+      for threshold in ('64', 64.0, True, 0, 31, 8192, None)],
+    *[(_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': index}), [], BAD_INDEX)
+      for index in (-1, 2**31, '1', 1.0, False)],
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'consolidation_target': EXTERNAL_TARGET}), [],
+     'at $.data[0].index: not allowed together with consolidation_target'),
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': 64, 'consolidation_target': EXTERNAL_TARGET}), [],
+     'at $.data[0].sweep_threshold: not allowed together with consolidation_target'),
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY}), [],
+     'at $.data[0].consolidation_target: a validator cannot consolidate into itself'),
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': SECOND_BLS_PUBKEY},
+                 {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET}), [],
+     'at $.data[0].consolidation_target: this target consolidates into another validator'),
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY}, {'pubkey': SAMPLE_BLS_PUBKEY.upper().replace('0X', '0x')}), [],
+     'at $.data[1].pubkey: the same public key as $.data[0]'),
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 1}, {'pubkey': SECOND_BLS_PUBKEY, 'index': 1}), [],
+     'at $.data[1].index: the same index as $.data[0]'),
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 1}, {'pubkey': SECOND_BLS_PUBKEY}), [],
+     'at $.data[1].index: missing index'),
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY}, {'pubkey': SECOND_BLS_PUBKEY, 'index': 1}), [],
+     'at $.data[0].index: missing index'),
+    (_validators(*[{'pubkey': '0x' + (i + 1).to_bytes(2, 'big').hex() * 24, 'consolidation_target': EXTERNAL_TARGET}
+                   for i in range(256)]), [], 'at most 255 can consolidate into one target'),
+    (CONSOLIDATION_ONLY, ['--role', 'builder'], '--role builder conflicts with the role "validator"'),
+    (CONSOLIDATION_ONLY, ['--bls_pubkeys', SECOND_BLS_PUBKEY], '--bls_pubkeys cannot be combined with --from_json'),
+    (CONSOLIDATION_ONLY, ['--num_keys', '1'], '--num_keys cannot be combined with --from_json'),
+    (CONSOLIDATION_ONLY, ['--sweep_thresholds', '64'], '--sweep_thresholds cannot be combined with --from_json'),
+    (CONSOLIDATION_ONLY, ['--consolidation_targets', 'none'], '--consolidation_targets cannot be combined'),
+    (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0}), ['--start_index', '0'],
+     '--start_index cannot be combined with a --from_json file that gives an index'),
+])
+def test_from_json_errors(tmp_path: Path, document, args: list[str], error: str) -> None:
+    res = _invoke('--folder', str(tmp_path), '--from_json', _json_file(tmp_path, document), *args)
+    assert res.exit_code != 0
+    assert error in str(res.exception) + res.output
+    assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
+
+
+def test_from_json_consolidations_match_options(tmp_path: Path) -> None:
+    by_options, by_json = tmp_path / 'options', tmp_path / 'json'
+    by_options.mkdir()
+    by_json.mkdir()
+    res = _invoke('--folder', str(by_options), '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}',
+                  '--consolidation_targets', EXTERNAL_TARGET)
+    assert res.exit_code == 0, res.output
+    # The same role as the file's is no conflict
+    res = _invoke('--folder', str(by_json), '--role', 'validator', '--from_json', _json_file(tmp_path, _validators(
+        {'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET},
+        {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET})))
+    assert res.exit_code == 0, res.output
+    assert _entries(by_json) == _entries(by_options)
+
+
+def _registration_jobs(monkeypatch, tmp_path: Path, *args: str) -> list[tuple[str, str, int]]:
+    # Stands in for the keys and signatures: which PQ account, BLS key and threshold each registration gets
+    from ethstaker_deposit.cli import pq_registration as command
+
+    jobs: list[dict] = []
+    monkeypatch.setattr(command, 'export_leanxmss_keystores',
+                        lambda credentials, *rest: [f'k{i}' for i in range(len(credentials.credentials))])
+    monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, seconds: jobs.extend(kwargs) or [{}] * len(
+        kwargs))
+    monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *rest: 'file')
+    monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *rest: True)
+    res = _invoke('--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path), *args)
+    assert res.exit_code == 0, res.output
+    return [(job['credential'].pq_seed_path, '0x' + job['bls_pubkey'].hex(), job['sweep_threshold']) for job in jobs]
+
+
+def test_from_json_positional_indices_skip_consolidations(tmp_path: Path, monkeypatch) -> None:
+    document = _validators({'pubkey': SAMPLE_BLS_PUBKEY},
+                           {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET},
+                           {'pubkey': THIRD_BLS_PUBKEY, 'sweep_threshold': 8191})
+    expected = [('m/5326/3600/31337/0/5', SAMPLE_BLS_PUBKEY, 0), ('m/5326/3600/31337/0/7', THIRD_BLS_PUBKEY, 8191)]
+    assert _registration_jobs(monkeypatch, tmp_path, '--start_index', '5',
+                              '--from_json', _json_file(tmp_path, document)) == expected
+    # The same as the options
+    assert _registration_jobs(monkeypatch, tmp_path, '--start_index', '5',
+                              '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY},{THIRD_BLS_PUBKEY}',
+                              '--consolidation_targets', f'none,{EXTERNAL_TARGET},none',
+                              '--sweep_thresholds', '0,0,8191') == expected
+
+
+def test_from_json_explicit_indices_in_any_order(tmp_path: Path, monkeypatch) -> None:
+    document = _validators({'pubkey': THIRD_BLS_PUBKEY, 'index': 7, 'sweep_threshold': 8191},
+                           {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET},
+                           {'pubkey': SAMPLE_BLS_PUBKEY, 'index': 5})
+    assert _registration_jobs(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document)) == [
+        ('m/5326/3600/31337/0/7', THIRD_BLS_PUBKEY, 8191), ('m/5326/3600/31337/0/5', SAMPLE_BLS_PUBKEY, 0)]
+
+
+@pytest.mark.parametrize('data, path', [
+    ([{'pubkey': SAMPLE_BLS_PUBKEY, 'index': 3}], 'm/5326/3600/31337/1/3'),
+    ([{'pubkey': SAMPLE_BLS_PUBKEY}], 'm/5326/3600/31337/1/0'),
+])
+def test_from_json_builder(tmp_path: Path, monkeypatch, data: list[dict], path: str) -> None:
+    document = {'role': 'builder', 'data': data}
+    assert _registration_jobs(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document)) == [
+        (path, SAMPLE_BLS_PUBKEY, 0)]
+
+
+@needs_lean_pq
+def test_from_json_signs_registrations_and_consolidations(tmp_path: Path) -> None:
+    document = _validators({'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': _pubkey(3)},
+                           {'pubkey': _pubkey(3), 'index': 3, 'sweep_threshold': 8191})
+    res = _invoke('--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
+                  '--from_json', _json_file(tmp_path, document))
+    assert res.exit_code == 0, res.output
+    assert [f.name.rsplit('-', 1)[0] for f in (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).glob('keystore-*')] == [
+        'keystore-m_5326_3600_31337_0_3']
+    registration, consolidation = _entries(tmp_path)
+    assert registration['bls_pubkey'] == _pubkey(3) and registration['sweep_threshold'] == 8191
+    assert _calldata(registration)[128:130] == (8191).to_bytes(2, 'little')
+    assert (consolidation['bls_pubkey'], consolidation['target_pubkey']) == (SECOND_BLS_PUBKEY, _pubkey(3))
+    for entry in (registration, consolidation):
+        assert verify_pq_registration_entry(entry, _devnet_setting()) is True

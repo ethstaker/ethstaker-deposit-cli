@@ -7,6 +7,9 @@
       "help": "Rôle à enregistrer : 'validator' (pq_data de 80 octets avec racine VRF) ou 'builder' (pq_data de 40 octets, sans VRF).",
       "prompt": "Choisissez le rôle à enregistrer"
     },
+    "arg_from_json": {
+      "help": "Fichier JSON décrivant l'ensemble du lot : le rôle et, pour chaque entrée, la clé publique BLS avec un indice, un seuil de balayage ou une cible de consolidation facultatifs. Remplace --bls_pubkeys, --num_keys, --sweep_thresholds et --consolidation_targets. Consultez la documentation pour son format."
+    },
     "arg_mnemonic_language": {
       "help": "Langue de la phrase mnémonique BIP-39."
     },
@@ -29,7 +32,7 @@
       "prompt": "Combien d'enregistrements PQ souhaitez-vous générer ?"
     },
     "arg_sweep_thresholds": {
-      "help": "Seuil de balayage personnalisé en ETH entiers ({min} à {max}) de chaque validateur, dans l'ordre, séparés par des virgules ou des espaces ; 0 ou none ne fixe aucun seuil. Une seule valeur s'applique à chaque validateur qui s'enregistre.",
+      "help": "Seuil de balayage personnalisé en ETH entiers ({min} à {max}) de chaque validateur, dans l'ordre, séparés par des virgules ou des espaces ; 0 ou none ne fixe aucun seuil. Une seule valeur s'applique à chaque validateur qui s'enregistre. La chaîne exige aussi un seuil au moins égal au solde effectif du validateur, ce que cet outil hors ligne ne peut pas vérifier.",
       "prompt": "Saisissez un seuil de balayage personnalisé en ETH pour chaque validateur, séparés par des virgules, ou un pour tous (none pour aucun)"
     },
     "arg_consolidation_targets": {
@@ -75,6 +78,27 @@
     "err_list_length": "{option} a {count} valeurs : donnez-en une, ou une pour chacun des {num_keys} validateurs.",
     "err_threshold_on_consolidation": "Le validateur {index} est consolidé dans un autre validateur et ne peut donc pas avoir de seuil de balayage : indiquez none.",
     "err_builder_options": "--sweep_thresholds et --consolidation_targets sont réservés aux validateurs.",
-    "err_too_many_consolidations": "{count} validateurs sont consolidés dans {target}, mais au plus {max} peuvent être consolidés dans une même cible."
+    "err_too_many_consolidations": "{count} validateurs sont consolidés dans {target}, mais au plus {max} peuvent être consolidés dans une même cible.",
+    "err_from_json_unreadable": "Impossible de lire le fichier --from_json {path} : {error}",
+    "err_from_json": "Fichier --from_json invalide à {where} : {reason}",
+    "err_from_json_option": "{option} ne peut pas être combiné avec --from_json : le fichier décrit l'ensemble du lot.",
+    "err_from_json_start_index": "--start_index ne peut pas être combiné avec un fichier --from_json qui donne un indice à ses entrées : ce sont deux façons différentes de choisir les indices.",
+    "err_from_json_role": "--role {role} est en conflit avec le rôle \"{json_role}\" du fichier --from_json.",
+    "from_json_errors": {
+      "not_object": "objet JSON attendu.",
+      "unexpected_key": "clé inattendue. Clés autorisées : {allowed}.",
+      "missing_key": "clé obligatoire manquante.",
+      "bad_role": "\"validator\" ou \"builder\" attendu.",
+      "bad_data": "tableau non vide d'entrées attendu.",
+      "bad_pubkey": "clé publique BLS de 48 octets en hexadécimal attendue.",
+      "bad_index": "entier de 0 à {max} attendu.",
+      "bad_threshold": "entier de {min} à {max} (ETH entiers) attendu. Omettez la clé pour ne fixer aucun seuil de balayage personnalisé.",
+      "with_target": "non autorisé avec consolidation_target : un validateur consolidé n'a besoin ni de clé PQ ni de seuil de balayage.",
+      "self_target": "un validateur ne peut pas être consolidé dans lui-même. Omettez consolidation_target pour l'enregistrer.",
+      "chained_target": "cette cible est consolidée dans un autre validateur du même fichier : elle ne s'enregistre donc jamais et la consolidation serait ignorée.",
+      "duplicate_pubkey": "même clé publique que $.data[{first}].",
+      "duplicate_index": "même indice que $.data[{first}].",
+      "missing_index": "indice manquant. Donnez un indice à chaque entrée qui s'enregistre, ou à aucune."
+    }
   }
 }

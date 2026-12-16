@@ -7,6 +7,9 @@
       "help": "Peran yang akan didaftarkan: 'validator' (pq_data 80-byte dengan VRF root) atau 'builder' (pq_data 40-byte, tanpa VRF).",
       "prompt": "Pilih peran yang akan didaftarkan"
     },
+    "arg_from_json": {
+      "help": "File JSON yang menjelaskan seluruh batch: peran, dan untuk setiap entri kunci publik BLS dengan indeks, ambang sweep, atau target konsolidasi opsional. Menggantikan --bls_pubkeys, --num_keys, --sweep_thresholds, dan --consolidation_targets. Lihat dokumentasi untuk formatnya."
+    },
     "arg_mnemonic_language": {
       "help": "Bahasa mnemonik BIP-39."
     },
@@ -29,7 +32,7 @@
       "prompt": "Berapa banyak registrasi PQ yang ingin Anda buat?"
     },
     "arg_sweep_thresholds": {
-      "help": "Ambang sweep kustom dalam ETH bulat ({min} sampai {max}) untuk setiap validator, berurutan, dipisahkan koma atau spasi; 0 atau none tidak menetapkan ambang. Satu nilai berlaku untuk setiap validator yang mendaftar.",
+      "help": "Ambang sweep kustom dalam ETH bulat ({min} sampai {max}) untuk setiap validator, berurutan, dipisahkan koma atau spasi; 0 atau none tidak menetapkan ambang. Satu nilai berlaku untuk setiap validator yang mendaftar. Chain juga mensyaratkan ambang setidaknya sebesar saldo efektif validator, yang tidak dapat diperiksa oleh alat offline ini.",
       "prompt": "Masukkan ambang sweep kustom dalam ETH untuk setiap validator, dipisahkan koma, atau satu untuk semua (none untuk tidak ada)"
     },
     "arg_consolidation_targets": {
@@ -75,6 +78,27 @@
     "err_list_length": "{option} memiliki {count} nilai: berikan satu, atau satu untuk setiap {num_keys} validator.",
     "err_threshold_on_consolidation": "Validator {index} dikonsolidasikan ke validator lain, sehingga tidak dapat memiliki ambang sweep: berikan none.",
     "err_builder_options": "--sweep_thresholds dan --consolidation_targets hanya untuk validator.",
-    "err_too_many_consolidations": "{count} validator dikonsolidasikan ke {target}, tetapi paling banyak {max} dapat dikonsolidasikan ke satu target."
+    "err_too_many_consolidations": "{count} validator dikonsolidasikan ke {target}, tetapi paling banyak {max} dapat dikonsolidasikan ke satu target.",
+    "err_from_json_unreadable": "Tidak dapat membaca file --from_json {path}: {error}",
+    "err_from_json": "File --from_json tidak valid di {where}: {reason}",
+    "err_from_json_option": "{option} tidak dapat digabungkan dengan --from_json: file tersebut menjelaskan seluruh batch.",
+    "err_from_json_start_index": "--start_index tidak dapat digabungkan dengan file --from_json yang memberikan index untuk entrinya: keduanya adalah dua cara berbeda untuk memilih indeks.",
+    "err_from_json_role": "--role {role} bertentangan dengan peran \"{json_role}\" dari file --from_json.",
+    "from_json_errors": {
+      "not_object": "diharapkan objek JSON.",
+      "unexpected_key": "kunci tidak terduga. Kunci yang diizinkan: {allowed}.",
+      "missing_key": "kunci wajib tidak ada.",
+      "bad_role": "diharapkan \"validator\" atau \"builder\".",
+      "bad_data": "diharapkan array entri yang tidak kosong.",
+      "bad_pubkey": "diharapkan kunci publik BLS 48 byte dalam hex.",
+      "bad_index": "diharapkan bilangan bulat dari 0 sampai {max}.",
+      "bad_threshold": "diharapkan bilangan bulat dari {min} sampai {max} (ETH bulat). Hilangkan kunci ini untuk tidak menggunakan ambang sweep kustom.",
+      "with_target": "tidak diizinkan bersama consolidation_target: validator yang dikonsolidasikan tidak memerlukan kunci PQ maupun ambang sweep.",
+      "self_target": "validator tidak dapat dikonsolidasikan ke dirinya sendiri. Hilangkan consolidation_target untuk mendaftarkannya.",
+      "chained_target": "target ini dikonsolidasikan ke validator lain dalam file yang sama, sehingga tidak pernah mendaftar dan konsolidasinya akan diabaikan.",
+      "duplicate_pubkey": "kunci publik yang sama dengan $.data[{first}].",
+      "duplicate_index": "index yang sama dengan $.data[{first}].",
+      "missing_index": "index tidak ada. Berikan index untuk setiap entri yang mendaftar, atau tidak sama sekali."
+    }
   }
 }

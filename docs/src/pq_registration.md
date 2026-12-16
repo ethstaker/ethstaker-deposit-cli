@@ -19,18 +19,111 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 
 ## Options
 
-- `--role`: `validator` (default, 80-byte `pq_data` with VRF root, 2394-byte `calldata`) or `builder` (40-byte `pq_data`, 2352-byte `calldata`).
+- `--role`: `validator` (default, 80-byte `pq_data` with VRF root, 2394-byte `calldata`) or `builder` (40-byte `pq_data`, 2352-byte `calldata`). With `--from_json`, the role comes from the file, and a different `--role` is an error.
+- `--from_json`: a JSON file that describes the whole batch, instead of `--bls_pubkeys`, `--num_keys`, `--sweep_thresholds` and `--consolidation_targets`. See [Batch file](#batch-file---from_json).
 - `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`). A `--devnet_chain_setting` must include `chain_id`, the EIP-155 chain ID, between `1` and `2^31 - 1` for ERC-8517 derivation, and `genesis_validator_root` for the signing protection files. `ephemery` has no built-in chain ID and is not supported.
 - `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: existing BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching `m/12381/3600/<index>/0/0` BLS pubkeys are too, unless `--bls_pubkeys` is given.
 - `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from `--mnemonic` (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey.
 - `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived.
-- `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `2048` as in [EIP-8148](https://eips.ethereum.org/EIPS/eip-8148), comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers.
-- `--consolidation_targets` (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. `none`, `self` (any case) or the validator's own public key means the validator registers its PQ key. A single value applies to every validator: with `--num_keys 10 --consolidation_targets <pubkey of index 0>`, index `0` registers and indices `1` to `9` consolidate into it. At most 63 validators can consolidate into one target.
+- `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `8191`, comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. The chain also requires a threshold of at least the validator's effective balance; the command works offline and cannot check this.
+- `--consolidation_targets` (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. `none`, `self` (any case) or the validator's own public key means the validator registers its PQ key. A single value applies to every validator: with `--num_keys 10 --consolidation_targets <pubkey of index 0>`, index `0` registers and indices `1` to `9` consolidate into it. At most 255 validators can consolidate into one target.
 - `--devnet_leanxmss_leaves`: devnet-only option (requires `--devnet_chain_setting`, rejected on built-in chains) that builds pruned XMSS and VRF trees over leaves `0` to `N - 1` in seconds instead of hours.
 - `--keystore_password`: password of the keystores. In build mode it encrypts the new keystores; in reuse mode it decrypts the existing ones.
 - `--folder`: parent directory where `validator_keys/` (or `builder_keys/`) is created for the keystores and tree caches, in build mode.
 - `--pq_registrations_folder`: parent directory where `pq_registrations/` is created. Defaults to `--folder`.
 - `--pq_keystores_folder`: turns on reuse mode. A folder holding one `keystore-m_5326_3600_<chain_id>_<role>_<index>-*.json` keystore, with its `.treecache`, for each account to register, such as the `validator_keys` folder of `new-mnemonic`. The keystores are checked against `--mnemonic` before use. Devnet keystores need the same `--devnet_leanxmss_leaves` they were built with.
+
+## Batch file (`--from_json`)
+
+`--from_json <file>` describes every validator or builder of a run in one file, instead of the parallel lists of `--bls_pubkeys`, `--sweep_thresholds` and `--consolidation_targets`. The command checks the whole file before it asks for anything, and refuses a file that breaks any rule below, naming the place (such as `$.data[2].sweep_threshold`) and the reason. It never guesses what a file means.
+
+```json
+{
+  "role": "validator",
+  "data": [
+    {"pubkey": "0x<BLS public key>", "index": 0},
+    {"pubkey": "0x<BLS public key>", "index": 1, "sweep_threshold": 64},
+    {"pubkey": "0x<BLS public key>", "consolidation_target": "0x<BLS public key>"}
+  ]
+}
+```
+
+### Structure
+
+The file is one JSON object with exactly two keys:
+
+| Key | Type | Constraint |
+| --- | --- | --- |
+| `role` | string | `"validator"` or `"builder"`, exactly (lower case). |
+| `data` | array | At least one entry. |
+
+Each entry of `data` is an object with these keys:
+
+| Key | Type | Role | Constraint |
+| --- | --- | --- | --- |
+| `pubkey` | string | both | Required. The 48-byte BLS public key to register or consolidate, in hex, with or without `0x`. |
+| `index` | integer | both | Optional, see [Indices](#indices). The account index of the entry's PQ key: `m/5326/3600/<chain_id>/<role>/<index>`. `0` to `2147483647`. |
+| `sweep_threshold` | integer | validator | Optional. Custom sweep threshold in whole ETH, `32` to `8191`. Leave the key out for no custom threshold. |
+| `consolidation_target` | string | validator | Optional. The 48-byte BLS public key, in hex, of the validator this one consolidates into. |
+
+A validator entry either registers (it may have `index` and `sweep_threshold`) or consolidates (it has `consolidation_target`, and neither `index` nor `sweep_threshold`: a consolidation uses no PQ key and has no sweep threshold). A builder entry has only `pubkey`, and `index` when indices are given.
+
+The command refuses a file when:
+
+- it is not valid JSON, has a key twice in one object, or contains `NaN` or `Infinity`;
+- an object has a key not listed above for its role, or misses a required key;
+- a number is a string (`"64"`), a decimal (`64.0`), a boolean, or out of range. `0` is not a sweep threshold: leave the key out;
+- a public key is not 48 bytes of hex;
+- two entries have the same `pubkey`, or the same `index`;
+- a validator's `consolidation_target` is its own `pubkey` (to register it, leave `consolidation_target` out);
+- a `consolidation_target` is the `pubkey` of an entry that itself consolidates: that target never registers, so the consolidation would be ignored;
+- more than 255 entries consolidate into one target;
+- `--bls_pubkeys`, `--num_keys`, `--sweep_thresholds` or `--consolidation_targets` is also given, or `--role` names a different role.
+
+A sweep threshold must also be at least the validator's effective balance. The chain enforces this; the command works offline and cannot check it.
+
+### Indices
+
+As with `--bls_pubkeys`, the BLS public key of an entry is bound to the PQ key of the account index the entry gets, whether or not the BLS key was derived from `--mnemonic` at that index. Every registering entry gets its index in one of two ways, never a mix:
+
+- **No entry has `index`**: entry `n` of `data` (counting from `0`) gets `--start_index` + `n`, as with the options. `--start_index` is asked for, with default `0`, when not given. A consolidating entry keeps its place, so a file can list the validators of a `new-mnemonic` run in order. Reordering the file changes which PQ key each BLS key gets.
+- **Every registering entry has `index`**: each entry gets its own `index`, and the order of the file does not matter. `--start_index` cannot be given as well.
+
+A file in which some registering entries have `index` and others do not is refused.
+
+When the BLS keys come from `--mnemonic` as well, give each entry the index of its BLS key, `m/12381/3600/<index>/0/0`, so that the PQ and BLS keys of a validator share one account index. With `--pq_keystores_folder`, the folder must hold the keystore of each index.
+
+### Examples
+
+Validators `0` to `3` of a mnemonic: `0`, `1` and `3` register, `3` with a 2048 ETH sweep threshold, and `2` consolidates into `0`. Without `index`, this is run with `--start_index 0`:
+
+```json
+{
+  "role": "validator",
+  "data": [
+    {"pubkey": "0x<pubkey 0>"},
+    {"pubkey": "0x<pubkey 1>"},
+    {"pubkey": "0x<pubkey 2>", "consolidation_target": "0x<pubkey 0>"},
+    {"pubkey": "0x<pubkey 3>", "sweep_threshold": 2048}
+  ]
+}
+```
+
+Two builders bound to PQ accounts `7` and `4`:
+
+```json
+{
+  "role": "builder",
+  "data": [
+    {"pubkey": "0x<builder pubkey A>", "index": 7},
+    {"pubkey": "0x<builder pubkey B>", "index": 4}
+  ]
+}
+```
+
+```sh
+./deposit.sh pq-registration --chain <CHAIN> --from_json batch.json
+```
 
 ## Registrations and consolidations
 
@@ -39,7 +132,7 @@ Each validator gets one of two requests:
 - **Registration** (2394 bytes): its BLS public key, its 80-byte `pq_data`, its 2-byte sweep threshold (little-endian ETH, `0` for none), and a leanXMSS proof of possession. This is what a validator with no consolidation target, or with itself as target, gets.
 - **Consolidation** (128 bytes): its BLS public key, 32 zero bytes, and the target's BLS public key. It carries no PQ material and no sweep threshold, so the command builds no key, keystore or VRF tree for it and needs no signature. A run in which every validator consolidates takes seconds.
 
-Consolidations are applied all at once at the post-quantum switchover fork; they do not go through the consolidation queue. The consensus layer ignores a consolidation, and its fee is lost, unless its target is active and already registered for itself when the request is processed. Submit the registrations first and wait until they are included; the file lists registrations before consolidations, and the command reminds you. The limit of 63 consolidations per target is checked within one run only.
+Consolidations are applied all at once at the post-quantum switchover fork; they do not go through the consolidation queue. The consensus layer ignores a consolidation, and its fee is lost, unless its target is active and already registered for itself when the request is processed. Submit the registrations first and wait until they are included; the file lists registrations before consolidations, and the command reminds you. The limit of 255 consolidations per target is checked within one run only.
 
 ## Output files
 

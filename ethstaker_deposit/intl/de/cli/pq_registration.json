@@ -7,6 +7,9 @@
       "help": "Zu registrierende Rolle: 'validator' (80-Byte-pq_data mit VRF-Root) oder 'builder' (40-Byte-pq_data, ohne VRF).",
       "prompt": "Wählen Sie die zu registrierende Rolle"
     },
+    "arg_from_json": {
+      "help": "JSON-Datei, die den gesamten Stapel beschreibt: die Rolle und je Eintrag den BLS-Public-Key mit optionalem Index, Sweep-Schwellenwert oder Konsolidierungsziel. Ersetzt --bls_pubkeys, --num_keys, --sweep_thresholds und --consolidation_targets. Das Format ist in der Dokumentation beschrieben."
+    },
     "arg_mnemonic_language": {
       "help": "Sprache der BIP-39-Mnemonik."
     },
@@ -29,7 +32,7 @@
       "prompt": "Wie viele PQ-Registrierungen möchten Sie erzeugen?"
     },
     "arg_sweep_thresholds": {
-      "help": "Benutzerdefinierter Sweep-Schwellenwert in ganzen ETH ({min} bis {max}) für jeden Validator, in Reihenfolge, durch Kommas oder Leerzeichen getrennt; 0 oder none setzt keinen Schwellenwert. Ein einzelner Wert gilt für jeden sich registrierenden Validator.",
+      "help": "Benutzerdefinierter Sweep-Schwellenwert in ganzen ETH ({min} bis {max}) für jeden Validator, in Reihenfolge, durch Kommas oder Leerzeichen getrennt; 0 oder none setzt keinen Schwellenwert. Ein einzelner Wert gilt für jeden sich registrierenden Validator. Die Chain verlangt außerdem einen Schwellenwert von mindestens dem effektiven Guthaben des Validators, was dieses Offline-Tool nicht prüfen kann.",
       "prompt": "Gib für jeden Validator einen benutzerdefinierten Sweep-Schwellenwert in ETH ein, durch Kommas getrennt, oder einen für alle (none für keinen)"
     },
     "arg_consolidation_targets": {
@@ -75,6 +78,27 @@
     "err_list_length": "{option} hat {count} Werte: gib einen an, oder einen für jeden der {num_keys} Validatoren.",
     "err_threshold_on_consolidation": "Validator {index} wird in einen anderen Validator konsolidiert und kann daher keinen Sweep-Schwellenwert haben: gib none an.",
     "err_builder_options": "--sweep_thresholds und --consolidation_targets gelten nur für Validatoren.",
-    "err_too_many_consolidations": "{count} Validatoren werden in {target} konsolidiert, aber höchstens {max} können in ein Ziel konsolidiert werden."
+    "err_too_many_consolidations": "{count} Validatoren werden in {target} konsolidiert, aber höchstens {max} können in ein Ziel konsolidiert werden.",
+    "err_from_json_unreadable": "Die --from_json-Datei {path} kann nicht gelesen werden: {error}",
+    "err_from_json": "Ungültige --from_json-Datei bei {where}: {reason}",
+    "err_from_json_option": "{option} kann nicht mit --from_json kombiniert werden: Die Datei beschreibt den gesamten Stapel.",
+    "err_from_json_start_index": "--start_index kann nicht mit einer --from_json-Datei kombiniert werden, die für ihre Einträge einen Index angibt: Das sind zwei verschiedene Arten, die Indizes zu wählen.",
+    "err_from_json_role": "--role {role} widerspricht der Rolle \"{json_role}\" der --from_json-Datei.",
+    "from_json_errors": {
+      "not_object": "JSON-Objekt erwartet.",
+      "unexpected_key": "unerwarteter Schlüssel. Erlaubte Schlüssel: {allowed}.",
+      "missing_key": "erforderlicher Schlüssel fehlt.",
+      "bad_role": "\"validator\" oder \"builder\" erwartet.",
+      "bad_data": "nicht leeres Array von Einträgen erwartet.",
+      "bad_pubkey": "48-Byte-BLS-Public-Key in Hex erwartet.",
+      "bad_index": "ganze Zahl von 0 bis {max} erwartet.",
+      "bad_threshold": "ganze Zahl von {min} bis {max} (ganze ETH) erwartet. Lass den Schlüssel weg, wenn du keinen benutzerdefinierten Sweep-Schwellenwert willst.",
+      "with_target": "nicht zusammen mit consolidation_target erlaubt: Ein konsolidierender Validator braucht keinen PQ-Schlüssel und keinen Sweep-Schwellenwert.",
+      "self_target": "ein Validator kann nicht in sich selbst konsolidiert werden. Lass consolidation_target weg, um ihn zu registrieren.",
+      "chained_target": "dieses Ziel wird in einen anderen Validator derselben Datei konsolidiert, registriert sich also nie, und die Konsolidierung würde ignoriert.",
+      "duplicate_pubkey": "derselbe Public Key wie $.data[{first}].",
+      "duplicate_index": "derselbe Index wie $.data[{first}].",
+      "missing_index": "Index fehlt. Gib jedem sich registrierenden Eintrag einen Index oder keinem."
+    }
   }
 }

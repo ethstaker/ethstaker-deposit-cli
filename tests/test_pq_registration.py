@@ -153,7 +153,7 @@ def test_build_calldata_layouts_and_leaf_zero_check() -> None:
 
 
 @pytest.mark.parametrize('threshold, valid', [
-    (0, True), (32, True), (2048, True), (100, True), (1, False), (31, False), (2049, False), (-1, False),
+    (0, True), (32, True), (2048, True), (100, True), (1, False), (31, False), (8191, True), (8192, False), (-1, False),
     (True, False), (32.0, False),
 ])
 def test_sweep_threshold_bounds(threshold, valid: bool) -> None:

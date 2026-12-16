@@ -25,7 +25,6 @@ from ethstaker_deposit.signing_protection import (
     require_genesis_validators_root,
     signing_protection_path,
 )
-from ethstaker_deposit.utils.constants import ETH2GWEI, MAX_DEPOSIT_AMOUNT
 from ethstaker_deposit.utils.crypto import keccak256
 
 POP_DOMAIN = keccak256(b'leanXMSS registration proof of possession v1')
@@ -39,14 +38,14 @@ XMSS_MESSAGE_LENGTH = 40
 XMSS_SIGNATURE_LENGTH = 2264
 XMSS_LEAF_INDEX_LENGTH = 4
 SWEEP_THRESHOLD_LENGTH = 2
-# EIP-8148 bounds, in whole ETH: MIN_ACTIVATION_BALANCE to MAX_EFFECTIVE_BALANCE_ELECTRA. 0 sets no threshold
+# Sweep threshold bounds, in whole ETH: MIN_ACTIVATION_BALANCE to one below a future 8192 ETH maximum effective
+# balance. 0 sets no threshold. The chain also requires at least the validator's effective balance, unknown offline
 MIN_SWEEP_THRESHOLD = 32
-MAX_SWEEP_THRESHOLD = MAX_DEPOSIT_AMOUNT // ETH2GWEI
+MAX_SWEEP_THRESHOLD = 8191
 # A consolidation's pq_data: 32 zero bytes, then the target's BLS public key
 CONSOLIDATION_PREFIX = bytes(32)
-# A target holds at most 2048 ETH, 64 validators of 32 ETH: itself and 63 consolidated into it. Adjust if the
-# maximum effective balance goes to 8192 ETH, which may allow up to 256
-MAX_CONSOLIDATIONS_PER_TARGET = 63
+# A target holds at most 8192 ETH, 256 validators of 32 ETH: itself and 255 consolidated into it
+MAX_CONSOLIDATIONS_PER_TARGET = 255
 XMSS_MAX_LEAVES = 2**32
 
 VALIDATOR_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH + VRF_ROOT_LENGTH  # 80
@@ -100,7 +99,7 @@ def compute_pop_message(*, chain_id: int, bls_pubkey: bytes, xmss_pubkey: bytes)
 
 def validate_sweep_threshold(sweep_threshold: int) -> int:
     """
-    Raise ValueError unless `sweep_threshold` is 0, for none, or whole ETH within EIP-8148's bounds.
+    Raise ValueError unless `sweep_threshold` is 0, for none, or whole ETH within the sweep threshold bounds.
     """
     if isinstance(sweep_threshold, bool) or not isinstance(sweep_threshold, int) or not (
             sweep_threshold == 0 or MIN_SWEEP_THRESHOLD <= sweep_threshold <= MAX_SWEEP_THRESHOLD):
