@@ -19,7 +19,7 @@ Generates builder keys and a builder deposit, per [EIP-8282](https://eips.ethere
 
 - **`--num_builders`**: Number of builders to create.
 
-- **`--chain`**: The chain to use for generating the builder deposit data. Options are: 'mainnet', 'sepolia', 'hoodi', 'plataberget', 'ephemery', 'gnosis', or 'chiado'.
+- **`--chain`**: The chain to use for generating the builder deposit data. Options are: 'mainnet', 'sepolia', 'hoodi' 'ephemery', 'gnosis', or 'chiado'.
 
 - **`--keystore_password`**: The password that is used to encrypt the provided keystore. Note: It's not your optional mnemonic password. <span class="warning"></span>
 
