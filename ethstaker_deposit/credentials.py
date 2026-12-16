@@ -547,7 +547,11 @@ class CredentialList:
                       compounding: bool | None = False,
                       use_pbkdf2: bool | None = False,
                       is_builder: bool | None = False,
-                      devnet_leanxmss_leaves: int | None = None) -> Self:
+                      devnet_leanxmss_leaves: int | None = None,
+                      indices: Sequence[int] | None = None) -> Self:
+        '''
+        Credentials for `num_keys` consecutive indices from `start_index`, or for `indices`, in order, when given.
+        '''
         # Pruned leanXMSS keys are not the specification's: keep them off Ethereum mainnet
         if devnet_leanxmss_leaves is not None and chain_setting.CHAIN_ID == MainnetSetting.CHAIN_ID:
             raise ValidationError(load_text(['err_devnet_leanxmss_mainnet']))
@@ -555,7 +559,10 @@ class CredentialList:
             raise ValueError(
                 f"The number of keys ({num_keys}) doesn't equal to the corresponding deposit amounts ({len(amounts)})."
             )
-        key_indices = range(start_index, start_index + num_keys)
+        key_indices = range(start_index, start_index + num_keys) if indices is None else indices
+        if len(key_indices) != num_keys:
+            raise ValueError(
+                f"The number of keys ({num_keys}) doesn't equal the number of indices ({len(key_indices)}).")
 
         credentials: list[Credential] = []
         with click.progressbar(length=num_keys, label=load_text(['msg_key_creation']),
@@ -564,14 +571,14 @@ class CredentialList:
                 'mnemonic': mnemonic,
                 'mnemonic_password': mnemonic_password,
                 'index': index,
-                'amount': amounts[index - start_index],
+                'amount': amount,
                 'chain_setting': chain_setting,
                 'hex_withdrawal_address': hex_withdrawal_address,
                 'compounding': compounding,
                 'use_pbkdf2': use_pbkdf2,
                 'is_builder': is_builder,
                 'devnet_leanxmss_leaves': devnet_leanxmss_leaves,
-            } for index in key_indices]
+            } for index, amount in zip(key_indices, amounts)]
 
             with concurrent.futures.ProcessPoolExecutor() as executor:
                 for credential in executor.map(_credential_builder, executor_kwargs):

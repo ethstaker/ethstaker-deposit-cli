@@ -7,6 +7,9 @@
       "help": "要注册的角色：'validator'（带 VRF 根的 80 字节 pq_data）或 'builder'（无 VRF 的 40 字节 pq_data）。",
       "prompt": "请选择要注册的角色"
     },
+    "arg_from_json": {
+      "help": "描述整个批次的 JSON 文件：角色，以及每个条目的 BLS 公钥和可选的索引、清扫阈值或合并目标。取代 --bls_pubkeys、--num_keys、--sweep_thresholds 和 --consolidation_targets。其格式请参阅文档。"
+    },
     "arg_mnemonic_language": {
       "help": "BIP-39 助记词的语言。"
     },
@@ -29,7 +32,7 @@
       "prompt": "您希望生成多少个 PQ 注册？"
     },
     "arg_sweep_thresholds": {
-      "help": "每个验证者的自定义清扫阈值（整数 ETH，{min} 至 {max}），按顺序，以逗号或空格分隔；0 或 none 表示不设阈值。只给一个值时适用于每个注册的验证者。",
+      "help": "每个验证者的自定义清扫阈值（整数 ETH，{min} 至 {max}），按顺序，以逗号或空格分隔；0 或 none 表示不设阈值。只给一个值时适用于每个注册的验证者。链上还要求阈值不低于该验证者的有效余额，而此离线工具无法检查这一点。",
       "prompt": "请为每个验证者输入以 ETH 为单位的自定义清扫阈值，以逗号分隔，或为全部输入一个（none 表示不设）"
     },
     "arg_consolidation_targets": {
@@ -75,6 +78,27 @@
     "err_list_length": "{option} 有 {count} 个值：请给出一个，或为 {num_keys} 个验证者各给一个。",
     "err_threshold_on_consolidation": "验证者 {index} 要合并进另一个验证者，因此不能有清扫阈值：请给 none。",
     "err_builder_options": "--sweep_thresholds 和 --consolidation_targets 仅适用于验证者。",
-    "err_too_many_consolidations": "{count} 个验证者合并进 {target}，但一个目标最多只能合并 {max} 个。"
+    "err_too_many_consolidations": "{count} 个验证者合并进 {target}，但一个目标最多只能合并 {max} 个。",
+    "err_from_json_unreadable": "无法读取 --from_json 文件 {path}：{error}",
+    "err_from_json": "--from_json 文件在 {where} 处无效：{reason}",
+    "err_from_json_option": "{option} 不能与 --from_json 同时使用：该文件描述整个批次。",
+    "err_from_json_start_index": "当 --from_json 文件为其条目给出索引时，不能同时使用 --start_index：这是选择索引的两种不同方式。",
+    "err_from_json_role": "--role {role} 与 --from_json 文件的角色 \"{json_role}\" 冲突。",
+    "from_json_errors": {
+      "not_object": "应为 JSON 对象。",
+      "unexpected_key": "意外的键。允许的键：{allowed}。",
+      "missing_key": "缺少必需的键。",
+      "bad_role": "应为 \"validator\" 或 \"builder\"。",
+      "bad_data": "应为非空的条目数组。",
+      "bad_pubkey": "应为十六进制（hex）的 48 字节 BLS 公钥。",
+      "bad_index": "应为 0 至 {max} 的整数。",
+      "bad_threshold": "应为 {min} 至 {max} 的整数（整数 ETH）。不设自定义清扫阈值时请省略该键。",
+      "with_target": "不能与 consolidation_target 同时出现：被合并的验证者不需要 PQ 密钥，也不需要清扫阈值。",
+      "self_target": "验证者不能合并进自身。要注册它，请省略 consolidation_target。",
+      "chained_target": "此目标会合并进同一文件中的另一个验证者，因此它永远不会注册，该合并也会被忽略。",
+      "duplicate_pubkey": "与 $.data[{first}] 的公钥相同。",
+      "duplicate_index": "与 $.data[{first}] 的索引相同。",
+      "missing_index": "缺少索引。请为每个注册的条目都给出索引，或都不给。"
+    }
   }
 }

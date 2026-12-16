@@ -7,6 +7,9 @@
       "help": "Ruolo da registrare: 'validator' (pq_data di 80 byte con radice VRF) oppure 'builder' (pq_data di 40 byte, senza VRF).",
       "prompt": "Scegli il ruolo da registrare"
     },
+    "arg_from_json": {
+      "help": "File JSON che descrive l'intero batch: il ruolo e, per ogni voce, la chiave pubblica BLS con un indice, una soglia di sweep o un target di consolidamento facoltativi. Sostituisce --bls_pubkeys, --num_keys, --sweep_thresholds e --consolidation_targets. Consulta la documentazione per il formato."
+    },
     "arg_mnemonic_language": {
       "help": "Lingua del mnemonico BIP-39."
     },
@@ -29,7 +32,7 @@
       "prompt": "Quante registrazioni PQ vuoi generare?"
     },
     "arg_sweep_thresholds": {
-      "help": "Soglia di sweep personalizzata in ETH interi (da {min} a {max}) di ogni validatore, in ordine, separate da virgole o spazi; 0 o none non imposta alcuna soglia. Un singolo valore vale per ogni validatore che si registra.",
+      "help": "Soglia di sweep personalizzata in ETH interi (da {min} a {max}) di ogni validatore, in ordine, separate da virgole o spazi; 0 o none non imposta alcuna soglia. Un singolo valore vale per ogni validatore che si registra. La chain richiede inoltre una soglia almeno pari al saldo effettivo del validatore, che questo strumento offline non può verificare.",
       "prompt": "Inserisci una soglia di sweep personalizzata in ETH per ogni validatore, separate da virgole, o una per tutti (none per nessuna)"
     },
     "arg_consolidation_targets": {
@@ -75,6 +78,27 @@
     "err_list_length": "{option} ha {count} valori: indicane uno, o uno per ciascuno dei {num_keys} validatori.",
     "err_threshold_on_consolidation": "Il validatore {index} viene consolidato in un altro validatore, quindi non può avere una soglia di sweep: indica none.",
     "err_builder_options": "--sweep_thresholds e --consolidation_targets sono solo per i validatori.",
-    "err_too_many_consolidations": "{count} validatori vengono consolidati in {target}, ma al massimo {max} possono essere consolidati in un target."
+    "err_too_many_consolidations": "{count} validatori vengono consolidati in {target}, ma al massimo {max} possono essere consolidati in un target.",
+    "err_from_json_unreadable": "Impossibile leggere il file --from_json {path}: {error}",
+    "err_from_json": "File --from_json non valido in {where}: {reason}",
+    "err_from_json_option": "{option} non può essere combinato con --from_json: il file descrive l'intero batch.",
+    "err_from_json_start_index": "--start_index non può essere combinato con un file --from_json che indica un index per le sue voci: sono due modi diversi di scegliere gli indici.",
+    "err_from_json_role": "--role {role} è in conflitto con il ruolo \"{json_role}\" del file --from_json.",
+    "from_json_errors": {
+      "not_object": "atteso un oggetto JSON.",
+      "unexpected_key": "chiave inattesa. Chiavi consentite: {allowed}.",
+      "missing_key": "chiave obbligatoria mancante.",
+      "bad_role": "atteso \"validator\" o \"builder\".",
+      "bad_data": "atteso un array non vuoto di voci.",
+      "bad_pubkey": "attesa una chiave pubblica BLS di 48 byte in esadecimale.",
+      "bad_index": "atteso un intero da 0 a {max}.",
+      "bad_threshold": "atteso un intero da {min} a {max} (ETH interi). Ometti la chiave per non avere una soglia di sweep personalizzata.",
+      "with_target": "non consentito insieme a consolidation_target: un validatore consolidato non richiede chiave PQ né soglia di sweep.",
+      "self_target": "un validatore non può essere consolidato in se stesso. Ometti consolidation_target per registrarlo.",
+      "chained_target": "questo target viene consolidato in un altro validatore dello stesso file, quindi non si registra mai e il consolidamento verrebbe ignorato.",
+      "duplicate_pubkey": "la stessa chiave pubblica di $.data[{first}].",
+      "duplicate_index": "lo stesso index di $.data[{first}].",
+      "missing_index": "index mancante. Indica un index per ogni voce che si registra, oppure per nessuna."
+    }
   }
 }
