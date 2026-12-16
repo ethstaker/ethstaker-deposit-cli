@@ -130,7 +130,7 @@ def leanxmss_key_from_cache(account_seed: bytes, pubkey: bytes, cache: bytes) ->
     """
     The full leanXMSS signing key of `account_seed`, loaded from `cache`. Raise ValueError unless `cache` is an
     ERC-8519 tree cache whose nodes give the root of `pubkey`, the public key of that key. Takes seconds, where
-    rebuilding the key takes hours. py-lean-pq 0.24.0b1 only loads level 10, the level it writes, and refuses any
+    rebuilding the key takes hours. py-lean-pq 0.24.0 only loads level 10, the level it writes, and refuses any
     other. `pubkey` must be authentic, as a keystore's checksum makes it: the check does not tie the root to the seed.
     """
     from py_lean_pq import XmssSecretKey  # not available on every platform
