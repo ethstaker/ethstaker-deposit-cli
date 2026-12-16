@@ -31,6 +31,7 @@
 - [BLS to Execution Change](bls_to_execution_change_file.md)
 - [BLS to Execution Change Keystore](bls_to_execution_change_keystore_file.md)
 - [Signed Exit Transaction](signed_exit_transaction_file.md)
+- [Signing Protection](signing_protection_file.md)
 
 # Development
 

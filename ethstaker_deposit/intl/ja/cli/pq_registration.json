@@ -65,7 +65,7 @@
     "err_verify_registration": "生成された pq_registration_data-*.json ファイルの検証に失敗しました。",
     "msg_registration_creation": "PQ 登録に署名しています:\t",
     "msg_keystores_success": "\nleanXMSS キーストアとツリーキャッシュの場所: ",
-    "msg_leaf_zero_warning": "重要: 各登録は leanXMSS 鍵のリーフ 0 で署名されています。\nリーフ 0 は使用済みです。バリデータクライアントや他の署名者に、これらの鍵の\nリーフ 0 で再び署名させないでください。同じリーフで 2 回署名すると鍵が漏洩する\nおそれがあります。署名者がリーフ 1 から始めることを確認してください。",
+    "msg_leaf_zero_warning": "重要: 各登録は leanXMSS 鍵のリーフ 0 で署名されています。\nリーフ 0 は使用済みです。バリデータクライアントや他の署名者に、これらの鍵の\nリーフ 0 で再び署名させないでください。同じリーフで 2 回署名すると鍵が漏洩する\nおそれがあります。署名者がリーフ 1 から始めることを確認してください。\n\nリーフ 0 は各鍵の EIP-8559 署名保護ファイルに記録されています:\n{files}\n鍵をバリデータクライアントや署名者にインポートするときは、必ずこのファイルも\n一緒にインポートしてください。",
     "err_pq_keystore_missing": "leanXMSS キーストアが見つかりません: {path}",
     "err_pq_keystore_ambiguous": "leanXMSS キーストアが複数見つかりました。1 つだけ残してください: {path}",
     "err_verify_keystores": "leanXMSS キーストアの検証に失敗しました: --keystore_password が誤っている、このニーモニックのものではない、またはツリーキャッシュが一致しません。",

@@ -19,7 +19,7 @@ from ethstaker_deposit.utils.constants import (
     ETH2GWEI,
 )
 from .helpers import clean_key_folder
-from tests.shared_helpers import assert_leanxmss_keystores, get_permissions, get_uuid
+from tests.shared_helpers import assert_leanxmss_keystores, expected_permissions, get_permissions, get_uuid
 
 
 @pytest.fixture(autouse=True)
@@ -86,7 +86,7 @@ def test_new_mnemonic_withdrawal_address(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -145,7 +145,7 @@ def test_new_mnemonic_compounding_validators(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -204,7 +204,7 @@ def test_gnosis_new_mnemonic_compounding_validators(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -263,7 +263,7 @@ def test_chiado_new_mnemonic_compounding_validators(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -324,7 +324,7 @@ def test_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -385,7 +385,7 @@ def test_gnosis_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -446,7 +446,7 @@ def test_chiado_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -507,7 +507,7 @@ def test_new_mnemonic_compounding_custom_amount_decimal(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -568,7 +568,7 @@ def test_new_mnemonic_withdrawal_address_bad_checksum(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -625,7 +625,7 @@ def test_new_mnemonic_withdrawal_address_parameter(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -683,7 +683,7 @@ def test_new_mnemonic_eth1_withdrawal_address_param(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -741,7 +741,7 @@ def test_new_mnemonic_execution_address_param(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -886,7 +886,7 @@ def test_new_mnemonic_custom_testnet(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -958,7 +958,7 @@ def test_new_mnemonic_custom_testnet_with_custom_multiplier(monkeypatch) -> None
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -1032,7 +1032,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet(monkey
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)
@@ -1108,7 +1108,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet_custom
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(my_folder_path)

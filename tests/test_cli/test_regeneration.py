@@ -7,7 +7,7 @@ from ethstaker_deposit.cli import new_mnemonic
 from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.utils.constants import DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
 from .helpers import clean_key_folder
-from tests.shared_helpers import get_permissions, get_uuid
+from tests.shared_helpers import expected_permissions, get_permissions, get_uuid
 
 
 def test_regeneration(monkeypatch) -> None:
@@ -59,7 +59,7 @@ def test_regeneration(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in part_1_key_files:
-            assert get_permissions(validator_keys_folder_path_1, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path_1, file_name) == expected_permissions(file_name)
 
     # Part 2: existing-mnemonic
     runner = CliRunner()
@@ -102,7 +102,7 @@ def test_regeneration(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in part_2_key_files:
-            assert get_permissions(validator_keys_folder_path_2, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path_2, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(folder_path_1)

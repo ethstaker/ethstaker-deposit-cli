@@ -20,7 +20,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 ## Options
 
 - `--role`: `validator` (default, 80-byte `pq_data` with VRF root, 2394-byte `calldata`) or `builder` (40-byte `pq_data`, 2352-byte `calldata`).
-- `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`). A `--devnet_chain_setting` must include `chain_id`, the EIP-155 chain ID, between `1` and `2^31 - 1` for ERC-8517 derivation. `ephemery` has no built-in chain ID and is not supported.
+- `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`). A `--devnet_chain_setting` must include `chain_id`, the EIP-155 chain ID, between `1` and `2^31 - 1` for ERC-8517 derivation, and `genesis_validator_root` for the signing protection files. `ephemery` has no built-in chain ID and is not supported.
 - `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: existing BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching `m/12381/3600/<index>/0/0` BLS pubkeys are too, unless `--bls_pubkeys` is given.
 - `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from `--mnemonic` (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey.
 - `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived.
@@ -43,7 +43,9 @@ Consolidations are applied all at once at the post-quantum switchover fork; they
 
 ## Output files
 
-In build mode, writes `<folder>/validator_keys/` (or `builder_keys/`): a `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` keystore and, for full keys, its `.treecache` for each account. Keep both: a validator client needs them to sign.
+In build mode, writes `<folder>/validator_keys/` (or `builder_keys/`): a `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` keystore, for full keys its `.treecache`, and its `signing_protection-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` for each account. Keep all three: a validator client needs them to sign.
+
+In both modes, before signing, the command records leaf `0` in each key's [EIP-8559](https://github.com/ethereum/EIPs/pull/12926) [signing protection file](signing_protection_file.md) next to its keystore, and creates the file if it is missing, as for keystores written before this file existed. Other leaves already recorded in the file are kept. The file must be for the same key and chain, or the command stops.
 
 Writes `<pq_registrations_folder>/pq_registrations/pq_registration_data-<timestamp>.json` containing an array of entries. Each entry includes `role`, `bls_pubkey`, `xmss_pubkey` (40 bytes), `vrf_root` (40 bytes, validators only), `pq_data`, `signature` (2264-byte leaf-0 proof of possession), `sweep_threshold` (validators only, `0` for none), `calldata`, `chain_id`, `network_name`, and `deposit_cli_version` (plus `pruned_range` for devnet pruned keys). A consolidation entry has `role`, `bls_pubkey`, `target_pubkey`, `calldata`, `chain_id`, `network_name`, and `deposit_cli_version`.
 
@@ -75,4 +77,4 @@ cast send --rpc-url "$RPC_URL" --private-key "$WITHDRAWAL_KEY" --value "${FEE}we
 ## Notes
 
 - Building a full `2^32` leanXMSS tree takes hours per key, and a validator's `2^32` VRF tree minutes. Use `--devnet_leanxmss_leaves` for devnet testing.
-- **Leaf 0 is used.** Each registration is signed with leaf `0` of its leanXMSS key, and the command ends with a warning about it. Your validator client or other signer must never sign with leaf `0` of these keys again: leanXMSS is stateful, and signing two different messages with one leaf can expose the key. Never register the same key for two different BLS public keys either, for the same reason.
+- **Leaf 0 is used.** Each registration is signed with leaf `0` of its leanXMSS key, and the command ends with a warning about it. Your validator client or other signer must never sign with leaf `0` of these keys again: leanXMSS is stateful, and signing two different messages with one leaf can expose the key. The warning names each key's signing protection file: always import it together with its key into your validator client or signer. Running the command again for the same BLS public key and chain signs the same message at leaf `0` and gives the same signature, which is safe. Never register the same key for two different BLS public keys either, for the same reason.

@@ -14,7 +14,7 @@ from ethstaker_deposit.utils.constants import (
     DEFAULT_ACTIVATION_AMOUNT,
 )
 from .helpers import clean_key_folder
-from tests.shared_helpers import get_permissions, get_uuid
+from tests.shared_helpers import expected_permissions, get_permissions, get_uuid
 
 
 def test_existing_mnemonic_withdrawal_address() -> None:
@@ -65,7 +65,7 @@ def test_existing_mnemonic_withdrawal_address() -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)
 
@@ -120,7 +120,7 @@ def test_existing_mnemonic_compounding_validators() -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)
 
@@ -178,7 +178,7 @@ def test_existing_mnemonic_compounding_custom_amount() -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)
 
@@ -237,7 +237,7 @@ def test_existing_mnemonic_compounding_cli_args() -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)
 
@@ -292,7 +292,7 @@ def test_existing_mnemonic_amount_overridden_with_regular_withdrawal() -> None:
 
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     clean_key_folder(my_folder_path)
 
 
@@ -350,7 +350,7 @@ def test_existing_mnemonic_withdrawal_address_bad_checksum() -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)
 
@@ -487,7 +487,7 @@ def test_existing_mnemonic_custom_testnet() -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)
 
@@ -533,7 +533,7 @@ def test_existing_mnemonic_multiple_languages() -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)
 
@@ -580,6 +580,6 @@ def test_existing_mnemonic_multiple_languages_argument() -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)

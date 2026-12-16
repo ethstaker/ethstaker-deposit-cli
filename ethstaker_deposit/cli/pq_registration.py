@@ -27,6 +27,7 @@ from ethstaker_deposit.pq_registration import (
     verify_pq_registration_data_json,
 )
 from ethstaker_deposit.settings import BaseChainSetting
+from ethstaker_deposit.signing_protection import signing_protection_path
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.ascii_art import RHINO_0
 from ethstaker_deposit.utils.click import (
@@ -380,7 +381,8 @@ def pq_registration(
         click.echo(load_text(['msg_consolidation_order'], func=FUNC_NAME))
     if registrations:
         frame = '!' * 72
-        click.secho(f"\n{frame}\n{load_text(['msg_leaf_zero_warning'], func=FUNC_NAME)}\n{frame}",
-                    fg='red', bold=True)
+        files = '\n'.join(signing_protection_path(path) for path in keystore_filefolders)
+        warning = load_text(['msg_leaf_zero_warning'], func=FUNC_NAME).format(files=files)
+        click.secho(f"\n{frame}\n{warning}\n{frame}", fg='red', bold=True)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause'], func=FUNC_NAME))

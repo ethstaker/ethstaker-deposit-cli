@@ -65,7 +65,7 @@
     "err_verify_registration": "Überprüfung der erzeugten Datei pq_registration_data-*.json fehlgeschlagen.",
     "msg_registration_creation": "Signiere deine PQ-Registrierungen:\t",
     "msg_keystores_success": "\nDeine leanXMSS-Keystores und Tree-Caches befinden sich unter: ",
-    "msg_leaf_zero_warning": "WICHTIG: Jede Registrierung wird mit Blatt 0 ihres leanXMSS-Schlüssels signiert.\nBlatt 0 ist damit verbraucht. Lass niemals einen Validator-Client oder einen\nanderen Signierer erneut mit Blatt 0 dieser Schlüssel signieren: zweimal mit\ndemselben Blatt zu signieren kann den Schlüssel preisgeben. Stelle sicher,\ndass dein Signierer bei Blatt 1 beginnt.",
+    "msg_leaf_zero_warning": "WICHTIG: Jede Registrierung wird mit Blatt 0 ihres leanXMSS-Schlüssels signiert.\nBlatt 0 ist damit verbraucht. Lass niemals einen Validator-Client oder einen\nanderen Signierer erneut mit Blatt 0 dieser Schlüssel signieren: zweimal mit\ndemselben Blatt zu signieren kann den Schlüssel preisgeben. Stelle sicher,\ndass dein Signierer bei Blatt 1 beginnt.\n\nBlatt 0 ist in der EIP-8559-Signaturschutzdatei jedes Schlüssels vermerkt:\n{files}\nImportiere diese Datei immer zusammen mit ihrem Schlüssel in deinen\nValidator-Client oder Signierer.",
     "err_pq_keystore_missing": "Kein leanXMSS-Keystore gefunden: {path}",
     "err_pq_keystore_ambiguous": "Mehr als ein leanXMSS-Keystore gefunden, behalte nur einen: {path}",
     "err_verify_keystores": "Die leanXMSS-Keystores konnten nicht verifiziert werden: falsches --keystore_password, sie gehören nicht zu dieser Mnemonik, oder ein Tree-Cache passt nicht.",

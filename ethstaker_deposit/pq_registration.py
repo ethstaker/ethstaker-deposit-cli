@@ -20,6 +20,11 @@ from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
     BaseChainSetting,
 )
+from ethstaker_deposit.signing_protection import (
+    mark_leaf_used,
+    require_genesis_validators_root,
+    signing_protection_path,
+)
 from ethstaker_deposit.utils.constants import ETH2GWEI, MAX_DEPOSIT_AMOUNT
 from ethstaker_deposit.utils.crypto import keccak256
 
@@ -183,6 +188,7 @@ def validate_pq_registration_setting(chain_setting: BaseChainSetting, devnet_lea
             )
         if not (1 <= devnet_leanxmss_leaves <= XMSS_MAX_LEAVES):
             raise ValidationError(f"--devnet_leanxmss_leaves must be between 1 and {XMSS_MAX_LEAVES}.")
+    require_genesis_validators_root(chain_setting)
     return chain_id
 
 
@@ -219,6 +225,9 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
         vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves)
 
     pop_message = compute_pop_message(chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
+    # EIP-8483 mandates leaf 0; signing is deterministic, so signing the same message again gives the same bytes
+    mark_leaf_used(signing_protection_path(keystore_filefolder), require_genesis_validators_root(chain_setting),
+                   xmss_pubkey, POP_LEAF_INDEX)
     signature = bytes(xmss_key.sign(pop_message, POP_LEAF_INDEX))
     if not verify_xmss_signature(xmss_pubkey, pop_message, signature):
         raise ValidationError("Generated EIP-8483 leanXMSS proof of possession failed verification.")

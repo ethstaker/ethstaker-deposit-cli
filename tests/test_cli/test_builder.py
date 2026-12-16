@@ -15,7 +15,7 @@ from ethstaker_deposit.utils.constants import (
     ETH2GWEI,
 )
 from .helpers import clean_builder_folder
-from tests.shared_helpers import assert_leanxmss_keystores, get_permissions, get_uuid
+from tests.shared_helpers import assert_leanxmss_keystores, expected_permissions, get_permissions, get_uuid
 
 
 def test_builder_new_mnemonic(monkeypatch) -> None:
@@ -82,7 +82,7 @@ def test_builder_new_mnemonic(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(builder_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(builder_keys_folder_path, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_builder_folder(my_folder_path)
@@ -129,7 +129,7 @@ def test_builder_existing_mnemonic_via_confirm() -> None:
 
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(builder_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(builder_keys_folder_path, file_name) == expected_permissions(file_name)
 
     clean_builder_folder(my_folder_path)
 
