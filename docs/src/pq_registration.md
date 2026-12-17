@@ -25,8 +25,8 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 - `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: existing BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching `m/12381/3600/<index>/0/0` BLS pubkeys are too, unless `--bls_pubkeys` is given.
 - `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from `--mnemonic` (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey.
 - `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived.
-- `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `8191`, comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. The chain also requires a threshold of at least the validator's effective balance; the command works offline and cannot check this.
-- `--consolidation_targets` (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. `none`, `self` (any case) or the validator's own public key means the validator registers its PQ key. A single value applies to every validator: with `--num_keys 10 --consolidation_targets <pubkey of index 0>`, index `0` registers and indices `1` to `9` consolidate into it. At most 255 validators can consolidate into one target.
+- `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `8192`, comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. The chain also requires a threshold of at least the validator's effective balance; the command works offline and cannot check this.
+- `--consolidation_targets` (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. `none`, `self` (any case) or the validator's own public key means the validator registers its PQ key. A single value applies to every validator: with `--num_keys 10 --consolidation_targets <pubkey of index 0>`, index `0` registers and indices `1` to `9` consolidate into it; give index `0` a sweep threshold of at least `320` to hold them, see [Consolidation capacity](#consolidation-capacity).
 - `--devnet_leanxmss_leaves`: devnet-only option (requires `--devnet_chain_setting`, rejected on built-in chains) that builds pruned XMSS and VRF trees over leaves `0` to `N - 1` in seconds instead of hours.
 - `--keystore_password`: password of the keystores. In build mode it encrypts the new keystores; in reuse mode it decrypts the existing ones.
 - `--folder`: parent directory where `validator_keys/` (or `builder_keys/`) is created for the keystores and tree caches, in build mode.
@@ -43,7 +43,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
   "data": [
     {"pubkey": "0x<BLS public key>", "index": 0},
     {"pubkey": "0x<BLS public key>", "index": 1, "sweep_threshold": 64},
-    {"pubkey": "0x<BLS public key>", "consolidation_target": "0x<BLS public key>"}
+    {"pubkey": "0x<BLS public key>", "consolidation_target": "0x<BLS public key>", "eb": 32}
   ]
 }
 ```
@@ -63,21 +63,21 @@ Each entry of `data` is an object with these keys:
 | --- | --- | --- | --- |
 | `pubkey` | string | both | Required. The 48-byte BLS public key to register or consolidate, in hex, with or without `0x`. |
 | `index` | integer | both | Optional, see [Indices](#indices). The account index of the entry's PQ key: `m/5326/3600/<chain_id>/<role>/<index>`. `0` to `2147483647`. |
-| `sweep_threshold` | integer | validator | Optional. Custom sweep threshold in whole ETH, `32` to `8191`. Leave the key out for no custom threshold. |
+| `sweep_threshold` | integer | validator | Optional. Custom sweep threshold in whole ETH, `32` to `8192`. Leave the key out for no custom threshold. A target of consolidations needs one, see [Consolidation capacity](#consolidation-capacity). |
+| `eb` | integer | validator | Optional. The validator's effective balance in whole ETH, `17` to `2048`, on a registering or consolidating entry. Only used to check [consolidation capacity](#consolidation-capacity), and otherwise ignored. Leave it out to assume a `0x01` validator of `32` ETH. |
 | `consolidation_target` | string | validator | Optional. The 48-byte BLS public key, in hex, of the validator this one consolidates into. |
 
-A validator entry either registers (it may have `index` and `sweep_threshold`) or consolidates (it has `consolidation_target`, and neither `index` nor `sweep_threshold`: a consolidation uses no PQ key and has no sweep threshold). A builder entry has only `pubkey`, and `index` when indices are given.
+A validator entry either registers (it may have `index` and `sweep_threshold`) or consolidates (it has `consolidation_target`, and neither `index` nor `sweep_threshold`: a consolidation uses no PQ key and has no sweep threshold). Either may have `eb`. A builder entry has only `pubkey`, and `index` when indices are given.
 
 The command refuses a file when:
 
 - it is not valid JSON, has a key twice in one object, or contains `NaN` or `Infinity`;
 - an object has a key not listed above for its role, or misses a required key;
-- a number is a string (`"64"`), a decimal (`64.0`), a boolean, or out of range. `0` is not a sweep threshold: leave the key out;
+- a number is a string (`"64"`), a decimal (`64.0`), a boolean, or out of range. `0` is not a sweep threshold: leave the key out. An `eb` of `16` or less is refused, since a validator at the 16 ETH ejection balance is exited;
 - a public key is not 48 bytes of hex;
 - two entries have the same `pubkey`, or the same `index`;
 - a validator's `consolidation_target` is its own `pubkey` (to register it, leave `consolidation_target` out);
 - a `consolidation_target` is the `pubkey` of an entry that itself consolidates: that target never registers, so the consolidation would be ignored;
-- more than 255 entries consolidate into one target;
 - `--bls_pubkeys`, `--num_keys`, `--sweep_thresholds` or `--consolidation_targets` is also given, or `--role` names a different role.
 
 A sweep threshold must also be at least the validator's effective balance. The chain enforces this; the command works offline and cannot check it.
@@ -95,16 +95,29 @@ When the BLS keys come from `--mnemonic` as well, give each entry the index of i
 
 ### Examples
 
-Validators `0` to `3` of a mnemonic: `0`, `1` and `3` register, `3` with a 2048 ETH sweep threshold, and `2` consolidates into `0`. Without `index`, this is run with `--start_index 0`:
+Validators `0` to `3` of a mnemonic: `0`, `1` and `3` register, `0` with a 64 ETH sweep threshold to hold `2`, which consolidates into it, and `3` with a 2048 ETH sweep threshold. Without `index`, this is run with `--start_index 0`:
 
 ```json
 {
   "role": "validator",
   "data": [
-    {"pubkey": "0x<pubkey 0>"},
+    {"pubkey": "0x<pubkey 0>", "sweep_threshold": 64},
     {"pubkey": "0x<pubkey 1>"},
     {"pubkey": "0x<pubkey 2>", "consolidation_target": "0x<pubkey 0>"},
     {"pubkey": "0x<pubkey 3>", "sweep_threshold": 2048}
+  ]
+}
+```
+
+Three `0x02` validators of PQ accounts `0` to `2` merge into account `0`. The `eb` of each lets the command check the exact total, 2048 + 2000 + 1500 = 5548 ETH, against the sweep threshold of the target, which must hold it:
+
+```json
+{
+  "role": "validator",
+  "data": [
+    {"pubkey": "0x<pubkey 0>", "index": 0, "sweep_threshold": 6000, "eb": 2048},
+    {"pubkey": "0x<pubkey 1>", "consolidation_target": "0x<pubkey 0>", "eb": 2000},
+    {"pubkey": "0x<pubkey 2>", "consolidation_target": "0x<pubkey 0>", "eb": 1500}
   ]
 }
 ```
@@ -132,7 +145,20 @@ Each validator gets one of two requests:
 - **Registration** (2394 bytes): its BLS public key, its 80-byte `pq_data`, its 2-byte sweep threshold (little-endian ETH, `0` for none), and a leanXMSS proof of possession. This is what a validator with no consolidation target, or with itself as target, gets.
 - **Consolidation** (128 bytes): its BLS public key, 32 zero bytes, and the target's BLS public key. It carries no PQ material and no sweep threshold, so the command builds no key, keystore or VRF tree for it and needs no signature. A run in which every validator consolidates takes seconds.
 
-Consolidations are applied all at once at the post-quantum switchover fork; they do not go through the consolidation queue. The consensus layer ignores a consolidation, and its fee is lost, unless its target is active and already registered for itself when the request is processed. Submit the registrations first and wait until they are included; the file lists registrations before consolidations, and the command reminds you. The limit of 255 consolidations per target is checked within one run only.
+Consolidations are applied all at once at the post-quantum switchover fork; they do not go through the consolidation queue. The consensus layer ignores a consolidation, and its fee is lost, unless its target is active and already registered for itself when the request is processed. Submit the registrations first and wait until they are included; the file lists registrations before consolidations, so every target comes before the validators consolidating into it, and the command reminds you. When this changes the order of your input, the command says so. The capacity of a target is checked within one run only.
+
+### Consolidation capacity
+
+At the switchover, a target takes the validators consolidating into it up to its sweep threshold, which is at most 8192 ETH. The threshold is set before the consolidations, and they do not raise it. A target without one keeps the default of its type: 32 ETH for `0x01`, 2048 ETH for `0x02`. Give each target a sweep threshold high enough to hold itself and every validator consolidating into it, or `8192` when they hold more.
+
+For each target, the command adds up the effective balances of the target and of the validators consolidating into it: the `eb` of each `--from_json` entry, and `32` ETH, a full `0x01` validator, for any validator without one, and for every validator when run without `--from_json`. It then:
+
+- takes a target that registers in it with no sweep threshold to keep the default of its type, and says so. The command cannot see the type: an `eb` above 32 ETH makes the target `0x02`, and anything else, no `eb` and every run without `--from_json` included, `0x01`;
+- warns when the total is above the target's sweep threshold, or that default, or 8192 ETH for a target that is not registered in the run: it says how much effective balance does not fit, and would be unregistered and swept, and how much in all with unswept rewards;
+- shows the total and the sweep threshold when it knows every effective balance, and says how many validators it assumed to be `0x01` with `32` ETH otherwise. If you consolidate `0x02` validators without giving their `eb`, make sure no target goes above 8192 ETH;
+- reminds you to set the sweep threshold of a target that is not registered in the run to at least the total, at most 8192.
+
+The fork moves the whole balance of a consolidating validator into its target, not only its whole-ETH effective balance. The Izar specification is still being reworked here. The command assumes that the fork fills a target up to its sweep threshold, at most 8192 ETH, then unregisters a validator that does not fit and sweeps what of its balance does not fit to its withdrawal address. The specification as merged in December 2026 instead skips a validator that would take its target's balance above 8193 ETH, and sweeps all of its balance to it. Every validator holds more than its effective balance. One at its maximum, `32` ETH for `0x01` or `2048` ETH for `0x02`, holds the rewards that the next sweep has not yet withdrawn: at 2.6% APR and a 6-day sweep cycle, up to about 0.043% of its effective balance, or about 3.50 ETH on 8192 ETH. Both are set above today's values to be conservative: in December 2026 a sweep of 634,240 validators takes 5.5 days. One below its maximum is not swept, and holds up to 1.25 ETH more before its effective balance rises. The command estimates the target's balance this way, taking an `eb` of `32` as a `0x01` validator, and warns when it is at least 0.1 ETH above the target's sweep threshold (its default without one, and 8192 ETH for a target that is not registered in the run): the last validator to consolidate into that target will likely be unregistered, with the estimate above the threshold, rounded down to 0.1 ETH, as the most likely swept to it. With a sweep threshold of `8192`, 256 validators of 32 ETH (8192 ETH) get the warning, with up to 3.5 ETH swept; 255 (8160 ETH, about 8163.5 ETH with rewards) do not. 248 `0x02` validators of 33 ETH (8184 ETH) with a sweep threshold of `8184` get it as well: they can hold up to about 8494 ETH, so up to 310.0 ETH would be swept.
 
 ## Output files
 

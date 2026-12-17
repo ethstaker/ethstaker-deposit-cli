@@ -8,7 +8,7 @@
       "prompt": "Scegli il ruolo da registrare"
     },
     "arg_from_json": {
-      "help": "File JSON che descrive l'intero batch: il ruolo e, per ogni voce, la chiave pubblica BLS con un indice, una soglia di sweep o un target di consolidamento facoltativi. Sostituisce --bls_pubkeys, --num_keys, --sweep_thresholds e --consolidation_targets. Consulta la documentazione per il formato."
+      "help": "File JSON che descrive l'intero batch: il ruolo e, per ogni voce, la chiave pubblica BLS con un indice, una soglia di sweep, un target di consolidamento o un saldo effettivo (eb) facoltativi. Sostituisce --bls_pubkeys, --num_keys, --sweep_thresholds e --consolidation_targets. Consulta la documentazione per il formato."
     },
     "arg_mnemonic_language": {
       "help": "Lingua del mnemonico BIP-39."
@@ -72,13 +72,20 @@
     "err_pq_keystore_missing": "Nessun keystore leanXMSS trovato: {path}",
     "err_pq_keystore_ambiguous": "Trovato più di un keystore leanXMSS, tienine solo uno: {path}",
     "err_verify_keystores": "Verifica dei keystore leanXMSS non riuscita: --keystore_password errata, non appartengono a questo mnemonico, oppure una cache dell'albero non corrisponde.",
+    "msg_consolidation_reordered": "\nIl file di output elenca tutte le registrazioni prima dei consolidamenti, quindi non segue l'ordine del tuo input: un consolidamento viene ignorato, e la sua commissione persa, se il suo target non è ancora registrato.",
     "msg_consolidation_order": "\nInvia le registrazioni prima dei consolidamenti e attendi che siano incluse: un consolidamento viene ignorato, e la sua commissione persa, se il suo target non è attivo e già registrato quando viene elaborato.",
     "err_invalid_sweep_threshold": "Soglia di sweep {value} non valida: attesi ETH interi da {min} a {max}, oppure 0 o none.",
     "err_invalid_consolidation_target": "Target di consolidamento non valido: attesa una chiave pubblica BLS di 48 byte in esadecimale, none o self.",
     "err_list_length": "{option} ha {count} valori: indicane uno, o uno per ciascuno dei {num_keys} validatori.",
     "err_threshold_on_consolidation": "Il validatore {index} viene consolidato in un altro validatore, quindi non può avere una soglia di sweep: indica none.",
     "err_builder_options": "--sweep_thresholds e --consolidation_targets sono solo per i validatori.",
-    "err_too_many_consolidations": "{count} validatori vengono consolidati in {target}, ma al massimo {max} possono essere consolidati in un target.",
+    "msg_consolidation_over_max": "ATTENZIONE: {target} e i validatori consolidati in esso hanno {total} ETH di saldo effettivo, {excess} ETH in più dei {limit} ETH che riceve al passaggio, la sua soglia di sweep. I validatori che non ci stanno vengono deregistrati, e la parte del loro saldo che non ci sta viene versata ai loro indirizzi di prelievo: {excess} ETH di saldo effettivo, e fino a circa {swept} ETH in totale con le ricompense non ancora prelevate.",
+    "msg_consolidation_default_threshold": "{target} non ha una soglia di sweep, quindi mantiene quella predefinita di un validatore {kind}, {limit} ETH, e al passaggio non riceve di più. Il tipo è ricavato dal suo eb: oltre 32 ETH è 0x02, altrimenti 0x01. Perché riceva i validatori consolidati in esso, dagli una soglia di sweep di almeno {required} ETH, al massimo {max}.",
+    "msg_consolidation_exact": "Consolidamento in {target}: {total} ETH in totale, soglia di sweep {threshold} ETH.",
+    "msg_consolidation_external_target": "{target} non si registra in questa esecuzione. Con i validatori consolidati in esso, detiene circa {total} ETH: assicurati che la sua soglia di sweep sia almeno pari a questo valore.",
+    "msg_consolidation_assumed": "{count} validatori non hanno un saldo effettivo (eb) indicato, quindi sono stati considerati validatori di tipo 1 (0x01) da {eb} ETH. Se consolidi validatori di tipo 2 (0x02), assicurati che nessun target detenga più di {max} ETH.",
+    "msg_consolidation_balance": "Al passaggio, l'intero saldo di ogni validatore consolidato passa al suo target, non solo il suo saldo effettivo in ETH interi, fino alla soglia di sweep del target, al massimo {max} ETH. Un validatore che non ci sta viene invece deregistrato, e la parte del suo saldo che non ci sta viene versata al suo indirizzo di prelievo.",
+    "msg_consolidation_last_exited": "ATTENZIONE: {target} e i validatori consolidati in esso detengono {total} ETH di saldo effettivo, e fino a circa {estimate} ETH con le ricompense non ancora prelevate dallo sweep ({apr}% APR su uno sweep di {days} giorni, e fino a {hysteresis} ETH in più per un validatore sotto il suo saldo effettivo massimo, che non viene prelevato dallo sweep). È oltre i {limit} ETH che riceve al passaggio, la sua soglia di sweep: l'ultimo validatore consolidato in esso sarà probabilmente deregistrato, e fino a {swept} ETH versati al suo indirizzo di prelievo, a seconda di quanto detengono i validatori al passaggio.",
     "err_from_json_unreadable": "Impossibile leggere il file --from_json {path}: {error}",
     "err_from_json": "File --from_json non valido in {where}: {reason}",
     "err_from_json_option": "{option} non può essere combinato con --from_json: il file descrive l'intero batch.",
@@ -98,7 +105,8 @@
       "chained_target": "questo target viene consolidato in un altro validatore dello stesso file, quindi non si registra mai e il consolidamento verrebbe ignorato.",
       "duplicate_pubkey": "la stessa chiave pubblica di $.data[{first}].",
       "duplicate_index": "lo stesso index di $.data[{first}].",
-      "missing_index": "index mancante. Indica un index per ogni voce che si registra, oppure per nessuna."
+      "missing_index": "index mancante. Indica un index per ogni voce che si registra, oppure per nessuna.",
+      "bad_eb": "atteso un intero da {min} a {max}: il saldo effettivo del validatore in ETH interi. Ometti la chiave per assumere {assumed} ETH."
     }
   }
 }

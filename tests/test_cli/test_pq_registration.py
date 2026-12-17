@@ -342,12 +342,12 @@ def test_sweep_thresholds_per_validator(tmp_path: Path, thresholds: str, expecte
 def test_one_target_for_all_registers_the_target(tmp_path: Path) -> None:
     target = _pubkey(0)
     res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
-                  '--consolidation_targets', target, '--sweep_thresholds', '64')
+                  '--consolidation_targets', target, '--sweep_thresholds', '96')
     assert res.exit_code == 0, res.output
     assert [f.name.rsplit('-', 1)[0] for f in (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).glob('keystore-*')] == [
         'keystore-m_5326_3600_31337_0_0']
     registration, *consolidations = _entries(tmp_path)
-    assert registration['bls_pubkey'] == target and registration['sweep_threshold'] == 64
+    assert registration['bls_pubkey'] == target and registration['sweep_threshold'] == 96
     assert [entry['bls_pubkey'] for entry in consolidations] == [_pubkey(1), _pubkey(2)]
     for entry in consolidations:
         assert entry['target_pubkey'] == target and 'sweep_threshold' not in entry
@@ -379,16 +379,34 @@ def test_consolidation_only_run_builds_nothing(tmp_path: Path) -> None:
     assert 'unused leaf' not in res.output and 'leanXMSS keystores' not in res.output
 
 
-def test_at_most_255_consolidations_per_target(tmp_path: Path) -> None:
-    def sources(count: int) -> str:
-        return ','.join('0x' + (i + 1).to_bytes(2, 'big').hex() * 24 for i in range(count))
+def _sources(count: int) -> list[str]:
+    return ['0x' + (i + 1).to_bytes(2, 'big').hex() * 24 for i in range(count)]
 
-    res = _invoke('--bls_pubkeys', sources(255), '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
+
+@pytest.mark.parametrize('count, warned', [(254, False), (255, True)])
+def test_external_target_capacity(tmp_path: Path, count: int, warned: bool) -> None:
+    res = _invoke('--bls_pubkeys', ','.join(_sources(count)), '--folder', str(tmp_path),
+                  '--consolidation_targets', EXTERNAL_TARGET)
     assert res.exit_code == 0, res.output
-    assert len(_entries(tmp_path)) == 255
-    res = _invoke('--bls_pubkeys', sources(256), '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
-    assert res.exit_code != 0
-    assert 'at most 255 can consolidate into one target' in str(res.exception)
+    assert len(_entries(tmp_path)) == count
+    total = 32 * (count + 1)
+    assert f'{EXTERNAL_TARGET} does not register in this run' in res.output and f'about {total} ETH' in res.output
+    assert f'{count + 1} validators have no effective balance (eb) given' in res.output
+    assert 'whole balance moves into its target' in res.output
+    assert ('about 8195.50 ETH with unswept rewards' in res.output) is warned
+    assert ('up to 3.5 ETH swept to its withdrawal address' in res.output) is warned
+
+
+def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
+    # 257 validators of 32 ETH: the one that does not fit is unregistered and swept, with the dust over the limit
+    res = _invoke('--bls_pubkeys', ','.join(_sources(256)), '--folder', str(tmp_path),
+                  '--consolidation_targets', EXTERNAL_TARGET)
+    assert res.exit_code == 0, res.output
+    assert len(_entries(tmp_path)) == 256
+    assert f'{EXTERNAL_TARGET} does not register in this run' in res.output and 'about 8192 ETH' in res.output
+    assert 'have 8224 ETH of effective balance, 32 ETH more than the 8192 ETH it takes at the switchover' in res.output
+    assert '32 ETH of effective balance, and up to about 35.5 ETH in all with unswept rewards' in res.output
+    assert 'above the 8192 ETH it takes at the switchover' not in res.output
 
 
 @pytest.mark.parametrize('args, error', [
@@ -397,7 +415,7 @@ def test_at_most_255_consolidations_per_target(tmp_path: Path) -> None:
     (['--num_keys', '2', '--consolidation_targets', f'self,{EXTERNAL_TARGET}', '--sweep_thresholds', 'none,64'],
      'Validator 1 consolidates into another validator'),
     (['--sweep_thresholds', '31'], 'Invalid sweep threshold 31'),
-    (['--sweep_thresholds', '8192'], 'Invalid sweep threshold 8192'),
+    (['--sweep_thresholds', '8193'], 'Invalid sweep threshold 8193'),
     (['--sweep_thresholds', 'lots'], 'Invalid sweep threshold lots'),
     (['--consolidation_targets', '0x1234'], 'Invalid consolidation target'),
     (['--role', 'builder', '--sweep_thresholds', '64'], 'for validators only'),
@@ -435,7 +453,8 @@ def _validators(*data: dict) -> dict:
 
 
 CONSOLIDATION_ONLY = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET})
-BAD_THRESHOLD = 'at $.data[0].sweep_threshold: expected an integer from 32 to 8191'
+BAD_THRESHOLD = 'at $.data[0].sweep_threshold: expected an integer from 32 to 8192'
+BAD_EB = 'at $.data[0].eb: expected an integer from 17 to 2048'
 BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
 
 
@@ -461,7 +480,10 @@ BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
     ({'role': 'builder', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET}]}, [],
      'at $.data[0].consolidation_target: unexpected key'),
     *[(_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': threshold}), [], BAD_THRESHOLD)
-      for threshold in ('64', 64.0, True, 0, 31, 8192, None)],
+      for threshold in ('64', 64.0, True, 0, 31, 8193, None)],
+    *[(_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'eb': eb}), [], BAD_EB) for eb in ('32', 32.0, True, 16, 2049, None)],
+    ({'role': 'builder', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'eb': 32}]}, [],
+     'at $.data[0].eb: unexpected key. Allowed keys: pubkey, index'),
     *[(_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': index}), [], BAD_INDEX)
       for index in (-1, 2**31, '1', 1.0, False)],
     (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'consolidation_target': EXTERNAL_TARGET}), [],
@@ -481,8 +503,6 @@ BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
      'at $.data[1].index: missing index'),
     (_validators({'pubkey': SAMPLE_BLS_PUBKEY}, {'pubkey': SECOND_BLS_PUBKEY, 'index': 1}), [],
      'at $.data[0].index: missing index'),
-    (_validators(*[{'pubkey': '0x' + (i + 1).to_bytes(2, 'big').hex() * 24, 'consolidation_target': EXTERNAL_TARGET}
-                   for i in range(256)]), [], 'at most 255 can consolidate into one target'),
     (CONSOLIDATION_ONLY, ['--role', 'builder'], '--role builder conflicts with the role "validator"'),
     (CONSOLIDATION_ONLY, ['--bls_pubkeys', SECOND_BLS_PUBKEY], '--bls_pubkeys cannot be combined with --from_json'),
     (CONSOLIDATION_ONLY, ['--num_keys', '1'], '--num_keys cannot be combined with --from_json'),
@@ -513,8 +533,9 @@ def test_from_json_consolidations_match_options(tmp_path: Path) -> None:
     assert _entries(by_json) == _entries(by_options)
 
 
-def _registration_jobs(monkeypatch, tmp_path: Path, *args: str) -> list[tuple[str, str, int]]:
-    # Stands in for the keys and signatures: which PQ account, BLS key and threshold each registration gets
+def _stubbed_run(monkeypatch, tmp_path: Path, *args: str) -> tuple[list[tuple[str, str, int]], str]:
+    # Stands in for the keys and signatures: which PQ account, BLS key and threshold each registration gets, and the
+    # output
     from ethstaker_deposit.cli import pq_registration as command
 
     jobs: list[dict] = []
@@ -526,7 +547,107 @@ def _registration_jobs(monkeypatch, tmp_path: Path, *args: str) -> list[tuple[st
     monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *rest: True)
     res = _invoke('--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path), *args)
     assert res.exit_code == 0, res.output
-    return [(job['credential'].pq_seed_path, '0x' + job['bls_pubkey'].hex(), job['sweep_threshold']) for job in jobs]
+    return [(job['credential'].pq_seed_path, '0x' + job['bls_pubkey'].hex(), job['sweep_threshold'])
+            for job in jobs], res.output
+
+
+def _registration_jobs(monkeypatch, tmp_path: Path, *args: str) -> list[tuple[str, str, int]]:
+    return _stubbed_run(monkeypatch, tmp_path, *args)[0]
+
+
+def test_consolidation_exact_total(tmp_path: Path, monkeypatch) -> None:
+    document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 4096, 'eb': 2048},
+                           {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 2000})
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert f'Consolidating into {SAMPLE_BLS_PUBKEY}: 4048 ETH in total, sweep threshold 4096 ETH.' in output
+    assert 'whole balance moves into its target' in output
+    assert 'no effective balance (eb) given' not in output and 'WARNING' not in output
+
+
+def test_consolidation_assumed_total(tmp_path: Path, monkeypatch) -> None:
+    document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 64},
+                           {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY})
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert '2 validators have no effective balance (eb) given' in output
+    assert 'type 1 (0x01) validators of 32 ETH' in output
+    assert 'Consolidating into' not in output
+
+
+def test_consolidation_full_target_warns(tmp_path: Path, monkeypatch) -> None:
+    # Four 2048 ETH validators: 8192 ETH, and about 3.50 ETH of unswept rewards over the 8192 ETH a target takes
+    document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 8192, 'eb': 2048},
+                           *[{'pubkey': source, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 2048}
+                             for source in _sources(3)])
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert f'Consolidating into {SAMPLE_BLS_PUBKEY}: 8192 ETH in total, sweep threshold 8192 ETH.' in output
+    assert 'WARNING' in output
+    assert 'up to about 8195.50 ETH with unswept rewards (2.6% APR over a 6-day sweep, and up to 1.25 ETH' in output
+    assert 'above the 8192 ETH it takes at the switchover, its sweep threshold' in output
+    assert 'up to 3.5 ETH swept to its withdrawal address' in output
+    assert 'more than the 8192 ETH it takes' not in output
+
+
+def test_consolidation_over_maximum_in_run(tmp_path: Path, monkeypatch) -> None:
+    # Six 2048 ETH validators: 4096 ETH of effective balance does not fit, and is swept with its dust
+    document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 8192, 'eb': 2048},
+                           *[{'pubkey': source, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 2048}
+                             for source in _sources(5)])
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert f'Consolidating into {SAMPLE_BLS_PUBKEY}: 12288 ETH in total, sweep threshold 8192 ETH.' in output
+    assert 'have 12288 ETH of effective balance, 4096 ETH more than the 8192 ETH it takes at the switchover' in output
+    assert '4096 ETH of effective balance, and up to about 4101.2 ETH in all with unswept rewards' in output
+
+
+def test_no_threshold_keeps_type_1_default(tmp_path: Path, monkeypatch) -> None:
+    # Without --from_json every validator is taken as 0x01: a target without a threshold takes 32 ETH
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}',
+                             '--consolidation_targets', f'self,{SAMPLE_BLS_PUBKEY}')
+    assert f'{SAMPLE_BLS_PUBKEY} has no sweep threshold, so it keeps the default of a 0x01 validator, 32 ETH' in output
+    assert 'give it a sweep threshold of at least 64 ETH, at most 8192.' in output
+    assert 'have 64 ETH of effective balance, 32 ETH more than the 32 ETH it takes at the switchover' in output
+    assert '32 ETH of effective balance, and up to about 32.0 ETH in all with unswept rewards' in output
+
+
+def test_no_threshold_keeps_type_2_default(tmp_path: Path, monkeypatch) -> None:
+    # An eb above 32 ETH makes the target 0x02: without a threshold it takes 2048 ETH
+    document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'eb': 2000},
+                           {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 100})
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert 'keeps the default of a 0x02 validator, 2048 ETH' in output
+    assert 'give it a sweep threshold of at least 2100 ETH' in output
+    assert 'have 2100 ETH of effective balance, 52 ETH more than the 2048 ETH it takes at the switchover' in output
+    assert '52 ETH of effective balance, and up to about 54.5 ETH in all with unswept rewards' in output
+    assert 'Consolidating into' not in output
+
+
+def test_consolidation_over_threshold_warns(tmp_path: Path, monkeypatch) -> None:
+    # A threshold below the total is no error: the target takes up to its threshold, and the rest is swept
+    document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 2048, 'eb': 2048},
+                           {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 17})
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert f'Consolidating into {SAMPLE_BLS_PUBKEY}: 2065 ETH in total, sweep threshold 2048 ETH.' in output
+    assert 'have 2065 ETH of effective balance, 17 ETH more than the 2048 ETH it takes at the switchover' in output
+    assert '17 ETH of effective balance, and up to about 19.1 ETH in all with unswept rewards' in output
+
+
+def test_consolidation_below_maximum_warns(tmp_path: Path, monkeypatch) -> None:
+    # 248 0x02 validators of 33 ETH: 8184 ETH, under the limit with rewards alone, but each is never swept and can hold
+    # 1.25 ETH more, 8494 ETH
+    document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 8184, 'eb': 33},
+                           *[{'pubkey': source, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 33}
+                             for source in _sources(247)])
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert f'Consolidating into {SAMPLE_BLS_PUBKEY}: 8184 ETH in total' in output
+    assert 'up to about 8494.00 ETH' in output and 'up to 310.0 ETH swept to its withdrawal address' in output
+
+
+@pytest.mark.parametrize('first, reordered', [(True, False), (False, True)])
+def test_consolidation_reorder_notice(tmp_path: Path, monkeypatch, first: bool, reordered: bool) -> None:
+    target = {'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': 64}
+    source = {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY}
+    document = _validators(*((target, source) if first else (source, target)))
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert ('not in the order of your input' in output) is reordered
 
 
 def test_from_json_positional_indices_skip_consolidations(tmp_path: Path, monkeypatch) -> None:

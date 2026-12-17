@@ -21,6 +21,7 @@ from ethstaker_deposit.pq_registration import (
     build_pq_consolidation_calldata,
     build_pq_registration_calldata,
     compute_pop_message,
+    max_consolidated_balance,
     pq_consolidation_entry,
     pq_registration_entry,
     validate_pq_registration_setting,
@@ -156,9 +157,20 @@ def test_build_calldata_layouts_at_any_leaf() -> None:
         )
 
 
+@pytest.mark.parametrize('effective_balances, expected', [
+    ([2048] * 4, 8192 * (1 + 0.026 * 6 / 365)),  # all at their maximum: a sweep's rewards
+    ([32] * 256, 8192 * (1 + 0.026 * 6 / 365)),
+    ([33, 2047, 17], 33 + 2047 + 17 + 3 * 1.25),  # below their maximum: unswept, up to the hysteresis threshold
+    ([2048, 2000], 2048 * (1 + 0.026 * 6 / 365) + 2001.25),
+])
+def test_max_consolidated_balance(effective_balances: list[int], expected: float) -> None:
+    assert max_consolidated_balance(effective_balances) == pytest.approx(expected)
+
+
 @pytest.mark.parametrize('threshold, valid', [
-    (0, True), (32, True), (2048, True), (100, True), (1, False), (31, False), (8191, True), (8192, False), (-1, False),
-    (True, False), (32.0, False),
+    (0, True), (32, True), (2048, True), (100, True), (1, False), (31, False),
+    (8191, True), (8192, True), (8193, False),
+    (-1, False), (True, False), (32.0, False),
 ])
 def test_sweep_threshold_bounds(threshold, valid: bool) -> None:
     if valid:

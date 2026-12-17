@@ -36,14 +36,23 @@ VRF_ROOT_LENGTH = 40
 XMSS_MESSAGE_LENGTH = 40
 XMSS_SIGNATURE_LENGTH = 2264
 SWEEP_THRESHOLD_LENGTH = 2
-# Sweep threshold bounds, in whole ETH: MIN_ACTIVATION_BALANCE to one below a future 8192 ETH maximum effective
-# balance. 0 sets no threshold. The chain also requires at least the validator's effective balance, unknown offline
+# Sweep threshold bounds, in whole ETH: MIN_ACTIVATION_BALANCE to Izar's 8192 ETH maximum effective balance.
+# 0 sets no threshold. The chain also requires at least the validator's effective balance, unknown offline
 MIN_SWEEP_THRESHOLD = 32
-MAX_SWEEP_THRESHOLD = 8191
+MAX_SWEEP_THRESHOLD = 8192
 # A consolidation's pq_data: 32 zero bytes, then the target's BLS public key
 CONSOLIDATION_PREFIX = bytes(32)
-# A target holds at most 8192 ETH, 256 validators of 32 ETH: itself and 255 consolidated into it
-MAX_CONSOLIDATIONS_PER_TARGET = 255
+# Effective balances a consolidation check takes, in whole ETH: above the 16 ETH ejection balance, to the 0x02 maximum
+MIN_EFFECTIVE_BALANCE = 17
+MAX_EFFECTIVE_BALANCE = 2048
+# A validator whose effective balance is not given is taken to be a 0x01 one
+ASSUMED_EFFECTIVE_BALANCE = 32
+# Unswept rewards a validator can hold just before its sweep, as a share of its effective balance
+REWARD_APR_PERCENT = 2.6  # above today's, to be conservative
+SWEEP_DAYS = 6  # 5.5 days for 634,240 validators at 16 withdrawals a slot, in December 2026
+UNSWEPT_REWARDS = REWARD_APR_PERCENT / 100 * SWEEP_DAYS / 365
+# How far a balance can sit above an effective balance before it rises: 1.25 ETH, the upward hysteresis threshold
+HYSTERESIS_UPWARD = 1.25
 XMSS_MAX_LEAVES = 2**32
 
 VALIDATOR_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH + VRF_ROOT_LENGTH  # 80
@@ -87,6 +96,17 @@ def compute_pop_message(*, chain_id: int, bls_pubkey: bytes, xmss_pubkey: bytes)
     if len(xmss_pubkey) != XMSS_PUBKEY_LENGTH:
         raise ValueError(f"`xmss_pubkey` must be {XMSS_PUBKEY_LENGTH} bytes. Got {len(xmss_pubkey)}.")
     return keccak256(POP_DOMAIN + chain_id.to_bytes(32, 'big') + bls_pubkey + xmss_pubkey) + POP_MESSAGE_PADDING
+
+
+def max_consolidated_balance(effective_balances: Sequence[int]) -> float:
+    """
+    The most balance validators with `effective_balances`, in whole ETH, can hold. One at its maximum effective
+    balance holds up to a sweep's rewards above it; one below is not swept and holds up to the hysteresis threshold.
+    """
+    # shortcut: 32 is taken as a swept 0x01 validator, though a 0x02 one at 32 holds up to 1.25 ETH more; upgrade if
+    # `eb` ever comes with the credential type
+    return sum(eb * (1 + UNSWEPT_REWARDS) if eb in (ASSUMED_EFFECTIVE_BALANCE, MAX_EFFECTIVE_BALANCE)
+               else eb + HYSTERESIS_UPWARD for eb in effective_balances)
 
 
 def validate_sweep_threshold(sweep_threshold: int) -> int:
