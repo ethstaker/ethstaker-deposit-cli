@@ -580,11 +580,18 @@ def validate_signed_exit(validator_index: str,
 
 def verify_bls_to_execution_change_keystore_json(file_folder: str,
                                                  pubkey: str,
-                                                 chain_setting: BaseChainSetting) -> bool:
+                                                 chain_setting: BaseChainSetting,
+                                                 *,
+                                                 validator_index: int,
+                                                 withdrawal_address: str) -> bool:
     with open(file_folder, encoding='utf-8') as f:
         deposit_json: SignedBLSToExecutionChangeKeystore = json.load(f)
         signature = deposit_json["signature"]
         message = deposit_json["message"]
+        if (int(message["validator_index"]) != validator_index
+                or to_normalized_address(message["to_execution_address"])
+                != to_normalized_address(withdrawal_address)):
+            return False
         return validate_bls_to_execution_change_keystore(message["validator_index"],
                                                          message["to_execution_address"],
                                                          signature,
