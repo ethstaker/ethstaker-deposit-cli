@@ -3,7 +3,7 @@
     "warning": "\nAVERTISMENT: Directorul de ieșire conține o legătură simbolică: {path}\nFișierele de ieșire vor fi scrise în: {target}\nContinuați doar dacă ați creat intenționat această legătură simbolică.",
     "prompt": "Continuați?",
     "warning_non_interactive": "\nAVERTISMENT: Fișierele de ieșire au fost scrise printr-o legătură simbolică: {path}\nFișierele de ieșire au fost scrise în: {target}\nÎnainte de a utiliza aceste fișiere, verificați dacă ați creat intenționat această legătură simbolică.",
-    "warning_foreign_dir": "\nAVERTISMENT: Directorul de ieșire există deja și aparține altui utilizator sau poate fi scris de oricine: {path}\nID-ul de utilizator al proprietarului: {owner}\nContinuați doar dacă ați creat dumneavoastră acest director sau aveți încredere în proprietarul lui.",
-    "warning_foreign_dir_non_interactive": "\nAVERTISMENT: Fișierele de ieșire au fost scrise într-un director care aparține altui utilizator sau poate fi scris de oricine: {path}\nID-ul de utilizator al proprietarului: {owner}\nÎnainte de a utiliza aceste fișiere, verificați dacă ați creat dumneavoastră acest director sau aveți încredere în proprietarul lui."
+    "warning_foreign_dir": "\nAVERTISMENT: Calea de ieșire conține un director care aparține altui utilizator sau poate fi scris de oricine: {path}\nID-ul de utilizator al proprietarului: {owner}\nContinuați doar dacă ați creat dumneavoastră acest director sau aveți încredere în proprietarul lui.",
+    "warning_foreign_dir_non_interactive": "\nAVERTISMENT: Fișierele de ieșire au fost scrise într-o cale care conține un director ce aparține altui utilizator sau poate fi scris de oricine: {path}\nID-ul de utilizator al proprietarului: {owner}\nÎnainte de a utiliza aceste fișiere, verificați dacă ați creat dumneavoastră acest director sau aveți încredere în proprietarul lui."
   }
 }

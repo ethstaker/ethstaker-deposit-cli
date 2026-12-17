@@ -51,8 +51,15 @@ def warn_if_output_directory_symlink(output_directory: str) -> None:
             _warn('warning', path=current_path, target=destination)
             break
 
-    # An existing output directory owned by someone else lets them delete or replace the files
-    if hasattr(os, 'getuid') and os.path.isdir(destination):
-        stat = os.stat(destination)
-        if stat.st_uid != os.getuid() or stat.st_mode & 0o002:
-            _warn('warning_foreign_dir', path=destination, owner=stat.st_uid)
+    # Whoever can change any existing directory on the way to the files can rename it away and delete or replace
+    # them, including the parents of an output directory not created yet. The sticky bit stops others renaming
+    if hasattr(os, 'getuid'):
+        parts = destination.split(os.sep)
+        for i in range(1, len(parts) + 1):
+            path = os.sep.join(parts[:i]) or os.sep
+            if not os.path.isdir(path):
+                break
+            stat = os.stat(path)
+            if stat.st_uid not in (os.getuid(), 0) or stat.st_mode & 0o1002 == 0o002:
+                _warn('warning_foreign_dir', path=path, owner=stat.st_uid)
+                break
