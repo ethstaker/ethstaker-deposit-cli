@@ -26,7 +26,7 @@
     ./deposit.sh install
     ```
 
-3. **Create keys and `deposit_data-*.json`**
+3. **Create keys and `bls_deposit_data-*.json`**
 
     Run one of the following command to enter the interactive CLI:
 
@@ -81,7 +81,7 @@
     python3 -m pip install -r requirements.txt
     ```
 
-3. **Create keys and `deposit_data-*.json`**
+3. **Create keys and `bls_deposit_data-*.json`**
 
     Run one of the following command to enter the interactive CLI:
 
@@ -115,7 +115,7 @@
     docker pull ghcr.io/ethstaker/ethstaker-deposit-cli:latest
     ```
 
-2. **Create keys and `deposit_data-*.json`**
+2. **Create keys and `bls_deposit_data-*.json`**
 
     Run the following command to enter the interactive CLI:
 
@@ -145,7 +145,7 @@
     make build_docker
     ```
 
-2. **Create keys and `deposit_data-*.json`**
+2. **Create keys and `bls_deposit_data-*.json`**
 
     Run the following command to enter the interactive CLI:
 
@@ -196,7 +196,7 @@ Command Prompt or PowerShell, use the direct Python commands in Option 2.
     ./deposit.sh install
     ```
 
-3. **Create keys and `deposit_data-*.json`**
+3. **Create keys and `bls_deposit_data-*.json`**
 
     Run one of the following command to enter the interactive CLI:
 
@@ -245,7 +245,7 @@ Command Prompt or PowerShell, use the direct Python commands in Option 2.
     python -m pip install -r requirements.txt
     ```
 
-3. **Create keys and `deposit_data-*.json`**
+3. **Create keys and `bls_deposit_data-*.json`**
 
     Run one of the following command to enter the interactive CLI:
 

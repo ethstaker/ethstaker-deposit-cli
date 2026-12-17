@@ -20,7 +20,7 @@ This creates a file `./test-mnemonic.txt`, which is used in the following step. 
 ./deposit --non_interactive --ignore_connectivity --language english existing-mnemonic --compounding --amount <deposit-amount> --withdrawal_address <your-withdrawal-address> --chain mainnet --keystore_password <your-password> --num_validators <num-validators-to-create> --validator_start_index <index-to-start> --mnemonic "$(cat ./test-mnemonic.txt)"
 ```
 
-This creates the desired number of validator keys as `keystore-m_12381_3600_<index>_0_0-<timestamp>.json` and a matching `deposit_data-<timestamp>.json` in the `./validator_keys` directory. Add a `--folder` parameter to adjust the location of the output files.
+This creates the desired number of validator keys as `keystore-m_12381_3600_<index>_0_0-<timestamp>.json` and a matching `bls_deposit_data-<timestamp>.json` in the `./validator_keys` directory. Add a `--folder` parameter to adjust the location of the output files.
 
 ## Note
 

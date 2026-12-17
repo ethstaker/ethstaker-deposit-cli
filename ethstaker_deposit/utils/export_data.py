@@ -15,7 +15,7 @@ def _export_json(folder: str, timestamp: float, prefix: str, data: list[dict[str
 
 
 def export_deposit_data_json(folder: str, timestamp: float, deposit_data: list[dict[str, Any]]) -> str:
-    return _export_json(folder, timestamp, 'deposit_data', deposit_data)
+    return _export_json(folder, timestamp, 'bls_deposit_data', deposit_data)
 
 
 def export_builder_deposit_data_json(folder: str, timestamp: float,
