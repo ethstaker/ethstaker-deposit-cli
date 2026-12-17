@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "Es wurde keine Datei gefunden. Bitte überprüfen Sie den angegebenen Pfad und versuchen Sie es erneut.",
     "err_invalid_keystore_file": "Die gefundene Datei weist nicht das richtige Keystore-Dateiformat auf. Bitte überprüfen Sie, ob der angegebene Pfad auf eine Keystore-Datei verweist, und versuchen Sie es erneut.",
-    "err_unknown_keystore_file": "Beim Parsen oder Laden der Keystore-Datei ist ein unerwarteter Fehler aufgetreten. Bitte überprüfen Sie, ob der angegebene Pfad auf eine Keystore-Datei verweist, und versuchen Sie es erneut."
+    "err_unknown_keystore_file": "Beim Parsen oder Laden der Keystore-Datei ist ein unerwarteter Fehler aufgetreten. Bitte überprüfen Sie, ob der angegebene Pfad auf eine Keystore-Datei verweist, und versuchen Sie es erneut.",
+    "err_keystore_kdf_too_expensive": "Der Keystore verlangt mehr Arbeitsspeicher oder Rechenzeit, als dieses Tool zulässt (scrypt n*r*p über 2**24 oder PBKDF2 c über 2**22). Bitte überprüfen Sie, ob der angegebene Pfad auf eine Keystore-Datei verweist, und versuchen Sie es erneut."
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "Ungültiger JSON-String für devnet_chain_setting. Er muss ein gültiges JSON-Objekt enthalten, das mindestens die folgenden Schlüssel enthält: network_name, genesis_fork_version und exit_fork_version.",

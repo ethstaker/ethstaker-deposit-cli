@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "Nu a fost găsit niciun fișier. Verifică calea furnizată și încearcă din nou.",
     "err_invalid_keystore_file": "Fișierul găsit nu are formatul corect de fișier keystore. Verifică dacă calea furnizată indică un fișier keystore și încearcă din nou.",
-    "err_unknown_keystore_file": "A apărut o eroare neașteptată la analizarea sau încărcarea fișierului keystore. Verifică dacă calea furnizată indică un fișier keystore și încearcă din nou."
+    "err_unknown_keystore_file": "A apărut o eroare neașteptată la analizarea sau încărcarea fișierului keystore. Verifică dacă calea furnizată indică un fișier keystore și încearcă din nou.",
+    "err_keystore_kdf_too_expensive": "Keystore-ul cere mai multă memorie sau timp de calcul decât permite acest instrument (scrypt n*r*p peste 2**24 sau PBKDF2 c peste 2**22). Verifică dacă calea furnizată indică un fișier keystore și încearcă din nou."
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "Șir JSON invalid pentru devnet_chain_setting. Trebuie să fie un obiect JSON valid care conține cel puțin următoarele chei: network_name, genesis_fork_version și exit_fork_version.",
