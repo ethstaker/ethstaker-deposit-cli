@@ -1,6 +1,6 @@
 repos:
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: 73413df07b4ab0bf103ca1ae73c7cec5c0ace593
+  rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10
   hooks:
     - id: ruff
 - repo: https://github.com/pre-commit/mirrors-mypy
