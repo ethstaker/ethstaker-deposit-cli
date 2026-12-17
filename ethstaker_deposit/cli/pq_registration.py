@@ -1,8 +1,8 @@
 import glob
 import json
+import math
 import os
 import time
-from collections import Counter
 from typing import Any, NamedTuple
 
 import click
@@ -14,15 +14,21 @@ from ethstaker_deposit.credentials import Credential, CredentialList, leanxmss_k
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import HARDENED_OFFSET
 from ethstaker_deposit.pq_registration import (
+    ASSUMED_EFFECTIVE_BALANCE,
     BLS_PUBKEY_LENGTH,
-    MAX_CONSOLIDATIONS_PER_TARGET,
+    HYSTERESIS_UPWARD,
+    MAX_EFFECTIVE_BALANCE,
     MAX_SWEEP_THRESHOLD,
+    MIN_EFFECTIVE_BALANCE,
     MIN_SWEEP_THRESHOLD,
+    REWARD_APR_PERCENT,
+    SWEEP_DAYS,
     XMSS_MAX_LEAVES,
     _pq_registration_builder,
     _require_lean_pq,
     parse_role,
     pq_consolidation_entry,
+    max_consolidated_balance,
     validate_pq_registration_setting,
     validate_sweep_threshold,
     verify_pq_registration_data_json,
@@ -52,7 +58,7 @@ from ethstaker_deposit.utils.validation import normalize_input_list, validate_in
 FUNC_NAME = 'pq_registration'
 ROLE_CHOICES = ('validator', 'builder')
 JSON_ENTRY_KEYS = {
-    'validator': ('pubkey', 'index', 'sweep_threshold', 'consolidation_target'),
+    'validator': ('pubkey', 'index', 'sweep_threshold', 'consolidation_target', 'eb'),
     'builder': ('pubkey', 'index'),
 }
 FROM_JSON_EXCLUSIVE_OPTIONS = ('bls_pubkeys', 'num_keys', 'sweep_thresholds', 'consolidation_targets')
@@ -63,6 +69,7 @@ class JsonEntry(NamedTuple):
     account_index: int | None
     sweep_threshold: int  # 0 for none
     consolidation_target: bytes | None
+    effective_balance: int | None  # whole ETH, only for the consolidation check
 
 
 def _list_items(raw: str | None) -> list[str]:
@@ -199,7 +206,11 @@ def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry]] | None:
                 type(threshold) is not int or not MIN_SWEEP_THRESHOLD <= threshold <= MAX_SWEEP_THRESHOLD):
             raise _json_error(f'{where}.sweep_threshold', 'bad_threshold',
                               min=MIN_SWEEP_THRESHOLD, max=MAX_SWEEP_THRESHOLD)
-        entries.append(JsonEntry(pubkey, index, threshold, target))
+        eb = item.get('eb')
+        if 'eb' in item and (type(eb) is not int or not MIN_EFFECTIVE_BALANCE <= eb <= MAX_EFFECTIVE_BALANCE):
+            raise _json_error(f'{where}.eb', 'bad_eb', min=MIN_EFFECTIVE_BALANCE, max=MAX_EFFECTIVE_BALANCE,
+                              assumed=ASSUMED_EFFECTIVE_BALANCE)
+        entries.append(JsonEntry(pubkey, index, threshold, target, eb))
 
     # Indices are given for every registering entry or for none: a mix is two ways of choosing them
     explicit = any(entry.account_index is not None for entry in entries)
@@ -230,6 +241,63 @@ def _json_uses_start_index(from_json: tuple[str, list[JsonEntry]]) -> bool:
     '''
     registering = [entry for entry in from_json[1] if entry.consolidation_target is None]
     return bool(registering) and all(entry.account_index is None for entry in registering)
+
+
+def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[bytes, int],
+                          effective_balances: dict[bytes, int]) -> list[str]:
+    '''
+    The notes for the user on what each target takes at the switchover, with `thresholds` of the validators that
+    register in this run and `effective_balances` known in whole ETH.
+    '''
+    sources: dict[bytes, list[bytes]] = {}
+    for source, target in pairs:
+        sources.setdefault(target, []).append(source)
+    notes = []
+    assumed = 0
+    for target, target_sources in sources.items():
+        members = [target, *target_sources]
+        missing = sum(member not in effective_balances for member in members)
+        assumed += missing
+        balances = [effective_balances.get(member, ASSUMED_EFFECTIVE_BALANCE) for member in members]
+        total = sum(balances)
+        shown = '0x' + target.hex()
+        # Assumes the reworked Izar fills a target up to its sweep threshold, then unregisters what does not fit and
+        # sweeps the rest; as merged, it skips a source over 8193 ETH
+        required = min(total, MAX_SWEEP_THRESHOLD)
+        threshold = thresholds.get(target)
+        if threshold is None:  # not in this run: the best it can be
+            notes.append(load_text(['msg_consolidation_external_target'], func=FUNC_NAME).format(
+                target=shown, total=required))
+            fill = MAX_SWEEP_THRESHOLD
+        elif threshold == 0:
+            # No threshold keeps the default of the target's type, which only its eb tells: 0x02 above 32 ETH
+            compounding = effective_balances.get(target, ASSUMED_EFFECTIVE_BALANCE) > ASSUMED_EFFECTIVE_BALANCE
+            fill = MAX_EFFECTIVE_BALANCE if compounding else ASSUMED_EFFECTIVE_BALANCE
+            notes.append(load_text(['msg_consolidation_default_threshold'], func=FUNC_NAME).format(
+                target=shown, kind='0x02' if compounding else '0x01', limit=fill, required=required,
+                max=MAX_SWEEP_THRESHOLD))
+        else:
+            fill = threshold
+            if not missing:
+                notes.append(load_text(['msg_consolidation_exact'], func=FUNC_NAME).format(
+                    target=shown, total=total, threshold=threshold))
+        estimate = max_consolidated_balance(balances)
+        # Rounded down: the most that is likely swept
+        swept = math.floor((estimate - fill) * 10) / 10
+        if total > fill:
+            notes.append(click.style(load_text(['msg_consolidation_over_max'], func=FUNC_NAME).format(
+                target=shown, total=total, excess=total - fill, limit=fill, swept=f'{swept:.1f}'),
+                fg='red', bold=True))
+        elif swept >= 0.1:
+            notes.append(click.style(load_text(['msg_consolidation_last_exited'], func=FUNC_NAME).format(
+                target=shown, total=total, estimate=f'{estimate:.2f}', apr=REWARD_APR_PERCENT, days=SWEEP_DAYS,
+                hysteresis=HYSTERESIS_UPWARD, limit=fill, swept=f'{swept:.1f}'), fg='red', bold=True))
+    if pairs:
+        notes.append(load_text(['msg_consolidation_balance'], func=FUNC_NAME).format(max=MAX_SWEEP_THRESHOLD))
+    if assumed:
+        notes.append(load_text(['msg_consolidation_assumed'], func=FUNC_NAME).format(
+            count=assumed, eb=ASSUMED_EFFECTIVE_BALANCE, max=MAX_SWEEP_THRESHOLD))
+    return notes
 
 
 def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
@@ -489,11 +557,14 @@ def pq_registration(
                        for credential, (_, entry) in zip(credentials_for(indices), registering_entries)]
         consolidation_pairs = [(entry.pubkey, entry.consolidation_target) for entry in json_entries
                                if entry.consolidation_target is not None]
+        registering = [entry.consolidation_target is None for entry in json_entries]
+    # The file lists every registration first: a consolidation given before one in the input is moved
+    reordered = registering != sorted(registering, reverse=True)
 
-    for target, count in Counter(target for _, target in consolidation_pairs).items():
-        if count > MAX_CONSOLIDATIONS_PER_TARGET:
-            raise ValidationError(load_text(['err_too_many_consolidations'], func=FUNC_NAME).format(
-                count=count, target='0x' + target.hex(), max=MAX_CONSOLIDATIONS_PER_TARGET))
+    consolidation_notes = _check_consolidations(
+        consolidation_pairs, {pubkey: threshold for _, pubkey, threshold in registrants},
+        {} if from_json is None else {entry.pubkey: entry.effective_balance for entry in from_json[1]
+                                      if entry.effective_balance is not None})
 
     registrations: list[dict[str, Any]] = []
     keystore_folder = None
@@ -543,7 +614,11 @@ def pq_registration(
         click.echo(load_text(['msg_keystores_success'], func=FUNC_NAME) + keystore_folder)
     click.echo(load_text(['msg_creation_success'], func=FUNC_NAME) + out_folder)
     if consolidations:
+        if reordered:
+            click.echo(load_text(['msg_consolidation_reordered'], func=FUNC_NAME))
         click.echo(load_text(['msg_consolidation_order'], func=FUNC_NAME))
+        for note in consolidation_notes:
+            click.echo('\n' + note)
     if registrations:
         frame = '!' * 72
         files = '\n'.join(signing_protection_path(path) for path in keystore_filefolders)

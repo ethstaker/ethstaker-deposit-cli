@@ -8,7 +8,7 @@
       "prompt": "登録するロールを選択してください"
     },
     "arg_from_json": {
-      "help": "バッチ全体を記述する JSON ファイル：ロールと、各エントリの BLS 公開鍵、および任意のインデックス、スイープしきい値、または統合先。--bls_pubkeys、--num_keys、--sweep_thresholds、--consolidation_targets の代わりに使用します。形式についてはドキュメントを参照してください。"
+      "help": "バッチ全体を記述する JSON ファイル：ロールと、各エントリの BLS 公開鍵、および任意のインデックス、スイープしきい値、統合先、または実効残高（eb）。--bls_pubkeys、--num_keys、--sweep_thresholds、--consolidation_targets の代わりに使用します。形式についてはドキュメントを参照してください。"
     },
     "arg_mnemonic_language": {
       "help": "BIP-39 ニーモニックの言語。"
@@ -72,13 +72,20 @@
     "err_pq_keystore_missing": "leanXMSS キーストアが見つかりません: {path}",
     "err_pq_keystore_ambiguous": "leanXMSS キーストアが複数見つかりました。1 つだけ残してください: {path}",
     "err_verify_keystores": "leanXMSS キーストアの検証に失敗しました: --keystore_password が誤っている、このニーモニックのものではない、またはツリーキャッシュが一致しません。",
+    "msg_consolidation_reordered": "\n出力ファイルではすべての登録を統合より前に並べているため、入力の順序とは異なります。統合先がまだ登録されていなければ、統合は無視され、手数料は失われます。",
     "msg_consolidation_order": "\n統合より先に登録を送信し、取り込まれるまで待ってください。処理時に統合先が有効かつ登録済みでなければ、統合は無視され、手数料は失われます。",
     "err_invalid_sweep_threshold": "無効なスイープしきい値 {value}: {min}〜{max} の整数の ETH、または 0 か none を指定してください。",
     "err_invalid_consolidation_target": "無効な統合先: 16 進数の 48 バイトの BLS 公開鍵、none、または self を指定してください。",
     "err_list_length": "{option} に {count} 個の値があります。1 つ、または {num_keys} 個のバリデータそれぞれに 1 つずつ指定してください。",
     "err_threshold_on_consolidation": "バリデータ {index} は別のバリデータに統合されるため、スイープしきい値を持てません。none を指定してください。",
     "err_builder_options": "--sweep_thresholds と --consolidation_targets はバリデータ専用です。",
-    "err_too_many_consolidations": "{count} 個のバリデータが {target} に統合されますが、1 つの統合先に統合できるのは最大 {max} 個です。",
+    "msg_consolidation_over_max": "警告：{target} とそこに統合されるバリデータの実効残高は {total} ETH で、切り替え時に統合先が受け取る {limit} ETH（そのスイープしきい値）を {excess} ETH 超えています。収まらないバリデータは登録解除され、残高のうち収まらない分がそれぞれの引き出しアドレスに送られます：実効残高 {excess} ETH、まだスイープされていない報酬を含めると合計で最大約 {swept} ETH です。",
+    "msg_consolidation_default_threshold": "{target} にはスイープしきい値がないため、{kind} バリデータのデフォルトである {limit} ETH のままとなり、切り替え時にそれ以上は受け取りません。タイプは eb から判断します：32 ETH を超えれば 0x02、それ以外は 0x01 です。統合されるバリデータを受け取れるよう、{required} ETH 以上、{max} 以下のスイープしきい値を設定してください。",
+    "msg_consolidation_exact": "{target} への統合：合計 {total} ETH、スイープしきい値 {threshold} ETH。",
+    "msg_consolidation_external_target": "{target} はこの実行では登録されません。そこに統合されるバリデータと合わせて約 {total} ETH を保持します。スイープしきい値が少なくともその値であることを確認してください。",
+    "msg_consolidation_assumed": "{count} 個のバリデータには実効残高（eb）が指定されていないため、{eb} ETH のタイプ 1（0x01）バリデータとみなしました。タイプ 2（0x02）バリデータを統合する場合は、どの統合先も {max} ETH を超えないことを確認してください。",
+    "msg_consolidation_balance": "切り替え時には、統合される各バリデータの整数 ETH の実効残高だけでなく、残高全体が統合先のスイープしきい値（最大 {max} ETH）まで統合先に移されます。収まらないバリデータは代わりに登録解除され、残高のうち収まらない分はその引き出しアドレスに送られます。",
+    "msg_consolidation_last_exited": "警告：{target} とそこに統合されるバリデータの実効残高は {total} ETH で、まだスイープされていない報酬を含めると最大で約 {estimate} ETH になります（{days} 日のスイープで APR {apr}%。実効残高が上限未満のバリデータはスイープされないため、さらに最大 {hysteresis} ETH）。これは切り替え時に統合先が受け取る {limit} ETH（そのスイープしきい値）を超えています。最後に統合されるバリデータは登録解除される可能性が高く、切り替え時にバリデータが保持している額に応じて、最大 {swept} ETH がその引き出しアドレスに送られます。",
     "err_from_json_unreadable": "--from_json ファイル {path} を読み込めません: {error}",
     "err_from_json": "--from_json ファイルの {where} が無効です: {reason}",
     "err_from_json_option": "{option} は --from_json と併用できません。ファイルがバッチ全体を記述します。",
@@ -98,7 +105,8 @@
       "chained_target": "この統合先は同じファイル内の別のバリデータに統合されるため、登録されることはなく、この統合は無視されます。",
       "duplicate_pubkey": "$.data[{first}] と同じ公開鍵です。",
       "duplicate_index": "$.data[{first}] と同じ index です。",
-      "missing_index": "index がありません。登録するすべてのエントリに index を指定するか、どれにも指定しないでください。"
+      "missing_index": "index がありません。登録するすべてのエントリに index を指定するか、どれにも指定しないでください。",
+      "bad_eb": "{min}〜{max} の整数である必要があります：バリデータの実効残高（整数の ETH）。{assumed} ETH とみなす場合はキーを省略してください。"
     }
   }
 }

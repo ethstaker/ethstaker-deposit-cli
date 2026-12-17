@@ -8,7 +8,7 @@
       "prompt": "Choose the role to register"
     },
     "arg_from_json": {
-      "help": "JSON file describing the whole batch: role, and per entry the BLS public key with an optional index, sweep threshold or consolidation target. Replaces --bls_pubkeys, --num_keys, --sweep_thresholds and --consolidation_targets. See the documentation for its format."
+      "help": "JSON file describing the whole batch: role, and per entry the BLS public key with an optional index, sweep threshold, consolidation target or effective balance (eb). Replaces --bls_pubkeys, --num_keys, --sweep_thresholds and --consolidation_targets. See the documentation for its format."
     },
     "arg_mnemonic_language": {
       "help": "Language of the BIP-39 mnemonic."
@@ -72,13 +72,20 @@
     "err_pq_keystore_missing": "No leanXMSS keystore found: {path}",
     "err_pq_keystore_ambiguous": "More than one leanXMSS keystore found, keep only one: {path}",
     "err_verify_keystores": "Failed to verify the leanXMSS keystores: wrong --keystore_password, or they are not this mnemonic's, or a tree cache does not match.",
+    "msg_consolidation_reordered": "\nThe output file lists all registrations before the consolidations, so it is not in the order of your input: a consolidation is ignored, and its fee lost, if its target has not registered yet.",
     "msg_consolidation_order": "\nSubmit the registrations before the consolidations, and wait until they are included: a consolidation is ignored, and its fee lost, unless its target is active and already registered when it is processed.",
     "err_invalid_sweep_threshold": "Invalid sweep threshold {value}: expected whole ETH from {min} to {max}, or 0 or none.",
     "err_invalid_consolidation_target": "Invalid consolidation target: expected a 48-byte BLS public key in hex, none or self.",
     "err_list_length": "{option} has {count} values: give one, or one for each of the {num_keys} validators.",
     "err_threshold_on_consolidation": "Validator {index} consolidates into another validator, so it cannot have a sweep threshold: give it none.",
     "err_builder_options": "--sweep_thresholds and --consolidation_targets are for validators only.",
-    "err_too_many_consolidations": "{count} validators consolidate into {target}, but at most {max} can consolidate into one target.",
+    "msg_consolidation_over_max": "WARNING: {target} and the validators consolidating into it have {total} ETH of effective balance, {excess} ETH more than the {limit} ETH it takes at the switchover, its sweep threshold. The validators that do not fit are unregistered, and what of their balance does not fit is swept to their withdrawal addresses: {excess} ETH of effective balance, and up to about {swept} ETH in all with unswept rewards.",
+    "msg_consolidation_default_threshold": "{target} has no sweep threshold, so it keeps the default of a {kind} validator, {limit} ETH, which is all it takes at the switchover. The type is taken from its eb: above 32 ETH is 0x02, otherwise 0x01. To hold the validators consolidating into it, give it a sweep threshold of at least {required} ETH, at most {max}.",
+    "msg_consolidation_exact": "Consolidating into {target}: {total} ETH in total, sweep threshold {threshold} ETH.",
+    "msg_consolidation_external_target": "{target} does not register in this run. With the validators consolidating into it, it holds about {total} ETH: make sure its sweep threshold is at least that.",
+    "msg_consolidation_assumed": "{count} validators have no effective balance (eb) given, so they were taken to be type 1 (0x01) validators of {eb} ETH. If you consolidate type 2 (0x02) validators, make sure no target holds more than {max} ETH.",
+    "msg_consolidation_balance": "At the switchover, each consolidating validator's whole balance moves into its target, not only its whole-ETH effective balance, up to the target's sweep threshold, at most {max} ETH. A validator that does not fit is unregistered instead, and what of its balance does not fit is swept to its withdrawal address.",
+    "msg_consolidation_last_exited": "WARNING: {target} and the validators consolidating into it hold {total} ETH of effective balance, and up to about {estimate} ETH with unswept rewards ({apr}% APR over a {days}-day sweep, and up to {hysteresis} ETH more for a validator below its maximum effective balance, which is not swept). That is above the {limit} ETH it takes at the switchover, its sweep threshold: the last validator to consolidate into it will likely be unregistered, and up to {swept} ETH swept to its withdrawal address, depending on how much the validators hold at the switchover.",
     "err_from_json_unreadable": "Cannot read the --from_json file {path}: {error}",
     "err_from_json": "Invalid --from_json file at {where}: {reason}",
     "err_from_json_option": "{option} cannot be combined with --from_json: the file describes the whole batch.",
@@ -98,7 +105,8 @@
       "chained_target": "this target consolidates into another validator in the same file, so it never registers and the consolidation would be ignored.",
       "duplicate_pubkey": "the same public key as $.data[{first}].",
       "duplicate_index": "the same index as $.data[{first}].",
-      "missing_index": "missing index. Give an index to every registering entry, or to none."
+      "missing_index": "missing index. Give an index to every registering entry, or to none.",
+      "bad_eb": "expected an integer from {min} to {max}: the validator's effective balance in whole ETH. Leave the key out to assume {assumed} ETH."
     }
   }
 }
