@@ -3,7 +3,7 @@
     "warning": "\nWARNING: Output directory contains a symbolic link: {path}\nOutput files will be written to: {target}\nOnly proceed if you intentionally created this symbolic link.",
     "prompt": "Continue?",
     "warning_non_interactive": "\nWARNING: The output files were written through a symbolic link: {path}\nOutput files were written to: {target}\nBefore using these files, check that you intentionally created this symbolic link.",
-    "warning_foreign_dir": "\nWARNING: The output directory already exists and is owned by another user or writable by everyone: {path}\nOwner user ID: {owner}\nOnly proceed if you created this directory or trust its owner.",
-    "warning_foreign_dir_non_interactive": "\nWARNING: The output files were written to a directory that is owned by another user or writable by everyone: {path}\nOwner user ID: {owner}\nBefore using these files, check that you created this directory or trust its owner."
+    "warning_foreign_dir": "\nWARNING: The output path contains a directory that is owned by another user or writable by everyone: {path}\nOwner user ID: {owner}\nOnly proceed if you created this directory or trust its owner.",
+    "warning_foreign_dir_non_interactive": "\nWARNING: The output files were written to a path that contains a directory owned by another user or writable by everyone: {path}\nOwner user ID: {owner}\nBefore using these files, check that you created this directory or trust its owner."
   }
 }

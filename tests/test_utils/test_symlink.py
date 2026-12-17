@@ -161,3 +161,25 @@ def test_warning_for_existing_directory_others_can_change(tmp_path, monkeypatch,
 
     assert ('owned by another user or writable by everyone' in capsys.readouterr().err) == warns
     assert bool(confirmed) == warns
+
+
+@pytest.mark.skipif(not hasattr(os, 'getuid'), reason='No POSIX ownership')
+@pytest.mark.parametrize('mode, warns', [
+    (0o755, False),
+    (0o777, True),
+    (0o1777, False),  # sticky, like /tmp: others cannot rename what is ours
+])
+def test_warning_for_parent_others_can_change(tmp_path, monkeypatch, capsys, mode, warns) -> None:
+    # The output directory is created after the check, so its parent is what others could rename it out of
+    parent = tmp_path / 'shared'
+    parent.mkdir()
+    parent.chmod(mode)
+    monkeypatch.setattr(click, 'confirm', lambda *args, **kwargs: True)
+    monkeypatch.setattr(config, 'non_interactive', False)
+
+    warn_if_output_directory_symlink(str(parent / 'generated'))
+
+    output = capsys.readouterr().err
+    assert ('owned by another user or writable by everyone' in output) == warns
+    if warns:
+        assert str(parent.resolve()) in output
