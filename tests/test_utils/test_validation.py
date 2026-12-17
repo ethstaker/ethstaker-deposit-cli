@@ -19,6 +19,7 @@ from ethstaker_deposit.utils.validation import (
     validate_password_strength,
     validate_signed_exit,
     validate_devnet_chain_setting_json,
+    verify_bls_to_execution_change_json,
 )
 from ethstaker_deposit.utils.constants import (
     BLS_WITHDRAWAL_PREFIX,
@@ -547,3 +548,16 @@ def test_validate_devnet_chain_setting_rejects_oversized_input() -> None:
     }
     with pytest.raises(ValidationError):
         validate_devnet_chain_setting_json(json.dumps(setting))
+
+
+def test_verify_bls_to_execution_change_json_rejects_truncated_file(tmp_path) -> None:
+    btec_file = tmp_path / 'bls_to_execution_change.json'
+    btec_file.write_text('[]', encoding='utf-8')
+
+    assert not verify_bls_to_execution_change_json(
+        str(btec_file),
+        [object()],
+        input_validator_indices=[0],
+        input_withdrawal_address='0x00000000219ab540356cBB839Cbe05303d7705Fa',
+        chain_setting=get_chain_setting('mainnet'),
+    )
