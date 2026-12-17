@@ -34,7 +34,11 @@ def _warn(key: str, **fields: object) -> None:
 
 def warn_if_output_directory_symlink(output_directory: str) -> None:
     """Warn before writing through a symlink in the output path, or into a directory others can change."""
-    absolute_path = os.path.abspath(output_directory)
+    # Not os.path.abspath: it drops 'link/..' as text, while the files go where the link points, then up from there
+    absolute_path = os.path.join(os.getcwd(), output_directory)
+    if os.altsep:
+        absolute_path = absolute_path.replace(os.altsep, os.sep)
+    destination = os.path.realpath(output_directory)
     drive, path = os.path.splitdrive(absolute_path)
     current_path = drive + os.sep if drive else os.sep
 
@@ -42,11 +46,11 @@ def warn_if_output_directory_symlink(output_directory: str) -> None:
         current_path = os.path.join(current_path, component)
         if os.path.islink(current_path):
             # Where the files really go, following every symlink in the path, not just this one
-            _warn('warning', path=current_path, target=os.path.realpath(absolute_path))
+            _warn('warning', path=current_path, target=destination)
             break
 
     # An existing output directory owned by someone else lets them delete or replace the files
-    if hasattr(os, 'getuid') and os.path.isdir(absolute_path):
-        stat = os.stat(absolute_path)
+    if hasattr(os, 'getuid') and os.path.isdir(destination):
+        stat = os.stat(destination)
         if stat.st_uid != os.getuid() or stat.st_mode & 0o002:
-            _warn('warning_foreign_dir', path=os.path.realpath(absolute_path), owner=stat.st_uid)
+            _warn('warning_foreign_dir', path=destination, owner=stat.st_uid)
