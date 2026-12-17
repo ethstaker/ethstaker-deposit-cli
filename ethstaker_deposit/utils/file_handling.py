@@ -1,3 +1,4 @@
+import errno
 import os
 import sys
 from typing import Any
@@ -22,4 +23,7 @@ def sensitive_opener(path: str | bytes | os.PathLike[Any], flags: int) -> int:
     Opener to be used with the open built-in function to correctly assign permissions to sensitive
     files when created and written to for the first time.
     """
+    # On Windows O_EXCL follows a dangling symlink and creates its target, so refuse any existing entry first
+    if os.path.lexists(path):
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), path)
     return os.open(path, flags | os.O_EXCL, 0o400)
