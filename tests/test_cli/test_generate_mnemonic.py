@@ -99,3 +99,39 @@ def test_generate_mnemonic_interactive(language) -> None:
     output_mnemonic = re_match.group('mnemonic').strip()
 
     assert reconstruct_mnemonic(output_mnemonic, WORD_LISTS_PATH, language) == output_mnemonic
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_generate_mnemonic_warns_for_symlinked_folder(tmp_path) -> None:
+    target = tmp_path / 'target'
+    target.mkdir()
+    link = tmp_path / 'link'
+    link.symlink_to(target, target_is_directory=True)
+
+    result = CliRunner().invoke(cli, [
+        '--language', 'english',
+        'generate-mnemonic',
+        '--mnemonic_language', 'english',
+        '--output_file', str(link / 'mnemonic.txt'),
+    ], input='n\n')
+
+    assert result.exit_code == 1
+    assert 'WARNING: Output directory contains a symbolic link' in result.stderr
+    assert not (target / 'mnemonic.txt').exists()
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_generate_mnemonic_does_not_follow_symlinked_file(tmp_path) -> None:
+    elsewhere = tmp_path / 'elsewhere.txt'
+    (tmp_path / 'mnemonic.txt').symlink_to(elsewhere)
+
+    result = CliRunner().invoke(cli, [
+        '--language', 'english',
+        '--non_interactive',
+        'generate-mnemonic',
+        '--mnemonic_language', 'english',
+        '--output_file', str(tmp_path / 'mnemonic.txt'),
+    ])
+
+    assert result.exit_code == 1
+    assert not elsewhere.exists()
