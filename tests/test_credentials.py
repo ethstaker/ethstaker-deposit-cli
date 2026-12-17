@@ -210,6 +210,14 @@ def test_signed_deposit_and_datum_validate() -> None:
     assert validate_deposit(json_datum, MainnetSetting, credential)
 
 
+@pytest.mark.parametrize('root', ['deposit_message_root', 'deposit_data_root'])
+def test_validate_deposit_rejects_wrong_root(root: str) -> None:
+    credential = make_credential()
+    json_datum = json.loads(json.dumps(credential.deposit_datum_dict, default=lambda value: value.hex()))
+    json_datum[root] = '00' * 32
+    assert not validate_deposit(json_datum, MainnetSetting, credential)
+
+
 @pytest.mark.parametrize('amount', [0, MAX_DEPOSIT_AMOUNT + 1])
 def test_deposit_message_rejects_invalid_amount(amount: int) -> None:
     credential = make_credential()

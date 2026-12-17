@@ -107,7 +107,8 @@ def validate_deposit(deposit_data_dict: dict[str, Any], chain_setting: BaseChain
     withdrawal_credentials = bytes.fromhex(deposit_data_dict['withdrawal_credentials'])
     amount = deposit_data_dict['amount']
     signature = BLSSignature(bytes.fromhex(deposit_data_dict['signature']))
-    deposit_message_root = bytes.fromhex(deposit_data_dict['deposit_data_root'])
+    deposit_message_root = bytes.fromhex(deposit_data_dict['deposit_message_root'])
+    deposit_data_root = bytes.fromhex(deposit_data_dict['deposit_data_root'])
     fork_version = bytes.fromhex(deposit_data_dict['fork_version'])
 
     # Verify pubkey
@@ -150,6 +151,9 @@ def validate_deposit(deposit_data_dict: dict[str, Any], chain_setting: BaseChain
         amount=amount
     )
 
+    if deposit_message.hash_tree_root != deposit_message_root:
+        return False
+
     domain = compute_deposit_domain(fork_version)
     signing_root = compute_signing_root(deposit_message, domain)
     if not bls.Verify(pubkey, signing_root, signature):
@@ -162,7 +166,7 @@ def validate_deposit(deposit_data_dict: dict[str, Any], chain_setting: BaseChain
         amount=amount,
         signature=signature,
     )
-    return signed_deposit.hash_tree_root == deposit_message_root
+    return signed_deposit.hash_tree_root == deposit_data_root
 
 
 def verify_builder_deposit_data_json(filefolder: str, credentials: Sequence[Credential]) -> bool:
