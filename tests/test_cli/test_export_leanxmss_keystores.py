@@ -123,6 +123,8 @@ def test_run_key_jobs_one_key_per_core(monkeypatch) -> None:
     monkeypatch.setattr(credentials_module.signal, 'signal', lambda *args: None)  # main thread only
     monkeypatch.setattr(credentials_module, 'physical_cores', lambda: [[0, 1], [2, 3], [4, 5]])
     monkeypatch.setattr(credentials_module, 'pin_to_cpus', pinned.append)
+    lowered: list[None] = []
+    monkeypatch.setattr(credentials_module, 'lower_priority', lambda: lowered.append(None))
     monkeypatch.setattr(credentials_module, '_leanxmss_baseline', lambda: 0.001)
     monkeypatch.setattr(credentials_module, '_vrf_baseline', lambda: 0.002)
 
@@ -131,7 +133,7 @@ def test_run_key_jobs_one_key_per_core(monkeypatch) -> None:
 
     assert credentials_module.run_key_jobs(job, [{'index': i} for i in range(5)], 'label', 60) == [
         f'keystore-{i}' for i in range(5)]
-    assert pools == [3] and sorted(pinned) == [[0], [2], [4]]
+    assert pools == [3] and sorted(pinned) == [[0], [2], [4]] and len(lowered) == 3
 
     pinned.clear()
     assert credentials_module.run_key_jobs(job, [{'index': 0}], 'label', 60) == ['keystore-0']
@@ -143,7 +145,7 @@ def test_run_key_jobs_one_key_per_core(monkeypatch) -> None:
     assert pools == [3, 1, 1] and pinned == [[0]]
     pinned.clear()
     assert credentials_module.leanxmss_key_seconds(vrf=True) == pytest.approx(0.002 * 1024)
-    assert pools == [3, 1, 1, 1] and pinned == [[0]]
+    assert pools == [3, 1, 1, 1] and pinned == [[0]] and len(lowered) == 6
 
     # Without a time per job, jobs are counted, not pinned
     pinned.clear()
