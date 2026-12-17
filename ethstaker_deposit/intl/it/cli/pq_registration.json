@@ -68,7 +68,7 @@
     "err_verify_registration": "Verifica del file pq_registration_data-*.json generato non riuscita.",
     "msg_registration_creation": "Firma delle tue registrazioni PQ:\t",
     "msg_keystores_success": "\nI tuoi keystore leanXMSS e le relative cache dell'albero si trovano in: ",
-    "msg_leaf_zero_warning": "IMPORTANTE: ogni registrazione è firmata con la foglia 0 della sua chiave leanXMSS.\nLa foglia 0 è ora usata. Non lasciare mai che un client validatore o un altro\nfirmatario firmi di nuovo con la foglia 0 di queste chiavi: firmare due volte con\nla stessa foglia può esporre la chiave. Assicurati che il tuo firmatario parta\ndalla foglia 1.\n\nLa foglia 0 è registrata nel file di protezione della firma EIP-8559 di ogni chiave:\n{files}\nImporta sempre questo file nel tuo client validatore o firmatario insieme\nalla sua chiave.",
+    "msg_leaf_used_warning": "IMPORTANTE: ogni registrazione è firmata con una foglia inutilizzata della sua chiave leanXMSS.\nQuella foglia è ora usata. Non lasciare mai che un client validatore o un altro\nfirmatario firmi di nuovo con una foglia usata di queste chiavi: firmare due\nvolte con la stessa foglia può esporre la chiave.\n\nLe foglie usate sono registrate nel file di protezione della firma EIP-8559 di ogni chiave:\n{files}\nImporta sempre questo file nel tuo client validatore o firmatario insieme\nalla sua chiave.",
     "err_pq_keystore_missing": "Nessun keystore leanXMSS trovato: {path}",
     "err_pq_keystore_ambiguous": "Trovato più di un keystore leanXMSS, tienine solo uno: {path}",
     "err_verify_keystores": "Verifica dei keystore leanXMSS non riuscita: --keystore_password errata, non appartengono a questo mnemonico, oppure una cache dell'albero non corrisponde.",

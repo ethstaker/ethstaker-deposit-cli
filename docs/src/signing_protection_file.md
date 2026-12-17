@@ -6,7 +6,7 @@ The file is a JSON file in the format of [EIP-8559](https://github.com/ethereum/
 
 ## Importing
 
-Always import this file into your validator client or signer together with its keystore. A signer that imports it never signs at a leaf it records. A signer that does not import it may start at leaf `0`, which [pq-registration](pq_registration.md) has already used for the [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) proof of possession.
+Always import this file into your validator client or signer together with its keystore. A signer that imports it never signs at a leaf it records. A signer that does not import it may start at a leaf, such as leaf `0`, that [pq-registration](pq_registration.md) has already used for the [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) proof of possession.
 
 The file is not authenticated: whoever can change it can remove a used leaf and make a signer use it again. Store and move it with the same care as the keystore. Unlike the keystore, it is not read-only, so that `pq-registration` can update it.
 
@@ -16,10 +16,10 @@ The file is not authenticated: whoever can change it can remove a used leaf and 
 - `metadata.genesis_validators_root`: the chain the key is for. A signer refuses a file for another chain. On a devnet, `--devnet_chain_setting` must include `genesis_validator_root`, or no leanXMSS keystore is created.
 - `data`: one entry, for the key of the keystore.
   - `pubkey`: the leanXMSS public key, the same as the keystore's `pubkey`.
-  - `used_leaf_ranges`: the ranges of leaves the key has used, each from `first` to `last`, both included. Empty when the keys are created; `pq-registration` adds leaf `0`.
+  - `used_leaf_ranges`: the ranges of leaves the key has used, each from `first` to `last`, both included. Empty when the keys are created; `pq-registration` adds the leaf it signs at.
   - `signed_blocks` and `signed_attestations`: always empty here. A validator client fills them when it exports its own history.
 
-`pq-registration` keeps every range already in the file and adds leaf `0` only if no range contains it. Running it again for the same key signs the same message at leaf `0` and gives the same signature, which is safe.
+`pq-registration` keeps every record already in the file. It signs at leaf `0` if no range is recorded, and otherwise at the leaf after the highest `last`, which it adds to that range. Running it again for the same key signs at the next leaf.
 
 ## Example
 

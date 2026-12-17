@@ -47,10 +47,10 @@ def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey:
     })
 
 
-def mark_leaf_used(path: str, genesis_validators_root: bytes, pubkey: bytes, leaf: int) -> None:
+def use_next_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> int:
     '''
-    Record `leaf` as used in the EIP-8559 file at `path`, created if missing; its other records are kept.
-    Call it before signing at `leaf`.
+    Record and return the leaf after the highest used one in the EIP-8559 file at `path`, 0 if none is used. The file
+    is created if missing; its other records are kept. Call it before signing at that leaf.
     '''
     if not os.path.exists(path):
         create_signing_protection(path, genesis_validators_root, pubkey)
@@ -62,12 +62,19 @@ def mark_leaf_used(path: str, genesis_validators_root: bytes, pubkey: bytes, lea
         valid = (metadata['interchange_format_version'] == INTERCHANGE_FORMAT_VERSION
                  and bytes.fromhex(metadata['genesis_validators_root'][2:]) == genesis_validators_root
                  and len(items) > 0)
-        used = any(int(leaf_range['first']) <= leaf <= int(leaf_range['last'])
-                   for item in items for leaf_range in item['used_leaf_ranges'])
+        ranges = [leaf_range for item in items for leaf_range in item['used_leaf_ranges']]
+        highest = max(ranges, key=lambda leaf_range: int(leaf_range['last']), default=None)
+        leaf = 0 if highest is None else int(highest['last']) + 1
     except (OSError, KeyError, TypeError, ValueError) as e:
         raise ValidationError(f"{path} is not a valid EIP-8559 signing protection file: {e}") from e
     if not valid:
         raise ValidationError(f"{path} is not the EIP-8559 signing protection file of this key on this chain.")
-    if not used:
-        items[0]['used_leaf_ranges'].append({'first': str(leaf), 'last': str(leaf)})
-        _write(path, interchange)
+    if leaf > last_leaf:
+        raise ValidationError(f"No unused leaf left in {path}: the key's last leaf, {last_leaf}, is used.")
+    if highest is None:
+        items[0]['used_leaf_ranges'].append({'first': '0', 'last': '0'})
+    else:
+        # The leaf directly follows this range: extend it rather than add one range per signature
+        highest['last'] = str(leaf)
+    _write(path, interchange)
+    return leaf
