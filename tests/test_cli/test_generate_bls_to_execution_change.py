@@ -4,6 +4,7 @@ import json
 from click.testing import CliRunner
 
 from ethstaker_deposit.deposit import cli
+from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import BaseChainSetting, MainnetSetting
 from ethstaker_deposit.utils.constants import DEFAULT_BLS_TO_EXECUTION_CHANGES_FOLDER_NAME
 from .helpers import clean_btec_folder, prepare_testing_folder
@@ -55,6 +56,30 @@ def test_existing_mnemonic_bls_withdrawal() -> None:
     verify_file_permission(os, folder_path=bls_to_execution_changes_folder_path, files=btec_files)
 
     # Clean up
+    clean_btec_folder(my_folder_path)
+
+
+def test_bls_withdrawal_credentials_mismatch_fails() -> None:
+    my_folder_path = prepare_testing_folder(os)
+
+    result = CliRunner().invoke(cli, [
+        '--language', 'english',
+        '--non_interactive',
+        'generate-bls-to-execution-change',
+        '--bls_to_execution_changes_folder', my_folder_path,
+        '--chain', 'mainnet',
+        '--mnemonic', 'sister protect peanut hill ready work profit fit wish want small inflict flip member tail between sick setup bright duck morning sell paper worry',  # noqa: E501
+        '--bls_withdrawal_credentials_list', '0x00' + '11' * 31,
+        '--validator_start_index', '0',
+        '--validator_indices', '1',
+        '--withdrawal_address', '0x3434343434343434343434343434343434343434',
+    ])
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, ValidationError)
+    _, _, btec_files = next(os.walk(os.path.join(my_folder_path, DEFAULT_BLS_TO_EXECUTION_CHANGES_FOLDER_NAME)))
+    assert btec_files == []
+
     clean_btec_folder(my_folder_path)
 
 
