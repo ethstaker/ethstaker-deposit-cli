@@ -31,7 +31,7 @@ from ethstaker_deposit.utils.constants import (
     COMPOUNDING_WITHDRAWAL_PREFIX,
 )
 from ethstaker_deposit.utils.export_data import export_deposit_data_json
-from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
+from ethstaker_deposit.utils.symlink import create_output_directory
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils.ssz import (
     DepositData,
@@ -144,7 +144,7 @@ def partial_deposit(
         output_folder: str,
         **kwargs: Any) -> None:
     folder = os.path.join(output_folder, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
-    warn_if_output_directory_symlink(folder)
+    create_output_directory(folder)
 
     try:
         secret_bytes = keystore.decrypt(keystore_password)
@@ -179,9 +179,6 @@ def partial_deposit(
         **deposit_message.as_dict(),  # type: ignore[no-untyped-call]
         signature=signature
     )
-
-    if not os.path.exists(folder):
-        os.mkdir(folder)
 
     click.echo(load_text(['msg_partial_deposit_creation']))
     deposit_data = signed_deposit.as_dict()  # type: ignore[no-untyped-call]

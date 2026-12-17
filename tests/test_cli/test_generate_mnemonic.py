@@ -135,3 +135,17 @@ def test_generate_mnemonic_does_not_follow_symlinked_file(tmp_path) -> None:
 
     assert result.exit_code == 1
     assert not elsewhere.exists()
+
+
+def test_generate_mnemonic_refuses_missing_folder(tmp_path) -> None:
+    result = CliRunner().invoke(cli, [
+        '--language', 'english',
+        '--non_interactive',
+        'generate-mnemonic',
+        '--mnemonic_language', 'english',
+        '--output_file', str(tmp_path / 'missing' / 'mnemonic.txt'),
+    ])
+
+    assert result.exit_code == 1
+    assert 'Path not found' in result.stderr
+    assert not (tmp_path / 'missing').exists()

@@ -31,7 +31,7 @@ from ethstaker_deposit.utils.click import (
     prompt_if_none,
 )
 from ethstaker_deposit.exceptions import ValidationError
-from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
+from ethstaker_deposit.utils.symlink import create_output_directory
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.terminal import clear_terminal
@@ -127,9 +127,7 @@ def generate_bls_to_execution_change(
         bls_to_execution_changes_folder,
         DEFAULT_BLS_TO_EXECUTION_CHANGES_FOLDER_NAME,
     )
-    warn_if_output_directory_symlink(bls_to_execution_changes_folder)
-    if not os.path.exists(bls_to_execution_changes_folder):
-        os.mkdir(bls_to_execution_changes_folder)
+    create_output_directory(bls_to_execution_changes_folder)
 
     validate_genesis_validators_root(chain_setting)
 

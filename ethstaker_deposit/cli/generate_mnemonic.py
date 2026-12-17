@@ -62,7 +62,13 @@ def generate_mnemonic(ctx: click.Context, mnemonic_language: str, **kwargs: Any)
     filepath = ctx.params.get('output_file', None)
     if filepath is not None:
         # We are writing the mnemonic in a file
-        warn_if_output_directory_symlink(os.path.dirname(filepath) or os.curdir)
+        folder = os.path.dirname(filepath) or os.curdir
+        # A missing folder could be created by someone else between the check and the write
+        if not os.path.isdir(folder):
+            err_msg = load_text(['arg_output_file', 'err_not_found'], func='generate_mnemonic')
+            click.echo(f"\n{err_msg}\n{folder}\n", err=True)
+            sys.exit(1)
+        warn_if_output_directory_symlink(folder)
         try:
             with open(filepath, 'w', encoding='utf-8', opener=sensitive_opener) as f:
                 f.write(mnemonic)

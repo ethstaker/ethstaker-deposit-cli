@@ -63,3 +63,12 @@ def warn_if_output_directory_symlink(output_directory: str) -> None:
             if stat.st_uid not in (os.getuid(), 0) or stat.st_mode & 0o1002 == 0o002:
                 _warn('warning_foreign_dir', path=path, owner=stat.st_uid)
                 break
+
+
+def create_output_directory(output_directory: str) -> None:
+    """Create the output directory if needed, then check it, so nothing can be planted there after the check."""
+    try:
+        os.mkdir(output_directory)
+    except FileExistsError:
+        pass
+    warn_if_output_directory_symlink(output_directory)
