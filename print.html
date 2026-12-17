@@ -1165,11 +1165,11 @@ python3 -m pytest tests
 <pre><code class="language-sh">make build_linux
 make build_macos
 </code></pre>
-<p>These targets look for <code>python3.&lt;xx&gt;</code> matching the current build Python version, create or reuse the <code>venv/</code> environment with that interpreter, and install the pinned build dependencies. If an existing <code>venv/</code> was created with another Python version, it is recreated automatically.</p>
+<p>These targets look for <code>python3.&lt;xx&gt;</code> matching the current build Python version, create or reuse the <code>.venv/</code> environment with that interpreter, and install the pinned build dependencies. If an existing <code>.venv/</code> was created with another Python version, it is recreated automatically.</p>
 <p>If Python is installed under a non-standard path, provide it explicitly:</p>
 <pre><code class="language-sh">make BUILD_PYTHON=/path/to/python3.&lt;xx&gt; build_linux
 </code></pre>
-<p>The general development targets, such as <code>venv_test</code> and <code>venv_lint</code>, use <code>python3</code> by default. That interpreter must satisfy the <code>requires-python</code> range in <code>pyproject.toml</code>; override it with <code>PYTHON</code> when needed:</p>
+<p>The general development targets, such as <code>venv_test</code> and <code>venv_lint</code>, use the build Python, <code>python3.14</code>, by default. That interpreter must satisfy the <code>requires-python</code> range in <code>pyproject.toml</code>; override it with <code>PYTHON</code> when needed:</p>
 <pre><code class="language-sh">make PYTHON=python3.15 venv_test
 </code></pre>
 <p>The official release workflow builds binaries with a Python version pinned in <code>.github/workflows/build.yml</code>. Windows binaries are built by GitHub Actions using <code>build_configs/windows/build.spec</code>.</p>
