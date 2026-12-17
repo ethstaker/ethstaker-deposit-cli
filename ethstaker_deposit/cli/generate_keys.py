@@ -36,7 +36,7 @@ from ethstaker_deposit.utils.intl import (
     load_text,
 )
 from ethstaker_deposit.utils.terminal import clear_terminal
-from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
+from ethstaker_deposit.utils.symlink import create_output_directory
 from ethstaker_deposit.settings import (
     MainnetSetting,
     BaseChainSetting,
@@ -171,12 +171,10 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
         amount = chain_setting.MIN_ACTIVATION_AMOUNT * ETH2GWEI
     amounts = [amount] * num_validators
     folder = os.path.join(folder, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
-    warn_if_output_directory_symlink(folder)
+    create_output_directory(folder)
 
     amounts = [amount * chain_setting.MULTIPLIER for amount in amounts]
 
-    if not os.path.exists(folder):
-        os.mkdir(folder)
     clear_terminal()
     click.echo(RHINO_0)
     click.echo(load_text(['msg_key_creation']))

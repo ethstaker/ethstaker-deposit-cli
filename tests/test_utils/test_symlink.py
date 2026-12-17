@@ -4,7 +4,7 @@ import click
 import pytest
 
 from ethstaker_deposit.utils import config
-from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
+from ethstaker_deposit.utils.symlink import create_output_directory, warn_if_output_directory_symlink
 
 
 @pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
@@ -183,3 +183,34 @@ def test_warning_for_parent_others_can_change(tmp_path, monkeypatch, capsys, mod
     assert ('owned by another user or writable by everyone' in output) == warns
     if warns:
         assert str(parent.resolve()) in output
+
+
+def test_create_output_directory_creates_and_stays_silent(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(click, 'confirm', lambda *args, **kwargs: pytest.fail('unexpected prompt'))
+    monkeypatch.setattr(config, 'non_interactive', False)
+
+    create_output_directory(str(tmp_path / 'generated'))
+
+    assert (tmp_path / 'generated').is_dir()
+    assert capsys.readouterr().err == ''
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_create_output_directory_checks_what_was_planted_before_mkdir(tmp_path, monkeypatch, capsys) -> None:
+    # Someone else creates the leaf as a symlink just before ours: mkdir fails and the check must see it
+    elsewhere = tmp_path / 'elsewhere'
+    elsewhere.mkdir()
+    folder = tmp_path / 'generated'
+    real_mkdir = os.mkdir
+
+    def planted_mkdir(path, *args, **kwargs):
+        folder.symlink_to(elsewhere, target_is_directory=True)
+        real_mkdir(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, 'mkdir', planted_mkdir)
+    monkeypatch.setattr(click, 'confirm', lambda *args, **kwargs: True)
+    monkeypatch.setattr(config, 'non_interactive', False)
+
+    create_output_directory(str(folder))
+
+    assert 'WARNING: Output directory contains a symbolic link' in capsys.readouterr().err

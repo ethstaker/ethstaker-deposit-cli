@@ -23,7 +23,7 @@ from ethstaker_deposit.utils.validation import (
 from ethstaker_deposit.utils.constants import (
     DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME,
 )
-from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
+from ethstaker_deposit.utils.symlink import create_output_directory
 from ethstaker_deposit.utils.click import (
     chain_arguments_decorator,
     captive_prompt_callback,
@@ -104,7 +104,7 @@ def generate_bls_to_execution_change_keystore(
         output_folder: str,
         **kwargs: Any) -> None:
     folder = os.path.join(output_folder, DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME)
-    warn_if_output_directory_symlink(folder)
+    create_output_directory(folder)
 
     try:
         secret_bytes = keystore.decrypt(keystore_password)
@@ -122,9 +122,6 @@ def generate_bls_to_execution_change_keystore(
         validator_index=validator_index,
         withdrawal_address=withdrawal_address,
     )
-
-    if not os.path.exists(folder):
-        os.mkdir(folder)
 
     click.echo(load_text(['msg_key_creation']))
     saved_folder = export_bls_to_execution_change_keystore_json(folder=folder,
