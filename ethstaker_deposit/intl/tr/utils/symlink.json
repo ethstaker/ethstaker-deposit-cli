@@ -1,7 +1,7 @@
 {
   "warn_if_output_directory_symlink": {
-    "warning": "\nUYARI: Çıktı dizini bir sembolik bağlantı içeriyor: {path}\nSembolik bağlantının hedefi: {target}\nBu sembolik bağlantıyı bilerek oluşturduysanız devam edin.",
+    "warning": "\nUYARI: Çıktı dizini bir sembolik bağlantı içeriyor: {path}\nÇıktı dosyalarının yazılacağı yer: {target}\nBu sembolik bağlantıyı bilerek oluşturduysanız devam edin.",
     "prompt": "Devam edilsin mi?",
-    "warning_non_interactive": "\nUYARI: Çıktı dosyaları bir sembolik bağlantı üzerinden yazıldı: {path}\nSembolik bağlantının hedefi: {target}\nBu dosyaları kullanmadan önce bu sembolik bağlantıyı bilerek oluşturduğunuzu doğrulayın."
+    "warning_non_interactive": "\nUYARI: Çıktı dosyaları bir sembolik bağlantı üzerinden yazıldı: {path}\nÇıktı dosyalarının yazıldığı yer: {target}\nBu dosyaları kullanmadan önce bu sembolik bağlantıyı bilerek oluşturduğunuzu doğrulayın."
   }
 }

@@ -1,7 +1,7 @@
 {
   "warn_if_output_directory_symlink": {
-    "warning": "\nWARNUNG: Das Ausgabeverzeichnis enthält einen symbolischen Link: {path}\nDer symbolische Link verweist auf: {target}\nFahren Sie nur fort, wenn Sie diesen symbolischen Link absichtlich erstellt haben.",
+    "warning": "\nWARNUNG: Das Ausgabeverzeichnis enthält einen symbolischen Link: {path}\nZielverzeichnis der Ausgabedateien: {target}\nFahren Sie nur fort, wenn Sie diesen symbolischen Link absichtlich erstellt haben.",
     "prompt": "Fortfahren?",
-    "warning_non_interactive": "\nWARNUNG: Die Ausgabedateien wurden über einen symbolischen Link geschrieben: {path}\nDer symbolische Link verweist auf: {target}\nPrüfen Sie vor der Verwendung dieser Dateien, ob Sie diesen symbolischen Link absichtlich erstellt haben."
+    "warning_non_interactive": "\nWARNUNG: Die Ausgabedateien wurden über einen symbolischen Link geschrieben: {path}\nZielverzeichnis der Ausgabedateien: {target}\nPrüfen Sie vor der Verwendung dieser Dateien, ob Sie diesen symbolischen Link absichtlich erstellt haben."
   }
 }

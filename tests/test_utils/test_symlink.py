@@ -61,3 +61,21 @@ def test_symlink_warning_silent_without_symlink_non_interactive(tmp_path, monkey
         warn_if_output_directory_symlink(str(tmp_path / 'output'))
 
     assert capsys.readouterr().out == ''
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_symlink_warning_shows_final_destination_of_chained_links(tmp_path, monkeypatch, capsys) -> None:
+    first_target = tmp_path / 'first_target'
+    first_target.mkdir()
+    final_target = tmp_path / 'final_target'
+    final_target.mkdir()
+    link = tmp_path / 'output'
+    link.symlink_to(first_target, target_is_directory=True)
+    (first_target / 'generated').symlink_to(final_target, target_is_directory=True)
+    monkeypatch.setattr(click, 'confirm', lambda *args, **kwargs: True)
+    monkeypatch.setattr(config, 'non_interactive', False)
+
+    warn_if_output_directory_symlink(str(link / 'generated'))
+
+    output = capsys.readouterr().out
+    assert f'Output files will be written to: {final_target.resolve()}' in output

@@ -18,7 +18,8 @@ def warn_if_output_directory_symlink(output_directory: str) -> None:
     for component in path.strip(os.sep).split(os.sep):
         current_path = os.path.join(current_path, component)
         if os.path.islink(current_path):
-            target = os.path.realpath(current_path)
+            # Where the files really go, following every symlink in the path, not just this one
+            target = os.path.realpath(absolute_path)
             if config.non_interactive:
                 warning = load_text(
                     ['warning_non_interactive'],
