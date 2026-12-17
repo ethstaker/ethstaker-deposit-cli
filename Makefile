@@ -1,6 +1,6 @@
-VENV_NAME?=venv
-PYTHON?=python3
+VENV_NAME?=.venv
 BUILD_PYTHON?=python3.14
+PYTHON?=$(BUILD_PYTHON)
 VENV_PYTHON=$(VENV_NAME)/bin/python
 PYPROJECT=pyproject.toml
 BUILD_PYTHON_MAJOR=3
@@ -21,7 +21,7 @@ help:
 	@echo "binary_test - build a standalone binary and run the binary_tests release-asset suite with expect"
 
 clean:
-	rm -rf venv/
+	rm -rf $(VENV_NAME)
 	rm -rf build/
 	rm -rf dist/
 	rm -rf *.egg-info
@@ -30,7 +30,7 @@ clean:
 
 $(VENV_NAME)/bin/activate: requirements.txt $(PYPROJECT)
 	@$(PYTHON) scripts/check_python_version.py $(PYPROJECT)
-	@if test -x $(VENV_PYTHON) && test "$$($(VENV_PYTHON) -c 'import sys; print(sys.executable)')" != "$$($(PYTHON) -c 'import sys; print(sys.executable)')"; then \
+	@if test -x $(VENV_PYTHON) && test "$$($(VENV_PYTHON) -c 'import os, sys; print(os.path.realpath(sys._base_executable))')" != "$$($(PYTHON) -c 'import os, sys; print(os.path.realpath(sys._base_executable))')"; then \
 		echo "$(VENV_NAME) was created with a different Python interpreter; recreating it."; \
 		rm -rf $(VENV_NAME); \
 	fi
