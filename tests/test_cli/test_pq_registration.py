@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -169,18 +170,19 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
 
 
 @needs_lean_pq
-@pytest.mark.parametrize('args, error', [
-    (['--start_index', '5'], 'No leanXMSS keystore found'),
-    (['--keystore_password', 'wrongpassword'], 'Failed to verify the leanXMSS keystores'),
-    (['--devnet_leanxmss_leaves', '32'], 'does not match the keystore'),
+# The leaves are checked against the keystore while building, after the output folder is made and checked
+@pytest.mark.parametrize('args, error, folder_made', [
+    (['--start_index', '5'], 'No leanXMSS keystore found', False),
+    (['--keystore_password', 'wrongpassword'], 'Failed to verify the leanXMSS keystores', False),
+    (['--devnet_leanxmss_leaves', '32'], 'does not match the keystore', True),
 ])
-def test_reuse_errors(tmp_path: Path, args: list[str], error: str) -> None:
+def test_reuse_errors(tmp_path: Path, args: list[str], error: str, folder_made: bool) -> None:
     keystores, _ = _build_validators(tmp_path)
     res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
                   '--pq_registrations_folder', str(tmp_path), *args)
     assert res.exit_code != 0
     assert error in str(res.exception) + res.output
-    assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
+    assert (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists() == folder_made
 
 
 @needs_lean_pq
@@ -722,3 +724,54 @@ def test_from_json_signs_registrations_and_consolidations(tmp_path: Path) -> Non
     assert (consolidation['bls_pubkey'], consolidation['target_pubkey']) == (SECOND_BLS_PUBKEY, _pubkey(3))
     for entry in (registration, consolidation):
         assert verify_pq_registration_entry(entry, _devnet_setting()) is True
+
+
+def _invoke_interactive(*args: str, answer: str):
+    # Empty answers take each prompt's default; the symlink warning's default is to abort
+    return CliRunner().invoke(cli, [
+        '--language', 'english',
+        'pq-registration',
+        '--devnet_chain_setting', DEVNET_JSON,
+        '--mnemonic', MNEMONIC_24,
+        '--keystore_password', PASSWORD,
+        '--devnet_leanxmss_leaves', '16',
+        '--role', 'validator',
+        *args,
+    ], input=answer)
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_symlinked_registrations_folder_warns_before_building(tmp_path: Path, monkeypatch) -> None:
+    from ethstaker_deposit.cli import pq_registration as command
+    monkeypatch.setattr(command, 'export_leanxmss_keystores', lambda *rest: pytest.fail('keys were built'))
+    target = tmp_path / 'target'
+    target.mkdir()
+    link = tmp_path / 'link'
+    link.symlink_to(target, target_is_directory=True)
+    keys = tmp_path / 'keys'
+    keys.mkdir()
+
+    res = _invoke_interactive('--num_keys', '1', '--folder', str(keys), '--pq_registrations_folder', str(link),
+                              answer=PASSWORD + '\n' * 10)
+
+    assert res.exit_code == 1
+    assert 'WARNING: Output directory contains a symbolic link' in res.stderr
+    assert not (keys / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).exists()
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_symlinked_keystores_folder_warns(tmp_path: Path, monkeypatch) -> None:
+    from ethstaker_deposit.cli import pq_registration as command
+    monkeypatch.setattr(command, '_find_pq_keystores', lambda *rest: pytest.fail('keystores were read'))
+    target = tmp_path / 'target'
+    target.mkdir()
+    link = tmp_path / 'link'
+    link.symlink_to(target, target_is_directory=True)
+    regs = tmp_path / 'regs'
+    regs.mkdir()
+
+    res = _invoke_interactive('--num_keys', '1', '--pq_keystores_folder', str(link),
+                              '--pq_registrations_folder', str(regs), answer=PASSWORD + '\n' * 10)
+
+    assert res.exit_code == 1
+    assert 'WARNING: Output directory contains a symbolic link' in res.stderr

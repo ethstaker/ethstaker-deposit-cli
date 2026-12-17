@@ -73,7 +73,17 @@ def test_create_has_no_used_leaves(tmp_path: Path) -> None:
         'data': [{'pubkey': '0x' + PUBKEY.hex(), 'used_leaf_ranges': [], 'signed_blocks': [],
                   'signed_attestations': []}],
     }
-    assert not (tmp_path / 'sp.json.tmp').exists()
+    assert [entry.name for entry in tmp_path.iterdir()] == ['sp.json']
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_create_does_not_follow_a_planted_temporary_link(tmp_path: Path) -> None:
+    victim = tmp_path / 'victim'
+    victim.write_text('untouched', encoding='utf-8')
+    (tmp_path / 'sp.json.tmp').symlink_to(victim)
+    create_signing_protection(str(tmp_path / 'sp.json'), GVR, PUBKEY)
+    assert victim.read_text(encoding='utf-8') == 'untouched'
+    assert _read(tmp_path / 'sp.json')['data'][0]['pubkey'] == '0x' + PUBKEY.hex()
 
 
 def test_next_leaf_starts_at_zero_and_advances(tmp_path: Path) -> None:
