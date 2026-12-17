@@ -132,7 +132,9 @@ def generate_bls_to_execution_change_keystore(
                                                                 timestamp=time.time())
 
     click.echo(load_text(['msg_verify_btec']))
-    if (not verify_bls_to_execution_change_keystore_json(saved_folder, keystore.pubkey, chain_setting)):
+    if not verify_bls_to_execution_change_keystore_json(saved_folder, keystore.pubkey, chain_setting,
+                                                        validator_index=validator_index,
+                                                        withdrawal_address=withdrawal_address):
         raise ValidationError(load_text(['err_verify_btec']))
 
     click.echo(load_text(['msg_creation_success']) + saved_folder)

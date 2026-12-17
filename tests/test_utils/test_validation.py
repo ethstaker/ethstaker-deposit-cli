@@ -5,7 +5,13 @@ from typing import (
     Any,
 )
 
+from py_ecc.bls import G2ProofOfPossession as bls
+
 from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.bls_to_execution_change_keystore import (
+    bls_to_execution_change_keystore_generation,
+    export_bls_to_execution_change_keystore_json,
+)
 from ethstaker_deposit.settings import get_chain_setting, get_devnet_chain_setting
 from ethstaker_deposit.utils.validation import (
     normalize_input_list,
@@ -21,6 +27,8 @@ from ethstaker_deposit.utils.validation import (
     validate_devnet_chain_setting_json,
     validate_keystore_file,
     verify_bls_to_execution_change_json,
+    validate_bls_to_execution_change_keystore,
+    verify_bls_to_execution_change_keystore_json,
 )
 from ethstaker_deposit.utils.constants import (
     BLS_WITHDRAWAL_PREFIX,
@@ -585,3 +593,31 @@ def test_validate_keystore_file_rejects_expensive_kdf(tmp_path, vector, params, 
     else:
         with pytest.raises(ValidationError, match='more memory or computing time'):
             validate_keystore_file(str(keystore_file))
+
+
+@pytest.mark.parametrize('signed_index, signed_address, valid', [
+    (5, '0x00000000219ab540356cBB839Cbe05303d7705Fa', True),
+    (5, '0xcd60A5f152724480c3a95E4Ff4dacEEf4074854d', False),  # another address
+    (6, '0x00000000219ab540356cBB839Cbe05303d7705Fa', False),  # another index
+])
+def test_verify_bls_to_execution_change_keystore_json_binds_request(tmp_path, signed_index, signed_address,
+                                                                     valid) -> None:
+    chain_setting = get_chain_setting('mainnet')
+    signed = bls_to_execution_change_keystore_generation(
+        chain_setting=chain_setting, signing_key=42,
+        withdrawal_address=signed_address, validator_index=signed_index,
+    )
+    btec_file = export_bls_to_execution_change_keystore_json(str(tmp_path), signed, 0)
+    pubkey = bls.SkToPk(42).hex()
+
+    # Every file is validly signed by the same key; only the requested values can tell them apart
+    with open(btec_file, encoding='utf-8') as f:
+        message = json.load(f)
+    assert validate_bls_to_execution_change_keystore(
+        message['message']['validator_index'], message['message']['to_execution_address'],
+        message['signature'], pubkey, chain_setting)
+
+    assert verify_bls_to_execution_change_keystore_json(
+        btec_file, pubkey, chain_setting,
+        validator_index=5, withdrawal_address='0x00000000219AB540356cbb839cbe05303d7705fa',
+    ) == valid
