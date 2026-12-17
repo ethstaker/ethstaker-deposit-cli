@@ -50,7 +50,7 @@ from ethstaker_deposit.utils.constants import (
     LEANXMSS_BASELINE_SECONDS,
     MAX_DEPOSIT_AMOUNT,
 )
-from ethstaker_deposit.utils.cpu import allocate_cpus, physical_cores, pin_to_cpus
+from ethstaker_deposit.utils.cpu import allocate_cpus, lower_priority, physical_cores, pin_to_cpus
 from ethstaker_deposit.utils.export_data import (
     export_builder_deposit_data_json as export_builder_deposit_data_json_util,
     export_deposit_data_json as export_deposit_data_json_util,
@@ -406,6 +406,7 @@ def _keystore_exporter(kwargs: dict[str, Any]) -> str:
 
 def _pin_worker(cpus: 'multiprocessing.queues.Queue[list[int]]') -> None:
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    lower_priority()
     pin_to_cpus(cpus.get())
 
 
