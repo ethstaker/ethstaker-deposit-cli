@@ -81,6 +81,63 @@ def test_symlink_warning_shows_final_destination_of_chained_links(tmp_path, monk
     assert f'Output files will be written to: {final_target.resolve()}' in output
 
 
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+@pytest.mark.skipif(os.name == 'nt', reason="Windows applies '..' before following links")
+def test_symlink_warning_sees_link_before_dotdot(tmp_path, monkeypatch, capsys) -> None:
+    # 'link/..' goes up from where the link points, not back to tmp_path
+    elsewhere = tmp_path / 'elsewhere'
+    (elsewhere / 'deep').mkdir(parents=True)
+    (tmp_path / 'home').mkdir()
+    link = tmp_path / 'home' / 'link'
+    link.symlink_to(elsewhere / 'deep', target_is_directory=True)
+    monkeypatch.setattr(click, 'confirm', lambda *args, **kwargs: True)
+    monkeypatch.setattr(config, 'non_interactive', False)
+
+    warn_if_output_directory_symlink(os.path.join(str(link), '..', 'generated'))
+
+    output = capsys.readouterr().err
+    assert 'WARNING: Output directory contains a symbolic link' in output
+    assert f'Output files will be written to: {(elsewhere / "generated").resolve()}' in output
+
+
+@pytest.mark.skipif(os.name != 'nt', reason="Only Windows applies '..' before following links")
+def test_windows_dotdot_after_link_does_not_go_through_it(tmp_path, monkeypatch, capsys) -> None:
+    # On Windows 'link/..' is dropped as text, so the files go to home/generated, not through the link
+    elsewhere = tmp_path / 'elsewhere'
+    (elsewhere / 'deep').mkdir(parents=True)
+    (tmp_path / 'home').mkdir()
+    link = tmp_path / 'home' / 'link'
+    link.symlink_to(elsewhere / 'deep', target_is_directory=True)
+    monkeypatch.setattr(click, 'confirm', lambda *args, **kwargs: pytest.fail('confirm should not be called'))
+    monkeypatch.setattr(config, 'non_interactive', False)
+
+    folder = os.path.join(str(link), '..', 'generated')
+    warn_if_output_directory_symlink(folder)
+
+    assert capsys.readouterr().err == ''
+    assert os.path.realpath(folder) == str((tmp_path / 'home' / 'generated').resolve())
+
+
+@pytest.mark.skipif(not hasattr(os, 'getuid'), reason='No POSIX ownership')
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_foreign_dir_warning_checks_real_destination(tmp_path, monkeypatch, capsys) -> None:
+    # The directory behind 'link/..' is the one written to, so it is the one whose ownership counts
+    elsewhere = tmp_path / 'elsewhere'
+    (elsewhere / 'deep').mkdir(parents=True)
+    (elsewhere / 'generated').mkdir()
+    (elsewhere / 'generated').chmod(0o777)
+    (tmp_path / 'home').mkdir()
+    (tmp_path / 'home' / 'generated').mkdir()
+    link = tmp_path / 'home' / 'link'
+    link.symlink_to(elsewhere / 'deep', target_is_directory=True)
+    monkeypatch.setattr(click, 'confirm', lambda *args, **kwargs: True)
+    monkeypatch.setattr(config, 'non_interactive', False)
+
+    warn_if_output_directory_symlink(os.path.join(str(link), '..', 'generated'))
+
+    assert 'owned by another user or writable by everyone' in capsys.readouterr().err
+
+
 @pytest.mark.skipif(not hasattr(os, 'getuid'), reason='No POSIX ownership')
 @pytest.mark.parametrize('mode, other_owner, warns', [
     (0o755, False, False),
