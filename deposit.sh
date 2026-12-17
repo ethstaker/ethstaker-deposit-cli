@@ -62,4 +62,4 @@ if [[ "${1:-}" == "install" ]]; then
 fi
 
 export PYTHONPATH="$SCRIPT_DIR${PYTHONPATH:+:$PYTHONPATH}"
-exec "$PYTHON" -m ethstaker_deposit "$@"
+exec "$PYTHON" -P -m ethstaker_deposit "$@"
