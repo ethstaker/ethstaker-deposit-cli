@@ -10,6 +10,7 @@ from py_ecc.bls import G2ProofOfPossession as bls
 from typing import Any
 
 from ethstaker_deposit.cli.generate_keys import get_default_amount, get_amount_prompt_from_template
+from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.keystore import Keystore
 from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
@@ -196,9 +197,14 @@ def partial_deposit(
     with open(saved_folder, encoding='utf-8') as f:
         deposit_json = json.load(f)
 
-    if (not validate_deposit(deposit_json[0], chain_setting)):
-        click.echo(load_text(['err_verify_partial_deposit']))
-        return
+    deposit = deposit_json[0] if len(deposit_json) == 1 else None
+    if (deposit is None
+            or deposit['pubkey'] != bls.SkToPk(signing_key).hex()
+            or deposit['withdrawal_credentials'] != withdrawal_credentials.hex()
+            or deposit['amount'] != amount
+            or deposit['fork_version'] != chain_setting.GENESIS_FORK_VERSION.hex()
+            or not validate_deposit(deposit, chain_setting)):
+        raise ValidationError(load_text(['err_verify_partial_deposit']))
 
     click.echo(load_text(['msg_creation_success']) + saved_folder)
     if not config.non_interactive:
