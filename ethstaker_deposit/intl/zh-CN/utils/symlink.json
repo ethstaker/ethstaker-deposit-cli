@@ -2,6 +2,8 @@
   "warn_if_output_directory_symlink": {
     "warning": "\n警告：输出目录包含符号链接：{path}\n输出文件将写入：{target}\n仅当您有意创建此符号链接时才继续。",
     "prompt": "继续吗？",
-    "warning_non_interactive": "\n警告：输出文件是通过符号链接写入的：{path}\n输出文件已写入：{target}\n使用这些文件之前，请确认您是有意创建此符号链接的。"
+    "warning_non_interactive": "\n警告：输出文件是通过符号链接写入的：{path}\n输出文件已写入：{target}\n使用这些文件之前，请确认您是有意创建此符号链接的。",
+    "warning_foreign_dir": "\n警告：输出目录已存在，且归其他用户所有或所有人均可写入：{path}\n所有者用户 ID：{owner}\n仅当该目录由您创建或您信任其所有者时才继续。",
+    "warning_foreign_dir_non_interactive": "\n警告：输出文件已写入一个归其他用户所有或所有人均可写入的目录：{path}\n所有者用户 ID：{owner}\n使用这些文件之前，请确认该目录由您创建或您信任其所有者。"
   }
 }

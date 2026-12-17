@@ -2,6 +2,8 @@
   "warn_if_output_directory_symlink": {
     "warning": "\nPERINGATAN: Direktori keluaran berisi tautan simbolis: {path}\nFile keluaran akan ditulis ke: {target}\nLanjutkan hanya jika Anda sengaja membuat tautan simbolis ini.",
     "prompt": "Lanjutkan?",
-    "warning_non_interactive": "\nPERINGATAN: File keluaran ditulis melalui tautan simbolis: {path}\nFile keluaran telah ditulis ke: {target}\nSebelum menggunakan file ini, pastikan Anda sengaja membuat tautan simbolis ini."
+    "warning_non_interactive": "\nPERINGATAN: File keluaran ditulis melalui tautan simbolis: {path}\nFile keluaran telah ditulis ke: {target}\nSebelum menggunakan file ini, pastikan Anda sengaja membuat tautan simbolis ini.",
+    "warning_foreign_dir": "\nPERINGATAN: Direktori keluaran sudah ada dan dimiliki pengguna lain atau dapat ditulis oleh semua orang: {path}\nID pengguna pemilik: {owner}\nLanjutkan hanya jika Anda yang membuat direktori ini atau Anda memercayai pemiliknya.",
+    "warning_foreign_dir_non_interactive": "\nPERINGATAN: File keluaran ditulis ke direktori yang dimiliki pengguna lain atau dapat ditulis oleh semua orang: {path}\nID pengguna pemilik: {owner}\nSebelum menggunakan file ini, pastikan Anda yang membuat direktori ini atau Anda memercayai pemiliknya."
   }
 }
