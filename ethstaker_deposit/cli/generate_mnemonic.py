@@ -1,3 +1,4 @@
+import os
 import sys
 import click
 
@@ -26,6 +27,7 @@ from ethstaker_deposit.utils.intl import (
 from ethstaker_deposit.utils.file_handling import (
     sensitive_opener,
 )
+from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
 
 
 languages = get_first_options(MNEMONIC_LANG_OPTIONS)
@@ -51,7 +53,8 @@ languages = get_first_options(MNEMONIC_LANG_OPTIONS)
 @jit_option(
     '--output_file',
     help=lambda: load_text(['arg_output_file', 'help'], func='generate_mnemonic'),
-    type=click.Path(exists=False, file_okay=True, dir_okay=False, writable=True, resolve_path=True)
+    # Not resolve_path: following symlinks here would hide them from the output path check, and from O_EXCL
+    type=click.Path(exists=False, file_okay=True, dir_okay=False, writable=True)
 )
 def generate_mnemonic(ctx: click.Context, mnemonic_language: str, **kwargs: Any) -> None:
     mnemonic = get_mnemonic(language=mnemonic_language, words_path=WORD_LISTS_PATH)
@@ -59,11 +62,12 @@ def generate_mnemonic(ctx: click.Context, mnemonic_language: str, **kwargs: Any)
     filepath = ctx.params.get('output_file', None)
     if filepath is not None:
         # We are writing the mnemonic in a file
+        warn_if_output_directory_symlink(os.path.dirname(filepath) or os.curdir)
         try:
             with open(filepath, 'w', encoding='utf-8', opener=sensitive_opener) as f:
                 f.write(mnemonic)
             if not config.non_interactive:
-                click.echo(f'\n{load_text(["msg_mnemonic_file_written"])} {filepath}\n')
+                click.echo(f'\n{load_text(["msg_mnemonic_file_written"])} {os.path.realpath(filepath)}\n')
         except FileNotFoundError as e:
             err_msg = load_text(['arg_output_file', 'err_not_found'], func='generate_mnemonic')
             click.echo(f"\n{err_msg}\n{e}\n", err=True)
