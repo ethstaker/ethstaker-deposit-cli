@@ -51,7 +51,7 @@ from ethstaker_deposit.utils.constants import (
 )
 from ethstaker_deposit.utils.export_data import export_pq_registration_data_json
 from ethstaker_deposit.utils.intl import fuzzy_reverse_dict_lookup, load_text
-from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
+from ethstaker_deposit.utils.symlink import create_output_directory, warn_if_output_directory_symlink
 from ethstaker_deposit.utils.terminal import clear_terminal
 from ethstaker_deposit.utils.validation import normalize_input_list, validate_int_range
 
@@ -576,20 +576,25 @@ def pq_registration(
         {} if from_json is None else {entry.pubkey: entry.effective_balance for entry in from_json[1]
                                       if entry.effective_balance is not None})
 
+    registrant_list = CredentialList([credential for credential, _, _ in registrants])
+    if registrants and pq_keystores_folder is not None:
+        warn_if_output_directory_symlink(pq_keystores_folder)  # their signing protection files are written there
+        keystore_filefolders = _find_pq_keystores(pq_keystores_folder, registrant_list)
+        if not registrant_list.verify_keystores(keystore_filefolders, keystore_password, pq=True):
+            raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
+
+    # After the input checks, so an error leaves no folder, and before the keys are built, which can take hours, so
+    # a warning about it comes first
+    out_folder = os.path.join(pq_registrations_folder or folder, DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME)
+    create_output_directory(out_folder)
+
     registrations: list[dict[str, Any]] = []
     keystore_folder = None
     if registrants:
-        registrant_list = CredentialList([credential for credential, _, _ in registrants])
-        if pq_keystores_folder is not None:
-            keystore_filefolders = _find_pq_keystores(pq_keystores_folder, registrant_list)
-            if not registrant_list.verify_keystores(keystore_filefolders, keystore_password, pq=True):
-                raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
-        else:
+        if pq_keystores_folder is None:
             keystore_folder = os.path.join(
                 folder, DEFAULT_BUILDER_KEYS_FOLDER_NAME if role == 'builder' else DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
-            warn_if_output_directory_symlink(keystore_folder)
-            if not os.path.exists(keystore_folder):
-                os.mkdir(keystore_folder)
+            create_output_directory(keystore_folder)
             exported = export_leanxmss_keystores(registrant_list, keystore_password, keystore_folder, time.time())
             if exported is None:  # it has said why
                 raise ValidationError("No leanXMSS keystores were created.")
@@ -610,11 +615,6 @@ def pq_registration(
     consolidations = [pq_consolidation_entry(pubkey, target, chain_setting) for pubkey, target in consolidation_pairs]
     # Registrations first: the consensus layer ignores a consolidation into a target not yet registered
     entries = registrations + consolidations
-
-    out_folder = os.path.join(pq_registrations_folder or folder, DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME)
-    warn_if_output_directory_symlink(out_folder)
-    if not os.path.exists(out_folder):
-        os.mkdir(out_folder)
 
     reg_file = export_pq_registration_data_json(out_folder, time.time(), entries)
     if not verify_pq_registration_data_json(reg_file, entries, chain_setting):

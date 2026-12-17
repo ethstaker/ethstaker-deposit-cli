@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 from typing import Any
 
 from ethstaker_deposit.exceptions import ValidationError
@@ -26,11 +27,17 @@ def require_genesis_validators_root(chain_setting: BaseChainSetting) -> bytes:
 
 
 def _write(path: str, interchange: dict[str, Any]) -> None:
-    # A partial write could lose used leaves. Owner read and write: the file is updated, unlike a keystore
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8', opener=lambda file, flags: os.open(file, flags, 0o600)) as f:
-        json.dump(interchange, f, indent=2)
-    os.replace(tmp, path)
+    # A partial write could lose used leaves. Owner read and write: the file is updated, unlike a keystore. The
+    # temporary name is random and created exclusively, so a link planted beside the file cannot redirect the write
+    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + '.', suffix='.tmp',
+                               dir=os.path.dirname(path) or os.curdir)
+    try:
+        with open(fd, 'w', encoding='utf-8') as f:
+            json.dump(interchange, f, indent=2)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
 
 
 def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey: bytes) -> None:
