@@ -33,6 +33,7 @@ from ethstaker_deposit.utils.intl import (
     closest_match,
     load_text,
 )
+from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
 from ethstaker_deposit.utils.terminal import clear_terminal
 from ethstaker_deposit.settings import (
     MAINNET,
@@ -154,6 +155,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
 
     amounts = [builder_amount] * num_builders
     folder = os.path.join(folder, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
+    warn_if_output_directory_symlink(folder)
 
     if not os.path.exists(folder):
         os.mkdir(folder)
