@@ -21,7 +21,6 @@ from ethstaker_deposit.pq_registration import (
     build_pq_consolidation_calldata,
     build_pq_registration_calldata,
     compute_pop_message,
-    extract_xmss_leaf_index,
     pq_consolidation_entry,
     pq_registration_entry,
     validate_pq_registration_setting,
@@ -76,14 +75,11 @@ def test_pop_domain_and_message_match_official_vector() -> None:
     assert msg == bytes.fromhex(proof['message'][2:])
 
 
-def test_build_calldata_layouts_and_leaf_zero_check() -> None:
+def test_build_calldata_layouts_at_any_leaf() -> None:
     xmss_pk = b'\x11' * XMSS_PUBKEY_LENGTH
     vrf_root = b'\x22' * VRF_ROOT_LENGTH
     leaf0_sig = b'\x00\x00\x00\x00' + b'\xaa' * (XMSS_SIGNATURE_LENGTH - 4)
     leaf7_sig = (7).to_bytes(4, 'little') + b'\xaa' * (XMSS_SIGNATURE_LENGTH - 4)
-
-    assert extract_xmss_leaf_index(leaf0_sig) == 0
-    assert extract_xmss_leaf_index(leaf7_sig) == 7
 
     val_pq_data, val_calldata = build_pq_registration_calldata(
         role='validator',
@@ -119,13 +115,21 @@ def test_build_calldata_layouts_and_leaf_zero_check() -> None:
     assert len(bldr_calldata) == BUILDER_CALLDATA_LENGTH == 2352
     assert bldr_calldata == SAMPLE_BLS_PUBKEY + xmss_pk + leaf0_sig
 
-    with pytest.raises(ValueError, match='leaf 0'):
+    # EIPs#12923: any leaf
+    _, val_calldata = build_pq_registration_calldata(
+        role='validator',
+        bls_pubkey=SAMPLE_BLS_PUBKEY,
+        xmss_pubkey=xmss_pk,
+        vrf_root=vrf_root,
+        signature=leaf7_sig,
+    )
+    assert val_calldata[130:] == leaf7_sig
+    with pytest.raises(ValueError, match='signature must be'):
         build_pq_registration_calldata(
-            role='validator',
+            role='builder',
             bls_pubkey=SAMPLE_BLS_PUBKEY,
             xmss_pubkey=xmss_pk,
-            vrf_root=vrf_root,
-            signature=leaf7_sig,
+            signature=leaf7_sig[:-1],
         )
     with pytest.raises(ValueError, match='vrf_root'):
         build_pq_registration_calldata(

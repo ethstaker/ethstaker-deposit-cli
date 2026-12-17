@@ -547,7 +547,7 @@ def pq_registration(
     if registrations:
         frame = '!' * 72
         files = '\n'.join(signing_protection_path(path) for path in keystore_filefolders)
-        warning = load_text(['msg_leaf_zero_warning'], func=FUNC_NAME).format(files=files)
+        warning = load_text(['msg_leaf_used_warning'], func=FUNC_NAME).format(files=files)
         click.secho(f"\n{frame}\n{warning}\n{frame}", fg='red', bold=True)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause'], func=FUNC_NAME))

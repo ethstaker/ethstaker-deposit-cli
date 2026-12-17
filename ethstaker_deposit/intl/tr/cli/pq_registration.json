@@ -68,7 +68,7 @@
     "err_verify_registration": "Oluşturulan pq_registration_data-*.json dosyası doğrulanamadı.",
     "msg_registration_creation": "PQ kayıtlarınız imzalanıyor:\t",
     "msg_keystores_success": "\nleanXMSS anahtar depolarınız ve ağaç önbellekleriniz şurada: ",
-    "msg_leaf_zero_warning": "ÖNEMLİ: her kayıt, leanXMSS anahtarının 0 numaralı yaprağıyla imzalanır.\n0 numaralı yaprak artık kullanılmıştır. Hiçbir doğrulayıcı istemcisinin veya\nbaşka bir imzalayıcının bu anahtarların 0 numaralı yaprağıyla yeniden\nimzalamasına izin vermeyin: aynı yaprakla iki kez imzalamak anahtarı açığa\nçıkarabilir. İmzalayıcınızın 1 numaralı yapraktan başladığından emin olun.\n\n0 numaralı yaprak, her anahtarın EIP-8559 imza koruma dosyasına kaydedilmiştir:\n{files}\nBu dosyayı her zaman anahtarıyla birlikte doğrulayıcı istemcinize veya\nimzalayıcınıza aktarın.",
+    "msg_leaf_used_warning": "ÖNEMLİ: her kayıt, leanXMSS anahtarının kullanılmamış bir yaprağıyla imzalanır.\nBu yaprak artık kullanılmıştır. Hiçbir doğrulayıcı istemcisinin veya başka bir\nimzalayıcının bu anahtarların kullanılmış bir yaprağıyla yeniden imzalamasına\nizin vermeyin: aynı yaprakla iki kez imzalamak anahtarı açığa çıkarabilir.\n\nKullanılmış yapraklar, her anahtarın EIP-8559 imza koruma dosyasına kaydedilmiştir:\n{files}\nBu dosyayı her zaman anahtarıyla birlikte doğrulayıcı istemcinize veya\nimzalayıcınıza aktarın.",
     "err_pq_keystore_missing": "leanXMSS anahtar deposu bulunamadı: {path}",
     "err_pq_keystore_ambiguous": "Birden fazla leanXMSS anahtar deposu bulundu, yalnızca birini tutun: {path}",
     "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı: --keystore_password yanlış, bu anımsatma ifadesine ait değiller ya da bir ağaç önbelleği eşleşmiyor.",

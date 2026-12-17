@@ -115,7 +115,7 @@ def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> N
 
 
 @needs_lean_pq
-def test_build_ends_with_leaf_zero_warning(tmp_path: Path) -> None:
+def test_build_ends_with_used_leaf_warning(tmp_path: Path) -> None:
     keys, regs = tmp_path / 'keys', tmp_path / 'regs'
     keys.mkdir()
     regs.mkdir()
@@ -123,7 +123,7 @@ def test_build_ends_with_leaf_zero_warning(tmp_path: Path) -> None:
                   '--folder', str(keys), '--pq_registrations_folder', str(regs))
     assert res.exit_code == 0, res.output
     warning = res.output.rsplit('Success!', 1)[1]
-    assert 'leaf 0' in warning
+    assert 'unused leaf' in warning
     [keystore] = (keys / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).glob('keystore-*.json')
     assert signing_protection_path(str(keystore)) in warning.replace('\n', '')
     assert res.output.rstrip().endswith('!' * 72)
@@ -156,12 +156,15 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
     assert res.exit_code == 0, res.output
     assert 'leanXMSS keystores and tree caches can be found' not in res.output
     assert sorted(keystores.iterdir()) == before
-    # Leaf 0 again: the same message, so the same signature, and no second range
+    # Leaf 0 is used: the next run signs at leaf 1, so the signature differs
     for keystore in keystores.glob('keystore-*.json'):
-        assert _used_leaf_ranges(keystore) == [{'first': '0', 'last': '0'}]
+        assert _used_leaf_ranges(keystore) == [{'first': '0', 'last': '1'}]
     reused, built = _entries(regs2), _entries(regs)
     for key in ('bls_pubkey', 'xmss_pubkey', 'vrf_root'):
         assert [entry[key] for entry in reused] == [entry[key] for entry in built]
+    for entry_reused, entry_built in zip(reused, built):
+        assert entry_reused['signature'] != entry_built['signature']
+        assert int.from_bytes(bytes.fromhex(entry_reused['signature'][2:10]), 'little') == 1
     assert all(verify_pq_registration_entry(entry, _devnet_setting(31337)) for entry in reused)
 
 
@@ -184,7 +187,7 @@ def test_reuse_errors(tmp_path: Path, args: list[str], error: str) -> None:
 def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     first, second = sorted(keystores.glob('keystore-*.json'))
-    # A signer used more leaves of the first key; the second key's file is missing, as before this file existed
+    # A signer used more leaves of the first key; the second key's file is missing
     path = Path(signing_protection_path(str(first)))
     interchange = json.loads(path.read_text(encoding='utf-8'))
     interchange['data'][0]['used_leaf_ranges'] = [{'first': '1', 'last': '9'}]
@@ -193,8 +196,23 @@ def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
     res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
                   '--pq_registrations_folder', str(tmp_path))
     assert res.exit_code == 0, res.output
-    assert _used_leaf_ranges(first) == [{'first': '1', 'last': '9'}, {'first': '0', 'last': '0'}]
+    assert _used_leaf_ranges(first) == [{'first': '1', 'last': '10'}]
     assert _used_leaf_ranges(second) == [{'first': '0', 'last': '0'}]
+
+
+@needs_lean_pq
+def test_reuse_refuses_a_key_with_no_unused_leaf(tmp_path: Path) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    [keystore, _] = sorted(keystores.glob('keystore-*.json'))
+    path = Path(signing_protection_path(str(keystore)))
+    interchange = json.loads(path.read_text(encoding='utf-8'))
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': '0', 'last': '15'}]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(tmp_path))
+    assert res.exit_code != 0
+    assert 'No unused leaf left' in str(res.exception) + res.output
+    assert json.loads(path.read_text(encoding='utf-8')) == interchange
 
 
 @needs_lean_pq
@@ -336,7 +354,7 @@ def test_one_target_for_all_registers_the_target(tmp_path: Path) -> None:
         assert _calldata(entry) == bytes.fromhex(entry['bls_pubkey'][2:]) + bytes(32) + bytes.fromhex(target[2:])
         assert verify_pq_registration_entry(entry, _devnet_setting()) is True
     assert 'Submit the registrations before the consolidations' in res.output
-    assert 'leaf 0' in res.output
+    assert 'unused leaf' in res.output
 
 
 @needs_lean_pq
@@ -358,7 +376,7 @@ def test_consolidation_only_run_builds_nothing(tmp_path: Path) -> None:
     entries = _entries(tmp_path)
     assert [entry['target_pubkey'] for entry in entries] == [EXTERNAL_TARGET] * 2
     assert all(len(_calldata(entry)) == CONSOLIDATION_CALLDATA_LENGTH for entry in entries)
-    assert 'leaf 0' not in res.output and 'leanXMSS keystores' not in res.output
+    assert 'unused leaf' not in res.output and 'leanXMSS keystores' not in res.output
 
 
 def test_at_most_255_consolidations_per_target(tmp_path: Path) -> None:

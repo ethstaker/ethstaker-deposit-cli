@@ -8,8 +8,8 @@ import pytest
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.signing_protection import (
     create_signing_protection,
-    mark_leaf_used,
     signing_protection_path,
+    use_next_leaf,
 )
 
 GVR = bytes.fromhex('4b363db94e286120d76eb905340fdd4e54bfe9f06bf33ff6cf5ad27f511bfe95')
@@ -76,20 +76,36 @@ def test_create_has_no_used_leaves(tmp_path: Path) -> None:
     assert not (tmp_path / 'sp.json.tmp').exists()
 
 
-def test_mark_creates_once_and_keeps_other_records(tmp_path: Path) -> None:
-    path = tmp_path / 'sp.json'
-    mark_leaf_used(str(path), GVR, PUBKEY, 0)
-    mark_leaf_used(str(path), GVR, PUBKEY, 0)
-    assert _read(path)['data'][0]['used_leaf_ranges'] == [{'first': '0', 'last': '0'}]
+def test_next_leaf_starts_at_zero_and_advances(tmp_path: Path) -> None:
+    missing, empty = tmp_path / 'missing.json', tmp_path / 'empty.json'
+    create_signing_protection(str(empty), GVR, PUBKEY)
+    for path in (missing, empty):
+        assert use_next_leaf(str(path), GVR, PUBKEY, 15) == 0
+        assert _read(path)['data'][0]['used_leaf_ranges'] == [{'first': '0', 'last': '0'}]
+        assert use_next_leaf(str(path), GVR, PUBKEY, 15) == 1
+        assert _read(path)['data'][0]['used_leaf_ranges'] == [{'first': '0', 'last': '1'}]
 
+
+def test_next_leaf_follows_the_highest_and_keeps_other_records(tmp_path: Path) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
     interchange = _read(path)
-    interchange['data'][0]['used_leaf_ranges'] = [{'first': '5', 'last': '9'}]
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': '5', 'last': '9'}, {'first': '0', 'last': '0'}]
     interchange['data'][0]['signed_attestations'] = [{'source_epoch': '1', 'target_epoch': '2'}]
     path.write_text(json.dumps(interchange), encoding='utf-8')
-    mark_leaf_used(str(path), GVR, PUBKEY, 7)  # already in a range
+    assert use_next_leaf(str(path), GVR, PUBKEY, 15) == 10
+    interchange['data'][0]['used_leaf_ranges'][0]['last'] = '10'
     assert _read(path) == interchange
-    mark_leaf_used(str(path), GVR, PUBKEY, 0)
-    interchange['data'][0]['used_leaf_ranges'].append({'first': '0', 'last': '0'})
+
+
+def test_next_leaf_refuses_a_used_last_leaf(tmp_path: Path) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    interchange = _read(path)
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': '0', 'last': '15'}]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    with pytest.raises(ValidationError, match='No unused leaf left'):
+        use_next_leaf(str(path), GVR, PUBKEY, 15)
     assert _read(path) == interchange
 
 
@@ -98,18 +114,18 @@ def test_mark_creates_once_and_keeps_other_records(tmp_path: Path) -> None:
     (GVR, bytes(40), '6'),
     (GVR, PUBKEY, '5'),
 ])
-def test_mark_refuses_another_key_chain_or_version(tmp_path: Path, gvr: bytes, pubkey: bytes, version: str) -> None:
+def test_next_leaf_refuses_other_key_chain_or_version(tmp_path: Path, gvr: bytes, pubkey: bytes, version: str) -> None:
     path = tmp_path / 'sp.json'
     create_signing_protection(str(path), gvr, pubkey)
     interchange = _read(path)
     interchange['metadata']['interchange_format_version'] = version
     path.write_text(json.dumps(interchange), encoding='utf-8')
     with pytest.raises(ValidationError, match='not the EIP-8559 signing protection file of this key'):
-        mark_leaf_used(str(path), GVR, PUBKEY, 0)
+        use_next_leaf(str(path), GVR, PUBKEY, 15)
 
 
-def test_mark_refuses_a_malformed_file(tmp_path: Path) -> None:
+def test_next_leaf_refuses_a_malformed_file(tmp_path: Path) -> None:
     path = tmp_path / 'sp.json'
     path.write_text('{"metadata": {}}', encoding='utf-8')
     with pytest.raises(ValidationError, match='not a valid EIP-8559 signing protection file'):
-        mark_leaf_used(str(path), GVR, PUBKEY, 0)
+        use_next_leaf(str(path), GVR, PUBKEY, 15)

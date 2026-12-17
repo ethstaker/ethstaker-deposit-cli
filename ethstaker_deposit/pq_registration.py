@@ -21,22 +21,20 @@ from ethstaker_deposit.settings import (
     BaseChainSetting,
 )
 from ethstaker_deposit.signing_protection import (
-    mark_leaf_used,
     require_genesis_validators_root,
     signing_protection_path,
+    use_next_leaf,
 )
 from ethstaker_deposit.utils.crypto import keccak256
 
 POP_DOMAIN = keccak256(b'leanXMSS registration proof of possession v1')
 POP_MESSAGE_PADDING = bytes(8)
-POP_LEAF_INDEX = 0
 
 BLS_PUBKEY_LENGTH = 48
 XMSS_PUBKEY_LENGTH = 40
 VRF_ROOT_LENGTH = 40
 XMSS_MESSAGE_LENGTH = 40
 XMSS_SIGNATURE_LENGTH = 2264
-XMSS_LEAF_INDEX_LENGTH = 4
 SWEEP_THRESHOLD_LENGTH = 2
 # Sweep threshold bounds, in whole ETH: MIN_ACTIVATION_BALANCE to one below a future 8192 ETH maximum effective
 # balance. 0 sets no threshold. The chain also requires at least the validator's effective balance, unknown offline
@@ -75,12 +73,6 @@ def parse_role(value: str) -> str:
     if normalized in ROLE_TO_INDEX:
         return normalized
     raise ValidationError(f"Invalid PQ registration role: {value!r}. Expected 'validator' or 'builder'.")
-
-
-def extract_xmss_leaf_index(signature: bytes) -> int:
-    if len(signature) != XMSS_SIGNATURE_LENGTH:
-        raise ValueError(f"leanXMSS signature must be {XMSS_SIGNATURE_LENGTH} bytes. Got {len(signature)}.")
-    return int.from_bytes(signature[:XMSS_LEAF_INDEX_LENGTH], 'little')
 
 
 def compute_pop_message(*, chain_id: int, bls_pubkey: bytes, xmss_pubkey: bytes) -> bytes:
@@ -126,8 +118,8 @@ def build_pq_registration_calldata(
         raise ValueError(f"`bls_pubkey` must be {BLS_PUBKEY_LENGTH} bytes. Got {len(bls_pubkey)}.")
     if len(xmss_pubkey) != XMSS_PUBKEY_LENGTH:
         raise ValueError(f"`xmss_pubkey` must be {XMSS_PUBKEY_LENGTH} bytes. Got {len(xmss_pubkey)}.")
-    if extract_xmss_leaf_index(signature) != POP_LEAF_INDEX:
-        raise ValueError(f"EIP-8483 proof of possession must be signed at leaf {POP_LEAF_INDEX}.")
+    if len(signature) != XMSS_SIGNATURE_LENGTH:
+        raise ValueError(f"leanXMSS signature must be {XMSS_SIGNATURE_LENGTH} bytes. Got {len(signature)}.")
 
     if role == 'validator':
         if vrf_root is None or len(vrf_root) != VRF_ROOT_LENGTH:
@@ -224,10 +216,11 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
         vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves)
 
     pop_message = compute_pop_message(chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
-    # EIP-8483 mandates leaf 0; signing is deterministic, so signing the same message again gives the same bytes
-    mark_leaf_used(signing_protection_path(keystore_filefolder), require_genesis_validators_root(chain_setting),
-                   xmss_pubkey, POP_LEAF_INDEX)
-    signature = bytes(xmss_key.sign(pop_message, POP_LEAF_INDEX))
+    # EIP-8483 accepts any leaf: take the one after the highest a signer has used, so no leaf is signed twice
+    last_leaf = XMSS_MAX_LEAVES - 1 if devnet_leanxmss_leaves is None else devnet_leanxmss_leaves - 1
+    leaf = use_next_leaf(signing_protection_path(keystore_filefolder), require_genesis_validators_root(chain_setting),
+                         xmss_pubkey, last_leaf)
+    signature = bytes(xmss_key.sign(pop_message, leaf))
     if not verify_xmss_signature(xmss_pubkey, pop_message, signature):
         raise ValidationError("Generated EIP-8483 leanXMSS proof of possession failed verification.")
 
