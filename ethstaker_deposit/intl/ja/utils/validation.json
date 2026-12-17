@@ -60,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "devnet chain setting に認識されないキーが含まれています。",
     "err_devnet_chain_setting_too_large": "devnet_chain_setting の JSON 文字列が無効です。最大サイズを超えています。",
     "err_devnet_chain_setting_invalid_network_name": "devnet chain setting の network_name が無効です。空でない文字列である必要があります。",
-    "err_devnet_chain_setting_invalid_number": "devnet chain setting の数値が無効です。",
+    "err_devnet_chain_setting_invalid_number": "devnet chain setting の数値が無効です。multiplier は JSON の整数、min_activation_amount と min_deposit_amount は JSON の数値で、引用符なしで指定する必要があります。",
     "err_devnet_chain_setting_positive_number": "devnet chain setting の数値は正である必要があります。",
     "dynamic": {
       "invalid_genesis_fork_version": "devnet chain setting の genesis_fork_version が無効です。正確に 4 バイトの 16 進数である必要があります。",

@@ -31,7 +31,7 @@
       "help": "为生成的密钥库文件使用 pbkdf2 哈希函数而不是 scrypt。 "
     },
     "arg_devnet_chain_setting": {
-      "help": "[DEVNET ONLY] 设置特定的 GENESIS_FORK_VERSION 值。该值应为包含以下键的对象的 JSON 字符串：network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、multiplier、min_activation_amount 和 min_deposit_amount。其格式应类似于 settings.py 中的设置。这将覆盖所选链。"
+      "help": "[DEVNET ONLY] 设置特定的 GENESIS_FORK_VERSION 值。该值应为包含以下键的对象的 JSON 字符串：network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、multiplier、min_activation_amount 和 min_deposit_amount。其格式应类似于 settings.py 中的设置。这将覆盖所选链。multiplier 必须是 JSON 整数，min_activation_amount 和 min_deposit_amount 必须是 JSON 数字，均不加引号。"
     }
   },
   "generate_builder_keys": {

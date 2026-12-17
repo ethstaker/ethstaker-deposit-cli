@@ -31,7 +31,7 @@
       "help": "Usa la funzione hash pbkdf2 invece di scrypt per i file keystore generati. "
     },
     "arg_devnet_chain_setting": {
-      "help": "[SOLO DEVNET] Imposta il valore GENESIS_FORK_VERSION. Deve essere una stringa JSON contenente un oggetto con le chiavi network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount e min_deposit_amount. Deve essere simile a quanto indicato in settings.py. Sovrascriverà la catena selezionata."
+      "help": "[SOLO DEVNET] Imposta il valore GENESIS_FORK_VERSION. Deve essere una stringa JSON contenente un oggetto con le chiavi network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount e min_deposit_amount. Deve essere simile a quanto indicato in settings.py. Sovrascriverà la catena selezionata. multiplier deve essere un intero JSON, e min_activation_amount e min_deposit_amount numeri JSON, senza virgolette."
     }
   },
   "generate_builder_keys": {

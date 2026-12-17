@@ -26,6 +26,7 @@ from ethstaker_deposit.utils.validation import (
     validate_password_strength,
     validate_signed_exit,
     verify_signed_exit_json,
+    validate_devnet_chain_setting,
     validate_devnet_chain_setting_json,
     validate_keystore_file,
     verify_bls_to_execution_change_json,
@@ -425,8 +426,8 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "1",
-        "min_deposit_amount": "1",
+        "multiplier": 1,
+        "min_deposit_amount": 1,
         "more_key": "value"
     }
     with pytest.raises(ValidationError):
@@ -438,7 +439,7 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "0"
+        "multiplier": 0
     }
 
     with pytest.raises(ValidationError):
@@ -450,7 +451,7 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "-4"
+        "multiplier": -4
     }
 
     with pytest.raises(ValidationError):
@@ -469,7 +470,7 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "1"
+        "multiplier": 1
     }
     assert validate_devnet_chain_setting_json(json.dumps(correct_devnet_chain_with_multiplier)) is True
 
@@ -478,8 +479,8 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "1",
-        "min_deposit_amount": "1"
+        "multiplier": 1,
+        "min_deposit_amount": 1
     }
     assert validate_devnet_chain_setting_json(
         json.dumps(correct_devnet_chain_with_multiplier_and_min_deposit_amount)) is True
@@ -489,7 +490,7 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "min_deposit_amount": "1",
+        "min_deposit_amount": 1,
         "compounding": "true"
     }
     with pytest.raises(ValidationError):
@@ -517,6 +518,16 @@ def test_validate_devnet_chain_setting_rejects_invalid_fixed_width_fields(field,
         validate_devnet_chain_setting_json(json.dumps(setting))
 
 
+def test_validate_devnet_chain_setting_keeps_numbers() -> None:
+    # The stored values are used in arithmetic, so they must stay numbers
+    setting = validate_devnet_chain_setting(None, None, json.dumps({
+        'network_name': 'custom', 'genesis_fork_version': '20000910', 'exit_fork_version': '04017000',
+        'multiplier': 3, 'min_activation_amount': 0.5, 'min_deposit_amount': 1,
+    }))
+    assert (setting.MULTIPLIER, setting.MIN_ACTIVATION_AMOUNT, setting.MIN_DEPOSIT_AMOUNT) == (3, 0.5, 1)
+    assert setting.MIN_DEPOSIT_AMOUNT * setting.MULTIPLIER * ETH2GWEI == 3 * ETH2GWEI
+
+
 @pytest.mark.parametrize('field, value', [
     ('network_name', ''),
     ('network_name', None),
@@ -524,10 +535,15 @@ def test_validate_devnet_chain_setting_rejects_invalid_fixed_width_fields(field,
     ('multiplier', -1),
     ('multiplier', 1.5),
     ('multiplier', True),
+    ('multiplier', '3'),
+    ('multiplier', 2.0),
     ('min_activation_amount', 0),
     ('min_activation_amount', -1),
     ('min_activation_amount', 'invalid'),
+    ('min_activation_amount', '32'),
+    ('min_activation_amount', None),
     ('min_deposit_amount', True),
+    ('min_deposit_amount', '1'),
 ])
 def test_validate_devnet_chain_setting_rejects_invalid_values(field, value) -> None:
     setting = {

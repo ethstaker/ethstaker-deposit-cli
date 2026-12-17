@@ -60,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "devnet 체인 설정에 인식할 수 없는 키가 포함되어 있습니다.",
     "err_devnet_chain_setting_too_large": "devnet_chain_setting의 JSON 문자열이 유효하지 않습니다. 최대 크기를 초과합니다.",
     "err_devnet_chain_setting_invalid_network_name": "devnet 체인 설정의 network_name이 유효하지 않습니다. 비어 있지 않은 문자열이어야 합니다.",
-    "err_devnet_chain_setting_invalid_number": "devnet 체인 설정의 숫자 값이 유효하지 않습니다.",
+    "err_devnet_chain_setting_invalid_number": "devnet 체인 설정의 숫자 값이 유효하지 않습니다. multiplier는 JSON 정수, min_activation_amount와 min_deposit_amount는 JSON 숫자여야 하며, 따옴표 없이 입력해야 합니다.",
     "err_devnet_chain_setting_positive_number": "devnet 체인 설정의 숫자 값은 양수여야 합니다.",
     "dynamic": {
       "invalid_genesis_fork_version": "devnet 체인 설정의 genesis_fork_version이 유효하지 않습니다. 정확히 4바이트의 16진수여야 합니다.",

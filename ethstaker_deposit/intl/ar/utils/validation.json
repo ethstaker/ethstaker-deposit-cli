@@ -60,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "يحتوي إعداد شبكة التطوير على مفاتيح غير معروفة.",
     "err_devnet_chain_setting_too_large": "سلسلة JSON الخاصة بـ devnet_chain_setting غير صالحة. إنها تتجاوز الحد الأقصى للحجم.",
     "err_devnet_chain_setting_invalid_network_name": "network_name غير صالح في إعداد شبكة التطوير. يجب أن يكون سلسلة غير فارغة.",
-    "err_devnet_chain_setting_invalid_number": "القيمة الرقمية في إعداد شبكة التطوير غير صالحة.",
+    "err_devnet_chain_setting_invalid_number": "القيمة الرقمية في إعداد شبكة التطوير غير صالحة. يجب أن يكون multiplier عددًا صحيحًا في JSON، وأن يكون min_activation_amount وmin_deposit_amount أرقامًا في JSON، دون علامات اقتباس.",
     "err_devnet_chain_setting_positive_number": "يجب أن تكون القيم الرقمية في إعداد شبكة التطوير موجبة.",
     "dynamic": {
       "invalid_genesis_fork_version": "genesis_fork_version غير صالح في إعداد شبكة التطوير. يجب أن يكون 4 بايت بالضبط بصيغة سداسية عشرية.",

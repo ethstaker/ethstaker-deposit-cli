@@ -60,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "Setarea de lanț devnet conține chei nerecunoscute.",
     "err_devnet_chain_setting_too_large": "Șir JSON invalid pentru devnet_chain_setting. Depășește dimensiunea maximă.",
     "err_devnet_chain_setting_invalid_network_name": "network_name invalid în setarea lanțului devnet. Trebuie să fie un șir nevid.",
-    "err_devnet_chain_setting_invalid_number": "Valoare numerică invalidă în setarea lanțului devnet.",
+    "err_devnet_chain_setting_invalid_number": "Valoare numerică invalidă în setarea lanțului devnet. multiplier trebuie să fie un număr întreg JSON, iar min_activation_amount și min_deposit_amount numere JSON, fără ghilimele.",
     "err_devnet_chain_setting_positive_number": "Valorile numerice din setarea lanțului devnet trebuie să fie pozitive.",
     "dynamic": {
       "invalid_genesis_fork_version": "genesis_fork_version invalid în setarea lanțului devnet. Trebuie să aibă exact 4 octeți în format hexazecimal.",

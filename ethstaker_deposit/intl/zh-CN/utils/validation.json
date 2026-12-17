@@ -60,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "devnet 链设置包含无法识别的键。",
     "err_devnet_chain_setting_too_large": "devnet_chain_setting 的 JSON 字符串无效。它超过了最大大小。",
     "err_devnet_chain_setting_invalid_network_name": "devnet 链设置中的 network_name 无效。它必须是非空字符串。",
-    "err_devnet_chain_setting_invalid_number": "devnet 链设置中的数值无效。",
+    "err_devnet_chain_setting_invalid_number": "devnet 链设置中的数值无效。multiplier 必须是 JSON 整数，min_activation_amount 和 min_deposit_amount 必须是 JSON 数字，均不加引号。",
     "err_devnet_chain_setting_positive_number": "devnet 链设置中的数值必须为正数。",
     "dynamic": {
       "invalid_genesis_fork_version": "devnet 链设置中的 genesis_fork_version 无效。它必须正好是 4 字节的十六进制值。",

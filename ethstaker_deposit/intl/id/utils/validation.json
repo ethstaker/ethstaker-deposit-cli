@@ -60,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "Pengaturan chain devnet berisi kunci yang tidak dikenali.",
     "err_devnet_chain_setting_too_large": "String JSON untuk devnet_chain_setting tidak valid. Ukurannya melebihi batas maksimum.",
     "err_devnet_chain_setting_invalid_network_name": "network_name dalam pengaturan chain devnet tidak valid. Nilainya harus berupa string yang tidak kosong.",
-    "err_devnet_chain_setting_invalid_number": "Nilai numerik dalam pengaturan chain devnet tidak valid.",
+    "err_devnet_chain_setting_invalid_number": "Nilai numerik dalam pengaturan chain devnet tidak valid. multiplier harus berupa bilangan bulat JSON, serta min_activation_amount dan min_deposit_amount berupa angka JSON, tanpa tanda kutip.",
     "err_devnet_chain_setting_positive_number": "Nilai numerik dalam pengaturan chain devnet harus positif.",
     "dynamic": {
       "invalid_genesis_fork_version": "genesis_fork_version dalam pengaturan chain devnet tidak valid. Nilainya harus tepat 4 byte dalam format heksadesimal.",

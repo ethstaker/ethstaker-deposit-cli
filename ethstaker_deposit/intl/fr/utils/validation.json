@@ -60,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "Le paramètre de chaîne devnet contient des clés non reconnues.",
     "err_devnet_chain_setting_too_large": "Chaîne JSON invalide pour devnet_chain_setting. Elle dépasse la taille maximale.",
     "err_devnet_chain_setting_invalid_network_name": "network_name invalide dans le paramètre de chaîne devnet. Il doit s'agir d'une chaîne non vide.",
-    "err_devnet_chain_setting_invalid_number": "Valeur numérique invalide dans le paramètre de chaîne devnet.",
+    "err_devnet_chain_setting_invalid_number": "Valeur numérique invalide dans le paramètre de chaîne devnet. multiplier doit être un entier JSON, et min_activation_amount et min_deposit_amount des nombres JSON, sans guillemets.",
     "err_devnet_chain_setting_positive_number": "Les valeurs numériques du paramètre de chaîne devnet doivent être positives.",
     "dynamic": {
       "invalid_genesis_fork_version": "genesis_fork_version invalide dans le paramètre de chaîne devnet. Il doit comporter exactement 4 octets hexadécimaux.",
