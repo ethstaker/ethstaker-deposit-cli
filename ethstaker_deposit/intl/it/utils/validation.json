@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "Nessun file trovato. Verifica il percorso fornito e riprova.",
     "err_invalid_keystore_file": "Il file trovato non è nel formato corretto per un keystore. Verifica che il percorso fornito punti a un file keystore e riprova.",
-    "err_unknown_keystore_file": "Si è verificato un errore imprevisto durante l'analisi o il caricamento del file keystore. Verifica che il percorso fornito punti a un file keystore e riprova."
+    "err_unknown_keystore_file": "Si è verificato un errore imprevisto durante l'analisi o il caricamento del file keystore. Verifica che il percorso fornito punti a un file keystore e riprova.",
+    "err_keystore_kdf_too_expensive": "Il keystore richiede più memoria o tempo di calcolo di quanto consentito da questo strumento (scrypt n*r*p oltre 2**24, o PBKDF2 c oltre 2**22). Verifica che il percorso fornito punti a un file keystore e riprova."
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "Stringa JSON non valida per devnet_chain_setting. Deve essere un oggetto JSON valido contenente almeno le chiavi network_name, genesis_fork_version ed exit_fork_version.",

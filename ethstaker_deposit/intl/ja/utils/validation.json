@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "ファイルが見つかりませんでした。指定されたパスを確認して、もう一度お試しください。",
     "err_invalid_keystore_file": "見つかったファイルは正しいキーストアファイル形式ではありません。指定されたパスがキーストアファイルを指していることを確認して、もう一度お試しください。",
-    "err_unknown_keystore_file": "キーストアファイルの解析または読み込み中に予期しないエラーが発生しました。指定されたパスがキーストアファイルを指していることを確認して、もう一度お試しください。"
+    "err_unknown_keystore_file": "キーストアファイルの解析または読み込み中に予期しないエラーが発生しました。指定されたパスがキーストアファイルを指していることを確認して、もう一度お試しください。",
+    "err_keystore_kdf_too_expensive": "このキーストアは、このツールが許可する以上のメモリまたは計算時間を必要とします（scrypt の n*r*p が 2**24 を超える、または PBKDF2 の c が 2**22 を超える）。指定されたパスがキーストアファイルを指していることを確認して、もう一度お試しください。"
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "devnet_chain_setting の JSON 文字列が無効です。network_name、genesis_fork_version、exit_fork_version のキーを少なくとも含む有効な JSON オブジェクトである必要があります。",

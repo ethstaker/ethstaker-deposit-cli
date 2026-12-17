@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "Tidak ada file yang ditemukan. Silakan verifikasi jalur yang diberikan dan coba lagi.",
     "err_invalid_keystore_file": "File yang ditemukan bukan dalam format file keystore yang benar. Silakan verifikasi bahwa jalur yang diberikan mengarah ke file keystore dan coba lagi.",
-    "err_unknown_keystore_file": "Terjadi kesalahan yang tidak terduga saat mencoba mengurai atau memuat file keystore. Silakan verifikasi bahwa jalur yang diberikan mengarah ke file keystore dan coba lagi."
+    "err_unknown_keystore_file": "Terjadi kesalahan yang tidak terduga saat mencoba mengurai atau memuat file keystore. Silakan verifikasi bahwa jalur yang diberikan mengarah ke file keystore dan coba lagi.",
+    "err_keystore_kdf_too_expensive": "Keystore meminta memori atau waktu komputasi lebih banyak daripada yang diizinkan alat ini (scrypt n*r*p di atas 2**24, atau PBKDF2 c di atas 2**22). Silakan verifikasi bahwa jalur yang diberikan mengarah ke file keystore dan coba lagi."
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "String JSON untuk devnet_chain_setting tidak valid. String tersebut harus berupa objek JSON valid yang setidaknya berisi kunci berikut: network_name, genesis_fork_version dan exit_fork_version.",

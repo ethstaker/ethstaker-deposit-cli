@@ -19,6 +19,7 @@ from ethstaker_deposit.utils.validation import (
     validate_password_strength,
     validate_signed_exit,
     validate_devnet_chain_setting_json,
+    validate_keystore_file,
     verify_bls_to_execution_change_json,
 )
 from ethstaker_deposit.utils.constants import (
@@ -561,3 +562,26 @@ def test_verify_bls_to_execution_change_json_rejects_truncated_file(tmp_path) ->
         input_withdrawal_address='0x00000000219ab540356cBB839Cbe05303d7705Fa',
         chain_setting=get_chain_setting('mainnet'),
     )
+
+
+@pytest.mark.parametrize(
+    'vector, params, valid',
+    [
+        ('test0.json', {'c': 2**18}, True),
+        ('test0.json', {'c': 2**40}, False),
+        ('test1.json', {'n': 2**18, 'r': 8}, True),
+        ('test1.json', {'n': 2**20, 'r': 1024}, False),
+    ]
+)
+def test_validate_keystore_file_rejects_expensive_kdf(tmp_path, vector, params, valid) -> None:
+    with open(f'tests/test_key_handling/keystore_test_vectors/{vector}', encoding='utf-8') as f:
+        keystore = json.load(f)
+    keystore['crypto']['kdf']['params'].update(params)
+    keystore_file = tmp_path / vector
+    keystore_file.write_text(json.dumps(keystore), encoding='utf-8')
+
+    if valid:
+        validate_keystore_file(str(keystore_file))
+    else:
+        with pytest.raises(ValidationError, match='more memory or computing time'):
+            validate_keystore_file(str(keystore_file))

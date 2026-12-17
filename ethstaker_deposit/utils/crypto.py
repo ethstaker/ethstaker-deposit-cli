@@ -14,6 +14,10 @@ from Crypto.Cipher import (  # noqa: S413
 )
 
 
+SCRYPT_MAX_COST = 2**24  # 8x the default 2**18 * 8 * 1; at most 2 GiB of memory
+PBKDF2_MAX_COUNT = 2**22  # 16x the default 2**18, a few seconds
+
+
 def SHA256(x: bytes) -> bytes:
     return _sha256.new(x).digest()
 
@@ -21,6 +25,8 @@ def SHA256(x: bytes) -> bytes:
 def scrypt(*, password: str, salt: str, n: int, r: int, p: int, dklen: int) -> bytes:
     if n * r * p < 2**20:  # 128 MB memory usage
         raise ValueError("The Scrypt parameters chosen are not secure.")
+    if n * r * p > SCRYPT_MAX_COST:
+        raise ValueError("The Scrypt parameters chosen are too expensive.")
     if n >= 2**(128 * r / 8):
         raise ValueError("The given `n` should be less than `2**(128 * r / 8)`."
                          f"\tGot `n={n}`, r={r}, 2**(128 * r / 8)={2**(128 * r / 8)}")
@@ -39,6 +45,8 @@ def PBKDF2(*, password: bytes, salt: bytes, dklen: int, c: int, prf: str) -> byt
         Ref: https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki#from-mnemonic-to-seed
         '''
         raise ValueError("The PBKDF2 parameters chosen are not secure.")
+    if c > PBKDF2_MAX_COUNT:
+        raise ValueError("The PBKDF2 parameters chosen are too expensive.")
     _hash = _sha256 if 'sha256' in prf else _sha512
     res = _PBKDF2(password=password, salt=salt, dkLen=dklen, count=c, hmac_hash_module=_hash)
     return res if isinstance(res, bytes) else res[0]  # PyCryptodome can return Tuple[bytes]

@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "Dosya bulunamadı. Lütfen sağlanan yolu doğrulayın ve tekrar deneyin.",
     "err_invalid_keystore_file": "Bulunan dosya doğru keystore dosyası biçiminde değil. Lütfen sağlanan yolun bir keystore dosyasına ait olduğunu doğrulayın ve tekrar deneyin.",
-    "err_unknown_keystore_file": "Keystore dosyası ayrıştırılmaya veya yüklenmeye çalışılırken beklenmeyen bir hata oluştu. Lütfen sağlanan yolun bir keystore dosyasına ait olduğunu doğrulayın ve tekrar deneyin."
+    "err_unknown_keystore_file": "Keystore dosyası ayrıştırılmaya veya yüklenmeye çalışılırken beklenmeyen bir hata oluştu. Lütfen sağlanan yolun bir keystore dosyasına ait olduğunu doğrulayın ve tekrar deneyin.",
+    "err_keystore_kdf_too_expensive": "Keystore, bu aracın izin verdiğinden daha fazla bellek veya işlem süresi istiyor (scrypt n*r*p 2**24'ün üzerinde veya PBKDF2 c 2**22'nin üzerinde). Lütfen sağlanan yolun bir keystore dosyasına ait olduğunu doğrulayın ve tekrar deneyin."
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "devnet_chain_setting için geçersiz JSON dizesi. En az şu anahtarları içeren geçerli bir JSON nesnesi olmalıdır: network_name, genesis_fork_version ve exit_fork_version.",
