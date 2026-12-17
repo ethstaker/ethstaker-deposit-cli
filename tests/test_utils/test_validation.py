@@ -5,7 +5,14 @@ from typing import (
     Any,
 )
 
+from py_ecc.bls import G2ProofOfPossession as bls
+
 from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.bls_to_execution_change_keystore import (
+    bls_to_execution_change_keystore_generation,
+    export_bls_to_execution_change_keystore_json,
+)
+from ethstaker_deposit.utils.exit_transaction import exit_transaction_generation, export_exit_transaction_json
 from ethstaker_deposit.settings import get_chain_setting, get_devnet_chain_setting
 from ethstaker_deposit.utils.validation import (
     normalize_input_list,
@@ -18,8 +25,13 @@ from ethstaker_deposit.utils.validation import (
     validate_yesno,
     validate_password_strength,
     validate_signed_exit,
+    verify_signed_exit_json,
     validate_devnet_chain_setting,
     validate_devnet_chain_setting_json,
+    validate_keystore_file,
+    verify_bls_to_execution_change_json,
+    validate_bls_to_execution_change_keystore,
+    verify_bls_to_execution_change_keystore_json,
 )
 from ethstaker_deposit.utils.constants import (
     BLS_WITHDRAWAL_PREFIX,
@@ -414,8 +426,8 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "1",
-        "min_deposit_amount": "1",
+        "multiplier": 1,
+        "min_deposit_amount": 1,
         "more_key": "value"
     }
     with pytest.raises(ValidationError):
@@ -427,7 +439,7 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "0"
+        "multiplier": 0
     }
 
     with pytest.raises(ValidationError):
@@ -439,7 +451,7 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "-4"
+        "multiplier": -4
     }
 
     with pytest.raises(ValidationError):
@@ -458,7 +470,7 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "1"
+        "multiplier": 1
     }
     assert validate_devnet_chain_setting_json(json.dumps(correct_devnet_chain_with_multiplier)) is True
 
@@ -467,8 +479,8 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "multiplier": "1",
-        "min_deposit_amount": "1"
+        "multiplier": 1,
+        "min_deposit_amount": 1
     }
     assert validate_devnet_chain_setting_json(
         json.dumps(correct_devnet_chain_with_multiplier_and_min_deposit_amount)) is True
@@ -478,7 +490,7 @@ def test_validate_devnet_chain_setting_json() -> None:
         "genesis_fork_version": "20000910",
         "exit_fork_version": "04017000",
         "genesis_validator_root": "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
-        "min_deposit_amount": "1",
+        "min_deposit_amount": 1,
         "compounding": "true"
     }
     with pytest.raises(ValidationError):
@@ -506,6 +518,16 @@ def test_validate_devnet_chain_setting_rejects_invalid_fixed_width_fields(field,
         validate_devnet_chain_setting_json(json.dumps(setting))
 
 
+def test_validate_devnet_chain_setting_keeps_numbers() -> None:
+    # The stored values are used in arithmetic, so they must stay numbers
+    setting = validate_devnet_chain_setting(None, None, json.dumps({
+        'network_name': 'custom', 'genesis_fork_version': '20000910', 'exit_fork_version': '04017000',
+        'multiplier': 3, 'min_activation_amount': 0.5, 'min_deposit_amount': 1,
+    }))
+    assert (setting.MULTIPLIER, setting.MIN_ACTIVATION_AMOUNT, setting.MIN_DEPOSIT_AMOUNT) == (3, 0.5, 1)
+    assert setting.MIN_DEPOSIT_AMOUNT * setting.MULTIPLIER * ETH2GWEI == 3 * ETH2GWEI
+
+
 @pytest.mark.parametrize('field, value', [
     ('network_name', ''),
     ('network_name', None),
@@ -513,10 +535,15 @@ def test_validate_devnet_chain_setting_rejects_invalid_fixed_width_fields(field,
     ('multiplier', -1),
     ('multiplier', 1.5),
     ('multiplier', True),
+    ('multiplier', '3'),
+    ('multiplier', 2.0),
     ('min_activation_amount', 0),
     ('min_activation_amount', -1),
     ('min_activation_amount', 'invalid'),
+    ('min_activation_amount', '32'),
+    ('min_activation_amount', None),
     ('min_deposit_amount', True),
+    ('min_deposit_amount', '1'),
 ])
 def test_validate_devnet_chain_setting_rejects_invalid_values(field, value) -> None:
     setting = {
@@ -539,7 +566,7 @@ def test_validate_devnet_chain_setting_allows_missing_root() -> None:
     assert validate_devnet_chain_setting_json(json.dumps(setting)) is True
 
 
-@pytest.mark.parametrize('chain_id, expected', [(1337, 1337), ('1337', 1337), (None, None)])
+@pytest.mark.parametrize('chain_id, expected', [(1337, 1337), (None, None)])
 def test_validate_devnet_chain_setting_chain_id(chain_id: Any, expected: int | None) -> None:
     setting = {'network_name': 'custom', 'genesis_fork_version': '20000910', 'exit_fork_version': '04017000'}
     if chain_id is not None:
@@ -547,7 +574,7 @@ def test_validate_devnet_chain_setting_chain_id(chain_id: Any, expected: int | N
     assert validate_devnet_chain_setting(None, None, json.dumps(setting)).CHAIN_ID == expected
 
 
-@pytest.mark.parametrize('chain_id', [0, -1, 1.5, 'x', True])
+@pytest.mark.parametrize('chain_id', [0, -1, 1.5, 'x', '1337', True])
 def test_validate_devnet_chain_setting_rejects_chain_id(chain_id: Any) -> None:
     setting = {'network_name': 'custom', 'genesis_fork_version': '20000910', 'exit_fork_version': '04017000',
                'chain_id': chain_id}
@@ -564,3 +591,89 @@ def test_validate_devnet_chain_setting_rejects_oversized_input() -> None:
     }
     with pytest.raises(ValidationError):
         validate_devnet_chain_setting_json(json.dumps(setting))
+
+
+def test_verify_bls_to_execution_change_json_rejects_truncated_file(tmp_path) -> None:
+    btec_file = tmp_path / 'bls_to_execution_change.json'
+    btec_file.write_text('[]', encoding='utf-8')
+
+    assert not verify_bls_to_execution_change_json(
+        str(btec_file),
+        [object()],
+        input_validator_indices=[0],
+        input_withdrawal_address='0x00000000219ab540356cBB839Cbe05303d7705Fa',
+        chain_setting=get_chain_setting('mainnet'),
+    )
+
+
+@pytest.mark.parametrize(
+    'vector, params, valid',
+    [
+        ('test0.json', {'c': 2**18}, True),
+        ('test0.json', {'c': 2**40}, False),
+        ('test1.json', {'n': 2**18, 'r': 8}, True),
+        ('test1.json', {'n': 2**20, 'r': 1024}, False),
+    ]
+)
+def test_validate_keystore_file_rejects_expensive_kdf(tmp_path, vector, params, valid) -> None:
+    with open(f'tests/test_key_handling/keystore_test_vectors/{vector}', encoding='utf-8') as f:
+        keystore = json.load(f)
+    keystore['crypto']['kdf']['params'].update(params)
+    keystore_file = tmp_path / vector
+    keystore_file.write_text(json.dumps(keystore), encoding='utf-8')
+
+    if valid:
+        validate_keystore_file(str(keystore_file))
+    else:
+        with pytest.raises(ValidationError, match='more memory or computing time'):
+            validate_keystore_file(str(keystore_file))
+
+
+@pytest.mark.parametrize('signed_index, signed_address, valid', [
+    (5, '0x00000000219ab540356cBB839Cbe05303d7705Fa', True),
+    (5, '0xcd60A5f152724480c3a95E4Ff4dacEEf4074854d', False),  # another address
+    (6, '0x00000000219ab540356cBB839Cbe05303d7705Fa', False),  # another index
+])
+def test_verify_bls_to_execution_change_keystore_json_binds_request(tmp_path, signed_index, signed_address,
+                                                                     valid) -> None:
+    chain_setting = get_chain_setting('mainnet')
+    signed = bls_to_execution_change_keystore_generation(
+        chain_setting=chain_setting, signing_key=42,
+        withdrawal_address=signed_address, validator_index=signed_index,
+    )
+    btec_file = export_bls_to_execution_change_keystore_json(str(tmp_path), signed, 0)
+    pubkey = bls.SkToPk(42).hex()
+
+    # Every file is validly signed by the same key; only the requested values can tell them apart
+    with open(btec_file, encoding='utf-8') as f:
+        message = json.load(f)
+    assert validate_bls_to_execution_change_keystore(
+        message['message']['validator_index'], message['message']['to_execution_address'],
+        message['signature'], pubkey, chain_setting)
+
+    assert verify_bls_to_execution_change_keystore_json(
+        btec_file, pubkey, chain_setting,
+        validator_index=5, withdrawal_address='0x00000000219AB540356cbb839cbe05303d7705fa',
+    ) == valid
+
+
+@pytest.mark.parametrize('signed_index, signed_epoch, valid', [
+    (5, 100, True),
+    (5, 101, False),  # another epoch
+    (6, 100, False),  # another index
+])
+def test_verify_signed_exit_json_binds_request(tmp_path, signed_index, signed_epoch, valid) -> None:
+    chain_setting = get_chain_setting('mainnet')
+    signed_exit = exit_transaction_generation(
+        chain_setting=chain_setting, signing_key=42, validator_index=signed_index, epoch=signed_epoch,
+    )
+    exit_file = export_exit_transaction_json(str(tmp_path), signed_exit, 0)
+    pubkey = bls.SkToPk(42).hex()
+
+    # Every file is validly signed by the same key; only the requested values can tell them apart
+    with open(exit_file, encoding='utf-8') as f:
+        exit_json = json.load(f)
+    assert validate_signed_exit(exit_json['message']['validator_index'], exit_json['message']['epoch'],
+                                exit_json['signature'], pubkey, chain_setting)
+
+    assert verify_signed_exit_json(exit_file, pubkey, chain_setting, validator_index=5, epoch=100) == valid

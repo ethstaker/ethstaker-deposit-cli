@@ -10,6 +10,7 @@ from py_ecc.bls import G2ProofOfPossession as bls
 from typing import Any
 
 from ethstaker_deposit.cli.generate_keys import get_default_amount, get_amount_prompt_from_template
+from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.keystore import Keystore
 from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
@@ -30,7 +31,7 @@ from ethstaker_deposit.utils.constants import (
     COMPOUNDING_WITHDRAWAL_PREFIX,
 )
 from ethstaker_deposit.utils.export_data import export_deposit_data_json
-from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
+from ethstaker_deposit.utils.symlink import create_output_directory
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils.ssz import (
     DepositData,
@@ -143,7 +144,7 @@ def partial_deposit(
         output_folder: str,
         **kwargs: Any) -> None:
     folder = os.path.join(output_folder, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
-    warn_if_output_directory_symlink(folder)
+    create_output_directory(folder)
 
     try:
         secret_bytes = keystore.decrypt(keystore_password)
@@ -179,9 +180,6 @@ def partial_deposit(
         signature=signature
     )
 
-    if not os.path.exists(folder):
-        os.mkdir(folder)
-
     click.echo(load_text(['msg_partial_deposit_creation']))
     deposit_data = signed_deposit.as_dict()  # type: ignore[no-untyped-call]
     deposit_data.update({'deposit_message_root': deposit_message.hash_tree_root})
@@ -196,9 +194,14 @@ def partial_deposit(
     with open(saved_folder, encoding='utf-8') as f:
         deposit_json = json.load(f)
 
-    if (not validate_deposit(deposit_json[0], chain_setting)):
-        click.echo(load_text(['err_verify_partial_deposit']))
-        return
+    deposit = deposit_json[0] if len(deposit_json) == 1 else None
+    if (deposit is None
+            or deposit['pubkey'] != bls.SkToPk(signing_key).hex()
+            or deposit['withdrawal_credentials'] != withdrawal_credentials.hex()
+            or deposit['amount'] != amount
+            or deposit['fork_version'] != chain_setting.GENESIS_FORK_VERSION.hex()
+            or not validate_deposit(deposit, chain_setting)):
+        raise ValidationError(load_text(['err_verify_partial_deposit']))
 
     click.echo(load_text(['msg_creation_success']) + saved_folder)
     if not config.non_interactive:

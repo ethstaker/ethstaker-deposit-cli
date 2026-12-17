@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "Aucun fichier n'a été trouvé. Vérifiez le chemin fourni et réessayez.",
     "err_invalid_keystore_file": "Le fichier trouvé n'est pas au format keystore correct. Vérifiez que le chemin fourni pointe vers un fichier keystore et réessayez.",
-    "err_unknown_keystore_file": "Une erreur inattendue s'est produite lors de l'analyse ou du chargement du fichier keystore. Vérifiez que le chemin fourni pointe vers un fichier keystore et réessayez."
+    "err_unknown_keystore_file": "Une erreur inattendue s'est produite lors de l'analyse ou du chargement du fichier keystore. Vérifiez que le chemin fourni pointe vers un fichier keystore et réessayez.",
+    "err_keystore_kdf_too_expensive": "Le keystore demande plus de mémoire ou de temps de calcul que cet outil ne le permet (scrypt n*r*p supérieur à 2**24, ou PBKDF2 c supérieur à 2**22). Vérifiez que le chemin fourni pointe vers un fichier keystore et réessayez."
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "Chaîne JSON invalide pour devnet_chain_setting. Elle doit être un objet JSON valide contenant au moins les clés suivantes : network_name, genesis_fork_version et exit_fork_version.",
@@ -59,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "Le paramètre de chaîne devnet contient des clés non reconnues.",
     "err_devnet_chain_setting_too_large": "Chaîne JSON invalide pour devnet_chain_setting. Elle dépasse la taille maximale.",
     "err_devnet_chain_setting_invalid_network_name": "network_name invalide dans le paramètre de chaîne devnet. Il doit s'agir d'une chaîne non vide.",
-    "err_devnet_chain_setting_invalid_number": "Valeur numérique invalide dans le paramètre de chaîne devnet.",
+    "err_devnet_chain_setting_invalid_number": "Valeur numérique invalide dans le paramètre de chaîne devnet. multiplier doit être un entier JSON, et min_activation_amount et min_deposit_amount des nombres JSON, sans guillemets.",
     "err_devnet_chain_setting_positive_number": "Les valeurs numériques du paramètre de chaîne devnet doivent être positives.",
     "dynamic": {
       "invalid_genesis_fork_version": "genesis_fork_version invalide dans le paramètre de chaîne devnet. Il doit comporter exactement 4 octets hexadécimaux.",

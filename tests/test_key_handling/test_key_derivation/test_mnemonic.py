@@ -1,5 +1,5 @@
 import os
-from ethstaker_deposit.exceptions import MultiLanguageError
+from ethstaker_deposit.exceptions import MultiLanguageError, ValidationError
 import pytest
 import json
 from collections.abc import Sequence
@@ -117,3 +117,15 @@ def test_determine_mnemonic_language_error() -> None:
         determine_mnemonic_language('these are not words', WORD_LISTS_PATH)
     except ValueError as e:
         assert e
+
+
+@pytest.mark.parametrize('corrupt', ['duplicates', 'one_word_changed'])
+def test_get_mnemonic_rejects_corrupt_word_list(tmp_path, corrupt: str) -> None:
+    words = list(_get_word_list('english', WORD_LISTS_PATH))
+    if corrupt == 'duplicates':
+        words = ['abandon'] * 2048
+    else:
+        words[1000] = 'zzzz'
+    (tmp_path / 'english.txt').write_text('\n'.join(words) + '\n', encoding='utf-8')
+    with pytest.raises(ValidationError):
+        get_mnemonic(language='english', words_path=str(tmp_path))

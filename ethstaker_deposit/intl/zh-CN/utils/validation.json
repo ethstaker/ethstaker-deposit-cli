@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "未找到文件。请检查提供的路径后重试。",
     "err_invalid_keystore_file": "找到的文件不是正确的密钥库文件格式。请确认提供的路径指向密钥库文件后重试。",
-    "err_unknown_keystore_file": "解析或加载密钥库文件时发生意外错误。请确认提供的路径指向密钥库文件后重试。"
+    "err_unknown_keystore_file": "解析或加载密钥库文件时发生意外错误。请确认提供的路径指向密钥库文件后重试。",
+    "err_keystore_kdf_too_expensive": "该密钥库需要的内存或计算时间超过本工具允许的上限（scrypt n*r*p 超过 2**24，或 PBKDF2 c 超过 2**22）。请确认提供的路径指向密钥库文件后重试。"
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "devnet_chain_setting 的 JSON 字符串无效。它应为至少包含以下键的有效 JSON 对象：network_name、genesis_fork_version 和 exit_fork_version。",
@@ -59,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "devnet 链设置包含无法识别的键。",
     "err_devnet_chain_setting_too_large": "devnet_chain_setting 的 JSON 字符串无效。它超过了最大大小。",
     "err_devnet_chain_setting_invalid_network_name": "devnet 链设置中的 network_name 无效。它必须是非空字符串。",
-    "err_devnet_chain_setting_invalid_number": "devnet 链设置中的数值无效。",
+    "err_devnet_chain_setting_invalid_number": "devnet 链设置中的数值无效。multiplier 必须是 JSON 整数，min_activation_amount 和 min_deposit_amount 必须是 JSON 数字，均不加引号。",
     "err_devnet_chain_setting_positive_number": "devnet 链设置中的数值必须为正数。",
     "dynamic": {
       "invalid_genesis_fork_version": "devnet 链设置中的 genesis_fork_version 无效。它必须正好是 4 字节的十六进制值。",

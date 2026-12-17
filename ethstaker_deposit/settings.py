@@ -23,7 +23,7 @@ class BaseChainSetting(NamedTuple):
                 f'  - Exit fork version: {self.EXIT_FORK_VERSION.hex()}\n'
                 f'  - Genesis validators root: {gvr_value}\n'
                 f'  - Multiplier: {self.MULTIPLIER}\n'
-                f'  - Minimum activation amount: {self.MIN_ACTIVATION_AMOUNT}'
+                f'  - Minimum activation amount: {self.MIN_ACTIVATION_AMOUNT}\n'
                 f'  - Minimum deposit amount: {self.MIN_DEPOSIT_AMOUNT}\n'
                 f'  - Chain ID: {self.CHAIN_ID}')
 
@@ -31,7 +31,6 @@ class BaseChainSetting(NamedTuple):
 MAINNET = 'mainnet'
 SEPOLIA = 'sepolia'
 HOODI = 'hoodi'
-PLATABERGET = 'plataberget'
 EPHEMERY = 'ephemery'
 GNOSIS = 'gnosis'
 CHIADO = 'chiado'
@@ -57,13 +56,6 @@ HoodiSetting = BaseChainSetting(
     EXIT_FORK_VERSION=bytes.fromhex('40000910'),
     GENESIS_VALIDATORS_ROOT=bytes.fromhex('212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f'),
     CHAIN_ID=560048)
-# Plataberget setting
-PlatabergetSetting = BaseChainSetting(
-    NETWORK_NAME=PLATABERGET,
-    GENESIS_FORK_VERSION=bytes.fromhex('10733183'),
-    EXIT_FORK_VERSION=bytes.fromhex('40733183'),
-    GENESIS_VALIDATORS_ROOT=bytes.fromhex('bb4a1a9e3f7f4e10edcd734e4acc3b5ffd4f830efe0af2748fa458cfee5d2658'),
-    CHAIN_ID=7091047534)
 # Ephemery setting
 # From https://github.com/ephemery-testnet/ephemery-genesis/blob/master/values.env
 EphemerySetting = BaseChainSetting(
@@ -94,11 +86,11 @@ ChiadoSetting = BaseChainSetting(
     MIN_ACTIVATION_AMOUNT=1,
     MIN_DEPOSIT_AMOUNT=0.03125,
     CHAIN_ID=10200)
+
 ALL_CHAINS: dict[str, BaseChainSetting] = {
     MAINNET: MainnetSetting,
     SEPOLIA: SepoliaSetting,
     HOODI: HoodiSetting,
-    PLATABERGET: PlatabergetSetting,
     EPHEMERY: EphemerySetting,
     GNOSIS: GnosisSetting,
     CHIADO: ChiadoSetting,

@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "ファイルが見つかりませんでした。指定されたパスを確認して、もう一度お試しください。",
     "err_invalid_keystore_file": "見つかったファイルは正しいキーストアファイル形式ではありません。指定されたパスがキーストアファイルを指していることを確認して、もう一度お試しください。",
-    "err_unknown_keystore_file": "キーストアファイルの解析または読み込み中に予期しないエラーが発生しました。指定されたパスがキーストアファイルを指していることを確認して、もう一度お試しください。"
+    "err_unknown_keystore_file": "キーストアファイルの解析または読み込み中に予期しないエラーが発生しました。指定されたパスがキーストアファイルを指していることを確認して、もう一度お試しください。",
+    "err_keystore_kdf_too_expensive": "このキーストアは、このツールが許可する以上のメモリまたは計算時間を必要とします（scrypt の n*r*p が 2**24 を超える、または PBKDF2 の c が 2**22 を超える）。指定されたパスがキーストアファイルを指していることを確認して、もう一度お試しください。"
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "devnet_chain_setting の JSON 文字列が無効です。network_name、genesis_fork_version、exit_fork_version のキーを少なくとも含む有効な JSON オブジェクトである必要があります。",
@@ -59,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "devnet chain setting に認識されないキーが含まれています。",
     "err_devnet_chain_setting_too_large": "devnet_chain_setting の JSON 文字列が無効です。最大サイズを超えています。",
     "err_devnet_chain_setting_invalid_network_name": "devnet chain setting の network_name が無効です。空でない文字列である必要があります。",
-    "err_devnet_chain_setting_invalid_number": "devnet chain setting の数値が無効です。",
+    "err_devnet_chain_setting_invalid_number": "devnet chain setting の数値が無効です。multiplier は JSON の整数、min_activation_amount と min_deposit_amount は JSON の数値で、引用符なしで指定する必要があります。",
     "err_devnet_chain_setting_positive_number": "devnet chain setting の数値は正である必要があります。",
     "dynamic": {
       "invalid_genesis_fork_version": "devnet chain setting の genesis_fork_version が無効です。正確に 4 バイトの 16 進数である必要があります。",

@@ -50,9 +50,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
 def test_script_mismatched_credentials(deposit_cli_installed, cli_output_folder) -> None:
     '''
     When the supplied BLS withdrawal credentials do not match the mnemonic, the
-    CLI reports the mismatch but currently exits 0 and writes no change file
-    (see generate_bls_to_execution_change.py, which echoes `[Error]` and returns
-    without raising). This documents the current process-level behavior.
+    CLI reports the mismatch on stderr, exits 1 and writes no change file.
     '''
     my_folder_path = cli_output_folder
 
@@ -69,8 +67,8 @@ def test_script_mismatched_credentials(deposit_cli_installed, cli_output_folder)
         '--withdrawal_address', '0x3434343434343434343434343434343434343434',
     )
 
-    assert result.returncode == 0
-    assert b'[Error]' in result.stdout
+    assert result.returncode == 1
+    assert b'does not match' in result.stderr
 
     bls_to_execution_changes_folder_path = os.path.join(my_folder_path, DEFAULT_BLS_TO_EXECUTION_CHANGES_FOLDER_NAME)
     assert os.path.exists(bls_to_execution_changes_folder_path)

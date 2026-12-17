@@ -7,9 +7,12 @@ from decimal import Decimal
 from click.testing import CliRunner
 
 from eth_utils import to_normalized_address, decode_hex
+from py_ecc.bls import G2ProofOfPossession as bls
 
+from ethstaker_deposit.cli import partial_deposit
 from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.deposit import cli
+from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import get_chain_setting, get_devnet_chain_setting
 from ethstaker_deposit.utils.constants import (
     DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME,
@@ -18,6 +21,13 @@ from ethstaker_deposit.utils.constants import (
     COMPOUNDING_WITHDRAWAL_PREFIX,
     DEFAULT_ACTIVATION_AMOUNT,
     ETH2GWEI,
+)
+from ethstaker_deposit.utils.export_data import export_deposit_data_json
+from ethstaker_deposit.utils.ssz import (
+    DepositData,
+    DepositMessage,
+    compute_deposit_domain,
+    compute_signing_root,
 )
 from .helpers import clean_key_folder, clean_partial_deposit_folder
 from tests.shared_helpers import clean_folder, get_permissions
@@ -544,5 +554,54 @@ def test_invalid_custom_network_json() -> None:
     deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('bls_deposit_data')]
 
     assert len(deposit_files) == 0
+
+    clean_partial_deposit_folder(my_folder_path)
+
+
+def test_partial_deposit_rejects_substituted_deposit(monkeypatch) -> None:
+    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
+    clean_partial_deposit_folder(my_folder_path)
+    os.makedirs(partial_deposit_folder, exist_ok=True)
+
+    chain_settings = get_chain_setting()
+    password = "MyPasswordIs"
+    withdrawal_address = "0xcd60A5f152724480c3a95E4Ff4dacEEf4074854d"
+    mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    credential = Credential(mnemonic=mnemonic,
+                            mnemonic_password="",
+                            index=0,
+                            amount=32000000000,
+                            chain_setting=chain_settings,
+                            hex_withdrawal_address=to_normalized_address(withdrawal_address),
+                            compounding=False)
+    keystore_file_folder = credential.save_signing_keystore(password, partial_deposit_folder, time.time())
+
+    # Write a valid, self-consistent deposit for another validator key instead of the operator's
+    def export_attacker_deposit(folder, timestamp, deposit_data):
+        message = DepositMessage(
+            pubkey=bls.SkToPk(42),
+            withdrawal_credentials=deposit_data[0]['withdrawal_credentials'],
+            amount=deposit_data[0]['amount'],
+        )
+        domain = compute_deposit_domain(fork_version=chain_settings.GENESIS_FORK_VERSION)
+        signed = DepositData(**message.as_dict(), signature=bls.Sign(42, compute_signing_root(message, domain)))
+        attacker_deposit = dict(deposit_data[0], **signed.as_dict(), deposit_data_root=signed.hash_tree_root)
+        return export_deposit_data_json(folder, timestamp, [attacker_deposit])
+
+    monkeypatch.setattr(partial_deposit, 'export_deposit_data_json', export_attacker_deposit)
+
+    runner = CliRunner()
+    inputs = ['english', 'mainnet', password, '32', withdrawal_address, withdrawal_address, 'no']
+    arguments = [
+        '--ignore_connectivity',
+        'partial-deposit',
+        '--keystore', keystore_file_folder,
+        '--output_folder', my_folder_path,
+    ]
+    result = runner.invoke(cli, arguments, input='\n'.join(inputs) + '\n')
+    assert result.exit_code == 1
+    assert isinstance(result.exception, ValidationError)
+    assert 'Success' not in result.output
 
     clean_partial_deposit_folder(my_folder_path)

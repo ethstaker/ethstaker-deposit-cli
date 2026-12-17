@@ -18,7 +18,7 @@ from ethstaker_deposit.utils.click import (
     jit_option,
 )
 from ethstaker_deposit.utils.constants import DEFAULT_EXIT_TRANSACTION_FOLDER_NAME
-from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
+from ethstaker_deposit.utils.symlink import create_output_directory
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils.validation import (
     validate_int_range,
@@ -96,9 +96,7 @@ def exit_transaction_mnemonic(
         **kwargs: Any) -> None:
 
     folder = os.path.join(output_folder, DEFAULT_EXIT_TRANSACTION_FOLDER_NAME)
-    warn_if_output_directory_symlink(folder)
-    if not os.path.exists(folder):
-        os.mkdir(folder)
+    create_output_directory(folder)
     clear_terminal()
 
     validate_genesis_validators_root(chain_setting)
@@ -151,7 +149,9 @@ def exit_transaction_mnemonic(
         executor_kwargs = [{
             'file_folder': file,
             'credential': credential,
-        } for file, credential in zip(transaction_filefolders, credentials)]
+            'validator_index': validator_index,
+            'epoch': epoch,
+        } for file, credential, validator_index in zip(transaction_filefolders, credentials, validator_indices)]
 
         with concurrent.futures.ProcessPoolExecutor() as executor:
             for valid_exit in executor.map(_exit_verifier, executor_kwargs):

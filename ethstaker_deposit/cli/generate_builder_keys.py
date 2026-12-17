@@ -34,6 +34,7 @@ from ethstaker_deposit.utils.intl import (
     closest_match,
     load_text,
 )
+from ethstaker_deposit.utils.symlink import create_output_directory
 from ethstaker_deposit.utils.terminal import clear_terminal
 from ethstaker_deposit.settings import (
     MAINNET,
@@ -169,9 +170,8 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
 
     amounts = [builder_amount] * num_builders
     folder = os.path.join(folder, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
+    create_output_directory(folder)
 
-    if not os.path.exists(folder):
-        os.mkdir(folder)
     clear_terminal()
     click.echo(RHINO_0)
     click.echo(load_text(['msg_key_creation']))

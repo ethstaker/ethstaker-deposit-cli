@@ -96,7 +96,7 @@ make build_linux
 make build_macos
 ```
 
-These targets look for `python3.<xx>` matching the current build Python version, create or reuse the `venv/` environment with that interpreter, and install the pinned build dependencies. If an existing `venv/` was created with another Python version, it is recreated automatically.
+These targets look for `python3.<xx>` matching the current build Python version, create or reuse the `.venv/` environment with that interpreter, and install the pinned build dependencies. If an existing `.venv/` was created with another Python version, it is recreated automatically.
 
 If Python is installed under a non-standard path, provide it explicitly:
 
@@ -104,7 +104,7 @@ If Python is installed under a non-standard path, provide it explicitly:
 make BUILD_PYTHON=/path/to/python3.<xx> build_linux
 ```
 
-The general development targets, such as `venv_test` and `venv_lint`, use `python3` by default. That interpreter must satisfy the `requires-python` range in `pyproject.toml`; override it with `PYTHON` when needed:
+The general development targets, such as `venv_test` and `venv_lint`, use the build Python, `python3.14`, by default. That interpreter must satisfy the `requires-python` range in `pyproject.toml`; override it with `PYTHON` when needed:
 
 ```sh
 make PYTHON=python3.15 venv_test

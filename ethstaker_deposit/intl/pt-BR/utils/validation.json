@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "Nenhum arquivo foi encontrado. Verifique o caminho fornecido e tente novamente.",
     "err_invalid_keystore_file": "O arquivo encontrado não está no formato correto de arquivo keystore. Verifique se o caminho fornecido aponta para um arquivo keystore e tente novamente.",
-    "err_unknown_keystore_file": "Ocorreu um erro inesperado ao tentar analisar ou carregar o arquivo keystore. Verifique se o caminho fornecido aponta para um arquivo keystore e tente novamente."
+    "err_unknown_keystore_file": "Ocorreu um erro inesperado ao tentar analisar ou carregar o arquivo keystore. Verifique se o caminho fornecido aponta para um arquivo keystore e tente novamente.",
+    "err_keystore_kdf_too_expensive": "O keystore exige mais memória ou tempo de processamento do que esta ferramenta permite (scrypt n*r*p acima de 2**24, ou PBKDF2 c acima de 2**22). Verifique se o caminho fornecido aponta para um arquivo keystore e tente novamente."
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "String JSON inválida para devnet_chain_setting. Deve ser um objeto JSON válido que contenha pelo menos as seguintes chaves: network_name, genesis_fork_version e exit_fork_version.",
@@ -59,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "A configuração de cadeia devnet contém chaves não reconhecidas.",
     "err_devnet_chain_setting_too_large": "String JSON inválida para devnet_chain_setting. Ela excede o tamanho máximo.",
     "err_devnet_chain_setting_invalid_network_name": "network_name inválido na configuração da cadeia devnet. Deve ser uma string não vazia.",
-    "err_devnet_chain_setting_invalid_number": "Valor numérico inválido na configuração da cadeia devnet.",
+    "err_devnet_chain_setting_invalid_number": "Valor numérico inválido na configuração da cadeia devnet. multiplier deve ser um inteiro JSON, e min_activation_amount e min_deposit_amount números JSON, sem aspas.",
     "err_devnet_chain_setting_positive_number": "Os valores numéricos na configuração da cadeia devnet devem ser positivos.",
     "dynamic": {
       "invalid_genesis_fork_version": "genesis_fork_version inválido na configuração da cadeia devnet. Deve ter exatamente 4 bytes em formato hexadecimal.",

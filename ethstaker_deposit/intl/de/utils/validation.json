@@ -45,7 +45,8 @@
   "validate_keystore_file": {
     "err_file_not_found": "Es wurde keine Datei gefunden. Bitte überprüfen Sie den angegebenen Pfad und versuchen Sie es erneut.",
     "err_invalid_keystore_file": "Die gefundene Datei weist nicht das richtige Keystore-Dateiformat auf. Bitte überprüfen Sie, ob der angegebene Pfad auf eine Keystore-Datei verweist, und versuchen Sie es erneut.",
-    "err_unknown_keystore_file": "Beim Parsen oder Laden der Keystore-Datei ist ein unerwarteter Fehler aufgetreten. Bitte überprüfen Sie, ob der angegebene Pfad auf eine Keystore-Datei verweist, und versuchen Sie es erneut."
+    "err_unknown_keystore_file": "Beim Parsen oder Laden der Keystore-Datei ist ein unerwarteter Fehler aufgetreten. Bitte überprüfen Sie, ob der angegebene Pfad auf eine Keystore-Datei verweist, und versuchen Sie es erneut.",
+    "err_keystore_kdf_too_expensive": "Der Keystore verlangt mehr Arbeitsspeicher oder Rechenzeit, als dieses Tool zulässt (scrypt n*r*p über 2**24 oder PBKDF2 c über 2**22). Bitte überprüfen Sie, ob der angegebene Pfad auf eine Keystore-Datei verweist, und versuchen Sie es erneut."
   },
   "validate_devnet_chain_setting": {
     "err_invalid_devnet_chain_setting": "Ungültiger JSON-String für devnet_chain_setting. Er muss ein gültiges JSON-Objekt enthalten, das mindestens die folgenden Schlüssel enthält: network_name, genesis_fork_version und exit_fork_version.",
@@ -59,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "Die Devnet-Chain-Einstellung enthält nicht erkannte Schlüssel.",
     "err_devnet_chain_setting_too_large": "Ungültige JSON-Zeichenfolge für devnet_chain_setting. Sie überschreitet die maximale Größe.",
     "err_devnet_chain_setting_invalid_network_name": "Ungültiger network_name in der Devnet-Chain-Einstellung. Er muss eine nicht leere Zeichenfolge sein.",
-    "err_devnet_chain_setting_invalid_number": "Ungültiger numerischer Wert in der Devnet-Chain-Einstellung.",
+    "err_devnet_chain_setting_invalid_number": "Ungültiger numerischer Wert in der Devnet-Chain-Einstellung. multiplier muss eine JSON-Ganzzahl sein, min_activation_amount und min_deposit_amount JSON-Zahlen, jeweils ohne Anführungszeichen.",
     "err_devnet_chain_setting_positive_number": "Numerische Werte in der Devnet-Chain-Einstellung müssen positiv sein.",
     "dynamic": {
       "invalid_genesis_fork_version": "Ungültiger genesis_fork_version in der Devnet-Chain-Einstellung. Er muss genau 4 Bytes im Hexadezimalformat umfassen.",

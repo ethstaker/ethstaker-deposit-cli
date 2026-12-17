@@ -4,7 +4,7 @@ from unicodedata import normalize
 from secrets import randbits
 from collections.abc import Sequence
 
-from ethstaker_deposit.exceptions import MultiLanguageError
+from ethstaker_deposit.exceptions import MultiLanguageError, ValidationError
 from ethstaker_deposit.utils.constants import (
     MNEMONIC_LANG_OPTIONS,
 )
@@ -16,6 +16,20 @@ from ethstaker_deposit.utils.file_handling import (
     resource_path,
 )
 
+# SHA-256 of each BIP39 word list, as its words joined by '\n', to catch a corrupted file
+WORD_LIST_SHA256 = {
+    'chinese_simplified': '106cc8387ac3fc7d44ca1072e30a0b27ed017b1d377501bb909c2833ef60c186',
+    'chinese_traditional': '407312f9014543242bd157c255125a753ac60128fc15883a33b8685a9328b0cc',
+    'czech': '63a3babb46c556473cd58ddf195dcd2a91aff3674a9656efa6e0ad8598875f3e',
+    'english': '187db04a869dd9bc7be80d21a86497d692c0db6abd3aa8cb6be5d618ff757fae',
+    'french': 'b8caec12319d0ffb127c84e42c8866c86a54ac9951fe2cfbf902d35552c65e4f',
+    'italian': 'ffefe450a4be8015d9c291d6ae305ab7e814e822113fa874268c3074af42b27e',
+    'japanese': 'a3c2aa5c689341519e8a579e28d2956910313e372b04cf0f31baef40dc44d69c',
+    'korean': 'e7375c57574d3f2db755dedda43ff20d6166e2f0cad4c9618b6f7929b8b39aed',
+    'portuguese': '882265ece9ce1178b9fe47463d571dfa399c6fc7cb17895eb2767f1930c945eb',
+    'spanish': '2f06d28020d49115a2e502fb6042aaa593e90773edb947685482d05ee2af6a03',
+}
+
 
 def _get_word_list(language: str, path: str) -> Sequence[str]:
     """
@@ -25,7 +39,11 @@ def _get_word_list(language: str, path: str) -> Sequence[str]:
     """
     path = resource_path(path)
     dirty_list = open(os.path.join(path, f'{language}.txt'), encoding='utf-8').readlines()
-    return [word.replace('\n', '') for word in dirty_list]
+    word_list = [word.replace('\n', '') for word in dirty_list]
+    # ValidationError, not ValueError: reconstruct_mnemonic would swallow a ValueError
+    if SHA256('\n'.join(word_list).encode('utf-8')).hex() != WORD_LIST_SHA256[language]:
+        raise ValidationError(f"The {language} word list in {path} is corrupt.")
+    return word_list
 
 
 def _index_to_word(word_list: Sequence[str], index: int) -> str:

@@ -29,7 +29,7 @@
         "prompt": "Veuillez choisir le nom du réseau ou de la chaîne (mainnet ou testnet)"
       },
       "arg_devnet_chain_setting": {
-        "help": "[DEVNET UNIQUEMENT] Définit une valeur spécifique pour EXIT_FORK_VERSION et GENESIS_VALIDATORS_ROOT. Il doit s'agir d'une chaîne JSON contenant un objet avec les clés suivantes : network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount et min_deposit_amount. Elle doit être similaire à ce que vous pouvez trouver dans settings.py. Cela remplacera toute chaîne sélectionnée."
+        "help": "[DEVNET UNIQUEMENT] Définit une valeur spécifique pour EXIT_FORK_VERSION et GENESIS_VALIDATORS_ROOT. Il doit s'agir d'une chaîne JSON contenant un objet avec les clés suivantes : network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount et min_deposit_amount. Elle doit être similaire à ce que vous pouvez trouver dans settings.py. Cela remplacera toute chaîne sélectionnée. multiplier doit être un entier JSON, et min_activation_amount et min_deposit_amount des nombres JSON, sans guillemets."
       }
     }
   }
