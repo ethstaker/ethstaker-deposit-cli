@@ -30,7 +30,7 @@
     "err_verify_btec": "Failed to verify the bls_to_execution_change JSON files.",
     "dynamic": {
       "arg_devnet_chain_setting": {
-        "help": "[DEVNET ONLY] Set a specific GENESIS_FORK_VERSION and GENESIS_VALIDATORS_ROOT value. This should be a JSON string containing an object with the following keys: network_name, genesis_fork_version, exit_fork_versio, genesis_validator_root, multiplier, min_activation_amount and min_deposit_amount. It should be similar to what you can find in settings.py. This will override any selected chain."
+        "help": "[DEVNET ONLY] Set a specific GENESIS_FORK_VERSION and GENESIS_VALIDATORS_ROOT value. This should be a JSON string containing an object with the following keys: network_name, genesis_fork_version, exit_fork_versio, genesis_validator_root, multiplier, min_activation_amount and min_deposit_amount. It should be similar to what you can find in settings.py. This will override any selected chain. multiplier must be a JSON integer, and min_activation_amount and min_deposit_amount JSON numbers, without quotes."
       },
       "arg_chain": {
         "help": "The name of Ethereum PoS chain you are targeting. Use \"mainnet\" if you are depositing ETH",

@@ -39,7 +39,7 @@
         "prompt": "Επιλέξτε το όνομα του δικτύου/της αλυσίδας (mainnet ή testnet)"
       },
       "arg_devnet_chain_setting": {
-        "help": "[DEVNET ONLY] Ορίστε συγκεκριμένη τιμή GENESIS_FORK_VERSION. Αυτό πρέπει να είναι μια συμβολοσειρά JSON που περιέχει ένα αντικείμενο με τα ακόλουθα κλειδιά: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount και min_deposit_amount. Πρέπει να είναι παρόμοιο με αυτό που θα βρείτε στο settings.py. Αυτό θα παρακάμψει οποιαδήποτε επιλεγμένη αλυσίδα."
+        "help": "[DEVNET ONLY] Ορίστε συγκεκριμένη τιμή GENESIS_FORK_VERSION. Αυτό πρέπει να είναι μια συμβολοσειρά JSON που περιέχει ένα αντικείμενο με τα ακόλουθα κλειδιά: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount και min_deposit_amount. Πρέπει να είναι παρόμοιο με αυτό που θα βρείτε στο settings.py. Αυτό θα παρακάμψει οποιαδήποτε επιλεγμένη αλυσίδα. Το multiplier πρέπει να είναι ακέραιος JSON, και τα min_activation_amount και min_deposit_amount αριθμοί JSON, χωρίς εισαγωγικά."
       }
     }
   }

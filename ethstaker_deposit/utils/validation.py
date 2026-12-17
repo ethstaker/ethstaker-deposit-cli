@@ -743,23 +743,13 @@ def _decode_fixed_hex(value: Any, size: int, message_key: str) -> bytes:
 
 
 def _validate_positive_integer(value: Any, field_name: str) -> int:
-    if isinstance(value, bool):
+    # The raw value is stored and used in arithmetic: a string would repeat, a float would make amounts floats
+    if type(value) is not int:
         raise ValidationError(
             load_text(['err_devnet_chain_setting_invalid_number'],
                       func='validate_devnet_chain_setting_json') + f' ({field_name})\n'
         )
-    try:
-        integer = int(value)
-    except (TypeError, ValueError):
-        raise ValidationError(
-            load_text(['err_devnet_chain_setting_invalid_number'],
-                      func='validate_devnet_chain_setting_json') + f' ({field_name})\n'
-        )
-    if isinstance(value, float) and not value.is_integer():
-        raise ValidationError(
-            load_text(['err_devnet_chain_setting_invalid_number'],
-                      func='validate_devnet_chain_setting_json') + f' ({field_name})\n'
-        )
+    integer = value
     if integer <= 0:
         raise ValidationError(
             load_text(['err_devnet_chain_setting_positive_number'],
@@ -769,7 +759,8 @@ def _validate_positive_integer(value: Any, field_name: str) -> int:
 
 
 def _validate_positive_number(value: Any, field_name: str) -> Decimal:
-    if isinstance(value, bool):
+    # The raw value is stored and used in arithmetic, where a string would repeat
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValidationError(
             load_text(['err_devnet_chain_setting_invalid_number'],
                       func='validate_devnet_chain_setting_json') + f' ({field_name})\n'

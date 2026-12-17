@@ -60,7 +60,7 @@
     "err_devnet_chain_setting_unknown_keys": "L'impostazione devnet della catena contiene chiavi non riconosciute.",
     "err_devnet_chain_setting_too_large": "Stringa JSON non valida per devnet_chain_setting. Supera la dimensione massima.",
     "err_devnet_chain_setting_invalid_network_name": "network_name non valido nell'impostazione devnet della catena. Deve essere una stringa non vuota.",
-    "err_devnet_chain_setting_invalid_number": "Valore numerico non valido nell'impostazione devnet della catena.",
+    "err_devnet_chain_setting_invalid_number": "Valore numerico non valido nell'impostazione devnet della catena. multiplier deve essere un intero JSON, e min_activation_amount e min_deposit_amount numeri JSON, senza virgolette.",
     "err_devnet_chain_setting_positive_number": "I valori numerici nell'impostazione devnet della catena devono essere positivi.",
     "dynamic": {
       "invalid_genesis_fork_version": "genesis_fork_version non valido nell'impostazione devnet della catena. Deve essere costituito esattamente da 4 byte esadecimali.",

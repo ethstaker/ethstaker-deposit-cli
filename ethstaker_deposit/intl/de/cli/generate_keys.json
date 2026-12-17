@@ -13,7 +13,7 @@
         "prompt": "Bitte wählen Sie den Namen des Netzwerks bzw. der Chain (mainnet oder testnet)"
       },
       "arg_devnet_chain_setting": {
-        "help": "[NUR DEVNET] Einen bestimmten Wert für GENESIS_FORK_VERSION festlegen. Dies muss ein JSON-String sein, der ein Objekt mit den folgenden Schlüsseln enthält: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount und min_deposit_amount. Er sollte dem entsprechen, was Sie in settings.py finden. Dadurch wird jede ausgewählte Chain überschrieben."
+        "help": "[NUR DEVNET] Einen bestimmten Wert für GENESIS_FORK_VERSION festlegen. Dies muss ein JSON-String sein, der ein Objekt mit den folgenden Schlüsseln enthält: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount und min_deposit_amount. Er sollte dem entsprechen, was Sie in settings.py finden. Dadurch wird jede ausgewählte Chain überschrieben. multiplier muss eine JSON-Ganzzahl sein, min_activation_amount und min_deposit_amount JSON-Zahlen, jeweils ohne Anführungszeichen."
       }
     },
     "keystore_password": {
