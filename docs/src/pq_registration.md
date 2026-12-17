@@ -40,6 +40,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 ```json
 {
   "role": "validator",
+  "chain_id": 560048,
   "data": [
     {"pubkey": "0x<BLS public key>", "index": 0},
     {"pubkey": "0x<BLS public key>", "index": 1, "sweep_threshold": 64},
@@ -50,11 +51,12 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 
 ### Structure
 
-The file is one JSON object with exactly two keys:
+The file is one JSON object with these keys:
 
 | Key | Type | Constraint |
 | --- | --- | --- |
 | `role` | string | `"validator"` or `"builder"`, exactly (lower case). |
+| `chain_id` | integer | Optional. The EIP-155 chain ID of the network the file is for, such as `560048` for Hoodi or `1` for mainnet. If it differs from the chain ID of `--chain` or `--devnet_chain_setting`, the command refuses the file, once the network is chosen. If it is left out, the command says so and names the network and chain ID it makes the registration data for. |
 | `data` | array | At least one entry. |
 
 Each entry of `data` is an object with these keys:
@@ -100,6 +102,7 @@ Validators `0` to `3` of a mnemonic: `0`, `1` and `3` register, `0` with a 64 ET
 ```json
 {
   "role": "validator",
+  "chain_id": 560048,
   "data": [
     {"pubkey": "0x<pubkey 0>", "sweep_threshold": 64},
     {"pubkey": "0x<pubkey 1>"},
@@ -114,6 +117,7 @@ Three `0x02` validators of PQ accounts `0` to `2` merge into account `0`. The `e
 ```json
 {
   "role": "validator",
+  "chain_id": 560048,
   "data": [
     {"pubkey": "0x<pubkey 0>", "index": 0, "sweep_threshold": 6000, "eb": 2048},
     {"pubkey": "0x<pubkey 1>", "consolidation_target": "0x<pubkey 0>", "eb": 2000},
@@ -127,6 +131,7 @@ Two builders bound to PQ accounts `7` and `4`:
 ```json
 {
   "role": "builder",
+  "chain_id": 560048,
   "data": [
     {"pubkey": "0x<builder pubkey A>", "index": 7},
     {"pubkey": "0x<builder pubkey B>", "index": 4}
@@ -135,7 +140,7 @@ Two builders bound to PQ accounts `7` and `4`:
 ```
 
 ```sh
-./deposit.sh pq-registration --chain <CHAIN> --from_json batch.json
+./deposit.sh pq-registration --chain hoodi --from_json batch.json
 ```
 
 ## Registrations and consolidations
