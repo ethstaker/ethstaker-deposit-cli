@@ -1,6 +1,7 @@
 {
   "warn_if_output_directory_symlink": {
     "warning": "\nATTENZIONE: la directory di output contiene un collegamento simbolico: {path}\nIl collegamento simbolico punta a: {target}\nProcedi solo se hai creato intenzionalmente questo collegamento simbolico.",
-    "prompt": "Continuare?"
+    "prompt": "Continuare?",
+    "warning_non_interactive": "\nATTENZIONE: i file di output sono stati scritti tramite un collegamento simbolico: {path}\nIl collegamento simbolico punta a: {target}\nPrima di usare questi file, verifica di aver creato intenzionalmente questo collegamento simbolico."
   }
 }

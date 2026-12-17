@@ -1,6 +1,7 @@
 {
   "warn_if_output_directory_symlink": {
     "warning": "\nAVERTISMENT: Directorul de ieșire conține o legătură simbolică: {path}\nLegătura simbolică indică către: {target}\nContinuați doar dacă ați creat intenționat această legătură simbolică.",
-    "prompt": "Continuați?"
+    "prompt": "Continuați?",
+    "warning_non_interactive": "\nAVERTISMENT: Fișierele de ieșire au fost scrise printr-o legătură simbolică: {path}\nLegătura simbolică indică către: {target}\nÎnainte de a utiliza aceste fișiere, verificați dacă ați creat intenționat această legătură simbolică."
   }
 }
