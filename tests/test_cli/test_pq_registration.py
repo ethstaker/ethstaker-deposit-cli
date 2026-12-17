@@ -404,6 +404,8 @@ def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
     assert res.exit_code == 0, res.output
     assert len(_entries(tmp_path)) == 256
     assert f'{EXTERNAL_TARGET} does not register in this run' in res.output and 'about 8192 ETH' in res.output
+    assert 'Its own pre-registration MUST be submitted and included first' in res.output
+    assert 'ignored, and the source validator(s) will be exited instead' in res.output
     assert 'have 8224 ETH of effective balance, 32 ETH more than the 8192 ETH it takes at the switchover' in res.output
     assert '32 ETH of effective balance, and up to about 35.5 ETH in all with unswept rewards' in res.output
     assert 'above the 8192 ETH it takes at the switchover' not in res.output
