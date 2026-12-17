@@ -139,27 +139,10 @@ def _resolve_mnemonic_password(ctx: click.Context, param: Any, mnemonic_password
 @generate_builder_keys_arguments_decorator
 def builder(ctx: click.Context, mnemonic: str, mnemonic_password: str, mnemonic_language: str, **kwargs: Any) -> None:
     if not mnemonic:
-        mnemonic = get_mnemonic(language=mnemonic_language, words_path=WORD_LISTS_PATH)
-        test_mnemonic = ''
-        while mnemonic != reconstruct_mnemonic(test_mnemonic, WORD_LISTS_PATH, mnemonic_language):
-            clear_terminal()
-            click.echo(
-                load_text(['msg_mnemonic_presentation'], func='builder')
-                + '\n\n********************\n'
-                + load_text(['msg_mnemonic_clipboard_warning'], func='builder')
-                + '\n********************'
-            )
-            click.echo(f'\n\n{mnemonic}\n\n')
-            click.pause(load_text(['msg_press_any_key'], func='builder'))
+        from .new_mnemonic import verify_mnemonic_retype
 
-            clear_terminal()
-            test_mnemonic = click.prompt(
-                load_text(['msg_mnemonic_retype_prompt'], func='builder')
-                + '\n\n********************\n'
-                + load_text(['msg_mnemonic_clipboard_warning'], func='builder')
-                + '\n********************\n\n'
-            )
-        clear_terminal()
+        mnemonic = get_mnemonic(language=mnemonic_language, words_path=WORD_LISTS_PATH)
+        verify_mnemonic_retype(mnemonic, mnemonic_language, func='builder')
         # Clear clipboard
         try:  # Failing this on headless Linux is expected
             click.pause(load_text(['msg_confirm_clipboard_clearing'], func='builder'))

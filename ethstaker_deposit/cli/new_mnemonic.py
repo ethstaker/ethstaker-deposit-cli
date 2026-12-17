@@ -32,6 +32,48 @@ from .generate_keys import (
 languages = get_first_options(MNEMONIC_LANG_OPTIONS)
 
 
+MAX_MNEMONIC_RETYPE_ATTEMPTS = 5
+
+
+def verify_mnemonic_retype(
+    mnemonic: str,
+    mnemonic_language: str,
+    *,
+    func: str = 'new_mnemonic',
+    max_attempts: int = MAX_MNEMONIC_RETYPE_ATTEMPTS,
+) -> None:
+    if reconstruct_mnemonic(mnemonic, WORD_LISTS_PATH, mnemonic_language) != mnemonic:
+        raise click.ClickException(
+            'Mnemonic reconstruction failed; verify word lists are intact and not corrupted.'
+        )
+
+    for _ in range(max_attempts):
+        clear_terminal()
+        click.echo(
+            load_text(['msg_mnemonic_presentation'], func=func)
+            + '\n\n********************\n'
+            + load_text(['msg_mnemonic_clipboard_warning'], func=func)
+            + '\n********************'
+        )
+        click.echo(f'\n\n{mnemonic}\n\n')
+        click.pause(load_text(['msg_press_any_key'], func=func))
+
+        clear_terminal()
+        test_mnemonic = click.prompt(
+            load_text(['msg_mnemonic_retype_prompt'], func=func)
+            + '\n\n********************\n'
+            + load_text(['msg_mnemonic_clipboard_warning'], func=func)
+            + '\n********************\n\n'
+        )
+        if mnemonic == reconstruct_mnemonic(test_mnemonic, WORD_LISTS_PATH, mnemonic_language):
+            clear_terminal()
+            return
+
+    raise click.ClickException(
+        f'Mnemonic verification failed after {max_attempts} attempts.'
+    )
+
+
 @click.command(
     help=load_text(['arg_new_mnemonic', 'help'], func='new_mnemonic'),
 )
@@ -50,26 +92,7 @@ languages = get_first_options(MNEMONIC_LANG_OPTIONS)
 @generate_keys_arguments_decorator
 def new_mnemonic(ctx: click.Context, mnemonic_language: str, **kwargs: Any) -> None:
     mnemonic = get_mnemonic(language=mnemonic_language, words_path=WORD_LISTS_PATH)
-    test_mnemonic = ''
-    while mnemonic != reconstruct_mnemonic(test_mnemonic, WORD_LISTS_PATH, mnemonic_language):
-        clear_terminal()
-        click.echo(
-            load_text(['msg_mnemonic_presentation'])
-            + '\n\n********************\n'
-            + load_text(['msg_mnemonic_clipboard_warning'])
-            + '\n********************'
-        )
-        click.echo(f'\n\n{mnemonic}\n\n')
-        click.pause(load_text(['msg_press_any_key']))
-
-        clear_terminal()
-        test_mnemonic = click.prompt(
-            load_text(['msg_mnemonic_retype_prompt'])
-            + '\n\n********************\n'
-            + load_text(['msg_mnemonic_clipboard_warning'])
-            + '\n********************\n\n'
-        )
-    clear_terminal()
+    verify_mnemonic_retype(mnemonic, mnemonic_language, func='new_mnemonic')
     # Clear clipboard
     try:  # Failing this on headless Linux is expected
         click.pause(load_text(['msg_confirm_clipboard_clearing']))
