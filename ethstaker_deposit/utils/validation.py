@@ -71,7 +71,7 @@ ALL_FORK_VERSIONS: dict[bytes, str] = {
 def verify_deposit_data_json(filefolder: str, credentials: Sequence[Credential],
                              chain_setting: BaseChainSetting) -> bool:
     """
-    Validate every deposit found in the deposit-data JSON file folder.
+    Validate every deposit found in the bls_deposit_data JSON file folder.
     """
     all_valid_deposits = True
     deposit_json = []

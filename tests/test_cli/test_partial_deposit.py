@@ -70,7 +70,7 @@ def test_partial_deposit(amount: str) -> None:
 
     _, _, folder_files = next(os.walk(partial_deposit_folder))
 
-    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('deposit')]
+    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('bls_deposit_data')]
 
     assert len(deposit_files) == 1
 
@@ -138,7 +138,7 @@ def test_gnosis_partial_deposit(amount: str) -> None:
 
     _, _, folder_files = next(os.walk(partial_deposit_folder))
 
-    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('deposit')]
+    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('bls_deposit_data')]
 
     assert len(deposit_files) == 1
 
@@ -197,7 +197,7 @@ def test_partial_deposit_compounding() -> None:
 
     _, _, folder_files = next(os.walk(partial_deposit_folder))
 
-    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('deposit')]
+    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('bls_deposit_data')]
 
     assert len(deposit_files) == 1
 
@@ -256,7 +256,7 @@ def test_gnosis_partial_deposit_compounding() -> None:
 
     _, _, folder_files = next(os.walk(partial_deposit_folder))
 
-    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('deposit')]
+    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('bls_deposit_data')]
 
     assert len(deposit_files) == 1
 
@@ -311,7 +311,7 @@ def test_partial_deposit_matches_existing_mnemonic_deposit() -> None:
 
     key_files = [key_file for key_file in validator_key_files if key_file.startswith('keystore-m_12381_')]
 
-    deposit_files = [key_file for key_file in validator_key_files if key_file.startswith('deposit')]
+    deposit_files = [key_file for key_file in validator_key_files if key_file.startswith('bls_deposit_data')]
 
     assert len(key_files) == 1
     assert len(deposit_files) == 1
@@ -330,7 +330,7 @@ def test_partial_deposit_matches_existing_mnemonic_deposit() -> None:
 
     _, _, folder_files = next(os.walk(partial_deposit_folder))
 
-    partial_deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('deposit')]
+    partial_deposit_files = [file for file in folder_files if file.startswith('bls_deposit_data')]
 
     assert len(partial_deposit_files) == 1
 
@@ -383,7 +383,7 @@ def test_partial_deposit_does_not_match_if_amount_differs() -> None:
 
     key_files = [key_file for key_file in validator_key_files if key_file.startswith('keystore-m_12381_')]
 
-    deposit_files = [key_file for key_file in validator_key_files if key_file.startswith('deposit')]
+    deposit_files = [key_file for key_file in validator_key_files if key_file.startswith('bls_deposit_data')]
 
     assert len(key_files) == 1
     assert len(deposit_files) == 1
@@ -402,7 +402,7 @@ def test_partial_deposit_does_not_match_if_amount_differs() -> None:
 
     _, _, folder_files = next(os.walk(partial_deposit_folder))
 
-    partial_deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('deposit')]
+    partial_deposit_files = [file for file in folder_files if file.startswith('bls_deposit_data')]
 
     assert len(partial_deposit_files) == 1
 
@@ -485,7 +485,7 @@ def test_partial_deposit_custom_network(amount: str) -> None:
 
     _, _, folder_files = next(os.walk(partial_deposit_folder))
 
-    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('deposit')]
+    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('bls_deposit_data')]
 
     assert len(deposit_files) == 1
 
@@ -541,7 +541,7 @@ def test_invalid_custom_network_json() -> None:
 
     _, _, folder_files = next(os.walk(partial_deposit_folder))
 
-    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('deposit')]
+    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('bls_deposit_data')]
 
     assert len(deposit_files) == 0
 

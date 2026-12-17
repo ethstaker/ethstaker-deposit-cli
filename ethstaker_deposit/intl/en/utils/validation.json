@@ -1,6 +1,6 @@
 {
   "verify_deposit_data_json": {
-    "msg_deposit_verification": "Verifying your deposit_data-*.json file(s):\t"
+    "msg_deposit_verification": "Verifying your bls_deposit_data-*.json file(s):\t"
   },
   "verify_builder_deposit_data_json": {
     "msg_deposit_verification": "Verifying your builder_deposit_data-*.json file(s):\t"

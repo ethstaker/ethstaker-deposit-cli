@@ -116,7 +116,7 @@ async def test_keygen_to_consumers(deposit_cli_installed, cli_output_folder) -> 
     )
 
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
-    deposit_file = [f for f in os.listdir(partial_deposit_folder) if f.startswith('deposit')][0]
+    deposit_file = [f for f in os.listdir(partial_deposit_folder) if f.startswith('bls_deposit_data')][0]
     with open(os.path.join(partial_deposit_folder, deposit_file), encoding='utf-8') as f:
         deposits_dict = json.load(f)
     assert len(deposits_dict) == 1
