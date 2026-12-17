@@ -2,6 +2,8 @@
   "warn_if_output_directory_symlink": {
     "warning": "\nWARNUNG: Das Ausgabeverzeichnis enthält einen symbolischen Link: {path}\nZielverzeichnis der Ausgabedateien: {target}\nFahren Sie nur fort, wenn Sie diesen symbolischen Link absichtlich erstellt haben.",
     "prompt": "Fortfahren?",
-    "warning_non_interactive": "\nWARNUNG: Die Ausgabedateien wurden über einen symbolischen Link geschrieben: {path}\nZielverzeichnis der Ausgabedateien: {target}\nPrüfen Sie vor der Verwendung dieser Dateien, ob Sie diesen symbolischen Link absichtlich erstellt haben."
+    "warning_non_interactive": "\nWARNUNG: Die Ausgabedateien wurden über einen symbolischen Link geschrieben: {path}\nZielverzeichnis der Ausgabedateien: {target}\nPrüfen Sie vor der Verwendung dieser Dateien, ob Sie diesen symbolischen Link absichtlich erstellt haben.",
+    "warning_foreign_dir": "\nWARNUNG: Das Ausgabeverzeichnis existiert bereits und gehört einem anderen Benutzer oder ist für alle beschreibbar: {path}\nBenutzer-ID des Eigentümers: {owner}\nFahren Sie nur fort, wenn Sie dieses Verzeichnis selbst erstellt haben oder seinem Eigentümer vertrauen.",
+    "warning_foreign_dir_non_interactive": "\nWARNUNG: Die Ausgabedateien wurden in ein Verzeichnis geschrieben, das einem anderen Benutzer gehört oder für alle beschreibbar ist: {path}\nBenutzer-ID des Eigentümers: {owner}\nPrüfen Sie vor der Verwendung dieser Dateien, ob Sie dieses Verzeichnis selbst erstellt haben oder seinem Eigentümer vertrauen."
   }
 }

@@ -2,6 +2,8 @@
   "warn_if_output_directory_symlink": {
     "warning": "\nAVERTISSEMENT : Le répertoire de sortie contient un lien symbolique : {path}\nLes fichiers de sortie seront écrits dans : {target}\nNe continuez que si vous avez créé ce lien symbolique intentionnellement.",
     "prompt": "Continuer ?",
-    "warning_non_interactive": "\nAVERTISSEMENT : Les fichiers de sortie ont été écrits via un lien symbolique : {path}\nLes fichiers de sortie ont été écrits dans : {target}\nAvant d'utiliser ces fichiers, vérifiez que vous avez créé ce lien symbolique intentionnellement."
+    "warning_non_interactive": "\nAVERTISSEMENT : Les fichiers de sortie ont été écrits via un lien symbolique : {path}\nLes fichiers de sortie ont été écrits dans : {target}\nAvant d'utiliser ces fichiers, vérifiez que vous avez créé ce lien symbolique intentionnellement.",
+    "warning_foreign_dir": "\nAVERTISSEMENT : Le répertoire de sortie existe déjà et appartient à un autre utilisateur ou est accessible en écriture à tous : {path}\nID utilisateur du propriétaire : {owner}\nNe continuez que si vous avez créé ce répertoire ou si vous faites confiance à son propriétaire.",
+    "warning_foreign_dir_non_interactive": "\nAVERTISSEMENT : Les fichiers de sortie ont été écrits dans un répertoire qui appartient à un autre utilisateur ou est accessible en écriture à tous : {path}\nID utilisateur du propriétaire : {owner}\nAvant d'utiliser ces fichiers, vérifiez que vous avez créé ce répertoire ou que vous faites confiance à son propriétaire."
   }
 }

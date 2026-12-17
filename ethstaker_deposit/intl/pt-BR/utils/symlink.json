@@ -2,6 +2,8 @@
   "warn_if_output_directory_symlink": {
     "warning": "\nAVISO: O diretório de saída contém um link simbólico: {path}\nOs arquivos de saída serão gravados em: {target}\nProssiga somente se você tiver criado este link simbólico intencionalmente.",
     "prompt": "Continuar?",
-    "warning_non_interactive": "\nAVISO: Os arquivos de saída foram gravados por meio de um link simbólico: {path}\nOs arquivos de saída foram gravados em: {target}\nAntes de usar esses arquivos, verifique se você criou este link simbólico intencionalmente."
+    "warning_non_interactive": "\nAVISO: Os arquivos de saída foram gravados por meio de um link simbólico: {path}\nOs arquivos de saída foram gravados em: {target}\nAntes de usar esses arquivos, verifique se você criou este link simbólico intencionalmente.",
+    "warning_foreign_dir": "\nAVISO: O diretório de saída já existe e pertence a outro usuário ou pode ser gravado por todos: {path}\nID de usuário do proprietário: {owner}\nProssiga somente se você criou este diretório ou confia no proprietário dele.",
+    "warning_foreign_dir_non_interactive": "\nAVISO: Os arquivos de saída foram gravados em um diretório que pertence a outro usuário ou pode ser gravado por todos: {path}\nID de usuário do proprietário: {owner}\nAntes de usar esses arquivos, verifique se você criou este diretório ou confia no proprietário dele."
   }
 }

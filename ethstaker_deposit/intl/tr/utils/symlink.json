@@ -2,6 +2,8 @@
   "warn_if_output_directory_symlink": {
     "warning": "\nUYARI: Çıktı dizini bir sembolik bağlantı içeriyor: {path}\nÇıktı dosyalarının yazılacağı yer: {target}\nBu sembolik bağlantıyı bilerek oluşturduysanız devam edin.",
     "prompt": "Devam edilsin mi?",
-    "warning_non_interactive": "\nUYARI: Çıktı dosyaları bir sembolik bağlantı üzerinden yazıldı: {path}\nÇıktı dosyalarının yazıldığı yer: {target}\nBu dosyaları kullanmadan önce bu sembolik bağlantıyı bilerek oluşturduğunuzu doğrulayın."
+    "warning_non_interactive": "\nUYARI: Çıktı dosyaları bir sembolik bağlantı üzerinden yazıldı: {path}\nÇıktı dosyalarının yazıldığı yer: {target}\nBu dosyaları kullanmadan önce bu sembolik bağlantıyı bilerek oluşturduğunuzu doğrulayın.",
+    "warning_foreign_dir": "\nUYARI: Çıktı dizini zaten var ve başka bir kullanıcıya ait ya da herkes tarafından yazılabilir: {path}\nSahibin kullanıcı kimliği: {owner}\nYalnızca bu dizini kendiniz oluşturduysanız veya sahibine güveniyorsanız devam edin.",
+    "warning_foreign_dir_non_interactive": "\nUYARI: Çıktı dosyaları başka bir kullanıcıya ait ya da herkes tarafından yazılabilir bir dizine yazıldı: {path}\nSahibin kullanıcı kimliği: {owner}\nBu dosyaları kullanmadan önce bu dizini kendiniz oluşturduğunuzu veya sahibine güvendiğinizi doğrulayın."
   }
 }
