@@ -466,7 +466,11 @@ BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
     ('{"role": "validator", "data": [{"pubkey": "0x", "sweep_threshold": NaN}]}', [], 'NaN is not a number'),
     ([], [], 'at $: expected a JSON object'),
     ({'role': 'validator'}, [], 'at $.data: missing required key'),
-    ({**CONSOLIDATION_ONLY, 'extra': 1}, [], 'at $.extra: unexpected key. Allowed keys: role, data'),
+    ({**CONSOLIDATION_ONLY, 'extra': 1}, [], 'at $.extra: unexpected key. Allowed keys: role, chain_id, data'),
+    *[({**CONSOLIDATION_ONLY, 'chain_id': chain_id}, [], 'at $.chain_id: expected a positive integer')
+      for chain_id in ('31337', 31337.0, True, 0, -1, None)],
+    ({**CONSOLIDATION_ONLY, 'chain_id': 560048}, [],
+     'The --from_json file is for chain ID 560048, but the selected network hegota-devnet-0 has chain ID 31337'),
     ({'role': 'Validator', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY}]}, [], 'at $.role: expected "validator" or'),
     (_validators(), [], 'at $.data: expected a non-empty array'),
     ({'role': 'validator', 'data': {}}, [], 'at $.data: expected a non-empty array'),
@@ -518,6 +522,16 @@ def test_from_json_errors(tmp_path: Path, document, args: list[str], error: str)
     assert res.exit_code != 0
     assert error in str(res.exception) + res.output
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
+
+
+@pytest.mark.parametrize('chain_id, notice', [(31337, False), (None, True)])
+def test_from_json_chain_id(tmp_path: Path, chain_id, notice: bool) -> None:
+    document = CONSOLIDATION_ONLY if chain_id is None else {**CONSOLIDATION_ONLY, 'chain_id': chain_id}
+    res = _invoke('--folder', str(tmp_path), '--from_json', _json_file(tmp_path, document))
+    assert res.exit_code == 0, res.output
+    no_chain_id = ('The --from_json file has no chain_id. The registration data is made for hegota-devnet-0 '
+                   '(chain ID 31337).')
+    assert (no_chain_id in res.stderr) == notice
 
 
 def test_from_json_consolidations_match_options(tmp_path: Path) -> None:
