@@ -36,8 +36,28 @@ def test_symlink_warning_aborts_by_default(tmp_path, monkeypatch) -> None:
         warn_if_output_directory_symlink(str(link / 'generated'))
 
 
-def test_symlink_warning_is_skipped_non_interactive(tmp_path, monkeypatch) -> None:
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_symlink_warning_deferred_to_end_non_interactive(tmp_path, monkeypatch, capsys) -> None:
+    target = tmp_path / 'target'
+    target.mkdir()
+    link = tmp_path / 'output'
+    link.symlink_to(target, target_is_directory=True)
+    monkeypatch.setattr(click, 'confirm', lambda *args, **kwargs: pytest.fail('confirm should not be called'))
     monkeypatch.setattr(config, 'non_interactive', True)
-    monkeypatch.setattr(os.path, 'islink', lambda path: pytest.fail('islink should not be called'))
 
-    warn_if_output_directory_symlink(str(tmp_path / 'output'))
+    with click.Context(click.Command('cli')):
+        warn_if_output_directory_symlink(str(link / 'generated'))
+        assert capsys.readouterr().out == ''
+
+    output = capsys.readouterr().out
+    assert 'WARNING: The output files were written through a symbolic link' in output
+    assert str(target) in output
+
+
+def test_symlink_warning_silent_without_symlink_non_interactive(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(config, 'non_interactive', True)
+
+    with click.Context(click.Command('cli')):
+        warn_if_output_directory_symlink(str(tmp_path / 'output'))
+
+    assert capsys.readouterr().out == ''
