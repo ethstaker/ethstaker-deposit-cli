@@ -14,6 +14,7 @@ from ethstaker_deposit.utils.crypto import (
         (int(2**(128 * 1 / 8)) * 2, 8, True),
         (int(2**(128 * 1 / 8)) * 1, 8, False),  # Unsafe Parameters
         (int(2**(128 * 1 / 8)) * 1, 1, False),  # Invalid n
+        (2**22, 8, False),  # Too expensive
     ]
 )
 def test_scrypt_invalid_params(n, r, valid):
@@ -71,6 +72,8 @@ def test_PBKDF2_invalid_prf(prf, valid):
         (2**18, "sha256", True),
         (2**17, "sha256", False),
         (2**11, "sha512", True),
+        (2**22 + 1, "sha256", False),
+        (2**22 + 1, "sha512", False),
     ]
 )
 def test_PBKDF2_invalid_count(count, prf, valid):
@@ -88,7 +91,7 @@ def test_PBKDF2_invalid_count(count, prf, valid):
                 password="MyPasswordIs",
                 salt="mysalt",
                 dklen=64,
-                c=2048,
+                c=count,
                 prf=prf,
             )
 

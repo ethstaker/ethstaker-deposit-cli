@@ -49,7 +49,7 @@ from ethstaker_deposit.utils.constants import (
     EXECUTION_ADDRESS_WITHDRAWAL_PREFIX,
     MAX_DEPOSIT_AMOUNT,
 )
-from ethstaker_deposit.utils.crypto import SHA256
+from ethstaker_deposit.utils.crypto import PBKDF2_MAX_COUNT, SCRYPT_MAX_COST, SHA256
 from ethstaker_deposit.settings import (
     BaseChainSetting,
     get_chain_setting,
@@ -107,13 +107,17 @@ def validate_deposit(deposit_data_dict: dict[str, Any], chain_setting: BaseChain
     withdrawal_credentials = bytes.fromhex(deposit_data_dict['withdrawal_credentials'])
     amount = deposit_data_dict['amount']
     signature = BLSSignature(bytes.fromhex(deposit_data_dict['signature']))
-    deposit_message_root = bytes.fromhex(deposit_data_dict['deposit_data_root'])
+    deposit_message_root = bytes.fromhex(deposit_data_dict['deposit_message_root'])
+    deposit_data_root = bytes.fromhex(deposit_data_dict['deposit_data_root'])
     fork_version = bytes.fromhex(deposit_data_dict['fork_version'])
 
     # Verify pubkey
     if len(pubkey) != 48:
         return False
     if credential and pubkey != credential.signing_pk:
+        return False
+    if credential and (amount != credential.amount
+                       or fork_version != credential.chain_setting.GENESIS_FORK_VERSION):
         return False
 
     # Verify withdrawal credential
@@ -147,6 +151,9 @@ def validate_deposit(deposit_data_dict: dict[str, Any], chain_setting: BaseChain
         amount=amount
     )
 
+    if deposit_message.hash_tree_root != deposit_message_root:
+        return False
+
     domain = compute_deposit_domain(fork_version)
     signing_root = compute_signing_root(deposit_message, domain)
     if not bls.Verify(pubkey, signing_root, signature):
@@ -159,7 +166,7 @@ def validate_deposit(deposit_data_dict: dict[str, Any], chain_setting: BaseChain
         amount=amount,
         signature=signature,
     )
-    return signed_deposit.hash_tree_root == deposit_message_root
+    return signed_deposit.hash_tree_root == deposit_data_root
 
 
 def verify_builder_deposit_data_json(filefolder: str, credentials: Sequence[Credential]) -> bool:
@@ -207,6 +214,9 @@ def validate_builder_deposit(builder_deposit_data_dict: dict[str, Any], credenti
     if len(pubkey) != 48:
         return False
     if credential and pubkey != credential.signing_pk:
+        return False
+    if credential and (amount != credential.amount
+                       or fork_version != credential.chain_setting.GENESIS_FORK_VERSION):
         return False
 
     # Verify withdrawal credential: builders always use the execution-address form
@@ -392,6 +402,9 @@ def verify_bls_to_execution_change_json(filefolder: str,
     with open(filefolder, encoding='utf-8') as f:
         btec_json = json.load(f)
 
+    if len(btec_json) != len(credentials):
+        return False
+
     all_valid_bls_changes = True
     with click.progressbar(length=len(btec_json),
                            label=load_text(['msg_bls_to_execution_change_verification']),
@@ -529,14 +542,22 @@ def validate_keystore_file(file_path: str) -> Keystore:
         raise ValidationError(load_text(['err_invalid_keystore_file']) + '\n\n' + str(err) + '\n')
     except Exception:
         raise ValidationError(load_text(['err_unknown_keystore_file']) + '\n')
+    # The schema guarantees c for pbkdf2 and n, r, p for scrypt
+    params = saved_keystore.crypto.kdf.params
+    if (params.get('c', 0) > PBKDF2_MAX_COUNT
+            or params.get('n', 0) * params.get('r', 0) * params.get('p', 0) > SCRYPT_MAX_COST):
+        raise ValidationError(load_text(['err_keystore_kdf_too_expensive']) + '\n')
     return saved_keystore
 
 
-def verify_signed_exit_json(file_folder: str, pubkey: str, chain_setting: BaseChainSetting) -> bool:
+def verify_signed_exit_json(file_folder: str, pubkey: str, chain_setting: BaseChainSetting, *,
+                            validator_index: int, epoch: int) -> bool:
     with open(file_folder, encoding='utf-8') as f:
         deposit_json: SignedVoluntaryExit = json.load(f)
         signature = deposit_json["signature"]
         message = deposit_json["message"]
+        if int(message["validator_index"]) != validator_index or int(message["epoch"]) != epoch:
+            return False
         return validate_signed_exit(message["validator_index"], message["epoch"], signature, pubkey, chain_setting)
 
 
@@ -572,11 +593,18 @@ def validate_signed_exit(validator_index: str,
 
 def verify_bls_to_execution_change_keystore_json(file_folder: str,
                                                  pubkey: str,
-                                                 chain_setting: BaseChainSetting) -> bool:
+                                                 chain_setting: BaseChainSetting,
+                                                 *,
+                                                 validator_index: int,
+                                                 withdrawal_address: str) -> bool:
     with open(file_folder, encoding='utf-8') as f:
         deposit_json: SignedBLSToExecutionChangeKeystore = json.load(f)
         signature = deposit_json["signature"]
         message = deposit_json["message"]
+        if (int(message["validator_index"]) != validator_index
+                or to_normalized_address(message["to_execution_address"])
+                != to_normalized_address(withdrawal_address)):
+            return False
         return validate_bls_to_execution_change_keystore(message["validator_index"],
                                                          message["to_execution_address"],
                                                          signature,
@@ -725,23 +753,13 @@ def _decode_fixed_hex(value: Any, size: int, message_key: str) -> bytes:
 
 
 def _validate_positive_integer(value: Any, field_name: str) -> int:
-    if isinstance(value, bool):
+    # The raw value is stored and used in arithmetic: a string would repeat, a float would make amounts floats
+    if type(value) is not int:
         raise ValidationError(
             load_text(['err_devnet_chain_setting_invalid_number'],
                       func='validate_devnet_chain_setting_json') + f' ({field_name})\n'
         )
-    try:
-        integer = int(value)
-    except (TypeError, ValueError):
-        raise ValidationError(
-            load_text(['err_devnet_chain_setting_invalid_number'],
-                      func='validate_devnet_chain_setting_json') + f' ({field_name})\n'
-        )
-    if isinstance(value, float) and not value.is_integer():
-        raise ValidationError(
-            load_text(['err_devnet_chain_setting_invalid_number'],
-                      func='validate_devnet_chain_setting_json') + f' ({field_name})\n'
-        )
+    integer = value
     if integer <= 0:
         raise ValidationError(
             load_text(['err_devnet_chain_setting_positive_number'],
@@ -751,7 +769,8 @@ def _validate_positive_integer(value: Any, field_name: str) -> int:
 
 
 def _validate_positive_number(value: Any, field_name: str) -> Decimal:
-    if isinstance(value, bool):
+    # The raw value is stored and used in arithmetic, where a string would repeat
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValidationError(
             load_text(['err_devnet_chain_setting_invalid_number'],
                       func='validate_devnet_chain_setting_json') + f' ({field_name})\n'

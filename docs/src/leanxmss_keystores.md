@@ -12,7 +12,7 @@ The commands skip leanXMSS keystores, with a message saying why, when:
 
 - the leanXMSS library, py-lean-pq, has no build for the platform. It runs on Linux (`x86_64`, `aarch64`), macOS (`arm64`) and Windows (`amd64`, `arm64`), not on Intel macOS.
 - an `x86_64` CPU lacks AVX2 or PCLMULQDQ support.
-- the network has no chain ID between `1` and `2^31 - 1`, which ERC-8517 needs for its seed path. Mainnet, sepolia, hoodi, gnosis and chiado have one built in. Plataberget's chain ID is too large, and ephemery has none. A `--devnet_chain_setting` gives one with its `chain_id` key.
+- the network has no chain ID between `1` and `2^31 - 1`, which ERC-8517 needs for its seed path. Mainnet, sepolia, hoodi, gnosis and chiado have one built in. Ephemery has none. A `--devnet_chain_setting` gives one with its `chain_id` key.
 - a key index is `2^31` or above.
 
 ## Time and memory

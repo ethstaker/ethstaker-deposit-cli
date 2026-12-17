@@ -461,6 +461,11 @@ def leanxmss_key_seconds(vrf: bool = False) -> float:
         return baseline.get() * 2**32 / LEANXMSS_BASELINE_LEAVES
 
 
+def _show_item(text: str | None) -> str | None:
+    # Typed, unlike a lambda, so mypy infers the progress bar's items as str
+    return text
+
+
 def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dict[str, Any]], label: str,
                  key_seconds: float | None = None) -> list[Any]:
     '''
@@ -487,7 +492,7 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
         rounds, rounds_done = -(-len(async_results) // workers), 0
         remaining_text, overrun_text = load_text(['msg_time_remaining']), load_text(['msg_time_remaining_overrun'])
         with click.progressbar(length=1000, label=label,
-                               show_eta=False, show_percent=True, item_show_func=lambda text: text,
+                               show_eta=False, show_percent=True, item_show_func=_show_item,
                                update_min_steps=0) as bar:
             start = time.monotonic()
             # get() raises

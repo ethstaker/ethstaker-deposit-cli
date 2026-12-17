@@ -1,6 +1,9 @@
 {
   "warn_if_output_directory_symlink": {
-    "warning": "\nATTENZIONE: la directory di output contiene un collegamento simbolico: {path}\nIl collegamento simbolico punta a: {target}\nProcedi solo se hai creato intenzionalmente questo collegamento simbolico.",
-    "prompt": "Continuare?"
+    "warning": "\nATTENZIONE: la directory di output contiene un collegamento simbolico: {path}\nI file di output verranno scritti in: {target}\nProcedi solo se hai creato intenzionalmente questo collegamento simbolico.",
+    "prompt": "Continuare?",
+    "warning_non_interactive": "\nATTENZIONE: i file di output sono stati scritti tramite un collegamento simbolico: {path}\nI file di output sono stati scritti in: {target}\nPrima di usare questi file, verifica di aver creato intenzionalmente questo collegamento simbolico.",
+    "warning_foreign_dir": "\nATTENZIONE: il percorso di output contiene una directory di proprietà di un altro utente o scrivibile da tutti: {path}\nID utente del proprietario: {owner}\nProcedi solo se hai creato tu questa directory o ti fidi del suo proprietario.",
+    "warning_foreign_dir_non_interactive": "\nATTENZIONE: i file di output sono stati scritti in un percorso che contiene una directory di proprietà di un altro utente o scrivibile da tutti: {path}\nID utente del proprietario: {owner}\nPrima di usare questi file, verifica di aver creato tu questa directory o di fidarti del suo proprietario."
   }
 }

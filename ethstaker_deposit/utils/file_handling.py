@@ -1,3 +1,4 @@
+import errno
 import os
 import sys
 from typing import Any
@@ -12,7 +13,8 @@ def resource_path(relative_path: str) -> str:
     try:
         base_path: str = getattr(sys, '_MEIPASS')
     except Exception:
-        base_path = os.path.abspath(".")
+        # The directory that contains the ethstaker_deposit package, not the working directory
+        base_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     return os.path.join(base_path, relative_path)
 
 
@@ -21,4 +23,7 @@ def sensitive_opener(path: str | bytes | os.PathLike[Any], flags: int) -> int:
     Opener to be used with the open built-in function to correctly assign permissions to sensitive
     files when created and written to for the first time.
     """
+    # On Windows O_EXCL follows a dangling symlink and creates its target, so refuse any existing entry first
+    if os.path.lexists(path):
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), path)
     return os.open(path, flags | os.O_EXCL, 0o400)

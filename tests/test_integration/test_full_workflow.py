@@ -91,7 +91,8 @@ async def test_keygen_to_consumers(deposit_cli_installed, cli_output_folder) -> 
     assert btec_data['message']['to_execution_address'] == WITHDRAWAL_ADDRESS.lower()
     assert btec_data['signature']
     # The change must verify against the keystore's pubkey.
-    assert verify_bls_to_execution_change_keystore_json(btec_path, pubkey, HoodiSetting)
+    assert verify_bls_to_execution_change_keystore_json(btec_path, pubkey, HoodiSetting,
+                                                        validator_index=0, withdrawal_address=WITHDRAWAL_ADDRESS)
 
     # Part 4: verify the keystore password through deposit.sh.
     await run_deposit_cli(

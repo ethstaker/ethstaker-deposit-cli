@@ -203,7 +203,7 @@ def test_builder_mnemonic_password_requires_existing_mnemonic() -> None:
     clean_builder_folder(my_folder_path)
 
 
-@pytest.mark.parametrize('chain, leanxmss_files', [('hoodi', 1), ('plataberget', 0), ('ephemery', 0)])
+@pytest.mark.parametrize('chain, leanxmss_files', [('hoodi', 1), ('ephemery', 0)])
 def test_builder_non_interactive(chain: str, leanxmss_files: int) -> None:
     my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
     clean_builder_folder(my_folder_path)
@@ -231,7 +231,7 @@ def test_builder_non_interactive(chain: str, leanxmss_files: int) -> None:
     _, _, key_files = next(os.walk(builder_keys_folder_path))
     assert len([f for f in key_files if f.startswith('keystore-m_12381_')]) == 1
     assert len([f for f in key_files if f.startswith('builder_deposit_data')]) == 1
-    # Plataberget's chain id is >= 2**31 and ephemery has none: no ERC-8517 path
+    # ephemery has no chain id: no ERC-8517 path
     if not leanxmss_available():  # no py-lean-pq wheels for this platform
         leanxmss_files = 0
     leanxmss_extensions = sorted(os.path.splitext(f)[1] for f in key_files if f.startswith('keystore-m_5326_'))

@@ -10,7 +10,7 @@
         "prompt": "الرجاء اختيار اسم الشبكة/السلسلة (mainnet أو testnet)"
       },
       "arg_devnet_chain_setting": {
-        "help": "[لشبكات التطوير فقط] عيّن قيمة محددة لـ GENESIS_FORK_VERSION. يجب أن تكون هذه سلسلة JSON تحتوي على كائن بالمفاتيح التالية: network_name وgenesis_fork_version وexit_fork_version وgenesis_validator_root وchain_id وmultiplier وmin_activation_amount وmin_deposit_amount. يجب أن تكون مشابهة لما تجده في settings.py. سيؤدي ذلك إلى تجاوز أي سلسلة محددة."
+        "help": "[لشبكات التطوير فقط] عيّن قيمة محددة لـ GENESIS_FORK_VERSION. يجب أن تكون هذه سلسلة JSON تحتوي على كائن بالمفاتيح التالية: network_name وgenesis_fork_version وexit_fork_version وgenesis_validator_root وchain_id وmultiplier وmin_activation_amount وmin_deposit_amount. يجب أن تكون مشابهة لما تجده في settings.py. سيؤدي ذلك إلى تجاوز أي سلسلة محددة. يجب أن يكون multiplier عددًا صحيحًا في JSON، وأن يكون min_activation_amount وmin_deposit_amount أرقامًا في JSON، دون علامات اقتباس."
       }
     },
     "keystore_password": {
