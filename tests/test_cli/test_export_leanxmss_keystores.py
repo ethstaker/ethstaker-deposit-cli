@@ -53,6 +53,14 @@ def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     assert exports == [True]
 
 
+def test_full_keygen_warns_cores_used(monkeypatch, capsys, exports) -> None:
+    monkeypatch.setattr(generate_keys, 'physical_cores', lambda: [[0, 1], [2, 3], [4, 5], [6, 7]])
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 15 * 3600 + 20 * 60)
+    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
+    # One key builds on one core, whatever the others do
+    assert 'about 15 h 20 min for 1 key(s) on 1 CPU core(s)' in capsys.readouterr().out
+
+
 def test_devnet_keygen_warns_devnet_only(capsys, exports) -> None:
     generate_keys.export_leanxmss_keystores(credential_list(1, devnet_leanxmss_leaves=16), 'password', 'folder', 0)
     output = capsys.readouterr().out
