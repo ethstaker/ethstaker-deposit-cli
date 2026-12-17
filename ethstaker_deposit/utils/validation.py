@@ -115,6 +115,9 @@ def validate_deposit(deposit_data_dict: dict[str, Any], chain_setting: BaseChain
         return False
     if credential and pubkey != credential.signing_pk:
         return False
+    if credential and (amount != credential.amount
+                       or fork_version != credential.chain_setting.GENESIS_FORK_VERSION):
+        return False
 
     # Verify withdrawal credential
     if len(withdrawal_credentials) != 32:
@@ -207,6 +210,9 @@ def validate_builder_deposit(builder_deposit_data_dict: dict[str, Any], credenti
     if len(pubkey) != 48:
         return False
     if credential and pubkey != credential.signing_pk:
+        return False
+    if credential and (amount != credential.amount
+                       or fork_version != credential.chain_setting.GENESIS_FORK_VERSION):
         return False
 
     # Verify withdrawal credential: builders always use the execution-address form

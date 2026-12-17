@@ -362,3 +362,26 @@ def test_save_exit_transaction_uses_non_mainnet_domain_and_restrictive_permissio
     )
     signature = bytes.fromhex(result['signature'][2:])
     assert bls.Verify(credential.signing_pk, compute_signing_root(message, domain), signature)
+
+
+def _signed_by_same_key(*, is_builder: bool, **changes) -> dict:
+    # A validly signed deposit from the same key, but for another amount or network
+    kwargs = dict(mnemonic=MNEMONIC, mnemonic_password='', index=0, chain_setting=MainnetSetting,
+                  hex_withdrawal_address=WITHDRAWAL_ADDRESS, is_builder=is_builder,
+                  amount=BUILDER_MIN_DEPOSIT if is_builder else 32 * ETH2GWEI)
+    kwargs.update(changes)
+    other = Credential(**kwargs)
+    datum = other.builder_deposit_datum_dict if is_builder else other.deposit_datum_dict
+    return json.loads(json.dumps(datum, default=lambda value: value.hex()))
+
+
+@pytest.mark.parametrize('changes', [{'amount': 64 * ETH2GWEI}, {'chain_setting': HoodiSetting}])
+def test_validate_deposit_rejects_other_amount_or_network(changes) -> None:
+    json_datum = _signed_by_same_key(is_builder=False, **changes)
+    assert not validate_deposit(json_datum, MainnetSetting, make_credential())
+
+
+@pytest.mark.parametrize('changes', [{'amount': 2 * BUILDER_MIN_DEPOSIT}, {'chain_setting': HoodiSetting}])
+def test_validate_builder_deposit_rejects_other_amount_or_network(changes) -> None:
+    json_datum = _signed_by_same_key(is_builder=True, **changes)
+    assert not validate_builder_deposit(json_datum, make_builder_credential())
