@@ -1,7 +1,7 @@
 {
   "warn_if_output_directory_symlink": {
-    "warning": "\nWARNING: Output directory contains a symbolic link: {path}\nThe symbolic link points to: {target}\nOnly proceed if you intentionally created this symbolic link.",
+    "warning": "\nWARNING: Output directory contains a symbolic link: {path}\nOutput files will be written to: {target}\nOnly proceed if you intentionally created this symbolic link.",
     "prompt": "Continue?",
-    "warning_non_interactive": "\nWARNING: The output files were written through a symbolic link: {path}\nThe symbolic link points to: {target}\nBefore using these files, check that you intentionally created this symbolic link."
+    "warning_non_interactive": "\nWARNING: The output files were written through a symbolic link: {path}\nOutput files were written to: {target}\nBefore using these files, check that you intentionally created this symbolic link."
   }
 }

@@ -1,7 +1,7 @@
 {
   "warn_if_output_directory_symlink": {
-    "warning": "\nAVISO: O diretório de saída contém um link simbólico: {path}\nO link simbólico aponta para: {target}\nProssiga somente se você tiver criado este link simbólico intencionalmente.",
+    "warning": "\nAVISO: O diretório de saída contém um link simbólico: {path}\nOs arquivos de saída serão gravados em: {target}\nProssiga somente se você tiver criado este link simbólico intencionalmente.",
     "prompt": "Continuar?",
-    "warning_non_interactive": "\nAVISO: Os arquivos de saída foram gravados por meio de um link simbólico: {path}\nO link simbólico aponta para: {target}\nAntes de usar esses arquivos, verifique se você criou este link simbólico intencionalmente."
+    "warning_non_interactive": "\nAVISO: Os arquivos de saída foram gravados por meio de um link simbólico: {path}\nOs arquivos de saída foram gravados em: {target}\nAntes de usar esses arquivos, verifique se você criou este link simbólico intencionalmente."
   }
 }
