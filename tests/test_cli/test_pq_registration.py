@@ -630,6 +630,15 @@ def test_consolidation_over_threshold_warns(tmp_path: Path, monkeypatch) -> None
     assert '17 ETH of effective balance, and up to about 19.1 ETH in all with unswept rewards' in output
 
 
+def test_threshold_below_target_eb_fills_to_eb(tmp_path: Path, monkeypatch) -> None:
+    # The fork raises a threshold of 64 to the target's own 2000 ETH: only the source's 100 ETH does not fit
+    document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 64, 'eb': 2000},
+                           {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 100})
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert 'have 2100 ETH of effective balance, 100 ETH more than the 2000 ETH it takes at the switchover' in output
+    assert '100 ETH of effective balance, and up to about 102.5 ETH in all with unswept rewards' in output
+
+
 def test_consolidation_below_maximum_warns(tmp_path: Path, monkeypatch) -> None:
     # 248 0x02 validators of 33 ETH: 8184 ETH, under the limit with rewards alone, but each is never swept and can hold
     # 1.25 ETH more, 8494 ETH
