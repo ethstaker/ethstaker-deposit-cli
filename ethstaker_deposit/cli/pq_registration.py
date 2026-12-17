@@ -266,8 +266,8 @@ def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[byt
         required = min(total, MAX_SWEEP_THRESHOLD)
         threshold = thresholds.get(target)
         if threshold is None:  # not in this run: the best it can be
-            notes.append(load_text(['msg_consolidation_external_target'], func=FUNC_NAME).format(
-                target=shown, total=required))
+            notes.append(click.style(load_text(['msg_consolidation_external_target'], func=FUNC_NAME).format(
+                target=shown, total=required), fg='red', bold=True))
             fill = MAX_SWEEP_THRESHOLD
         elif threshold == 0:
             # No threshold keeps the default of the target's type, which only its eb tells: 0x02 above 32 ETH
