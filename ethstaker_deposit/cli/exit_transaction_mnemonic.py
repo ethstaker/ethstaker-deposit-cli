@@ -151,7 +151,9 @@ def exit_transaction_mnemonic(
         executor_kwargs = [{
             'file_folder': file,
             'credential': credential,
-        } for file, credential in zip(transaction_filefolders, credentials)]
+            'validator_index': validator_index,
+            'epoch': epoch,
+        } for file, credential, validator_index in zip(transaction_filefolders, credentials, validator_indices)]
 
         with concurrent.futures.ProcessPoolExecutor() as executor:
             for valid_exit in executor.map(_exit_verifier, executor_kwargs):

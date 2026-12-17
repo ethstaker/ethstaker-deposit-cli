@@ -115,7 +115,8 @@ def exit_transaction_keystore(
     saved_folder = export_exit_transaction_json(folder=folder, signed_exit=signed_exit, timestamp=time.time())
 
     click.echo(load_text(['msg_verify_exit_transaction']))
-    if (not verify_signed_exit_json(saved_folder, keystore.pubkey, chain_setting)):
+    if not verify_signed_exit_json(saved_folder, keystore.pubkey, chain_setting,
+                                   validator_index=validator_index, epoch=epoch):
         raise ValidationError(load_text(['err_verify_exit_transaction']))
 
     click.echo(load_text(['msg_creation_success']) + saved_folder)

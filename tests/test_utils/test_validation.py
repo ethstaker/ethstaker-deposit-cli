@@ -12,6 +12,7 @@ from ethstaker_deposit.bls_to_execution_change_keystore import (
     bls_to_execution_change_keystore_generation,
     export_bls_to_execution_change_keystore_json,
 )
+from ethstaker_deposit.utils.exit_transaction import exit_transaction_generation, export_exit_transaction_json
 from ethstaker_deposit.settings import get_chain_setting, get_devnet_chain_setting
 from ethstaker_deposit.utils.validation import (
     normalize_input_list,
@@ -24,6 +25,7 @@ from ethstaker_deposit.utils.validation import (
     validate_yesno,
     validate_password_strength,
     validate_signed_exit,
+    verify_signed_exit_json,
     validate_devnet_chain_setting_json,
     validate_keystore_file,
     verify_bls_to_execution_change_json,
@@ -621,3 +623,25 @@ def test_verify_bls_to_execution_change_keystore_json_binds_request(tmp_path, si
         btec_file, pubkey, chain_setting,
         validator_index=5, withdrawal_address='0x00000000219AB540356cbb839cbe05303d7705fa',
     ) == valid
+
+
+@pytest.mark.parametrize('signed_index, signed_epoch, valid', [
+    (5, 100, True),
+    (5, 101, False),  # another epoch
+    (6, 100, False),  # another index
+])
+def test_verify_signed_exit_json_binds_request(tmp_path, signed_index, signed_epoch, valid) -> None:
+    chain_setting = get_chain_setting('mainnet')
+    signed_exit = exit_transaction_generation(
+        chain_setting=chain_setting, signing_key=42, validator_index=signed_index, epoch=signed_epoch,
+    )
+    exit_file = export_exit_transaction_json(str(tmp_path), signed_exit, 0)
+    pubkey = bls.SkToPk(42).hex()
+
+    # Every file is validly signed by the same key; only the requested values can tell them apart
+    with open(exit_file, encoding='utf-8') as f:
+        exit_json = json.load(f)
+    assert validate_signed_exit(exit_json['message']['validator_index'], exit_json['message']['epoch'],
+                                exit_json['signature'], pubkey, chain_setting)
+
+    assert verify_signed_exit_json(exit_file, pubkey, chain_setting, validator_index=5, epoch=100) == valid
