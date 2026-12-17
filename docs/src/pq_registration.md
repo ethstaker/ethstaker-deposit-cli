@@ -149,7 +149,7 @@ Consolidations are applied all at once at the post-quantum switchover fork; they
 
 ### Consolidation capacity
 
-At the switchover, a target takes the validators consolidating into it up to its sweep threshold, which is at most 8192 ETH. The threshold is set before the consolidations, and they do not raise it. A target without one keeps the default of its type: 32 ETH for `0x01`, 2048 ETH for `0x02`. Give each target a sweep threshold high enough to hold itself and every validator consolidating into it, or `8192` when they hold more.
+At the switchover, a target takes the validators consolidating into it up to its sweep threshold, which is at most 8192 ETH. The threshold is set before the consolidations, and they do not raise it; the fork only raises it to the target's own effective balance when it is below that. A target without one keeps the default of its type: 32 ETH for `0x01`, 2048 ETH for `0x02`. Give each target a sweep threshold high enough to hold itself and every validator consolidating into it, or `8192` when they hold more.
 
 For each target, the command adds up the effective balances of the target and of the validators consolidating into it: the `eb` of each `--from_json` entry, and `32` ETH, a full `0x01` validator, for any validator without one, and for every validator when run without `--from_json`. It then:
 

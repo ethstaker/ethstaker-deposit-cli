@@ -277,7 +277,7 @@ def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[byt
                 target=shown, kind='0x02' if compounding else '0x01', limit=fill, required=required,
                 max=MAX_SWEEP_THRESHOLD))
         else:
-            fill = threshold
+            fill = max(threshold, balances[0])  # the fork raises a threshold to the target's own effective balance
             if not missing:
                 notes.append(load_text(['msg_consolidation_exact'], func=FUNC_NAME).format(
                     target=shown, total=total, threshold=threshold))
