@@ -392,6 +392,9 @@ def verify_bls_to_execution_change_json(filefolder: str,
     with open(filefolder, encoding='utf-8') as f:
         btec_json = json.load(f)
 
+    if len(btec_json) != len(credentials):
+        return False
+
     all_valid_bls_changes = True
     with click.progressbar(length=len(btec_json),
                            label=load_text(['msg_bls_to_execution_change_verification']),
