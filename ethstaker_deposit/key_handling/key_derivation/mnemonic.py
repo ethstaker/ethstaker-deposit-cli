@@ -167,4 +167,8 @@ def get_mnemonic(*, language: str, words_path: str, entropy: bytes | None = None
         index = (entropy_bits >> i * 11) & 2**11 - 1
         word = _index_to_word(word_list, index)
         mnemonic.append(word)
-    return ' '.join(mnemonic)
+    mnemonic_str = ' '.join(mnemonic)
+    # A corrupt word list would yield a mnemonic that can never be retyped or restored
+    if reconstruct_mnemonic(mnemonic_str, words_path, language) != mnemonic_str:
+        raise ValueError(f"The {language} word list in {words_path} is corrupt.")
+    return mnemonic_str

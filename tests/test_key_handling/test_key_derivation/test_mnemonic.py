@@ -117,3 +117,9 @@ def test_determine_mnemonic_language_error() -> None:
         determine_mnemonic_language('these are not words', WORD_LISTS_PATH)
     except ValueError as e:
         assert e
+
+
+def test_get_mnemonic_rejects_corrupt_word_list(tmp_path) -> None:
+    (tmp_path / 'english.txt').write_text('abandon\n' * 2048, encoding='utf-8')
+    with pytest.raises(ValueError):
+        get_mnemonic(language='english', words_path=str(tmp_path))
