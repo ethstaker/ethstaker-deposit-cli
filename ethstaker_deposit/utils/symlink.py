@@ -34,10 +34,12 @@ def _warn(key: str, **fields: object) -> None:
 
 def warn_if_output_directory_symlink(output_directory: str) -> None:
     """Warn before writing through a symlink in the output path, or into a directory others can change."""
-    # Not os.path.abspath: it drops 'link/..' as text, while the files go where the link points, then up from there
-    absolute_path = os.path.join(os.getcwd(), output_directory)
-    if os.altsep:
-        absolute_path = absolute_path.replace(os.altsep, os.sep)
+    # Walk the path as the OS resolves it: Windows applies '..' as text before following links, while POSIX follows
+    # 'link' and then goes up from where it points
+    if os.name == 'nt':
+        absolute_path = os.path.abspath(output_directory)
+    else:
+        absolute_path = os.path.join(os.getcwd(), output_directory)
     destination = os.path.realpath(output_directory)
     drive, path = os.path.splitdrive(absolute_path)
     current_path = drive + os.sep if drive else os.sep
