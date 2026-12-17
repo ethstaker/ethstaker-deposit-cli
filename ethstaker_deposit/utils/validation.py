@@ -546,11 +546,14 @@ def validate_keystore_file(file_path: str) -> Keystore:
     return saved_keystore
 
 
-def verify_signed_exit_json(file_folder: str, pubkey: str, chain_setting: BaseChainSetting) -> bool:
+def verify_signed_exit_json(file_folder: str, pubkey: str, chain_setting: BaseChainSetting, *,
+                            validator_index: int, epoch: int) -> bool:
     with open(file_folder, encoding='utf-8') as f:
         deposit_json: SignedVoluntaryExit = json.load(f)
         signature = deposit_json["signature"]
         message = deposit_json["message"]
+        if int(message["validator_index"]) != validator_index or int(message["epoch"]) != epoch:
+            return False
         return validate_signed_exit(message["validator_index"], message["epoch"], signature, pubkey, chain_setting)
 
 
