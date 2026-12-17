@@ -198,10 +198,11 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
         # Measured on this machine, before the warning, so that it gives this machine's time
         leanxmss_seconds = leanxmss_key_seconds()
         num_keys, cores = len(credentials.credentials), len(physical_cores())
-        # One key per core at a time
+        # One key per core at a time: fewer keys than cores leave the others idle
+        workers = min(num_keys, cores)
         duration = format_duration(leanxmss_seconds * -(-num_keys // cores))
-        gb = f'{GB_PER_LEANXMSS_KEY * min(num_keys, cores):g}'
-        click.echo(load_text(['msg_full_keygen']).format(num_keys=num_keys, cores=cores, time=duration, gb=gb))
+        gb = f'{GB_PER_LEANXMSS_KEY * workers:g}'
+        click.echo(load_text(['msg_full_keygen']).format(num_keys=num_keys, cores=workers, time=duration, gb=gb))
     else:
         leanxmss_seconds = None
         click.echo(load_text(['msg_devnet_keygen']))
