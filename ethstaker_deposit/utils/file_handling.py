@@ -12,7 +12,8 @@ def resource_path(relative_path: str) -> str:
     try:
         base_path: str = getattr(sys, '_MEIPASS')
     except Exception:
-        base_path = os.path.abspath(".")
+        # The directory that contains the ethstaker_deposit package, not the working directory
+        base_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     return os.path.join(base_path, relative_path)
 
 
