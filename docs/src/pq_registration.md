@@ -8,10 +8,10 @@ Generates [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) post-quantum regis
 
 The command works in one of two modes:
 
-- **Build** (default): builds each account's leanXMSS key, writes its [ERC-8519](https://eips.ethereum.org/EIPS/eip-8519) keystore and tree cache, then signs the registration. A full key takes hours: the command measures this machine first, warns how long it will take, builds one key per CPU core at a time, and shows the time remaining. These are the same keystores `new-mnemonic` and `existing-mnemonic` write.
+- **Build** (default): builds each account's leanXMSS key, writes its [ERC-8519](https://eips.ethereum.org/EIPS/eip-8519) keystore and tree cache, then signs the registration. A full key takes hours: the command measures this machine first, warns how long it will take, builds one key per CPU core at a time, on the performance cores only if the CPU also has efficiency cores, and shows the time remaining. These are the same keystores `new-mnemonic` and `existing-mnemonic` write.
 - **Reuse** (`--pq_keystores_folder`): signs with keystores and tree caches written earlier by `new-mnemonic`, `existing-mnemonic` or this command, instead of building the keys again. Each key loads from its tree cache in seconds.
 
-In both modes, a validator's VRF tree is then built, which takes minutes for a full tree. It runs one per core, with a time remaining.
+In both modes, a validator's VRF tree is then built, which takes minutes for a full tree. It runs one per performance core, with a time remaining.
 
 The command does not connect to a node or broadcast transactions. Submit the generated `calldata` online from the validator's withdrawal address (the validator must have `0x01` or `0x02` execution withdrawal credentials; a `0x00` validator first needs a BLS-to-execution change) or the builder's execution address (`0xb0`). A registration does not switch a `0x01` validator to compounding `0x02`: that is a separate [EIP-7251](https://eips.ethereum.org/EIPS/eip-7251) consolidation request into itself, and a sweep threshold only takes effect for a `0x02` validator.
 
