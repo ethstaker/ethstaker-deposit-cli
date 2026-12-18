@@ -100,7 +100,11 @@ def host_device(tmp_path_factory: pytest.TempPathFactory) -> HostDevice:
     command = [compiler, '-O2', '-shared', '-fPIC', '-I', resource_path(KERNEL_DIR), '-o', str(library),
                str(folder / 'host.c')]
     subprocess.run(command, check=True)  # noqa: S603
-    return HostDevice(ctypes.CDLL(str(library)))
+    try:
+        return HostDevice(ctypes.CDLL(str(library)))
+    except OSError as error:
+        # e.g. an x64 compiler next to an arm64 Python on Windows on Arm
+        pytest.skip(f'the C compiler built a library this Python cannot load: {error}')
 
 
 @needs_lean_pq
