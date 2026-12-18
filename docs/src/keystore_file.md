@@ -16,4 +16,4 @@ Building the leanXMSS public key takes hours. A `.treecache` file with the same 
 
 Keys built with `--devnet_leanxmss_leaves` are pruned and get no `.treecache` file: a tree cache holds a whole level of the full tree.
 
-Each leanXMSS keystore also has a [signing protection file](signing_protection_file.md), `signing_protection-` followed by the keystore's derivation path and timestamp, that records the leaves the key has used. Import it with the keystore.
+Each leanXMSS keystore also has a [signing protection file](signing_protection_file.md), `signing_protection-` followed by the keystore's derivation path and timestamp, that records the leaves the key has used. Import it with the keystore, after [pq-registration](pq_registration.md) if you register the key: see [the only safeguard](signing_protection_file.md#the-only-safeguard).

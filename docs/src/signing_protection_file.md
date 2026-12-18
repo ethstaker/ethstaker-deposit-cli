@@ -4,9 +4,17 @@ A signing protection file is created next to each [leanXMSS keystore](leanxmss_k
 
 The file is a JSON file in the format of [EIP-8559](https://github.com/ethereum/EIPs/pull/12926), the [EIP-3076](https://eips.ethereum.org/EIPS/eip-3076) slashing protection interchange format extended for leanXMSS keys, at `interchange_format_version` `6`. It records the leaves the key has used. A leanXMSS key is made of `2^32` one-time keys, called leaves, and must never sign two different messages at the same leaf: that can expose the key.
 
-## Importing
+## The only safeguard
 
-Always import this file into your validator client or signer together with its keystore. A signer that imports it never signs at a leaf it records. A signer that does not import it may start at a leaf, such as leaf `0`, that [pq-registration](pq_registration.md) has already used for the [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) proof of possession.
+Nothing but you keeps a leanXMSS key from signing twice at one leaf. A validator client or signer knows which leaves the key has used only from the signing protection file it imports. It cannot tell whether that file is missing, out of date, or a copy that lacks a leaf, and neither can the chain until the key is exposed. Follow these steps for each key, in this order, without exception:
+
+1. **Create the key** with [new-mnemonic](new_mnemonic.md), [existing-mnemonic](existing_mnemonic.md), [builder](builder.md) or [pq-registration](pq_registration.md). Do not import it yet.
+2. **Sign the pre-registration** with [pq-registration](pq_registration.md). It records the leaf it signs at in this signing protection file.
+3. **Stop.** Never run `pq-registration`, or any other tool that signs, with this key again.
+4. **Import the key and this file together** into your validator client or signer: the keystore, its `.treecache`, and the signing protection file as `pq-registration` left it in step 2. Not a copy made before step 2: it lacks the used leaf.
+5. **From then on, only that validator client or signer signs** with the key. The signing protection file left behind is out of date from its first signature on: never sign with it. To move the key to another validator client, export the signing protection file from the old one, and import it into the new one before the new one signs.
+
+A key that is not registered with `pq-registration` skips steps 2 and 3: import it with the signing protection file the command that created it wrote.
 
 The file is not authenticated: whoever can change it can remove a used leaf and make a signer use it again. Store and move it with the same care as the keystore. Unlike the keystore, it is not read-only, so that `pq-registration` can update it.
 
@@ -38,8 +46,8 @@ After `pq-registration`:
       "pubkey": "0x9023e9124c4c6a0af5f47af8c4d042dcb93c2341654d727c3d8ec48199d05b04e8c13a9c0d2e1f3a",
       "used_leaf_ranges": [
         {
-          "first": "4287361924",
-          "last": "4287361924"
+          "first": "870955",
+          "last": "870955"
         }
       ],
       "signed_blocks": [],
