@@ -14,6 +14,7 @@ from ethstaker_deposit.key_handling.keystore import (
 
 # ERC-8519 test vectors, with the single-tree pubkey and the checksum over it from
 # https://github.com/ethereum/ERCs/pull/2364, https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md
+# The pubkey is P | root, as since leanVM 0.25.0, and the checksum is over it: the ERC still has root | P
 test_vector_password = '𝔱𝔢𝔰𝔱𝔭𝔞𝔰𝔰𝔴𝔬𝔯𝔡🔑'
 test_vector_secret = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
 test_vector_folder = os.path.join(os.getcwd(), 'tests', 'test_key_handling', 'leanxmss_keystore_test_vectors')

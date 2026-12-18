@@ -165,7 +165,7 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
         assert [entry[key] for entry in reused] == [entry[key] for entry in built]
     for entry_reused, entry_built in zip(reused, built):
         assert entry_reused['signature'] != entry_built['signature']
-        assert int.from_bytes(bytes.fromhex(entry_reused['signature'][2:10]), 'little') == 1
+        assert int.from_bytes(bytes.fromhex(entry_reused['signature'][2:10]), 'big') == 1
     assert all(verify_pq_registration_entry(entry, _devnet_setting(31337)) for entry in reused)
 
 

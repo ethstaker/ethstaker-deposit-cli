@@ -80,7 +80,7 @@ def test_build_calldata_layouts_at_any_leaf() -> None:
     xmss_pk = b'\x11' * XMSS_PUBKEY_LENGTH
     vrf_root = b'\x22' * VRF_ROOT_LENGTH
     leaf0_sig = b'\x00\x00\x00\x00' + b'\xaa' * (XMSS_SIGNATURE_LENGTH - 4)
-    leaf7_sig = (7).to_bytes(4, 'little') + b'\xaa' * (XMSS_SIGNATURE_LENGTH - 4)
+    leaf7_sig = (7).to_bytes(4, 'big') + b'\xaa' * (XMSS_SIGNATURE_LENGTH - 4)
 
     val_pq_data, val_calldata = build_pq_registration_calldata(
         role='validator',
