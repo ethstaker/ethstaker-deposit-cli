@@ -11,10 +11,15 @@
       "help": "JSON file describing the whole batch: role, and per entry the BLS public key with an optional index, sweep threshold, consolidation target or effective balance (eb). Replaces --bls_pubkeys, --num_keys, --sweep_thresholds and --consolidation_targets. See the documentation for its format."
     },
     "arg_mnemonic_language": {
-      "help": "Language of the BIP-39 mnemonic."
+      "help": "Language of the BIP-39 mnemonic.",
+      "prompt": "Please choose the language of the new mnemonic's word list",
+      "default": "english"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "The BLS public keys are given, so the mnemonic only seeds the PQ keys: use an existing mnemonic, or generate a new one"
     },
     "arg_mnemonic": {
-      "help": "Existing BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; BLS pubkeys are too, unless --bls_pubkeys is given.",
+      "help": "BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; BLS pubkeys are too, unless --bls_pubkeys or --from_json is given, in which case it can be any mnemonic, and an interactive run without --pq_keystores_folder offers to generate a new one.",
       "prompt": "Please enter your mnemonic separated by spaces (\" \")"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\nPress any key.",
     "err_invalid_bls_pubkey": "Invalid BLS public key: expected 48 bytes of hex.",
     "err_missing_mnemonic": "--mnemonic is required in non-interactive mode.",
+    "err_missing_keystore_password": "--keystore_password is required in non-interactive mode when a validator or builder registers.",
+    "err_invalid_mnemonic_source": "Please answer existing or new.",
+    "msg_new_mnemonic_presentation": "This is your new mnemonic (seed phrase). It derives the post-quantum keys of these registrations, not your validators' BLS keys. Write it down and store it safely: you need it to rebuild these keys if you lose their keystores.",
     "err_verify_registration": "Failed to verify the generated pq_registration_data-*.json file.",
     "msg_registration_creation": "Signing your PQ registrations:\t",
     "msg_keystores_success": "\nYour leanXMSS keystores and tree caches can be found at: ",

@@ -11,10 +11,15 @@
       "help": "Fișier JSON care descrie întregul lot: rolul și, pentru fiecare intrare, cheia publică BLS cu un index, un prag de sweep, o țintă de consolidare sau un sold efectiv (eb) opționale. Înlocuiește --bls_pubkeys, --num_keys, --sweep_thresholds și --consolidation_targets. Vezi documentația pentru formatul său."
     },
     "arg_mnemonic_language": {
-      "help": "Limba mnemonicului BIP-39."
+      "help": "Limba mnemonicului BIP-39.",
+      "prompt": "Alege limba listei de cuvinte a noului mnemonic",
+      "default": "english"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "Cheile publice BLS sunt furnizate, deci mnemonicul servește doar ca seed pentru cheile PQ: folosește un mnemonic existent (existing) sau generează unul nou (new)"
     },
     "arg_mnemonic": {
-      "help": "Mnemonic BIP-39 existent folosit pentru a deriva seed-uri PQ ERC-8517 (și cheile publice BLS corespunzătoare, cu excepția cazului în care este furnizat --bls_pubkeys).",
+      "help": "Mnemonic BIP-39. Seed-urile PQ ERC-8517 sunt derivate întotdeauna din el, la fel și cheile publice BLS, cu excepția cazului în care este furnizat --bls_pubkeys sau --from_json. Atunci poate fi orice mnemonic, iar o rulare interactivă fără --pq_keystores_folder oferă generarea unuia nou.",
       "prompt": "Te rugăm să introduci mnemonicul separat cu spații (\" \")"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\nApasă orice tastă.",
     "err_invalid_bls_pubkey": "Cheie publică BLS invalidă: se așteptau 48 de octeți în format hexazecimal.",
     "err_missing_mnemonic": "--mnemonic este necesar în modul neinteractiv.",
+    "err_missing_keystore_password": "--keystore_password este necesar în modul neinteractiv când se înregistrează un validator sau un builder.",
+    "err_invalid_mnemonic_source": "Răspunde existing sau new.",
+    "msg_new_mnemonic_presentation": "Acesta este noul tău mnemonic (fraza sămânță). Din el derivă cheile post-cuantice ale acestor înregistrări, nu cheile BLS ale validatorilor tăi. Scrie-l și păstrează-l în siguranță: ai nevoie de el pentru a reconstrui aceste chei dacă pierzi keystore-urile lor.",
     "err_verify_registration": "Nu s-a putut verifica fișierul pq_registration_data-*.json generat.",
     "msg_registration_creation": "Se semnează înregistrările tale PQ:\t",
     "msg_keystores_success": "\nKeystore-urile tale leanXMSS și cache-urile de arbore se află la: ",

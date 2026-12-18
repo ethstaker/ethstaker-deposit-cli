@@ -21,6 +21,7 @@ from ethstaker_deposit.utils.constants import (
     DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME,
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
 )
+from tests.shared_helpers import assert_leanxmss_keystores
 
 MNEMONIC_24 = (
     'abandon abandon abandon abandon abandon abandon abandon abandon '
@@ -739,7 +740,8 @@ def test_from_json_signs_registrations_and_consolidations(tmp_path: Path) -> Non
 
 
 def _invoke_interactive(*args: str, answer: str):
-    # Empty answers take each prompt's default; the symlink warning's default is to abort
+    # Empty answers take each prompt's default; the symlink warning's default is to abort. The keystore password is
+    # confirmed after the start index, sweep threshold and consolidation target questions
     return CliRunner().invoke(cli, [
         '--language', 'english',
         'pq-registration',
@@ -764,7 +766,7 @@ def test_symlinked_registrations_folder_warns_before_building(tmp_path: Path, mo
     keys.mkdir()
 
     res = _invoke_interactive('--num_keys', '1', '--folder', str(keys), '--pq_registrations_folder', str(link),
-                              answer=PASSWORD + '\n' * 10)
+                              answer='\n' * 3 + PASSWORD + '\n' * 10)
 
     assert res.exit_code == 1
     assert 'WARNING: Output directory contains a symbolic link' in res.stderr
@@ -783,7 +785,160 @@ def test_symlinked_keystores_folder_warns(tmp_path: Path, monkeypatch) -> None:
     regs.mkdir()
 
     res = _invoke_interactive('--num_keys', '1', '--pq_keystores_folder', str(link),
-                              '--pq_registrations_folder', str(regs), answer=PASSWORD + '\n' * 10)
+                              '--pq_registrations_folder', str(regs), answer='\n' * 3 + PASSWORD + '\n' * 10)
 
     assert res.exit_code == 1
     assert 'WARNING: Output directory contains a symbolic link' in res.stderr
+
+
+NEW_MNEMONIC = (
+    'legal winner thank year wave sausage worth useful legal winner thank year '
+    'wave sausage worth useful legal winner thank year wave sausage worth title'
+)
+
+
+def _invoke_prompted(tmp_path: Path, monkeypatch, args: list[str], inputs: list[str]):
+    monkeypatch.setattr('ethstaker_deposit.cli.new_mnemonic.get_mnemonic',
+                        lambda language, words_path, entropy=None: NEW_MNEMONIC)
+    return CliRunner().invoke(cli, [
+        '--language', 'english',
+        'pq-registration',
+        '--devnet_chain_setting', DEVNET_JSON,
+        '--keystore_password', PASSWORD,
+        '--devnet_leanxmss_leaves', '16',
+        '--role', 'validator',
+        '--start_index', '0',
+        '--folder', str(tmp_path),
+        *args,
+    ], input='\n'.join([PASSWORD, *inputs]) + '\n')
+
+
+@needs_lean_pq
+@pytest.mark.parametrize('pubkeys', [
+    ['--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--sweep_thresholds', 'none', '--consolidation_targets', 'none'],
+    None,  # --from_json
+])
+def test_new_mnemonic_seeds_the_pq_keys(tmp_path: Path, monkeypatch, pubkeys: list[str] | None) -> None:
+    if pubkeys is None:
+        json_file = tmp_path / 'batch.json'
+        json_file.write_text(json.dumps({'role': 'validator', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY}]}))
+        pubkeys = ['--from_json', str(json_file)]
+    # Not "new" at first, the language by default, a mistyped mnemonic, then the right one
+    res = _invoke_prompted(tmp_path, monkeypatch, pubkeys,
+                           ['maybe', 'new', '', '', 'abandon ' * 23 + 'art', '', NEW_MNEMONIC, '', ''])
+    assert res.exit_code == 0, res.output
+    assert 'Please answer existing or new.' in res.output
+    assert 'derives the post-quantum keys of these registrations' in res.output
+    assert 'ONLY way to retrieve your deposit' not in res.output
+    [entry] = _entries(tmp_path)
+    assert entry['bls_pubkey'] == SAMPLE_BLS_PUBKEY
+    assert verify_pq_registration_entry(entry, _devnet_setting(31337)) is True
+    assert_leanxmss_keystores(str(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), NEW_MNEMONIC, PASSWORD,
+                              ['m/5326/3600/31337/0/0'])
+
+
+@needs_lean_pq
+@pytest.mark.parametrize('pubkeys', [False, True])
+def test_mnemonic_source_asked_only_when_pubkeys_given(tmp_path: Path, monkeypatch, pubkeys: bool) -> None:
+    args = ['--sweep_thresholds', 'none', '--consolidation_targets', 'none']
+    args += ['--bls_pubkeys', SAMPLE_BLS_PUBKEY] if pubkeys else ['--num_keys', '1']
+    inputs = (['existing'] if pubkeys else []) + [MNEMONIC_24, '']
+    res = _invoke_prompted(tmp_path, monkeypatch, args, inputs)
+    assert res.exit_code == 0, res.output
+    assert ('generate a new one' in res.output) == pubkeys
+    # The banner, which clears the screen, comes before the keys are derived, so their progress stays visible
+    assert res.output.index('Creating your post-quantum registration files') < res.output.index('Creating your keys')
+    assert_leanxmss_keystores(str(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), MNEMONIC_24, PASSWORD,
+                              ['m/5326/3600/31337/0/0'])
+
+
+@pytest.mark.parametrize('args, error', [
+    (['--sweep_thresholds', '64,64,64', '--consolidation_targets', 'none'], '--sweep_thresholds has 3 values'),
+    (['--sweep_thresholds', '64,64', '--consolidation_targets', f'none,{SAMPLE_BLS_PUBKEY}'],
+     'cannot have a sweep threshold'),
+])
+def test_input_errors_come_before_the_mnemonic(tmp_path: Path, monkeypatch, args: list[str], error: str) -> None:
+    # No input for the mnemonic question: the run must fail before it
+    res = _invoke_prompted(tmp_path, monkeypatch,
+                           ['--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}', *args], [])
+    assert res.exit_code == 1
+    assert error in str(res.exception)
+    assert 'generate a new one' not in res.output
+    assert not list(tmp_path.iterdir())
+
+
+def test_consolidations_only_need_no_mnemonic_or_password(tmp_path: Path) -> None:
+    res = CliRunner().invoke(cli, [
+        '--language', 'english', '--non_interactive', 'pq-registration',
+        '--devnet_chain_setting', DEVNET_JSON,
+        '--bls_pubkeys', SECOND_BLS_PUBKEY, '--consolidation_targets', SAMPLE_BLS_PUBKEY,
+        '--folder', str(tmp_path),
+    ])
+    assert res.exit_code == 0, res.output
+    [entry] = _entries(tmp_path)
+    assert entry['target_pubkey'] == SAMPLE_BLS_PUBKEY
+    assert not (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).exists()
+
+
+@needs_lean_pq
+def test_reuse_asks_for_the_existing_mnemonic(tmp_path: Path, monkeypatch) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    res = _invoke_prompted(tmp_path, monkeypatch, [
+        '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}', '--sweep_thresholds', 'none',
+        '--consolidation_targets', 'none', '--pq_keystores_folder', str(keystores),
+        '--pq_registrations_folder', str(tmp_path)], [MNEMONIC_24, ''])
+    assert res.exit_code == 0, res.output
+    assert 'generate a new one' not in res.output
+
+
+def test_consolidations_only_ask_nothing(tmp_path: Path) -> None:
+    res = CliRunner().invoke(cli, [
+        '--language', 'english', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON, '--role', 'validator',
+        '--bls_pubkeys', SECOND_BLS_PUBKEY, '--sweep_thresholds', 'none', '--consolidation_targets', SAMPLE_BLS_PUBKEY,
+        '--folder', str(tmp_path),
+    ], input='\n')  # the final pause
+    assert res.exit_code == 0, res.output
+    assert 'password' not in res.output and 'mnemonic' not in res.output
+    [entry] = _entries(tmp_path)
+    assert entry['target_pubkey'] == SAMPLE_BLS_PUBKEY
+
+
+def test_registration_needs_a_password_in_non_interactive_mode(tmp_path: Path) -> None:
+    res = CliRunner().invoke(cli, [
+        '--language', 'english', '--non_interactive', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON,
+        '--mnemonic', MNEMONIC_24, '--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--devnet_leanxmss_leaves', '16',
+        '--folder', str(tmp_path),
+    ])
+    assert res.exit_code == 1
+    assert '--keystore_password is required' in str(res.exception)
+    assert not list(tmp_path.iterdir())
+
+
+@needs_lean_pq
+def test_password_is_asked_before_the_mnemonic(tmp_path: Path, monkeypatch) -> None:
+    res = CliRunner().invoke(cli, [
+        '--language', 'english', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON, '--role', 'validator',
+        '--num_keys', '1', '--start_index', '0', '--sweep_thresholds', 'none', '--consolidation_targets', 'none',
+        '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
+    ], input='\n'.join(['short', PASSWORD, 'mismatch-password', PASSWORD, PASSWORD, MNEMONIC_24, '']) + '\n')
+    assert res.exit_code == 0, res.output
+    assert 'The password length should be at least 12' in res.output
+    assert 'do not match' in res.output
+    assert res.output.index('Repeat your keystore password') < res.output.index('Please enter your mnemonic')
+    assert_leanxmss_keystores(str(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), MNEMONIC_24, PASSWORD,
+                              ['m/5326/3600/31337/0/0'])
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_folder_warning_comes_before_a_new_mnemonic(tmp_path: Path, monkeypatch) -> None:
+    target = tmp_path / 'target'
+    target.mkdir()
+    link = tmp_path / 'link'
+    link.symlink_to(target, target_is_directory=True)
+    # The password confirmation, then no to the warning: the run stops before the mnemonic question
+    res = _invoke_prompted(tmp_path, monkeypatch, [
+        '--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--sweep_thresholds', 'none', '--consolidation_targets', 'none',
+        '--pq_registrations_folder', str(link)], ['n'])
+    assert res.exit_code == 1
+    assert 'WARNING: Output directory contains a symbolic link' in res.stderr
+    assert 'generate a new one' not in res.output

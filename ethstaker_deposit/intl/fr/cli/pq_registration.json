@@ -11,10 +11,15 @@
       "help": "Fichier JSON décrivant l'ensemble du lot : le rôle et, pour chaque entrée, la clé publique BLS avec un indice, un seuil de balayage, une cible de consolidation ou un solde effectif (eb) facultatifs. Remplace --bls_pubkeys, --num_keys, --sweep_thresholds et --consolidation_targets. Consultez la documentation pour son format."
     },
     "arg_mnemonic_language": {
-      "help": "Langue de la phrase mnémonique BIP-39."
+      "help": "Langue de la phrase mnémonique BIP-39.",
+      "prompt": "Veuillez choisir la langue de la liste de mots de la nouvelle phrase mnémonique",
+      "default": "french"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "Les clés publiques BLS sont fournies, la phrase mnémonique sert donc seulement de graine aux clés PQ : utiliser une phrase mnémonique existante (existing) ou en générer une nouvelle (new)"
     },
     "arg_mnemonic": {
-      "help": "Phrase mnémonique BIP-39 existante utilisée pour dériver les graines PQ ERC-8517 (et les clés publiques BLS correspondantes, sauf si --bls_pubkeys est fourni).",
+      "help": "Phrase mnémonique BIP-39. Les graines PQ ERC-8517 en sont toujours dérivées, ainsi que les clés publiques BLS, sauf si --bls_pubkeys ou --from_json est fourni. Elle peut alors être n'importe quelle phrase mnémonique, et une exécution interactive sans --pq_keystores_folder propose d'en générer une nouvelle.",
       "prompt": "Veuillez saisir votre phrase mnémonique séparée par des espaces (\" \")"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\nAppuyez sur une touche.",
     "err_invalid_bls_pubkey": "Clé publique BLS invalide : 48 octets hexadécimaux attendus.",
     "err_missing_mnemonic": "--mnemonic est requis en mode non interactif.",
+    "err_missing_keystore_password": "--keystore_password est requis en mode non interactif lorsqu'un validateur ou un builder s'enregistre.",
+    "err_invalid_mnemonic_source": "Veuillez répondre existing ou new.",
+    "msg_new_mnemonic_presentation": "Ceci est votre nouvelle phrase mnémonique (seed). Elle dérive les clés post-quantiques de ces enregistrements, et non les clés BLS de vos validateurs. Notez-la et conservez-la en sécurité : elle vous servira à reconstruire ces clés si vous perdez leurs keystores.",
     "err_verify_registration": "Échec de la vérification du fichier pq_registration_data-*.json généré.",
     "msg_registration_creation": "Signature de vos enregistrements PQ :\t",
     "msg_keystores_success": "\nVos keystores leanXMSS et leurs caches d'arbre se trouvent dans : ",

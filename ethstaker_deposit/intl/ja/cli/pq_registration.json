@@ -11,10 +11,15 @@
       "help": "バッチ全体を記述する JSON ファイル：ロールと、各エントリの BLS 公開鍵、および任意のインデックス、スイープしきい値、統合先、または実効残高（eb）。--bls_pubkeys、--num_keys、--sweep_thresholds、--consolidation_targets の代わりに使用します。形式についてはドキュメントを参照してください。"
     },
     "arg_mnemonic_language": {
-      "help": "BIP-39 ニーモニックの言語。"
+      "help": "BIP-39 ニーモニックの言語。",
+      "prompt": "新しいニーモニックの単語リストの言語を選択してください",
+      "default": "english"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "BLS 公開鍵が指定されているため、ニーモニックは PQ 鍵のシードにのみ使われます。既存のニーモニックを使う (existing) か、新しく生成する (new) かを選んでください"
     },
     "arg_mnemonic": {
-      "help": "ERC-8517 PQ シード（および --bls_pubkeys が指定されていない場合は対応する BLS 公開鍵）を導出するために使用する既存の BIP-39 ニーモニック。",
+      "help": "BIP-39 ニーモニック。ERC-8517 PQ シードは常にここから導出され、--bls_pubkeys または --from_json が指定されていない場合は BLS 公開鍵も導出されます。指定されている場合は任意のニーモニックを使え、--pq_keystores_folder なしの対話モードでは新しいニーモニックの生成を提案します。",
       "prompt": "ニーモニックをスペース（\" \"）で区切って入力してください"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\n任意のキーを押してください。",
     "err_invalid_bls_pubkey": "無効な BLS 公開鍵です：48 バイトの 16 進数である必要があります。",
     "err_missing_mnemonic": "非対話モードでは --mnemonic が必要です。",
+    "err_missing_keystore_password": "バリデータまたはビルダーが登録する場合、非対話モードでは --keystore_password が必要です。",
+    "err_invalid_mnemonic_source": "existing または new で答えてください。",
+    "msg_new_mnemonic_presentation": "これはあなたの新しいニーモニック (シードフレーズ) です。これらの登録の耐量子鍵はここから導出されます。バリデータの BLS 鍵ではありません。書き留めて安全な場所に保管してください。キーストアを失った場合、これらの鍵を再構築するために必要です。",
     "err_verify_registration": "生成された pq_registration_data-*.json ファイルの検証に失敗しました。",
     "msg_registration_creation": "PQ 登録に署名しています:\t",
     "msg_keystores_success": "\nleanXMSS キーストアとツリーキャッシュの場所: ",

@@ -11,10 +11,15 @@
       "help": "描述整个批次的 JSON 文件：角色，以及每个条目的 BLS 公钥和可选的索引、清扫阈值、合并目标或有效余额（eb）。取代 --bls_pubkeys、--num_keys、--sweep_thresholds 和 --consolidation_targets。其格式请参阅文档。"
     },
     "arg_mnemonic_language": {
-      "help": "BIP-39 助记词的语言。"
+      "help": "BIP-39 助记词的语言。",
+      "prompt": "请选择新助记词的词表语言",
+      "default": "chinese_simplified"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "已提供 BLS 公钥，因此助记词仅用作 PQ 密钥的种子：使用现有助记词 (existing)，或生成新的助记词 (new)"
     },
     "arg_mnemonic": {
-      "help": "用于派生 ERC-8517 PQ 种子（以及除非提供 --bls_pubkeys 否则对应的 BLS 公钥）的现有 BIP-39 助记词。",
+      "help": "BIP-39 助记词。ERC-8517 PQ 种子始终从它派生；除非提供 --bls_pubkeys 或 --from_json，BLS 公钥也从它派生。提供时可以是任意助记词，且不带 --pq_keystores_folder 的交互式运行会提议生成新的助记词。",
       "prompt": "请输入您的助记词，以空格（\" \"）分隔"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\n请按任意键。",
     "err_invalid_bls_pubkey": "无效的 BLS 公钥：需要 48 字节的十六进制值。",
     "err_missing_mnemonic": "在非交互模式下必须提供 --mnemonic。",
+    "err_missing_keystore_password": "当验证者或构建者注册时，在非交互模式下必须提供 --keystore_password。",
+    "err_invalid_mnemonic_source": "请回答 existing 或 new。",
+    "msg_new_mnemonic_presentation": "这是您的新助记词（助记词短语）。这些注册的后量子密钥由它派生，而不是您的验证者的 BLS 密钥。请记下它并存放在安全的地方：如果丢失密钥库，您需要用它来重新构建这些密钥。",
     "err_verify_registration": "验证生成的 pq_registration_data-*.json 文件失败。",
     "msg_registration_creation": "正在签署你的 PQ 注册：\t",
     "msg_keystores_success": "\n你的 leanXMSS 密钥库和树缓存位于：",
