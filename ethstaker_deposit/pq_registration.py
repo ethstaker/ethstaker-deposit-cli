@@ -23,7 +23,7 @@ from ethstaker_deposit.settings import (
 from ethstaker_deposit.signing_protection import (
     require_genesis_validators_root,
     signing_protection_path,
-    use_next_leaf,
+    use_pop_leaf,
 )
 from ethstaker_deposit.utils.crypto import keccak256
 
@@ -236,10 +236,10 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
         vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves)
 
     pop_message = compute_pop_message(chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
-    # EIP-8483 accepts any leaf: take the one after the highest a signer has used, so no leaf is signed twice
+    # EIP-8483 accepts any leaf: one of the top leaves, from the message, far from those a validator client signs at
     last_leaf = XMSS_MAX_LEAVES - 1 if devnet_leanxmss_leaves is None else devnet_leanxmss_leaves - 1
-    leaf = use_next_leaf(signing_protection_path(keystore_filefolder), require_genesis_validators_root(chain_setting),
-                         xmss_pubkey, last_leaf)
+    leaf = use_pop_leaf(signing_protection_path(keystore_filefolder), require_genesis_validators_root(chain_setting),
+                        xmss_pubkey, pop_message, last_leaf)
     signature = bytes(xmss_key.sign(pop_message, leaf))
     if not verify_xmss_signature(xmss_pubkey, pop_message, signature):
         raise ValidationError("Generated EIP-8483 leanXMSS proof of possession failed verification.")

@@ -8,10 +8,15 @@ from typing import Any
 
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import BaseChainSetting
+from ethstaker_deposit.utils.crypto import SHA256
 
 # EIP-8559: the EIP-3076 interchange format with used leanXMSS leaves
 # Ref: https://github.com/ethereum/EIPs/pull/12926
 INTERCHANGE_FORMAT_VERSION = '6'
+
+# Proofs of possession are signed in the top 2^24 leaves: a validator client that starts from leaf 0, as with a stale
+# signing protection file, would take centuries to reach them
+POP_LEAF_REGION = 2**24
 
 
 def signing_protection_path(keystore_path: str) -> str:
@@ -84,17 +89,20 @@ def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey:
     })
 
 
-def use_next_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> int:
+def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int) -> int:
     '''
-    Record and return the leaf after the highest used one in the EIP-8559 file at `path`, 0 if none is used. The file
-    is created if missing; its other records are kept. Call it before signing at that leaf. Another process calling it
-    for the same file waits, so that no two get the same leaf.
+    Record and return the leaf at which to sign the EIP-8483 proof of possession `pop_message`, in the EIP-8559 file at
+    `path`. The leaf is in the top 2^24 leaves of the key, or the top half of a smaller, pruned key, chosen by a hash of
+    the message: the same message gets the same leaf in every copy of the file, and so the same signature, and another
+    message almost surely another leaf. A leaf the file records as used is skipped. The file is created if missing;
+    its other records are kept. Call it before signing at that leaf. Another process calling it for the same file
+    waits, so that no two get the same leaf.
     '''
     with _locked(path):
-        return _use_next_leaf(path, genesis_validators_root, pubkey, last_leaf)
+        return _use_pop_leaf(path, genesis_validators_root, pubkey, pop_message, last_leaf)
 
 
-def _use_next_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> int:
+def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int) -> int:
     if not os.path.exists(path):
         create_signing_protection(path, genesis_validators_root, pubkey)
     try:
@@ -105,19 +113,21 @@ def _use_next_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, las
         valid = (metadata['interchange_format_version'] == INTERCHANGE_FORMAT_VERSION
                  and bytes.fromhex(metadata['genesis_validators_root'][2:]) == genesis_validators_root
                  and len(items) > 0)
-        ranges = [leaf_range for item in items for leaf_range in item['used_leaf_ranges']]
-        highest = max(ranges, key=lambda leaf_range: int(leaf_range['last']), default=None)
-        leaf = 0 if highest is None else int(highest['last']) + 1
+        used = [(int(leaf_range['first']), int(leaf_range['last']))
+                for item in items for leaf_range in item['used_leaf_ranges']]
     except (OSError, KeyError, TypeError, ValueError) as e:
         raise ValidationError(f"{path} is not a valid EIP-8559 signing protection file: {e}") from e
     if not valid:
         raise ValidationError(f"{path} is not the EIP-8559 signing protection file of this key on this chain.")
-    if leaf > last_leaf:
-        raise ValidationError(f"No unused leaf left in {path}: the key's last leaf, {last_leaf}, is used.")
-    if highest is None:
-        items[0]['used_leaf_ranges'].append({'first': '0', 'last': '0'})
+    region = max(1, min(POP_LEAF_REGION, (last_leaf + 1) // 2))
+    start = int.from_bytes(SHA256(pop_message), 'big') % region
+    for step in range(region):
+        leaf = last_leaf - (start + step) % region
+        if not any(first <= leaf <= last for first, last in used):
+            break
     else:
-        # The leaf directly follows this range: extend it rather than add one range per signature
-        highest['last'] = str(leaf)
+        raise ValidationError(f"No unused leaf left in {path}: the key's top {region} leaves, up to leaf {last_leaf}, "
+                              "are used.")
+    items[0]['used_leaf_ranges'].append({'first': str(leaf), 'last': str(leaf)})
     _write(path, interchange)
     return leaf

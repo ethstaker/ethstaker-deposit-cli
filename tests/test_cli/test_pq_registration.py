@@ -85,6 +85,10 @@ def _used_leaf_ranges(keystore: Path) -> list[dict]:
     return item['used_leaf_ranges']
 
 
+def _signed_leaf(entry: dict) -> int:
+    return int.from_bytes(bytes.fromhex(entry['signature'][2:10]), 'big')
+
+
 def _build_validators(tmp_path: Path) -> tuple[Path, Path]:
     keys, regs = tmp_path / 'keys', tmp_path / 'regs'
     keys.mkdir()
@@ -103,9 +107,12 @@ def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> N
         'keystore-m_5326_3600_31337_0_0.json', 'keystore-m_5326_3600_31337_0_1.json',
         'signing_protection-m_5326_3600_31337_0_0.json', 'signing_protection-m_5326_3600_31337_0_0.lock',
         'signing_protection-m_5326_3600_31337_0_1.json', 'signing_protection-m_5326_3600_31337_0_1.lock']
-    for keystore in keystores.glob('keystore-*.json'):
-        assert _used_leaf_ranges(keystore) == [{'first': '0', 'last': '0'}]
     entries = _entries(regs)
+    # A 16-leaf key signs its proof of possession in its top half, leaves 8 to 15
+    for keystore, entry in zip(sorted(keystores.glob('keystore-*.json')), entries):
+        leaf = _signed_leaf(entry)
+        assert 8 <= leaf <= 15
+        assert _used_leaf_ranges(keystore) == [{'first': str(leaf), 'last': str(leaf)}]
     assert [entry['xmss_pubkey'] for entry in entries] == _keystore_pubkeys(keystores)
     for index, entry in enumerate(entries):
         assert entry['role'] == 'validator'
@@ -159,15 +166,16 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
     assert res.exit_code == 0, res.output
     assert 'leanXMSS keystores and tree caches can be found' not in res.output
     assert sorted(keystores.iterdir()) == before
-    # Leaf 0 is used: the next run signs at leaf 1, so the signature differs
-    for keystore in keystores.glob('keystore-*.json'):
-        assert _used_leaf_ranges(keystore) == [{'first': '0', 'last': '1'}]
     reused, built = _entries(regs2), _entries(regs)
     for key in ('bls_pubkey', 'xmss_pubkey', 'vrf_root'):
         assert [entry[key] for entry in reused] == [entry[key] for entry in built]
-    for entry_reused, entry_built in zip(reused, built):
+    # The message's leaf is used: the next run signs at the next one down, wrapping within leaves 8 to 15
+    for keystore, entry_reused, entry_built in zip(sorted(keystores.glob('keystore-*.json')), reused, built):
+        leaf, next_leaf = _signed_leaf(entry_built), _signed_leaf(entry_reused)
+        assert next_leaf == (leaf - 1 if leaf > 8 else 15)
         assert entry_reused['signature'] != entry_built['signature']
-        assert int.from_bytes(bytes.fromhex(entry_reused['signature'][2:10]), 'big') == 1
+        assert _used_leaf_ranges(keystore) == [{'first': str(leaf), 'last': str(leaf)},
+                                               {'first': str(next_leaf), 'last': str(next_leaf)}]
     assert all(verify_pq_registration_entry(entry, _devnet_setting(31337)) for entry in reused)
 
 
@@ -194,14 +202,16 @@ def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
     # A signer used more leaves of the first key; the second key's file is missing
     path = Path(signing_protection_path(str(first)))
     interchange = json.loads(path.read_text(encoding='utf-8'))
-    interchange['data'][0]['used_leaf_ranges'] = [{'first': '1', 'last': '9'}]
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': '0', 'last': '14'}]
     path.write_text(json.dumps(interchange), encoding='utf-8')
     Path(signing_protection_path(str(second))).unlink()
     res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
                   '--pq_registrations_folder', str(tmp_path))
     assert res.exit_code == 0, res.output
-    assert _used_leaf_ranges(first) == [{'first': '1', 'last': '10'}]
-    assert _used_leaf_ranges(second) == [{'first': '0', 'last': '0'}]
+    # Of the first key's leaves 8 to 15, only 15 is unused
+    assert _used_leaf_ranges(first) == [{'first': '0', 'last': '14'}, {'first': '15', 'last': '15'}]
+    [created] = _used_leaf_ranges(second)
+    assert created['first'] == created['last'] and 8 <= int(created['first']) <= 15
 
 
 @needs_lean_pq
