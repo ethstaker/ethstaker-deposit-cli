@@ -2,11 +2,11 @@
 
 A signing protection file is created next to each [leanXMSS keystore](leanxmss_keystores.md) by the **[new-mnemonic](new_mnemonic.md)**, **[existing-mnemonic](existing_mnemonic.md)**, **[builder](builder.md)** and **[pq-registration](pq_registration.md)** commands. Its name is the keystore's own derivation path and timestamp, `signing_protection-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json`, so that it is clear which keystore it belongs to, even when keys of several mnemonics share one folder.
 
-The file is a JSON file in the format of [EIP-8559](https://github.com/ethereum/EIPs/pull/12926), the [EIP-3076](https://eips.ethereum.org/EIPS/eip-3076) slashing protection interchange format extended for leanXMSS keys, at `interchange_format_version` `6`. It records the leaves the key has used. A leanXMSS key is made of `2^32` one-time keys, called leaves, and must never sign two different messages at the same leaf: that can expose the key.
+The file is a JSON file in the format of [EIP-8559](https://github.com/ethereum/EIPs/pull/12926), the [EIP-3076](https://eips.ethereum.org/EIPS/eip-3076) slashing protection interchange format extended for leanXMSS keys, at `interchange_format_version` `6`. It records the leaves the key has used. A leanXMSS key is made of `2^32` one-time keys, called leaves, and must never sign two different messages at the same leaf: that lets others forge signatures at that leaf, on messages you never signed. See [leanXMSS leaf reuse](leanxmss_leaf_reuse.md).
 
 ## The only safeguard
 
-Nothing but you keeps a leanXMSS key from signing twice at one leaf. A validator client or signer knows which leaves the key has used only from the signing protection file it imports. It cannot tell whether that file is missing, out of date, or a copy that lacks a leaf, and neither can the chain until the key is exposed. Follow these steps for each key, in this order, without exception:
+Nothing but you keeps a leanXMSS key from signing twice at one leaf. A validator client or signer knows which leaves the key has used only from the signing protection file it imports. It cannot tell whether that file is missing, out of date, or a copy that lacks a leaf, and neither can the chain, which sees a reused leaf only once it has signed twice. Follow these steps for each key, in this order, without exception:
 
 1. **Create the key** with [new-mnemonic](new_mnemonic.md), [existing-mnemonic](existing_mnemonic.md), [builder](builder.md) or [pq-registration](pq_registration.md). Do not import it yet.
 2. **Sign the pre-registration** with [pq-registration](pq_registration.md). It records the leaf it signs at in this signing protection file.
