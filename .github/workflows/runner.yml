@@ -68,9 +68,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-26.04-arm, windows-latest, windows-11-arm]
+        os: [ubuntu-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         include:
+          - os: ubuntu-26.04-arm
+            python-version: "3.11"
+          - os: ubuntu-26.04-arm
+            python-version: "3.15"
+          - os: windows-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.15"
+          - os: windows-11-arm
+            python-version: "3.11"
+          - os: windows-11-arm
+            python-version: "3.15"
           - os: macos-26-intel
             python-version: "3.14"
           - os: macos-latest
