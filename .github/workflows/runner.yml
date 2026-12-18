@@ -1,7 +1,7 @@
 name: ci-runner
 run-name: ${{ github.actor }} is testing and measuring code quality
 concurrency:
-  group: ci-runner-${{ github.event.pull_request.number || github.ref }}
+  group: ci-runner-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -10,8 +10,15 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
-  push:
-    tags: ['v*']
+    inputs:
+      full:
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: false
   pull_request:
     types: [opened, synchronize, labeled, unlabeled]
     branches: [main]
@@ -70,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: ${{ fromJSON(inputs.full && '["ubuntu-latest", "ubuntu-26.04-arm", "windows-latest", "windows-11-arm", "macos-latest"]' || '["ubuntu-latest"]') }}
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         include:
           - os: ubuntu-26.04-arm
