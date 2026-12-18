@@ -223,6 +223,9 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <li>
 <p><strong><code>--devnet_leanxmss_leaves</code></strong>: [DEVNET ONLY] Builds the leanXMSS keys pruned to leaves 0 to N-1, which takes seconds per key instead of hours. N is between 1 and 2^32. The public keys of pruned keys are not those of the full keys the specification describes, so they only work on a devnet set up for pruned keys. This can also be set with the <code>DEVNET_LEANXMSS_LEAVES</code> environment variable. Not allowed on Ethereum mainnet.</p>
 </li>
+<li>
+<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
+</li>
 </ul>
 <h2 id="output-files"><a class="header" href="#output-files">Output files</a></h2>
 <p>A successful call to this command will result in one or many <a href="keystore_file.html">keystore files</a> created, one per validator created, and one <a href="deposit_data_file.html">deposit data file</a> created. Non-compounding validators always deposit the chain's minimum activation amount (32 ETH on mainnet). Where the network and platform support it, a <a href="leanxmss_keystores.html">leanXMSS keystore</a>, its tree cache and its <a href="signing_protection_file.html">signing protection file</a> are also created for each validator, which takes hours.</p>
