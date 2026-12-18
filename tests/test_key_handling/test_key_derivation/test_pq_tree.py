@@ -142,13 +142,14 @@ def test_tree_cache_to_library_refuses(cache: bytes) -> None:
                     reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
 def test_leanxmss_key_full() -> None:
     # Pubkey and tree cache of the account seed of ERC-8517 test case 0, as in ERC-8519's test vectors (ERCs PR 2381,
-    # leanVM 0.24.0-beta.1). The ERC gives the cache at level 16 and py-lean-pq writes level 10: the level-10 hash is
-    # from a py-lean-pq 0.24.0b1 run, and its nodes hash up to the ERC's level 16
+    # leanVM 0.24.0-beta.1), with the pubkey as P | root since leanVM 0.25.0. The ERC gives the cache at level 16 and
+    # py-lean-pq writes level 10: the level-10 hash is from a py-lean-pq 0.24.0b1 run, and its nodes hash up to the
+    # ERC's level 16
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     pubkey, cache = leanxmss_key(account_seed)
-    assert pubkey.hex() == '783b39ff49d3bd750b317fb11a4c1b5d14cf2666a981d7cfc5f9ca875237a6beb0db78ecc00eb892'
+    assert pubkey.hex() == 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
     assert cache is not None
-    # py-lean-pq 0.24.0 caches level 10: 2^22 nodes
+    # py-lean-pq 0.25.0 caches level 10: 2^22 nodes
     assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + N * 2**22
     # SHA-256 of the binary .treecache file as written, so `sha256sum` on the file gives the same: no text formatting
     assert hashlib.sha256(cache).hexdigest() == '20c760fc9f47220fde99f69c4422012639df049ca4e3a3e67f90efd0a1b3dfa2'
@@ -159,15 +160,15 @@ def test_leanxmss_key_full() -> None:
     assert erc_cache[:8].hex() == '01101d4c6def6454'
     assert len(erc_cache) == 1310722
     assert hashlib.sha256(erc_cache).hexdigest() == '5f05df9687a55a3415c5cf9c716babe4d2a5804f08958e5629c13b062d6db14d'
-    assert tree_cache_up(erc_cache, pubkey, 32) == bytes([1, 32]) + pubkey[:N]  # the root: the hashing is right
+    assert tree_cache_up(erc_cache, pubkey, 32) == bytes([1, 32]) + pubkey[N:]  # the root: the hashing is right
 
 
 def tree_cache_up(cache: bytes, pubkey: bytes, level: int) -> bytes:
     """
     The ERC-8519 tree cache of `level` from one of a lower level: each node `j` of level `L` is
-    Truncate_N(Keccak-256(P | ADRS(TREE, 0, L, j) | left | right)), P the second half of `pubkey`.
+    Truncate_N(Keccak-256(P | ADRS(TREE, 0, L, j) | left | right)), P the first half of `pubkey`.
     """
-    public_param, nodes = pubkey[N:], [cache[i:i + N] for i in range(2, len(cache), N)]
+    public_param, nodes = pubkey[:N], [cache[i:i + N] for i in range(2, len(cache), N)]
     for parent_level in range(cache[1] + 1, level + 1):
         nodes = [keccak.new(digest_bits=256, data=public_param + bytes(9) + bytes([2])
                             + (0).to_bytes(4, 'big') + parent_level.to_bytes(4, 'big') + j.to_bytes(4, 'big')
