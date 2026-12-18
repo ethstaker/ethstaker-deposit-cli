@@ -1,4 +1,5 @@
 import json
+import multiprocessing
 import os
 from pathlib import Path
 
@@ -139,3 +140,27 @@ def test_next_leaf_refuses_a_malformed_file(tmp_path: Path) -> None:
     path.write_text('{"metadata": {}}', encoding='utf-8')
     with pytest.raises(ValidationError, match='not a valid EIP-8559 signing protection file'):
         use_next_leaf(str(path), GVR, PUBKEY, 15)
+
+
+_barrier = None
+
+
+def _start_together(barrier: object) -> None:
+    global _barrier
+    _barrier = barrier
+
+
+def _take_leaf(path: str) -> int:
+    _barrier.wait()  # type: ignore[union-attr]
+    return use_next_leaf(path, GVR, PUBKEY, 2**32 - 1)
+
+
+def test_next_leaf_is_never_given_to_two_processes(tmp_path: Path) -> None:
+    path = str(tmp_path / 'signing_protection.json')
+    context = multiprocessing.get_context('spawn')
+    # Each worker blocks at the barrier on its first leaf, so the 8 leaves go to 8 processes at once
+    with context.Pool(8, initializer=_start_together, initargs=(context.Barrier(8, timeout=60),)) as pool:
+        leaves = pool.map(_take_leaf, [path] * 8, chunksize=1)
+    assert sorted(leaves) == list(range(8))
+    with open(path, encoding='utf-8') as f:
+        assert json.load(f)['data'][0]['used_leaf_ranges'] == [{'first': '0', 'last': '7'}]
