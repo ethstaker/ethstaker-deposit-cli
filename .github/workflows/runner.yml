@@ -7,8 +7,11 @@ permissions:
   contents: read
   actions: read
 on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
   push:
-    branches: [main]
+    tags: ['v*']
   pull_request:
     types: [opened, synchronize, labeled, unlabeled]
     branches: [main]
@@ -59,7 +62,7 @@ jobs:
     needs: lint
     if: |
       contains(github.event.pull_request.labels.*.name, 'run-tests') ||
-      github.event_name == 'push'
+      github.event_name != 'pull_request'
     permissions:
       contents: read
       actions: write

@@ -6,6 +6,10 @@
 version: 2
 updates:
   - package-ecosystem: "uv"
+    labels:
+      - "dependencies"
+      - "python:uv"
+      - "run-tests"
     allow:
       - dependency-type: "all"
     cooldown:
@@ -33,6 +37,10 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: "github-actions"
+    labels:
+      - "dependencies"
+      - "github_actions"
+      - "run-tests"
     cooldown:
       default-days: 7
     directory: "/"
