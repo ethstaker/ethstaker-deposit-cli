@@ -18,35 +18,34 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Set up Python
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: 3.14
-          cache: 'pip'
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
-      - name: Install pre-commit
-        run: uv sync --only-group dev --no-install-project
+      - name: Install dependencies
+        env:
+          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: uv sync --locked --no-install-project --extra test
       - name: Cache pre-commit environments
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
       - name: Run pre-commit
-        run: uv run pre-commit run --all-files --show-diff-on-failure
-      - name: Install test dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install --require-hashes -r requirements.txt -r requirements_test.txt
+        run: uv run --no-sync pre-commit run --all-files --show-diff-on-failure
       # Redundant with pre-commit, kept so we don't depend on what pre-commit does
       - name: Run type checker
-        run: python -m mypy --config-file mypy.ini -p ethstaker_deposit
+        run: uv run --no-sync mypy --config-file mypy.ini -p ethstaker_deposit
       # Redundant with pre-commit, kept so we don't depend on what pre-commit does
       - name: Run linter
-        run: ruff check ./ethstaker_deposit ./tests
-      - name: Check dependency sync
-        run: python scripts/check_dependencies_sync.py
+        run: uv run --no-sync ruff check ./ethstaker_deposit ./tests
       - name: Audit Python dependencies for known vulnerabilities
-        run: pip-audit -r requirements.txt -r requirements_test.txt -r requirements_build.txt --no-deps --strict --desc
+        run: |
+          uv export --locked --no-dev --extra test --group build --no-emit-project --no-header --no-annotate -o "$RUNNER_TEMP/audit.txt"
+          sed -i -E 's/ ; [^\\]*( \\)$/\1/' "$RUNNER_TEMP/audit.txt"
+          uv run --no-sync pip-audit -r "$RUNNER_TEMP/audit.txt" --disable-pip --strict --desc
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
@@ -88,19 +87,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Set up Python
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
-          cache: 'pip'
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install --require-hashes -r requirements.txt -r requirements_test.txt
+        env:
+          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: uv sync --locked --no-install-project --no-dev --extra test
       - name: Run tests
         env:
           PYTHONWARNINGS: error::DeprecationWarning,error::PendingDeprecationWarning
         run: |
-          coverage run --data-file=.coverage.${{ matrix.os }}.${{ matrix.python-version }} -m pytest tests
+          uv run --no-sync coverage run --data-file=.coverage.${{ matrix.os }}.${{ matrix.python-version }} -m pytest tests
       - name: Upload coverage data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -119,19 +120,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Set up Python
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: 3.14
-          cache: 'pip'
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Download coverage data
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
       - name: Merge coverage data
         id: merge
+        env:
+          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: |
-          python -m pip install --upgrade pip
-          pip install --require-hashes -r requirements.txt -r requirements_test.txt
-          coverage combine coverage*
-          coverage html
+          uv sync --locked --no-install-project --no-dev --extra test
+          uv run --no-sync coverage combine coverage*
+          uv run --no-sync coverage html
       - name: Upload final coverage html report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         id: upload-html
@@ -145,7 +149,7 @@ jobs:
             echo "Test Coverage: [Download HTML Report](${{ steps.upload-html.outputs.artifact-url }})" ;
             echo ;
             echo \`\`\` ;
-            coverage report ;
+            uv run --no-sync coverage report ;
             echo \`\`\` ;
           } >> results/coverage-text-report
       - name: Upload final coverage text report

@@ -38,3 +38,11 @@ repos:
   rev: 8dc88d495a00d8777322d609d3bbeb32fe16bfda  # frozen: v0.12.0.1
   hooks:
     - id: shellcheck
+- repo: local
+  hooks:
+    - id: sync-requirements
+      name: sync requirements.txt with uv.lock
+      entry: python scripts/sync_requirements.py
+      language: python
+      files: ^(uv\.lock|pyproject\.toml|requirements\.txt)$
+      pass_filenames: false
