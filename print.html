@@ -1308,6 +1308,7 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 </li>
 </ul>
 <p><code>pq-registration</code> keeps every record already in the file. It signs at leaf <code>0</code> if no range is recorded, and otherwise at the leaf after the highest <code>last</code>, which it adds to that range. Running it again for the same key signs at the next leaf.</p>
+<p>While <code>pq-registration</code> records a leaf, it locks a file next to the signing protection file, with the same name and <code>.lock</code> added, so that two runs at the same time never take the same leaf. The lock file holds nothing and does not need to be copied. The lock only protects one file on one computer: a copy of the file elsewhere, or a second keystore of the same key, such as one written by another <code>pq-registration</code> run in Build mode, keeps its own record and starts again at leaf <code>0</code>. Keep one signing protection file per key, and sign only with it.</p>
 <h2 id="example-4"><a class="header" href="#example-4">Example</a></h2>
 <p>After <code>pq-registration</code>:</p>
 <pre><code class="language-JSON">{
