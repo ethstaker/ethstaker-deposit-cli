@@ -142,10 +142,9 @@ def test_tree_cache_to_library_refuses(cache: bytes) -> None:
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),
                     reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
 def test_leanxmss_key_full() -> None:
-    # Pubkey and tree cache of the account seed of ERC-8517 test case 0, as in ERC-8519's test vectors (ERCs PR 2381,
-    # leanVM 0.24.0-beta.1), with the pubkey as P | root since leanVM 0.25.0. The ERC gives the cache at level 16 and
-    # py-lean-pq writes level 10: the level-10 hash is from a py-lean-pq 0.24.0b1 run, and its nodes hash up to the
-    # ERC's level 16
+    # Pubkey and level-16 tree cache of the account seed of ERC-8517 test case 0, from ERC-8519's test vectors
+    # (https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md). py-lean-pq writes level 10, which the ERC does
+    # not give: the level-10 hash is from a py-lean-pq 0.24.0b1 run, and its nodes hash up to the ERC's level 16
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     # Hours on every core, outside the CLI's niced workers: the rest of this pytest session stays at nice 19 too
     lower_priority()

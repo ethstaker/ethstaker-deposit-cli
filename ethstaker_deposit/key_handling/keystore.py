@@ -233,7 +233,6 @@ class LeanXmssKeystore(Keystore):
     without the password: decrypt verifies `pubkey` with the password, and never rebuilds the leanXMSS key.
 
     Ref: https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md
-    and the checksum over `pubkey`: https://github.com/ethereum/ERCs/pull/2364
     """
     SCHEMA: ClassVar[dict[str, Any]] = LEANXMSS_KEYSTORE_JSON_SCHEMA
     CHECKSUM_ERROR: ClassVar[str] = "Wrong password, or the keystore was modified"
