@@ -11,10 +11,15 @@
       "help": "File JSON che descrive l'intero batch: il ruolo e, per ogni voce, la chiave pubblica BLS con un indice, una soglia di sweep, un target di consolidamento o un saldo effettivo (eb) facoltativi. Sostituisce --bls_pubkeys, --num_keys, --sweep_thresholds e --consolidation_targets. Consulta la documentazione per il formato."
     },
     "arg_mnemonic_language": {
-      "help": "Lingua del mnemonico BIP-39."
+      "help": "Lingua del mnemonico BIP-39.",
+      "prompt": "Scegli la lingua della lista di parole del nuovo mnemonico",
+      "default": "italian"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "Le chiavi pubbliche BLS sono fornite, quindi il mnemonico serve solo da seed per le chiavi PQ: usa un mnemonico esistente (existing) o generane uno nuovo (new)"
     },
     "arg_mnemonic": {
-      "help": "Mnemonico BIP-39 esistente usato per derivare i seed PQ ERC-8517 (e le corrispondenti chiavi pubbliche BLS, a meno che non sia fornito --bls_pubkeys).",
+      "help": "Mnemonico BIP-39. Da esso derivano sempre i seed PQ ERC-8517, e anche le chiavi pubbliche BLS, a meno che non sia fornito --bls_pubkeys o --from_json. In tal caso può essere un mnemonico qualsiasi, e un'esecuzione interattiva senza --pq_keystores_folder propone di generarne uno nuovo.",
       "prompt": "Inserisci il tuo mnemonico separato da spazi (\" \")"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\nPremi un tasto qualsiasi.",
     "err_invalid_bls_pubkey": "Chiave pubblica BLS non valida: attesi 48 byte esadecimali.",
     "err_missing_mnemonic": "--mnemonic è obbligatorio in modalità non interattiva.",
+    "err_missing_keystore_password": "--keystore_password è obbligatorio in modalità non interattiva quando si registra un validatore o un builder.",
+    "err_invalid_mnemonic_source": "Rispondi existing o new.",
+    "msg_new_mnemonic_presentation": "Questo è il tuo nuovo mnemonico (seed phrase). Da esso derivano le chiavi post-quantistiche di queste registrazioni, non le chiavi BLS dei tuoi validatori. Prendine nota e conservalo in un luogo sicuro: ti servirà per ricostruire queste chiavi se perdi i loro keystore.",
     "err_verify_registration": "Verifica del file pq_registration_data-*.json generato non riuscita.",
     "msg_registration_creation": "Firma delle tue registrazioni PQ:\t",
     "msg_keystores_success": "\nI tuoi keystore leanXMSS e le relative cache dell'albero si trovano in: ",

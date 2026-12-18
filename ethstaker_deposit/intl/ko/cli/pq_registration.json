@@ -11,10 +11,15 @@
       "help": "전체 배치를 기술하는 JSON 파일입니다: 역할, 그리고 각 항목마다 BLS 공개 키와 선택적 인덱스, 스윕 임계값, 통합 대상 또는 유효 잔액(eb). --bls_pubkeys, --num_keys, --sweep_thresholds 및 --consolidation_targets를 대체합니다. 형식은 문서를 참조하십시오."
     },
     "arg_mnemonic_language": {
-      "help": "BIP-39 니모닉 언어입니다."
+      "help": "BIP-39 니모닉 언어입니다.",
+      "prompt": "새 니모닉의 단어 목록 언어를 선택하세요",
+      "default": "korean"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "BLS 공개 키가 제공되었으므로 니모닉은 PQ 키의 시드로만 사용됩니다: 기존 니모닉을 사용(existing)하거나 새 니모닉을 생성(new)하세요"
     },
     "arg_mnemonic": {
-      "help": "ERC-8517 PQ 시드(및 --bls_pubkeys가 제공되지 않은 경우 일치하는 BLS 공개 키)를 파생하는 데 사용하는 기존 BIP-39 니모닉입니다.",
+      "help": "BIP-39 니모닉입니다. ERC-8517 PQ 시드는 항상 여기서 파생되며, --bls_pubkeys 또는 --from_json이 제공되지 않으면 BLS 공개 키도 파생됩니다. 제공된 경우 어떤 니모닉이든 사용할 수 있으며, --pq_keystores_folder 없이 대화형으로 실행하면 새 니모닉 생성을 제안합니다.",
       "prompt": "공백(\" \")으로 구분하여 니모닉을 입력하세요"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\n아무 키나 누르세요.",
     "err_invalid_bls_pubkey": "유효하지 않은 BLS 공개 키입니다: 48바이트 16진수가 필요합니다.",
     "err_missing_mnemonic": "비대화형 모드에서는 --mnemonic이 필요합니다.",
+    "err_missing_keystore_password": "검증자 또는 빌더가 등록하는 경우 비대화형 모드에서는 --keystore_password가 필요합니다.",
+    "err_invalid_mnemonic_source": "existing 또는 new로 답하세요.",
+    "msg_new_mnemonic_presentation": "새 니모닉(시드 문구)입니다. 이 등록들의 양자내성 키가 여기서 파생되며, 검증자의 BLS 키는 아닙니다. 적어두고 안전한 곳에 보관하세요: 키스토어를 잃어버리면 이 키를 다시 생성하는 데 필요합니다.",
     "err_verify_registration": "생성된 pq_registration_data-*.json 파일 검증에 실패했습니다.",
     "msg_registration_creation": "PQ 등록에 서명하는 중:\t",
     "msg_keystores_success": "\nleanXMSS 키스토어와 트리 캐시 위치: ",

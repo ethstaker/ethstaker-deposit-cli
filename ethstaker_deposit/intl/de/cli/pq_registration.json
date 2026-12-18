@@ -11,10 +11,15 @@
       "help": "JSON-Datei, die den gesamten Stapel beschreibt: die Rolle und je Eintrag den BLS-Public-Key mit optionalem Index, Sweep-Schwellenwert, Konsolidierungsziel oder effektivem Guthaben (eb). Ersetzt --bls_pubkeys, --num_keys, --sweep_thresholds und --consolidation_targets. Das Format ist in der Dokumentation beschrieben."
     },
     "arg_mnemonic_language": {
-      "help": "Sprache der BIP-39-Mnemonik."
+      "help": "Sprache der BIP-39-Mnemonik.",
+      "prompt": "Bitte wählen Sie die Sprache der Wortliste der neuen Mnemonik",
+      "default": "english"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "Die BLS-Public-Keys sind angegeben, die Mnemonik dient also nur als Seed der PQ-Schlüssel: eine vorhandene Mnemonik verwenden (existing) oder eine neue erzeugen (new)"
     },
     "arg_mnemonic": {
-      "help": "Vorhandene BIP-39-Mnemonik zur Ableitung von ERC-8517-PQ-Seeds (sowie zugehörigen BLS-Public-Keys, sofern nicht --bls_pubkeys angegeben ist).",
+      "help": "BIP-39-Mnemonik. ERC-8517-PQ-Seeds werden immer daraus abgeleitet, BLS-Public-Keys ebenfalls, sofern nicht --bls_pubkeys oder --from_json angegeben ist. Dann kann es eine beliebige Mnemonik sein, und ein interaktiver Lauf ohne --pq_keystores_folder bietet an, eine neue zu erzeugen.",
       "prompt": "Bitte geben Sie Ihre Mnemonik durch Leerzeichen getrennt ein (\" \")"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\nDrücken Sie eine beliebige Taste.",
     "err_invalid_bls_pubkey": "Ungültiger BLS-Public-Key: 48 Bytes im Hexadezimalformat erwartet.",
     "err_missing_mnemonic": "--mnemonic ist im nicht-interaktiven Modus erforderlich.",
+    "err_missing_keystore_password": "--keystore_password ist im nicht-interaktiven Modus erforderlich, wenn sich ein Validator oder Builder registriert.",
+    "err_invalid_mnemonic_source": "Bitte antworten Sie mit existing oder new.",
+    "msg_new_mnemonic_presentation": "Dies ist Ihre neue Mnemonik (Seed-Phrase). Aus ihr werden die Post-Quanten-Schlüssel dieser Registrierungen abgeleitet, nicht die BLS-Schlüssel Ihrer Validatoren. Schreiben Sie sie auf und bewahren Sie sie sicher auf: Sie benötigen sie, um diese Schlüssel neu zu erzeugen, falls Sie ihre Keystores verlieren.",
     "err_verify_registration": "Überprüfung der erzeugten Datei pq_registration_data-*.json fehlgeschlagen.",
     "msg_registration_creation": "Ihre PQ-Registrierungen werden signiert:\t",
     "msg_keystores_success": "\nIhre leanXMSS-Keystores und Tree-Caches befinden sich unter: ",

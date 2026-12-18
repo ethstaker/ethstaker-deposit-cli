@@ -71,6 +71,41 @@ keystore_password_option = jit_option(
 )
 
 
+# For a command that knows only after its other questions whether it writes keystores: the option is checked when
+# given, and ask_keystore_password asks for it when it is needed
+late_keystore_password_option = jit_option(
+    callback=lambda ctx, param, value: (
+        validate_password_strength(value) if value is not None and config.non_interactive else value
+    ),
+    default=None,
+    help=lambda: load_text(['keystore_password', 'help'], func='generate_keys_arguments_decorator'),
+    hide_input=True,
+    param_decls='--keystore_password',
+    prompt=False,
+)
+
+
+def ask_keystore_password(password: str | None) -> str:
+    '''
+    The keystore password, as keystore_password_option gets it in an interactive run: asked for when not given,
+    checked, and confirmed.
+    '''
+    def text(key: str) -> str:
+        return load_text(['keystore_password', key], func='generate_keys_arguments_decorator')
+
+    if password is None:
+        password = click.prompt(text('prompt'), hide_input=True)
+    while True:
+        try:
+            validate_password_strength(password)
+            if click.prompt(text('confirm'), hide_input=True) != password:
+                raise ValidationError(text('mismatch'))
+            return password
+        except ValidationError as e:
+            click.echo('\n[Error] ' + str(e))
+            password = click.prompt(text('prompt'), hide_input=True)
+
+
 def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[..., Any]:
     '''
     This is a decorator that, when applied to a parent-command, implements the

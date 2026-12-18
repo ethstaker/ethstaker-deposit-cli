@@ -3,13 +3,19 @@ import json
 import math
 import os
 import time
+from collections.abc import Callable
 from typing import Any, NamedTuple
 
 import click
 from eth_utils import decode_hex
 
 from ethstaker_deposit.cli.existing_mnemonic import validate_mnemonic
-from ethstaker_deposit.cli.generate_keys import export_leanxmss_keystores, keystore_password_option
+from ethstaker_deposit.cli.generate_keys import (
+    ask_keystore_password,
+    export_leanxmss_keystores,
+    late_keystore_password_option,
+)
+from ethstaker_deposit.cli.new_mnemonic import languages, present_new_mnemonic
 from ethstaker_deposit.credentials import Credential, CredentialList, leanxmss_key_seconds, run_key_jobs
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import HARDENED_OFFSET
@@ -57,6 +63,7 @@ from ethstaker_deposit.utils.validation import normalize_input_list, validate_in
 
 FUNC_NAME = 'pq_registration'
 ROLE_CHOICES = ('validator', 'builder')
+MNEMONIC_SOURCE_CHOICES = ('existing', 'new')
 JSON_ENTRY_KEYS = {
     'validator': ('pubkey', 'index', 'sweep_threshold', 'consolidation_target', 'eb'),
     'builder': ('pubkey', 'index'),
@@ -303,6 +310,35 @@ def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[byt
     return notes
 
 
+def _prompt_until_valid(prompt: str, process: Callable[[str], Any], default: str | None = None) -> Any:
+    while True:
+        try:
+            return process(click.prompt(prompt, default=default))
+        except ValidationError as e:
+            click.echo('\n' + str(e) + '\n', err=True)
+
+
+def _parse_mnemonic_source(value: str) -> str:
+    value = value.strip().lower()
+    if value not in MNEMONIC_SOURCE_CHOICES:
+        raise ValidationError(load_text(['err_invalid_mnemonic_source'], func=FUNC_NAME))
+    return value
+
+
+def _new_pq_mnemonic(mnemonic_language: str | None) -> str:
+    '''
+    A new mnemonic for the PQ seeds, shown until it is typed back.
+    '''
+    if mnemonic_language is None:
+        mnemonic_language = _prompt_until_valid(
+            choice_prompt_func(lambda: load_text(['arg_mnemonic_language', 'prompt'], func=FUNC_NAME), languages,
+                               add_colon=False)(),
+            lambda value: fuzzy_reverse_dict_lookup(value, MNEMONIC_LANG_OPTIONS),
+            default=load_text(['arg_mnemonic_language', 'default'], func=FUNC_NAME),
+        )
+    return present_new_mnemonic(mnemonic_language, load_text(['msg_new_mnemonic_presentation'], func=FUNC_NAME))
+
+
 def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
     '''
     The one existing leanXMSS keystore of each credential in `folder`, by the name its export gives it.
@@ -472,7 +508,7 @@ def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
     help=lambda: load_text(['arg_use_gpu', 'help'], func=FUNC_NAME),
     param_decls='--use-gpu',
 )
-@keystore_password_option
+@late_keystore_password_option
 @click.pass_context
 def pq_registration(
     ctx: click.Context,
@@ -491,7 +527,7 @@ def pq_registration(
     folder: str,
     pq_registrations_folder: str | None,
     pq_keystores_folder: str | None,
-    keystore_password: str,
+    keystore_password: str | None,
     use_gpu: bool,
     **kwargs: Any,
 ) -> None:
@@ -514,25 +550,86 @@ def pq_registration(
             raise ValidationError(load_text(['err_from_json_start_index'], func=FUNC_NAME))
     if role == 'builder' and (sweep_thresholds is not None or consolidation_targets is not None):
         raise ValidationError(load_text(['err_builder_options'], func=FUNC_NAME))
-    if mnemonic is None:
+
+    resolved_keystore_password: str | None = None
+
+    def resolve_keystore_password() -> str:
+        # Only when something registers: a run of consolidations writes no keystore
+        nonlocal resolved_keystore_password
+        if resolved_keystore_password is None:
+            if not config.non_interactive:
+                resolved_keystore_password = ask_keystore_password(keystore_password)
+            elif keystore_password is None:
+                raise ValidationError(load_text(['err_missing_keystore_password'], func=FUNC_NAME))
+            else:
+                resolved_keystore_password = keystore_password
+        return resolved_keystore_password
+
+    out_folder = os.path.join(pq_registrations_folder or folder, DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME)
+    keystore_folder = None if pq_keystores_folder is not None else os.path.join(
+        folder, DEFAULT_BUILDER_KEYS_FOLDER_NAME if role == 'builder' else DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
+    created_folders: set[str] = set()
+
+    def create_output_folders(registering: bool) -> None:
+        # Once each, as their checks can ask whether to go on
+        for output_folder in (out_folder, keystore_folder if registering else None):
+            if output_folder is not None and output_folder not in created_folders:
+                create_output_directory(output_folder)
+                created_folders.add(output_folder)
+
+    banner_shown = False
+
+    def show_banner() -> None:
+        # Once, after the last question and before the first progress bar, which it would otherwise clear away
+        nonlocal banner_shown
+        if banner_shown:
+            return
+        banner_shown = True
+        if not config.non_interactive:
+            clear_terminal()
+            click.echo(RHINO_0)
+        click.echo(load_text(['msg_pq_creation'], func=FUNC_NAME))
+        if from_json is not None and from_json[2] is None:
+            # After the screen is cleared, so that it stays visible
+            click.echo(load_text(['msg_from_json_no_chain_id'], func=FUNC_NAME).format(
+                network=chain_setting.NETWORK_NAME, chain_id=chain_setting.CHAIN_ID), err=True)
+
+    def resolve_mnemonic() -> tuple[str, str]:
+        """
+        The mnemonic and its passphrase, asked for only when keys are derived: after every input check, so that an
+        input error never comes after a new mnemonic was written down
+        """
+        if mnemonic is not None:
+            return mnemonic, mnemonic_password
         if config.non_interactive:
             raise ValidationError(load_text(['err_missing_mnemonic'], func=FUNC_NAME))
+        # With the BLS pubkeys given, the mnemonic only seeds the PQ keys, so it can be a new one; existing keystores
+        # are of an existing mnemonic
+        if (bls_pubkeys is not None or from_json is not None) and pq_keystores_folder is None:
+            # Every input check is done on this path: create the folders now, so that a question of their checks
+            # cannot stop the run after a new mnemonic was written down
+            create_output_folders(True)
+            source = _prompt_until_valid(
+                choice_prompt_func(lambda: load_text(['arg_mnemonic_source', 'prompt'], func=FUNC_NAME),
+                                   MNEMONIC_SOURCE_CHOICES, add_colon=False)(),
+                _parse_mnemonic_source,
+                default='existing',
+            )
+            if source == 'new':
+                return _new_pq_mnemonic(mnemonic_language), ''  # no passphrase, as new-mnemonic
         raw_mnemonic = click.prompt(load_text(['arg_mnemonic', 'prompt'], func=FUNC_NAME))
-        mnemonic = validate_mnemonic(mnemonic=raw_mnemonic, language=mnemonic_language)
+        return validate_mnemonic(mnemonic=raw_mnemonic, language=mnemonic_language), mnemonic_password
 
-    if not config.non_interactive:
-        clear_terminal()
-        click.echo(RHINO_0)
-    click.echo(load_text(['msg_pq_creation'], func=FUNC_NAME))
-    if from_json is not None and from_json[2] is None:
-        # After the screen is cleared, so that it stays visible
-        click.echo(load_text(['msg_from_json_no_chain_id'], func=FUNC_NAME).format(
-            network=chain_setting.NETWORK_NAME, chain_id=chain_setting.CHAIN_ID), err=True)
-
-    def credentials_for(indices: list[int]) -> list[Credential]:
+    def credentials_for(indices: list[int], registering: bool) -> list[Credential]:
+        if not indices:  # a run of consolidations only needs no mnemonic
+            return []
+        if registering:  # asked before the mnemonic, as it always was
+            resolve_keystore_password()
+        resolved_mnemonic, resolved_password = resolve_mnemonic()
+        show_banner()
         return CredentialList.from_mnemonic(
-            mnemonic=mnemonic,
-            mnemonic_password=mnemonic_password,
+            mnemonic=resolved_mnemonic,
+            mnemonic_password=resolved_password,
             num_keys=len(indices),
             amounts=[0] * len(indices),  # registrations make no deposits
             chain_setting=chain_setting,
@@ -541,15 +638,18 @@ def pq_registration(
             is_builder=role == 'builder',
             devnet_leanxmss_leaves=devnet_leanxmss_leaves,
             indices=indices,
-        ).credentials if indices else []
+        ).credentials
 
     # Both inputs come to the same: (credential, BLS pubkey, sweep threshold) per registration, and
-    # (BLS pubkey, target) per consolidation
+    # (BLS pubkey, target) per consolidation. The credentials are derived last, once the input is known to be good
     if from_json is None:
         num_keys = len(bls_pubkeys) if bls_pubkeys is not None else num_keys
-        credentials = credentials_for(list(range(start_index, start_index + num_keys)))
-        pubkeys = bls_pubkeys or [credential.signing_pk for credential in credentials]
+        indices = list(range(start_index, start_index + num_keys))
         targets = _per_validator(consolidation_targets, num_keys, None, '--consolidation_targets')
+        # Without --bls_pubkeys, the pubkeys are the mnemonic's own: it is needed to know them. A validator with no
+        # target registers for sure
+        derived = credentials_for(indices, None in targets) if bls_pubkeys is None else None
+        pubkeys = [credential.signing_pk for credential in derived] if derived is not None else bls_pubkeys or []
         # A validator registers when it has no target, or targets itself; otherwise it consolidates into its target
         registering = [target is None or target == pubkey for pubkey, target in zip(pubkeys, targets)]
         if sweep_thresholds is not None and len(sweep_thresholds) == 1:  # one for all registering validators
@@ -560,8 +660,11 @@ def pq_registration(
             if not registers and threshold != 0:
                 raise ValidationError(load_text(['err_threshold_on_consolidation'], func=FUNC_NAME).format(
                     index=start_index + index))
-        registrants = [registrant for registrant, registers in zip(zip(credentials, pubkeys, thresholds), registering)
-                       if registers]
+        positions = [position for position, registers in enumerate(registering) if registers]
+        credentials = ([derived[position] for position in positions] if derived is not None
+                       else credentials_for([indices[position] for position in positions], True))
+        registrants = [(credential, pubkeys[position], thresholds[position])
+                       for credential, position in zip(credentials, positions)]
         consolidation_pairs = [(pubkey, target) for pubkey, target, registers in zip(pubkeys, targets, registering)
                                if not registers and target is not None]
     else:
@@ -571,10 +674,15 @@ def pq_registration(
         indices = [start_index + position if entry.account_index is None else entry.account_index
                    for position, entry in registering_entries]
         registrants = [(credential, entry.pubkey, entry.sweep_threshold)
-                       for credential, (_, entry) in zip(credentials_for(indices), registering_entries)]
+                       for credential, (_, entry) in zip(credentials_for(indices, True), registering_entries)]
         consolidation_pairs = [(entry.pubkey, entry.consolidation_target) for entry in json_entries
                                if entry.consolidation_target is not None]
         registering = [entry.consolidation_target is None for entry in json_entries]
+
+    # Validators that all target their own pubkey, given in full, are only known now to register
+    password = resolve_keystore_password() if registrants else ''
+    show_banner()  # not shown yet when no key is derived
+
     # The file lists every registration first: a consolidation given before one in the input is moved
     reordered = registering != sorted(registering, reverse=True)
 
@@ -587,23 +695,17 @@ def pq_registration(
     if registrants and pq_keystores_folder is not None:
         warn_if_output_directory_symlink(pq_keystores_folder)  # their signing protection files are written there
         keystore_filefolders = _find_pq_keystores(pq_keystores_folder, registrant_list)
-        if not registrant_list.verify_keystores(keystore_filefolders, keystore_password, pq=True):
+        if not registrant_list.verify_keystores(keystore_filefolders, password, pq=True):
             raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
 
     # After the input checks, so an error leaves no folder, and before the keys are built, which can take hours, so
     # a warning about it comes first
-    out_folder = os.path.join(pq_registrations_folder or folder, DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME)
-    create_output_directory(out_folder)
+    create_output_folders(bool(registrants))
 
     registrations: list[dict[str, Any]] = []
-    keystore_folder = None
     if registrants:
-        if pq_keystores_folder is None:
-            keystore_folder = os.path.join(
-                folder, DEFAULT_BUILDER_KEYS_FOLDER_NAME if role == 'builder' else DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
-            create_output_directory(keystore_folder)
-            exported = export_leanxmss_keystores(registrant_list, keystore_password, keystore_folder, time.time(),
-                                                 use_gpu)
+        if keystore_folder is not None:
+            exported = export_leanxmss_keystores(registrant_list, password, keystore_folder, time.time(), use_gpu)
             if exported is None:  # it has said why
                 raise ValidationError("No leanXMSS keystores were created.")
             keystore_filefolders = exported
@@ -628,7 +730,7 @@ def pq_registration(
     if not verify_pq_registration_data_json(reg_file, entries, chain_setting):
         raise ValidationError(load_text(['err_verify_registration'], func=FUNC_NAME))
 
-    if keystore_folder is not None:
+    if registrants and keystore_folder is not None:
         click.echo(load_text(['msg_keystores_success'], func=FUNC_NAME) + keystore_folder)
     click.echo(load_text(['msg_creation_success'], func=FUNC_NAME) + out_folder)
     if consolidations:

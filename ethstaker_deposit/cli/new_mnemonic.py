@@ -32,6 +32,43 @@ from .generate_keys import (
 languages = get_first_options(MNEMONIC_LANG_OPTIONS)
 
 
+def present_new_mnemonic(mnemonic_language: str, presentation: str | None = None) -> str:
+    '''
+    Generates a new mnemonic in `mnemonic_language`, shows it under `presentation`, by default new-mnemonic's, until
+    it is typed back, then clears the clipboard.
+    '''
+    if presentation is None:
+        presentation = load_text(['msg_mnemonic_presentation'], func='new_mnemonic')
+    mnemonic = get_mnemonic(language=mnemonic_language, words_path=WORD_LISTS_PATH)
+    test_mnemonic = ''
+    while mnemonic != reconstruct_mnemonic(test_mnemonic, WORD_LISTS_PATH, mnemonic_language):
+        clear_terminal()
+        click.echo(
+            presentation
+            + '\n\n********************\n'
+            + load_text(['msg_mnemonic_clipboard_warning'], func='new_mnemonic')
+            + '\n********************'
+        )
+        click.echo(f'\n\n{mnemonic}\n\n')
+        click.pause(load_text(['msg_press_any_key'], func='new_mnemonic'))
+
+        clear_terminal()
+        test_mnemonic = click.prompt(
+            load_text(['msg_mnemonic_retype_prompt'], func='new_mnemonic')
+            + '\n\n********************\n'
+            + load_text(['msg_mnemonic_clipboard_warning'], func='new_mnemonic')
+            + '\n********************\n\n'
+        )
+    clear_terminal()
+    # Clear clipboard
+    try:  # Failing this on headless Linux is expected
+        click.pause(load_text(['msg_confirm_clipboard_clearing'], func='new_mnemonic'))
+        pyperclip.copy(' ')
+    except Exception:  # noqa: S110
+        pass
+    return mnemonic
+
+
 @click.command(
     help=load_text(['arg_new_mnemonic', 'help'], func='new_mnemonic'),
 )
@@ -49,33 +86,7 @@ languages = get_first_options(MNEMONIC_LANG_OPTIONS)
 )
 @generate_keys_arguments_decorator
 def new_mnemonic(ctx: click.Context, mnemonic_language: str, **kwargs: Any) -> None:
-    mnemonic = get_mnemonic(language=mnemonic_language, words_path=WORD_LISTS_PATH)
-    test_mnemonic = ''
-    while mnemonic != reconstruct_mnemonic(test_mnemonic, WORD_LISTS_PATH, mnemonic_language):
-        clear_terminal()
-        click.echo(
-            load_text(['msg_mnemonic_presentation'])
-            + '\n\n********************\n'
-            + load_text(['msg_mnemonic_clipboard_warning'])
-            + '\n********************'
-        )
-        click.echo(f'\n\n{mnemonic}\n\n')
-        click.pause(load_text(['msg_press_any_key']))
-
-        clear_terminal()
-        test_mnemonic = click.prompt(
-            load_text(['msg_mnemonic_retype_prompt'])
-            + '\n\n********************\n'
-            + load_text(['msg_mnemonic_clipboard_warning'])
-            + '\n********************\n\n'
-        )
-    clear_terminal()
-    # Clear clipboard
-    try:  # Failing this on headless Linux is expected
-        click.pause(load_text(['msg_confirm_clipboard_clearing']))
-        pyperclip.copy(' ')
-    except Exception:  # noqa: S110
-        pass
+    mnemonic = present_new_mnemonic(mnemonic_language)
     # Do NOT use mnemonic_password.
     ctx.obj = {'mnemonic': mnemonic, 'mnemonic_password': ''}
     ctx.params['validator_start_index'] = 0

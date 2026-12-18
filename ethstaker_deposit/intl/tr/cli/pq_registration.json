@@ -11,10 +11,15 @@
       "help": "Tüm toplu işi tanımlayan JSON dosyası: rol ve her girdi için isteğe bağlı bir dizin, süpürme eşiği, birleştirme hedefi veya efektif bakiye (eb) ile birlikte BLS açık anahtarı. --bls_pubkeys, --num_keys, --sweep_thresholds ve --consolidation_targets yerine geçer. Biçimi için belgelere bakın."
     },
     "arg_mnemonic_language": {
-      "help": "BIP-39 anımsatma ifadesinin dili."
+      "help": "BIP-39 anımsatma ifadesinin dili.",
+      "prompt": "Lütfen yeni anımsatma ifadesinin kelime listesinin dilini seçin",
+      "default": "english"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "BLS açık anahtarları verildi, bu yüzden anımsatma ifadesi yalnızca PQ anahtarlarının tohumu olarak kullanılır: mevcut bir anımsatma ifadesi kullanın (existing) veya yeni bir tane oluşturun (new)"
     },
     "arg_mnemonic": {
-      "help": "ERC-8517 PQ tohumlarını (ve --bls_pubkeys verilmediyse eşleşen BLS açık anahtarlarını) türetmek için kullanılan mevcut BIP-39 anımsatma ifadesi.",
+      "help": "BIP-39 anımsatma ifadesi. ERC-8517 PQ tohumları her zaman bundan türetilir; --bls_pubkeys veya --from_json verilmediyse BLS açık anahtarları da. Verildiyse herhangi bir anımsatma ifadesi olabilir ve --pq_keystores_folder olmadan etkileşimli bir çalıştırma yeni bir tane oluşturmayı önerir.",
       "prompt": "Lütfen anımsatma ifadenizi boşluklarla (\" \") ayırarak girin"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\nDevam etmek için bir tuşa basın.",
     "err_invalid_bls_pubkey": "Geçersiz BLS açık anahtarı: 48 bayt onaltılık değer bekleniyordu.",
     "err_missing_mnemonic": "Etkileşimsiz modda --mnemonic gereklidir.",
+    "err_missing_keystore_password": "Bir doğrulayıcı veya builder kaydolduğunda etkileşimsiz modda --keystore_password gereklidir.",
+    "err_invalid_mnemonic_source": "Lütfen existing veya new olarak yanıtlayın.",
+    "msg_new_mnemonic_presentation": "Bu, yeni anımsatma ifadenizdir (tohum ifadesi). Bu kayıtların kuantum sonrası anahtarları bundan türetilir, doğrulayıcılarınızın BLS anahtarları değil. Bir yere not alın ve güvenli bir şekilde saklayın: anahtar depolarını kaybederseniz bu anahtarları yeniden oluşturmak için buna ihtiyacınız olacak.",
     "err_verify_registration": "Oluşturulan pq_registration_data-*.json dosyası doğrulanamadı.",
     "msg_registration_creation": "PQ kayıtlarınız imzalanıyor:\t",
     "msg_keystores_success": "\nleanXMSS anahtar depolarınız ve ağaç önbellekleriniz şurada: ",

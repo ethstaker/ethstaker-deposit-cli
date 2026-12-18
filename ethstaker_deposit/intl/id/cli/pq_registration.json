@@ -11,10 +11,15 @@
       "help": "File JSON yang menjelaskan seluruh batch: peran, dan untuk setiap entri kunci publik BLS dengan indeks, ambang sweep, target konsolidasi, atau saldo efektif (eb) opsional. Menggantikan --bls_pubkeys, --num_keys, --sweep_thresholds, dan --consolidation_targets. Lihat dokumentasi untuk formatnya."
     },
     "arg_mnemonic_language": {
-      "help": "Bahasa mnemonik BIP-39."
+      "help": "Bahasa mnemonik BIP-39.",
+      "prompt": "Silakan pilih bahasa daftar kata mnemonik baru",
+      "default": "english"
+    },
+    "arg_mnemonic_source": {
+      "prompt": "Kunci publik BLS sudah diberikan, jadi mnemonik hanya menjadi seed kunci PQ: gunakan mnemonik yang sudah ada (existing), atau buat yang baru (new)"
     },
     "arg_mnemonic": {
-      "help": "Mnemonik BIP-39 yang sudah ada untuk menurunkan seed PQ ERC-8517 (dan kunci publik BLS yang cocok kecuali --bls_pubkeys diberikan).",
+      "help": "Mnemonik BIP-39. Seed PQ ERC-8517 selalu diturunkan darinya, begitu juga kunci publik BLS, kecuali --bls_pubkeys atau --from_json diberikan. Dalam hal itu, mnemonik apa pun bisa dipakai, dan proses interaktif tanpa --pq_keystores_folder menawarkan untuk membuat yang baru.",
       "prompt": "Silakan masukkan mnemonik Anda yang dipisahkan dengan spasi (\" \")"
     },
     "arg_mnemonic_password": {
@@ -65,6 +70,9 @@
     "msg_pause": "\n\nTekan tombol apa saja.",
     "err_invalid_bls_pubkey": "Kunci publik BLS tidak valid: diharapkan 48 byte dalam format heksadesimal.",
     "err_missing_mnemonic": "--mnemonic diperlukan dalam mode non-interaktif.",
+    "err_missing_keystore_password": "--keystore_password diperlukan dalam mode non-interaktif saat validator atau builder mendaftar.",
+    "err_invalid_mnemonic_source": "Silakan jawab existing atau new.",
+    "msg_new_mnemonic_presentation": "Ini adalah mnemonik baru Anda (frasa benih). Mnemonik ini menurunkan kunci pasca-kuantum dari registrasi ini, bukan kunci BLS validator Anda. Catat dan simpan dengan aman: Anda memerlukannya untuk membangun ulang kunci ini jika keystore-nya hilang.",
     "err_verify_registration": "Gagal memverifikasi file pq_registration_data-*.json yang dihasilkan.",
     "msg_registration_creation": "Menandatangani registrasi PQ Anda:\t",
     "msg_keystores_success": "\nKeystore leanXMSS dan cache pohon Anda dapat ditemukan di: ",
