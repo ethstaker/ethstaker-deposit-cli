@@ -36,6 +36,9 @@
     "arg_devnet_leanxmss_leaves": {
       "help": "[DEVNET UNIQUEMENT] Génère des clés leanXMSS limitées aux feuilles 0 à N-1, en quelques secondes au lieu de plusieurs heures. Leurs clés publiques ne sont pas celles de la spécification : elles ne fonctionnent donc que sur les devnets prévus pour elles. Peut aussi être défini avec la variable d'environnement DEVNET_LEANXMSS_LEAVES. Interdit sur le mainnet Ethereum.",
       "prompt": "Veuillez saisir le nombre de feuilles leanXMSS pour les clés de devnet"
+    },
+    "arg_use_gpu": {
+      "help": "Calcule les clés leanXMSS complètes sur le GPU, en quelques minutes par clé au lieu de plusieurs heures : CUDA sur un GPU NVIDIA, Metal sur un Mac, sinon OpenCL. Chaque étape est contre-vérifiée par leanVM. Les clés devnet limitées sont générées sur le processeur."
     }
   },
   "generate_builder_keys": {

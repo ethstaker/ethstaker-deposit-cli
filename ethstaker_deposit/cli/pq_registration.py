@@ -466,6 +466,12 @@ def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
     param_decls='--pq_keystores_folder',
     type=click.Path(exists=True, file_okay=False, dir_okay=True),
 )
+@jit_option(
+    default=False,
+    is_flag=True,
+    help=lambda: load_text(['arg_use_gpu', 'help'], func=FUNC_NAME),
+    param_decls='--use-gpu',
+)
 @keystore_password_option
 @click.pass_context
 def pq_registration(
@@ -486,6 +492,7 @@ def pq_registration(
     pq_registrations_folder: str | None,
     pq_keystores_folder: str | None,
     keystore_password: str,
+    use_gpu: bool,
     **kwargs: Any,
 ) -> None:
     _require_lean_pq()
@@ -595,7 +602,8 @@ def pq_registration(
             keystore_folder = os.path.join(
                 folder, DEFAULT_BUILDER_KEYS_FOLDER_NAME if role == 'builder' else DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
             create_output_directory(keystore_folder)
-            exported = export_leanxmss_keystores(registrant_list, keystore_password, keystore_folder, time.time())
+            exported = export_leanxmss_keystores(registrant_list, keystore_password, keystore_folder, time.time(),
+                                                 use_gpu)
             if exported is None:  # it has said why
                 raise ValidationError("No leanXMSS keystores were created.")
             keystore_filefolders = exported

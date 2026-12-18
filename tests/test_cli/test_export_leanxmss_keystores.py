@@ -53,6 +53,47 @@ def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     assert exports == [True]
 
 
+class FakeGpu:
+    def __init__(self, name: str, seconds: float):
+        self.name, self.seconds, self.closed = name, seconds, False
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
+    gpus = [FakeGpu('cuda:0 (Fast GPU)', 5 * 60), FakeGpu('cuda:1 (Slow GPU)', 10 * 60)]
+
+    def open_devices(limit, waiting):
+        assert limit == 3  # no more GPUs than keys
+        waiting('cuda:1')
+        return gpus
+
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', None)  # the CPU is not timed
+    monkeypatch.setattr(generate_keys, 'open_devices', open_devices)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
+    monkeypatch.setattr(CredentialList, 'export_keystores',
+                        lambda self, **kwargs: exports.append(kwargs['gpu_devices']) or [])
+    generate_keys.export_leanxmss_keystores(credential_list(3), 'password', 'folder', 0, use_gpu=True)
+    output = capsys.readouterr().out
+    assert 'Waiting for another run that is using cuda:1 to finish.' in output
+    # The fast GPU builds keys 1 and 3 while the slow one builds key 2
+    assert 'on cuda:0 (Fast GPU), cuda:1 (Slow GPU) takes about 10 min for 3 key(s)' in output
+    assert 'up to about 2 GB of RAM' in output
+    assert exports == [gpus]
+    assert all(gpu.closed for gpu in gpus)
+
+
+def test_gpu_keygen_without_gpu_stops_before_building(monkeypatch, exports) -> None:
+    def no_gpu(limit, waiting):
+        raise generate_keys.GpuError('No usable GPU.')
+
+    monkeypatch.setattr(generate_keys, 'open_devices', no_gpu)
+    with pytest.raises(ValidationError, match='No usable GPU'):
+        generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True)
+    assert exports == []
+
+
 def test_full_keygen_warns_cores_used(monkeypatch, capsys, exports) -> None:
     monkeypatch.setattr(generate_keys, 'physical_cores', lambda: [[0, 1], [2, 3], [4, 5], [6, 7]])
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 15 * 3600 + 20 * 60)

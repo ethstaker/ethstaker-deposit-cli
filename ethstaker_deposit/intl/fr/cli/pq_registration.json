@@ -110,6 +110,9 @@
       "duplicate_index": "même indice que $.data[{first}].",
       "missing_index": "indice manquant. Donnez un indice à chaque entrée qui s'enregistre, ou à aucune.",
       "bad_eb": "entier de {min} à {max} attendu : le solde effectif du validateur en ETH entiers. Omettez la clé pour supposer {assumed} ETH."
+    },
+    "arg_use_gpu": {
+      "help": "Calcule les clés leanXMSS complètes sur le GPU, en quelques minutes par clé au lieu de plusieurs heures : CUDA sur un GPU NVIDIA, Metal sur un Mac, sinon OpenCL. Chaque étape est contre-vérifiée par leanVM. Les clés devnet limitées sont générées sur le processeur."
     }
   }
 }

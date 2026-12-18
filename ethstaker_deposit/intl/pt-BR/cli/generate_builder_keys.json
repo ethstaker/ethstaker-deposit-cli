@@ -36,6 +36,9 @@
     "arg_devnet_leanxmss_leaves": {
       "help": "[SOMENTE DEVNET] Gera chaves leanXMSS limitadas às folhas 0 a N-1, em segundos em vez de horas. Suas chaves públicas não são as da especificação, então só funcionam em devnets configuradas para elas. Também pode ser definido com a variável de ambiente DEVNET_LEANXMSS_LEAVES. Não permitido na mainnet do Ethereum.",
       "prompt": "Digite o número de folhas leanXMSS para chaves de devnet"
+    },
+    "arg_use_gpu": {
+      "help": "Calcula as chaves leanXMSS completas na GPU, em minutos por chave em vez de horas: CUDA em uma GPU NVIDIA, Metal em um Mac, caso contrário OpenCL. Cada etapa é verificada de forma cruzada pelo leanVM. Chaves de devnet limitadas são geradas na CPU."
     }
   },
   "generate_builder_keys": {

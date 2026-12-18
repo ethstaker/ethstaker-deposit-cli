@@ -110,6 +110,9 @@
       "duplicate_index": "$.data[{first}]와 같은 index입니다.",
       "missing_index": "index가 없습니다. 등록하는 모든 항목에 index를 지정하거나, 아무 항목에도 지정하지 마십시오.",
       "bad_eb": "{min}~{max}의 정수여야 합니다: 검증자의 유효 잔액(정수 ETH). {assumed} ETH로 간주하려면 키를 생략하십시오."
+    },
+    "arg_use_gpu": {
+      "help": "전체 leanXMSS 키를 GPU에서 계산하며, 키당 몇 시간이 아니라 몇 분이 걸립니다: NVIDIA GPU에서는 CUDA, Mac에서는 Metal, 그 외에는 OpenCL을 사용합니다. 모든 단계는 leanVM으로 교차 검증됩니다. 제한된 devnet 키는 CPU에서 생성됩니다."
     }
   }
 }

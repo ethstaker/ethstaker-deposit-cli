@@ -8,6 +8,7 @@ import concurrent.futures
 import multiprocessing
 import multiprocessing.pool
 import signal
+import threading
 from typing import Any, Self
 from collections.abc import Callable, Sequence
 
@@ -275,15 +276,17 @@ class Credential:
         return keystore, self.pq_seed, self.pq_seed_path
 
     def signing_keystore(self, password: str, kdf_salt: bytes | None = None,
-                         decryption_key: bytes | None = None, pq: bool = False) -> tuple[Keystore, bytes | None]:
+                         decryption_key: bytes | None = None, pq: bool = False,
+                         leanxmss: tuple[bytes, bytes | None] | None = None) -> tuple[Keystore, bytes | None]:
         '''
         Returns the signing keystore and, with `pq` for a full key, the ERC-8519 tree cache of its leanXMSS key.
+        `leanxmss` is the leanXMSS pubkey and tree cache when already built, as on a GPU.
         '''
         keystore, secret, path = self._keystore_target(pq)
         pubkey, cache, description = None, None, ''
         if pq:
             # One key build gives both: a full leanXMSS key takes hours
-            pubkey_bytes, cache = leanxmss_key(secret, self.devnet_leanxmss_leaves)
+            pubkey_bytes, cache = leanxmss or leanxmss_key(secret, self.devnet_leanxmss_leaves)
             pubkey = pubkey_bytes.hex()
             if self.devnet_leanxmss_leaves is not None:
                 description = (f'DEVNET ONLY: leanXMSS key pruned to leaves 0 to {self.devnet_leanxmss_leaves - 1}. '
@@ -300,8 +303,9 @@ class Credential:
 
     def save_signing_keystore(self, password: str, folder: str, timestamp: float,
                               kdf_salt: bytes | None = None,
-                              decryption_key: bytes | None = None, pq: bool = False) -> str:
-        keystore, cache = self.signing_keystore(password, kdf_salt, decryption_key, pq)
+                              decryption_key: bytes | None = None, pq: bool = False,
+                              leanxmss: tuple[bytes, bytes | None] | None = None) -> str:
+        keystore, cache = self.signing_keystore(password, kdf_salt, decryption_key, pq, leanxmss)
         filefolder = os.path.join(folder, f'keystore-{keystore.path.replace("/", "_")}-{int(timestamp)}.json')
         keystore.save(filefolder)
         if cache is not None:
@@ -512,6 +516,64 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
     return done
 
 
+class _Stopped(Exception):
+    pass
+
+
+def _export_keystores_on_gpu(executor_kwargs: list[dict[str, Any]], label: str, devices: Sequence[Any]) -> list[str]:
+    '''
+    Saves the leanXMSS keystores of `executor_kwargs`, as _keystore_exporter does, with their full keys hashed on
+    `devices`, opened by pq_gpu.open_devices: a thread for each GPU, which takes the next key when it is done with one.
+    One key at a time on a GPU: a key keeps it busy.
+    '''
+    from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (  # loads no GPU library unless asked to
+        LAYER_NODES,
+        GpuError,
+        leanxmss_key_gpu,
+    )
+    todo = iter(enumerate(executor_kwargs))
+    filefolders: list[str] = [''] * len(executor_kwargs)
+    lock, stop = threading.Lock(), threading.Event()
+    with click.progressbar(length=len(executor_kwargs) * LAYER_NODES, label=label, show_eta=True) as bar:
+        def progress(nodes: int) -> None:
+            if stop.is_set():  # another GPU failed, or the user stopped: within a job
+                raise _Stopped
+            with lock:
+                bar.update(nodes)
+
+        def build(device: Any) -> None:
+            try:
+                while not stop.is_set():
+                    with lock:
+                        item = next(todo, None)
+                    if item is None:
+                        return
+                    index, kwargs = item
+                    credential: Credential = kwargs['credential']
+                    leanxmss = leanxmss_key_gpu(credential._keystore_target(pq=True)[1], device, progress)
+                    filefolders[index] = credential.save_signing_keystore(
+                        **{k: v for k, v in kwargs.items() if k != 'credential'}, leanxmss=leanxmss)
+            except BaseException:
+                stop.set()
+                raise
+
+        pool = concurrent.futures.ThreadPoolExecutor(len(devices))
+        try:
+            futures = [pool.submit(build, device) for device in devices]
+            concurrent.futures.wait(futures)
+        except BaseException:
+            stop.set()
+            raise
+        finally:
+            pool.shutdown()
+    errors = [f.exception() for f in futures if f.exception() is not None and not isinstance(f.exception(), _Stopped)]
+    if errors:
+        if isinstance(errors[0], GpuError):
+            raise ValidationError(str(errors[0])) from errors[0]
+        raise errors[0]  # type: ignore[misc]
+    return filefolders
+
+
 def _deposit_data_builder(credential: Credential) -> dict[str, bytes]:
     return credential.deposit_datum_dict
 
@@ -593,10 +655,11 @@ class CredentialList:
         return cls(credentials)
 
     def export_keystores(self, password: str, folder: str, timestamp: float, pq: bool = False,
-                         leanxmss_seconds: float | None = None) -> list[str]:
+                         leanxmss_seconds: float | None = None, gpu_devices: Sequence[Any] = ()) -> list[str]:
         '''
         Exports the BLS keystores, or with `pq` the leanXMSS ones. Full leanXMSS keys take `leanxmss_seconds` each
-        for the time remaining, which is measured first when not given.
+        for the time remaining, which is measured first when not given. With `gpu_devices`, full leanXMSS keys are
+        hashed on those GPUs instead, one key at a time on each.
         '''
         # Re-use same decryption key and salt
         if len(self.credentials) < 1:
@@ -619,6 +682,8 @@ class CredentialList:
             'decryption_key': decryption_key,
             'pq': pq,
         } for credential in self.credentials]
+        if gpu_devices and pq and self.credentials[0].devnet_leanxmss_leaves is None:
+            return _export_keystores_on_gpu(executor_kwargs, load_text(['msg_keystore_creation']), gpu_devices)
         key_seconds = None
         if pq and self.credentials[0].devnet_leanxmss_leaves is None:
             key_seconds = leanxmss_key_seconds() if leanxmss_seconds is None else leanxmss_seconds

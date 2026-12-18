@@ -11,6 +11,12 @@ from ethstaker_deposit.credentials import (
     leanxmss_key_seconds,
 )
 from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
+    GpuError,
+    gpu_keys_seconds,
+    leanxmss_key_gpu_seconds,
+    open_devices,
+)
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_cpu_supported
 from ethstaker_deposit.signing_protection import require_genesis_validators_root
 from ethstaker_deposit.utils import config
@@ -25,6 +31,7 @@ from ethstaker_deposit.utils.validation import (
 from ethstaker_deposit.utils.constants import (
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
     GB_PER_LEANXMSS_KEY,
+    GB_PER_LEANXMSS_KEY_GPU,
     ETH2GWEI
 )
 from ethstaker_deposit.utils.cpu import physical_cores
@@ -143,6 +150,12 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
             param_decls='--devnet_leanxmss_leaves',
             prompt=False,  # the callback handles the prompt
         ),
+        jit_option(
+            default=False,
+            is_flag=True,
+            param_decls='--use-gpu',
+            help=lambda: load_text(['arg_use_gpu', 'help'], func='generate_keys_arguments_decorator'),
+        ),
     ]
     for decorator in reversed(decorators):
         function = decorator(function)
@@ -169,10 +182,12 @@ def get_default_amount() -> str:
 
 
 def export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str,
-                              timestamp: float) -> list[str] | None:
+                              timestamp: float, use_gpu: bool = False, bls_written: bool = False) -> list[str] | None:
     '''
-    Writes and verifies the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours. Returns
-    their paths, or None when this machine or chain cannot have them.
+    Writes and verifies the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours, or minutes
+    each on a GPU with `use_gpu`, one key at a time on each GPU. Returns their paths, or None when this machine or
+    chain cannot have them.
+    `bls_written` says the BLS keystores and deposit data are written already, which the user is told.
     '''
     if not leanxmss_available():
         click.echo(load_text(['msg_unavailable']))
@@ -184,23 +199,53 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
         click.echo(load_text(['msg_unsupported']))
         return None
     require_genesis_validators_root(credentials.credentials[0].chain_setting)  # before hours of key building
-    if credentials.credentials[0].devnet_leanxmss_leaves is None:
+    if bls_written and credentials.credentials[0].devnet_leanxmss_leaves is None:
+        click.echo(load_text(['msg_bls_written']))
+    num_keys, devices = len(credentials.credentials), []
+    if credentials.credentials[0].devnet_leanxmss_leaves is None and use_gpu:
+        try:  # each GPU is locked until its devices are closed, and timed before the warning
+            devices = open_devices(num_keys, lambda name: click.echo(
+                load_text(['msg_gpu_waiting'], func='export_leanxmss_keystores').format(device=name)))
+        except GpuError as e:
+            raise ValidationError(str(e)) from e
+    try:
+        filefolders = _export_leanxmss_keystores(credentials, password, folder, timestamp, devices)
+    finally:
+        for device in devices:
+            device.close()
+    if not credentials.verify_keystores(keystore_filefolders=filefolders, password=password, pq=True):
+        raise ValidationError(load_text(['err_verify_keystores']))
+    return filefolders
+
+
+def _export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str, timestamp: float,
+                               devices: list[Any]) -> list[str]:
+    num_keys = len(credentials.credentials)
+    if devices:
+        try:
+            key_seconds = [leanxmss_key_gpu_seconds(device) for device in devices]
+        except GpuError as e:
+            raise ValidationError(str(e)) from e
+        leanxmss_seconds = None
+        click.echo(load_text(['msg_gpu_keygen'], func='export_leanxmss_keystores').format(
+            devices=', '.join(device.name for device in devices), num_keys=num_keys,
+            time=format_duration(gpu_keys_seconds(key_seconds, num_keys)),
+            gb=f'{GB_PER_LEANXMSS_KEY_GPU * len(devices):g}'))
+    elif credentials.credentials[0].devnet_leanxmss_leaves is None:
         # Measured on this machine, before the warning, so that it gives this machine's time
         leanxmss_seconds = leanxmss_key_seconds()
-        num_keys, cores = len(credentials.credentials), len(physical_cores())
+        cores = len(physical_cores())
         # One key per core at a time: fewer keys than cores leave the others idle
         workers = min(num_keys, cores)
         duration = format_duration(leanxmss_seconds * -(-num_keys // cores))
         gb = f'{GB_PER_LEANXMSS_KEY * workers:g}'
-        click.echo(load_text(['msg_full_keygen']).format(num_keys=num_keys, cores=workers, time=duration, gb=gb))
+        click.echo(load_text(['msg_full_keygen'], func='export_leanxmss_keystores').format(
+            num_keys=num_keys, cores=workers, time=duration, gb=gb))
     else:
         leanxmss_seconds = None
-        click.echo(load_text(['msg_devnet_keygen']))
-    filefolders = credentials.export_keystores(password=password, folder=folder, timestamp=timestamp, pq=True,
-                                               leanxmss_seconds=leanxmss_seconds)
-    if not credentials.verify_keystores(keystore_filefolders=filefolders, password=password, pq=True):
-        raise ValidationError(load_text(['err_verify_keystores']))
-    return filefolders
+        click.echo(load_text(['msg_devnet_keygen'], func='export_leanxmss_keystores'))
+    return credentials.export_keystores(password=password, folder=folder, timestamp=timestamp, pq=True,
+                                        leanxmss_seconds=leanxmss_seconds, gpu_devices=devices)
 
 
 @click.command()
@@ -208,7 +253,7 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
 def generate_keys(ctx: click.Context, validator_start_index: int,
                   num_validators: int, folder: str, chain_setting: BaseChainSetting, keystore_password: str,
                   withdrawal_address: HexAddress, compounding: bool, amount: float, pbkdf2: bool,
-                  devnet_leanxmss_leaves: int | None,
+                  devnet_leanxmss_leaves: int | None, use_gpu: bool,
                   **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
@@ -245,7 +290,7 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
         raise ValidationError(load_text(['err_verify_keystores']))
     if not verify_deposit_data_json(deposits_file, credentials.credentials, chain_setting):
         raise ValidationError(load_text(['err_verify_deposit']))
-    export_leanxmss_keystores(credentials, keystore_password, folder, timestamp)
+    export_leanxmss_keystores(credentials, keystore_password, folder, timestamp, use_gpu, bls_written=True)
     click.echo(load_text(['msg_creation_success']) + folder)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

@@ -42,6 +42,9 @@
     "arg_devnet_leanxmss_leaves": {
       "help": "[SOMENTE DEVNET] Gera chaves leanXMSS limitadas às folhas 0 a N-1, em segundos em vez de horas. Suas chaves públicas não são as da especificação, então só funcionam em devnets configuradas para elas. Também pode ser definido com a variável de ambiente DEVNET_LEANXMSS_LEAVES. Não permitido na mainnet do Ethereum.",
       "prompt": "Digite o número de folhas leanXMSS para chaves de devnet"
+    },
+    "arg_use_gpu": {
+      "help": "Calcula as chaves leanXMSS completas na GPU, em minutos por chave em vez de horas: CUDA em uma GPU NVIDIA, Metal em um Mac, caso contrário OpenCL. Cada etapa é verificada de forma cruzada pelo leanVM. Chaves de devnet limitadas são geradas na CPU."
     }
   },
   "generate_keys": {
@@ -55,8 +58,11 @@
     "msg_unavailable": "\nNenhum keystore leanXMSS foi criado: a biblioteca leanXMSS (py-lean-pq) não está disponível nesta plataforma.",
     "msg_no_avx2": "\nNenhum keystore leanXMSS foi criado: a biblioteca leanXMSS (py-lean-pq) requer uma CPU com suporte a AVX2 e PCLMULQDQ, que esta CPU não tem.",
     "msg_unsupported": "\nNenhum keystore leanXMSS foi criado: o ERC-8517 exige um ID de cadeia entre 1 e 2147483647 e índices de chave abaixo de 2147483648.",
-    "msg_full_keygen": "\nAVISO: Gerar a chave pública leanXMSS de cada keystore leva horas: cerca de {time} para {num_keys} chave(s) em {cores} núcleo(s) de CPU, usando até cerca de {gb} GB de memória. Não é possível pausar nem retomar. Seus keystores BLS e dados de depósito já foram gravados acima. Para uma devnet, pare agora e use --devnet_leanxmss_leaves.",
+    "msg_full_keygen": "\nAVISO: Gerar a chave pública leanXMSS de cada keystore leva horas: cerca de {time} para {num_keys} chave(s) em {cores} núcleo(s) de CPU, usando até cerca de {gb} GB de memória. Não é possível pausar nem retomar. Para uma devnet, pare agora e use --devnet_leanxmss_leaves.",
     "msg_devnet_keygen": "\nAVISO: Criando keystores leanXMSS SOMENTE PARA DEVNET. Suas chaves são limitadas e suas chaves públicas não são as da especificação.",
-    "err_verify_keystores": "Não foi possível verificar os keystores leanXMSS."
+    "err_verify_keystores": "Não foi possível verificar os keystores leanXMSS.",
+    "msg_bls_written": "\nSeus keystores BLS e dados de depósito já foram gravados acima.",
+    "msg_gpu_keygen": "\nGerar a chave pública leanXMSS de cada keystore em {devices} leva cerca de {time} para {num_keys} chave(s), uma chave por vez em cada GPU, usando até cerca de {gb} GB de RAM. Não é possível pausar nem retomar. Cada etapa é verificada de forma cruzada pelo leanVM.",
+    "msg_gpu_waiting": "\nAguardando o término de outra execução que está usando {device}."
   }
 }

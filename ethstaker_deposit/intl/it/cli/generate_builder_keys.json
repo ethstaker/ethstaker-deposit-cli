@@ -36,6 +36,9 @@
     "arg_devnet_leanxmss_leaves": {
       "help": "[SOLO DEVNET] Genera chiavi leanXMSS ridotte alle foglie da 0 a N-1, in pochi secondi invece che in ore. Le loro chiavi pubbliche non sono quelle della specifica, quindi funzionano solo sulle devnet configurate per esse. Si può impostare anche con la variabile d'ambiente DEVNET_LEANXMSS_LEAVES. Non consentito sulla mainnet di Ethereum.",
       "prompt": "Inserisci il numero di foglie leanXMSS per le chiavi devnet"
+    },
+    "arg_use_gpu": {
+      "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore: CUDA su una GPU NVIDIA, Metal su un Mac, altrimenti OpenCL. Ogni passaggio è verificato in modo incrociato da leanVM. Le chiavi devnet ridotte vengono generate sulla CPU."
     }
   },
   "generate_builder_keys": {

@@ -110,6 +110,9 @@
       "duplicate_index": "lo stesso index di $.data[{first}].",
       "missing_index": "index mancante. Indica un index per ogni voce che si registra, oppure per nessuna.",
       "bad_eb": "atteso un intero da {min} a {max}: il saldo effettivo del validatore in ETH interi. Ometti la chiave per assumere {assumed} ETH."
+    },
+    "arg_use_gpu": {
+      "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore: CUDA su una GPU NVIDIA, Metal su un Mac, altrimenti OpenCL. Ogni passaggio è verificato in modo incrociato da leanVM. Le chiavi devnet ridotte vengono generate sulla CPU."
     }
   }
 }

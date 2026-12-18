@@ -86,6 +86,8 @@ UNICODE_CONTROL_CHARS = list(range(0x00, 0x20)) + list(range(0x7F, 0xA0))
 
 # Peak memory of a full key build with py-lean-pq 0.23.0b2 (442 MB, Python included), rounded up
 GB_PER_LEANXMSS_KEY = 0.5
+# Peak memory of a full key hashed on a GPU with py-lean-pq 0.25.0 (855 MiB, Python included), rounded up
+GB_PER_LEANXMSS_KEY_GPU = 1
 # A pruned key of 2^22 of the 2^32 leaves, timed before building full keys to estimate their time: about a minute
 LEANXMSS_BASELINE_LEAVES = 2**22
 LEANXMSS_BASELINE_SECONDS = 60

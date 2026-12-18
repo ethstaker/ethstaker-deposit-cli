@@ -110,6 +110,9 @@
       "duplicate_index": "index yang sama dengan $.data[{first}].",
       "missing_index": "index tidak ada. Berikan index untuk setiap entri yang mendaftar, atau tidak sama sekali.",
       "bad_eb": "diharapkan bilangan bulat dari {min} sampai {max}: saldo efektif validator dalam ETH bulat. Hilangkan kunci ini untuk menganggap {assumed} ETH."
+    },
+    "arg_use_gpu": {
+      "help": "Menghitung kunci leanXMSS penuh di GPU, dalam hitungan menit per kunci, bukan jam: CUDA pada GPU NVIDIA, Metal pada Mac, selain itu OpenCL. Setiap langkah diperiksa silang oleh leanVM. Kunci devnet yang dipangkas dibuat di CPU."
     }
   }
 }

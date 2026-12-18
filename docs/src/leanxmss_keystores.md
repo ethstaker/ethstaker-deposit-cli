@@ -35,6 +35,14 @@ After writing the files, the command decrypts each leanXMSS keystore and checks 
 
 `--devnet_leanxmss_leaves N` builds keys pruned to leaves `0` to `N - 1`, in seconds instead of hours. It can also be set with the `DEVNET_LEANXMSS_LEAVES` environment variable. The public keys of pruned keys are not those of the full keys, so they only work on a devnet set up for pruned keys. Their keystores say `DEVNET ONLY` in their description, and they get no `.treecache` file. Pruned keys are refused on Ethereum mainnet.
 
+## GPU keygen
+
+`--use-gpu` hashes each full key's tree on a GPU, which takes minutes per key on a recent GPU instead of hours on the CPU. It uses the NVIDIA GPUs through CUDA, which needs only the NVIDIA driver, a Mac's GPU through Metal, else the GPUs of the first OpenCL driver. With several GPUs, each builds one key at a time, and takes the next key when it is done. Before building, the command times each GPU and shows how long the keys will take and how much RAM they use, about 1 GB per GPU. A GPU is used by one run of the command at a time: another run that wants it waits until it is done. The GPU kernel is that of [eth2-val-tools](https://github.com/ethpandaops/eth2-val-tools/tree/master/internal/gpu) by ethPandaOps.
+
+The GPU builds level 10 of the tree, the tree cache, in jobs of 4096 nodes. Three nodes of each job are cross-checked: the GPU hashes each again on its own, and once more for the key pruned to that node's 1024 leaves, which leanVM builds on the CPU and must match. The CPU hashes the levels above. leanVM then loads the key from its tree cache, which checks the cache against the public key, before the keystore is written. The keystores, tree caches and signing protection files are the same as those built on the CPU.
+
+On WSL2, the Windows NVIDIA driver gives the GPU to Linux: do not install an NVIDIA driver inside WSL. `nvidia-smi` in WSL shows the GPU when it works.
+
 ## Example Usage
 
 A devnet with pruned leanXMSS keys:
