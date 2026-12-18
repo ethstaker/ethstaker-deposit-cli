@@ -58,6 +58,9 @@ HOST_HARNESS = r'''
 #include "xmss.h"
 
 /* Nodes first to first + count - 1 of level 10, as a device's nodes() gives them: 3 lanes each */
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
 void host_nodes(const u64 *key_in, u32 first, u32 count, u64 *out) {
     static u64 level[3 * 1024];
     u64 key[7];
@@ -91,13 +94,15 @@ class HostDevice:
 
 @pytest.fixture(scope='module')
 def host_device(tmp_path_factory: pytest.TempPathFactory) -> HostDevice:
-    compiler = shutil.which('cc') or shutil.which('gcc') or shutil.which('clang')
+    compiler = os.environ.get('CC') or shutil.which('cc') or shutil.which('gcc') or shutil.which('clang')
     if compiler is None:
         pytest.skip('no C compiler')
     folder = tmp_path_factory.mktemp('host_kernel')
     (folder / 'host.c').write_text(HOST_HARNESS, encoding='utf-8')
     library = folder / 'host_kernel.so'
-    command = [compiler, '-O2', '-shared', '-fPIC', '-I', resource_path(KERNEL_DIR), '-o', str(library),
+    # clang for Windows (MSVC target) refuses -fPIC; Windows DLLs need no such flag
+    pic = [] if os.name == 'nt' else ['-fPIC']
+    command = [compiler, '-O2', '-shared', *pic, '-I', resource_path(KERNEL_DIR), '-o', str(library),
                str(folder / 'host.c')]
     subprocess.run(command, check=True)  # noqa: S603
     try:
