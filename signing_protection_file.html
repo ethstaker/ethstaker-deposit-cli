@@ -176,8 +176,16 @@
                         <h1 id="signing-protection-file"><a class="header" href="#signing-protection-file">Signing Protection file</a></h1>
 <p>A signing protection file is created next to each <a href="leanxmss_keystores.html">leanXMSS keystore</a> by the <strong><a href="new_mnemonic.html">new-mnemonic</a></strong>, <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong>, <strong><a href="builder.html">builder</a></strong> and <strong><a href="pq_registration.html">pq-registration</a></strong> commands. Its name is the keystore's own derivation path and timestamp, <code>signing_protection-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;-&lt;timestamp&gt;.json</code>, so that it is clear which keystore it belongs to, even when keys of several mnemonics share one folder.</p>
 <p>The file is a JSON file in the format of <a href="https://github.com/ethereum/EIPs/pull/12926">EIP-8559</a>, the <a href="https://eips.ethereum.org/EIPS/eip-3076">EIP-3076</a> slashing protection interchange format extended for leanXMSS keys, at <code>interchange_format_version</code> <code>6</code>. It records the leaves the key has used. A leanXMSS key is made of <code>2^32</code> one-time keys, called leaves, and must never sign two different messages at the same leaf: that can expose the key.</p>
-<h2 id="importing"><a class="header" href="#importing">Importing</a></h2>
-<p>Always import this file into your validator client or signer together with its keystore. A signer that imports it never signs at a leaf it records. A signer that does not import it may start at a leaf, such as leaf <code>0</code>, that <a href="pq_registration.html">pq-registration</a> has already used for the <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> proof of possession.</p>
+<h2 id="the-only-safeguard"><a class="header" href="#the-only-safeguard">The only safeguard</a></h2>
+<p>Nothing but you keeps a leanXMSS key from signing twice at one leaf. A validator client or signer knows which leaves the key has used only from the signing protection file it imports. It cannot tell whether that file is missing, out of date, or a copy that lacks a leaf, and neither can the chain until the key is exposed. Follow these steps for each key, in this order, without exception:</p>
+<ol>
+<li><strong>Create the key</strong> with <a href="new_mnemonic.html">new-mnemonic</a>, <a href="existing_mnemonic.html">existing-mnemonic</a>, <a href="builder.html">builder</a> or <a href="pq_registration.html">pq-registration</a>. Do not import it yet.</li>
+<li><strong>Sign the pre-registration</strong> with <a href="pq_registration.html">pq-registration</a>. It records the leaf it signs at in this signing protection file.</li>
+<li><strong>Stop.</strong> Never run <code>pq-registration</code>, or any other tool that signs, with this key again.</li>
+<li><strong>Import the key and this file together</strong> into your validator client or signer: the keystore, its <code>.treecache</code>, and the signing protection file as <code>pq-registration</code> left it in step 2. Not a copy made before step 2: it lacks the used leaf.</li>
+<li><strong>From then on, only that validator client or signer signs</strong> with the key. The signing protection file left behind is out of date from its first signature on: never sign with it. To move the key to another validator client, export the signing protection file from the old one, and import it into the new one before the new one signs.</li>
+</ol>
+<p>A key that is not registered with <code>pq-registration</code> skips steps 2 and 3: import it with the signing protection file the command that created it wrote.</p>
 <p>The file is not authenticated: whoever can change it can remove a used leaf and make a signer use it again. Store and move it with the same care as the keystore. Unlike the keystore, it is not read-only, so that <code>pq-registration</code> can update it.</p>
 <h2 id="contents"><a class="header" href="#contents">Contents</a></h2>
 <ul>
@@ -205,8 +213,8 @@
       "pubkey": "0x9023e9124c4c6a0af5f47af8c4d042dcb93c2341654d727c3d8ec48199d05b04e8c13a9c0d2e1f3a",
       "used_leaf_ranges": [
         {
-          "first": "4287361924",
-          "last": "4287361924"
+          "first": "870955",
+          "last": "870955"
         }
       ],
       "signed_blocks": [],
