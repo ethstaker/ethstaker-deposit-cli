@@ -1,4 +1,5 @@
 import os
+import signal
 import socket
 import sys
 
@@ -255,6 +256,24 @@ def test_run_handles_keyboard_interrupt_at_prompt(monkeypatch, interrupt_at) -> 
     assert exit_code == 1
     if interrupt_at is None:
         assert 'Aborted!' in stderr.text
+
+
+@pytest.fixture(autouse=True)
+def _restore_sigint():
+    # run() ignores SIGINT once it exits; keep Ctrl+C working for the rest of the test session
+    handler = signal.getsignal(signal.SIGINT)
+    yield
+    signal.signal(signal.SIGINT, handler)
+
+
+def test_run_ignores_sigint_once_exiting(monkeypatch) -> None:
+    monkeypatch.setattr(sys, 'argv', ['deposit', '--help'])
+
+    with pytest.raises(SystemExit) as exc_info:
+        run()
+
+    assert exc_info.value.code == 0
+    assert signal.getsignal(signal.SIGINT) is signal.SIG_IGN
 
 
 def test_should_not_check_connectivity_with_both_non_interactive_or_ignore_connectivity(monkeypatch) -> None:

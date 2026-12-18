@@ -104,6 +104,9 @@ puts "--- tty: Ctrl+C aborts at a prompt ---"
 spawn $env(BINARY) --language english --ignore_connectivity generate-mnemonic
 expect_or_fail {language of the mnemonic word list}
 send "\x03"
+# A terminal Ctrl+C reaches the bootloader as well, which forwards it: send it one more, so a repeat during shutdown
+# is tested on every run, not only when the race is lost
+exec kill -INT [exp_pid]
 # Only the exit code is asserted, not the "Aborted!" message. A second interrupt
 # can land while click is writing that message, and click's contract is that a
 # late interrupt may lose the message but never the exit code.

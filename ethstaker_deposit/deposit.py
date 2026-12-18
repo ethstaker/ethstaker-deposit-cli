@@ -1,4 +1,5 @@
 import click
+import signal
 import socket
 import sys
 from multiprocessing import freeze_support
@@ -140,6 +141,10 @@ def run() -> None:
     except (MultiLanguageError, ValueError, ValidationError) as e:
         click.echo(f"\nError: {e}\n", err=True)
         sys.exit(1)
+    finally:
+        # A terminal's Ctrl+C also reaches the PyInstaller bootloader, which forwards it again: a repeat during
+        # shutdown, when Python has restored the default action, would kill the process instead of exiting 1
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
 if __name__ == '__main__':
