@@ -9,7 +9,7 @@ Generates [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) post-quantum regis
 The command works in one of two modes:
 
 - **Build** (default): builds each account's leanXMSS key, writes its [ERC-8519](https://eips.ethereum.org/EIPS/eip-8519) keystore and tree cache, then signs the registration. A full key takes hours: the command measures this machine first, warns how long it will take, builds one key per CPU core at a time, on the performance cores only if the CPU also has efficiency cores, and shows the time remaining. These are the same keystores `new-mnemonic` and `existing-mnemonic` write.
-- **Reuse** (`--pq_keystores_folder`): signs with keystores and tree caches written earlier by `new-mnemonic`, `existing-mnemonic` or this command, instead of building the keys again. Each key loads from its tree cache in seconds.
+- **Reuse** (`--pq_keystores_folder`): signs with keystores and tree caches written earlier by `new-mnemonic`, `existing-mnemonic` or this command, instead of building the keys again. Each key loads from its tree cache in seconds. Only for keys not yet imported into a validator client or signer: see [the only safeguard](signing_protection_file.md#the-only-safeguard).
 
 In both modes, a validator's VRF tree is then built, which takes minutes for a full tree. It runs one per performance core, with a time remaining.
 
@@ -168,7 +168,7 @@ The fork moves the whole balance of a consolidating validator into its target, n
 
 ## Output files
 
-In build mode, writes `<folder>/validator_keys/` (or `builder_keys/`): a `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` keystore, for full keys its `.treecache`, and its `signing_protection-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` for each account. Keep all three: a validator client needs them to sign.
+In build mode, writes `<folder>/validator_keys/` (or `builder_keys/`): a `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` keystore, for full keys its `.treecache`, and its `signing_protection-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` for each account. Keep all three: a validator client needs them to sign. Import them only after this command has signed, and follow [the only safeguard](signing_protection_file.md#the-only-safeguard) for every key.
 
 In both modes, before signing, the command records the leaf it signs at in each key's [EIP-8559](https://github.com/ethereum/EIPs/pull/12926) [signing protection file](signing_protection_file.md) next to its keystore, and creates the file if it is missing. That leaf is the SHA-256 hash of the signed message modulo `2^20`, in leaves `0` to `2^20 - 1`, which a proposed ERC reserves for one-shot signers (modulo the number of leaves of a smaller, pruned devnet key). A leaf the file records as used is never signed at again: the next unused leaf above it is taken, wrapping around within the range, and the command stops if all of them are used. Other records in the file are kept. The file must be for the same key and chain, or the command stops.
 
@@ -189,7 +189,7 @@ Generate pruned registration calldata on a devnet:
   --keystore_password "<PASSWORD>"
 ```
 
-To sign again later with the keystores this wrote, without building them again, add `--pq_keystores_folder validator_keys`.
+To sign again with the keystores this wrote, without building them again, add `--pq_keystores_folder validator_keys`: only while the keys are not yet imported into a validator client. Once a key is imported, never sign with this command again; see [the only safeguard](signing_protection_file.md#the-only-safeguard).
 
 Then submit each `calldata` online to the EIP-8483 validator (or builder) predeploy contract, registrations first, checking the current fee with an empty call first:
 
@@ -202,4 +202,4 @@ cast send --rpc-url "$RPC_URL" --private-key "$WITHDRAWAL_KEY" --value "${FEE}we
 ## Notes
 
 - Building a full `2^32` leanXMSS tree takes hours per key, and a validator's `2^32` VRF tree minutes. Use `--devnet_leanxmss_leaves` for devnet testing.
-- **A leaf is used.** [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) accepts a proof of possession at any leaf. Each registration is signed with an unused leaf of its leanXMSS key, near its last leaf, far from the leaves a validator client signs at, and the command ends with a warning about it. Your validator client or other signer must never sign with a used leaf of these keys again: leanXMSS is stateful, and signing two different messages with one leaf can expose the key. The warning names each key's signing protection file, which records the used leaves: always import it together with its key into your validator client or signer. Running the command again for the same key signs at another unused leaf and records it too.
+- **A leaf is used.** [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) accepts a proof of possession at any leaf. Each registration is signed with an unused leaf of its leanXMSS key, one of leaves `0` to `2^20 - 1`, and the command ends with a warning about it. Your validator client or other signer must never sign with a used leaf of these keys again: leanXMSS is stateful, and signing two different messages with one leaf can expose the key. The warning names each key's signing protection file, which records the used leaves. That file is the only safeguard: import it, as the command left it, together with its key into your validator client or signer, and never sign with this command for that key again. Follow the steps of [the only safeguard](signing_protection_file.md#the-only-safeguard).
