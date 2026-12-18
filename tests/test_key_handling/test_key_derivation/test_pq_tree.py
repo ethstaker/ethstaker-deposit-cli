@@ -23,6 +23,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     tree_cache_from_library,
     tree_cache_to_library,
 )
+from ethstaker_deposit.utils.cpu import lower_priority
 
 # ERC-8517 test vectors
 MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -146,6 +147,8 @@ def test_leanxmss_key_full() -> None:
     # py-lean-pq writes level 10: the level-10 hash is from a py-lean-pq 0.24.0b1 run, and its nodes hash up to the
     # ERC's level 16
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
+    # Hours on every core, outside the CLI's niced workers: the rest of this pytest session stays at nice 19 too
+    lower_priority()
     pubkey, cache = leanxmss_key(account_seed)
     assert pubkey.hex() == 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
     assert cache is not None
