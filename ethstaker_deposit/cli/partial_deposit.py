@@ -23,7 +23,6 @@ from ethstaker_deposit.utils.click import (
     jit_option,
     prompt_if_none,
     prompt_if_other_exists,
-    regular_withdrawal_alias,
 )
 from ethstaker_deposit.utils.constants import (
     DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME,
@@ -116,15 +115,6 @@ FUNC_NAME = 'partial_deposit'
     prompt=False,  # the callback handles the prompt
     type=bool,
     show_default=True,
-)
-@jit_option(
-    callback=regular_withdrawal_alias,
-    default=None,
-    help='',
-    hidden=True,
-    is_flag=True,
-    flag_value=False,
-    param_decls='--regular-withdrawal',
 )
 @jit_option(
     default=os.getcwd(),

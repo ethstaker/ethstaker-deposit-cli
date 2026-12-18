@@ -30,7 +30,6 @@ from ethstaker_deposit.utils.click import (
     prompt_if_none,
     prompt_if_other_exists,
     prompt_if_other_value,
-    regular_withdrawal_alias,
 )
 from ethstaker_deposit.utils.intl import (
     load_text,
@@ -104,15 +103,6 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
             prompt=False,  # the callback handles the prompt
             type=bool,
             show_default='compounding',
-        ),
-        jit_option(
-            callback=regular_withdrawal_alias,
-            default=None,
-            help='',
-            hidden=True,
-            is_flag=True,
-            flag_value=False,
-            param_decls='--regular-withdrawal',
         ),
         jit_option(
             callback=captive_prompt_callback(

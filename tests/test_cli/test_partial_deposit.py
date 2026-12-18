@@ -382,7 +382,7 @@ def test_partial_deposit_does_not_match_if_amount_differs() -> None:
         '--chain', 'mainnet',
         '--keystore_password', password,
         '--withdrawal_address', f"{withdrawal_address}",
-        '--regular-withdrawal',
+        '--regular_withdrawal',
         '--folder', my_folder_path,
     ]
     data = '\n'
