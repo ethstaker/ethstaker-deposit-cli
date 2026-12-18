@@ -5,7 +5,8 @@ The kernel in gpu_kernel/ is ethpandaops/eth2-val-tools' (MIT, see gpu_kernel/LI
 fatbin, Metal and OpenCL compile its sources. The device hashes the 2^22 nodes of level 10 of the tree, the tree
 cache, in jobs of 4096. leanVM checks every job, the levels above it and the public key; see leanxmss_key_gpu.
 
-Ref: https://github.com/ethpandaops/eth2-val-tools/tree/master/internal/gpu
+Ref: https://github.com/ethpandaops/eth2-val-tools/tree/9886d067da5216740b0d776cab9d8e344360435e/internal/gpu, the
+commit gpu_kernel/ is copied from: see gpu_kernel/VENDORED.md.
 """
 import ctypes
 import ctypes.util
