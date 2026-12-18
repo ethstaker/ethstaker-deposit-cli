@@ -7,7 +7,7 @@ from ethstaker_deposit.cli import new_mnemonic
 from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.utils.constants import DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
 from .helpers import clean_key_folder
-from tests.shared_helpers import get_permissions, get_uuid
+from tests.shared_helpers import expected_permissions, get_permissions, get_uuid
 
 
 def test_regeneration(monkeypatch) -> None:
@@ -35,7 +35,7 @@ def test_regeneration(monkeypatch) -> None:
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
     # Create index 0 and 1
     my_password = "MyPasswordIs"
-    inputs = ['english', withdrawal_address, 'english', '2', 'mainnet', my_password, my_password, 'no',
+    inputs = ['english', withdrawal_address, 'english', '2', 'hoodi', my_password, my_password, 'no',
               mock_mnemonic, '']
     data = '\n'.join(inputs)
     arguments = [
@@ -50,7 +50,7 @@ def test_regeneration(monkeypatch) -> None:
     # Check files
     validator_keys_folder_path_1 = os.path.join(folder_path_1, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
     _, _, files = next(os.walk(validator_keys_folder_path_1))
-    part_1_key_files = sorted([key_file for key_file in files if key_file.startswith('keystore')])
+    part_1_key_files = sorted([key_file for key_file in files if key_file.startswith('keystore-m_12381_')])
 
     all_uuid = [get_uuid(validator_keys_folder_path_1 + '/' + key_file)
                 for key_file in part_1_key_files]
@@ -59,7 +59,7 @@ def test_regeneration(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in part_1_key_files:
-            assert get_permissions(validator_keys_folder_path_1, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path_1, file_name) == expected_permissions(file_name)
 
     # Part 2: existing-mnemonic
     runner = CliRunner()
@@ -68,7 +68,7 @@ def test_regeneration(monkeypatch) -> None:
         'english',
         withdrawal_address,
         mock_mnemonic,
-        '1', '1', '2', 'mainnet', 'MyPasswordIs', 'MyPasswordIs', 'no', '']
+        '1', '1', '2', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no', '']
     data = '\n'.join(inputs)
     arguments = [
         '--ignore_connectivity',
@@ -83,7 +83,7 @@ def test_regeneration(monkeypatch) -> None:
     # Check files
     validator_keys_folder_path_2 = os.path.join(folder_path_2, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
     _, _, files = next(os.walk(validator_keys_folder_path_2))
-    part_2_key_files = sorted([key_file for key_file in files if key_file.startswith('keystore')])
+    part_2_key_files = sorted([key_file for key_file in files if key_file.startswith('keystore-m_12381_')])
 
     all_uuid = [get_uuid(validator_keys_folder_path_2 + '/' + key_file)
                 for key_file in part_2_key_files]
@@ -102,7 +102,7 @@ def test_regeneration(monkeypatch) -> None:
     # Verify file permissions
     if os.name == 'posix':
         for file_name in part_2_key_files:
-            assert get_permissions(validator_keys_folder_path_2, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path_2, file_name) == expected_permissions(file_name)
 
     # Clean up
     clean_key_folder(folder_path_1)

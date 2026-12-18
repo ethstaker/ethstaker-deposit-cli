@@ -1,0 +1,115 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "バリデーターまたはビルダー向けの ERC-8519 耐量子キーストアおよび EIP-8483 事前登録用コールデータを生成します。"
+    },
+    "arg_role": {
+      "help": "登録するロール：'validator'（VRF ルート付き 80 バイト pq_data）または 'builder'（VRF なし 40 バイト pq_data）。",
+      "prompt": "登録するロールを選択してください"
+    },
+    "arg_from_json": {
+      "help": "バッチ全体を記述する JSON ファイル：ロールと、各エントリの BLS 公開鍵、および任意のインデックス、スイープしきい値、統合先、または実効残高（eb）。--bls_pubkeys、--num_keys、--sweep_thresholds、--consolidation_targets の代わりに使用します。形式についてはドキュメントを参照してください。"
+    },
+    "arg_mnemonic_language": {
+      "help": "BIP-39 ニーモニックの言語。"
+    },
+    "arg_mnemonic": {
+      "help": "ERC-8517 PQ シード（および --bls_pubkeys が指定されていない場合は対応する BLS 公開鍵）を導出するために使用する既存の BIP-39 ニーモニック。",
+      "prompt": "ニーモニックをスペース（\" \"）で区切って入力してください"
+    },
+    "arg_mnemonic_password": {
+      "help": "オプションの BIP-39 ニーモニックパスフレーズ（キーストアパスワードではありません）。"
+    },
+    "arg_bls_pubkeys": {
+      "help": "PQ 登録を紐づける 48 バイト BLS 公開鍵のカンマ区切りまたはスペース区切りリスト。"
+    },
+    "arg_start_index": {
+      "help": "ERC-8517 の開始アカウントインデックス（共有ニーモニックを再利用する場合は対応する ERC-2334 バリデーター/ビルダーインデックス）。",
+      "prompt": "開始アカウントインデックスを入力してください"
+    },
+    "arg_num_keys": {
+      "help": "共有ニーモニックから BLS 公開鍵を導出する際に生成するバリデーターまたはビルダーの PQ 登録数。",
+      "prompt": "生成する PQ 登録の数を入力してください"
+    },
+    "arg_sweep_thresholds": {
+      "help": "各バリデータのカスタムスイープしきい値（整数の ETH、{min}〜{max}）を順に、カンマまたはスペース区切りで指定します。0 または none はしきい値を設定しません。値を 1 つだけ指定すると、登録するすべてのバリデータに適用されます。また、チェーンはバリデータの実効残高以上のしきい値を要求しますが、このオフラインツールではそれを確認できません。",
+      "prompt": "各バリデータのカスタムスイープしきい値を ETH でカンマ区切りで入力するか、全員に 1 つを入力してください（なしは none）"
+    },
+    "arg_consolidation_targets": {
+      "help": "ポスト量子への切り替え時に各バリデータを統合する先のバリデータの BLS 公開鍵を順に、カンマまたはスペース区切りで指定します。none、self、またはそのバリデータ自身の鍵は、代わりに PQ 鍵を登録することを意味します。値を 1 つだけ指定するとすべてのバリデータに適用され、統合先自身がその中にあれば登録し、他はそこへ統合されます。統合されるバリデータには PQ 鍵もスイープしきい値も不要です。",
+      "prompt": "各バリデータの統合先の BLS 公開鍵をカンマ区切りで入力するか、全員に 1 つを入力してください（すべて登録するなら none）"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "devnet 専用（--devnet_chain_setting が必要）：高速テスト用に先頭 N 個のリーフだけで剪定された XMSS/VRF ツリーを構築します。"
+    },
+    "arg_folder": {
+      "help": "leanXMSS キーストアとツリーキャッシュ用の validator_keys（または builder_keys）フォルダを作成するフォルダ。"
+    },
+    "arg_pq_registrations_folder": {
+      "help": "登録ファイル用の pq_registrations フォルダを作成するフォルダ。既定値は --folder です。"
+    },
+    "arg_pq_keystores_folder": {
+      "help": "鍵を再構築する（数時間かかります）代わりに登録する、このニーモニックの既存の leanXMSS キーストアとツリーキャッシュのフォルダ（new-mnemonic の validator_keys フォルダなど）。--keystore_password はそのパスワードです。"
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "EIP-8483 PQ 登録用コールデータを生成する対象ネットワーク。",
+        "prompt": "ネットワーク/チェーン名（メインネットまたはテストネット）を選択してください"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "カスタム devnet JSON 設定（--chain を上書きします。PQ 登録には chain_id を含める必要があります）。"
+      }
+    },
+    "msg_pq_creation": "\n耐量子登録ファイルを作成しています。",
+    "msg_creation_success": "\n成功しました！\nPQ 登録ファイルは次の場所にあります：",
+    "msg_pause": "\n\n任意のキーを押してください。",
+    "err_invalid_bls_pubkey": "無効な BLS 公開鍵です：48 バイトの 16 進数である必要があります。",
+    "err_missing_mnemonic": "非対話モードでは --mnemonic が必要です。",
+    "err_verify_registration": "生成された pq_registration_data-*.json ファイルの検証に失敗しました。",
+    "msg_registration_creation": "PQ 登録に署名しています:\t",
+    "msg_keystores_success": "\nleanXMSS キーストアとツリーキャッシュの場所: ",
+    "msg_leaf_used_warning": "重要: 各登録は leanXMSS 鍵の未使用のリーフで署名されています。\nそのリーフは使用済みです。バリデータクライアントや他の署名者に、これらの鍵の\n使用済みリーフで再び署名させないでください。同じリーフで 2 回署名すると鍵が\n漏洩するおそれがあります。\n\n使用済みリーフは各鍵の EIP-8559 署名保護ファイルに記録されています:\n{files}\n鍵をバリデータクライアントや署名者にインポートするときは、必ずこのファイルも\n一緒にインポートしてください。",
+    "err_pq_keystore_missing": "leanXMSS キーストアが見つかりません: {path}",
+    "err_pq_keystore_ambiguous": "leanXMSS キーストアが複数見つかりました。1 つだけ残してください: {path}",
+    "err_verify_keystores": "leanXMSS キーストアの検証に失敗しました: --keystore_password が誤っている、このニーモニックのものではない、またはツリーキャッシュが一致しません。",
+    "msg_consolidation_reordered": "\n出力ファイルではすべての登録を統合より前に並べているため、入力の順序とは異なります。統合先がまだ登録されていなければ、統合は無視され、統合元のバリデータは代わりにエグジットされます。",
+    "msg_consolidation_order": "\n統合より先に登録を送信し、取り込まれるまで待ってください。処理時に統合先が有効かつ登録済みでなければ、統合は無視され、統合元のバリデータは代わりにエグジットされます。",
+    "err_invalid_sweep_threshold": "無効なスイープしきい値 {value}: {min}〜{max} の整数の ETH、または 0 か none を指定してください。",
+    "err_invalid_consolidation_target": "無効な統合先: 16 進数の 48 バイトの BLS 公開鍵、none、または self を指定してください。",
+    "err_list_length": "{option} に {count} 個の値があります。1 つ、または {num_keys} 個のバリデータそれぞれに 1 つずつ指定してください。",
+    "err_threshold_on_consolidation": "バリデータ {index} は別のバリデータに統合されるため、スイープしきい値を持てません。none を指定してください。",
+    "err_builder_options": "--sweep_thresholds と --consolidation_targets はバリデータ専用です。",
+    "msg_consolidation_over_max": "警告：{target} とそこに統合されるバリデータの実効残高は {total} ETH で、切り替え時に統合先が受け取る {limit} ETH（そのスイープしきい値）を {excess} ETH 超えています。収まらないバリデータは登録解除され、残高のうち収まらない分がそれぞれの引き出しアドレスに送られます：実効残高 {excess} ETH、まだスイープされていない報酬を含めると合計で最大約 {swept} ETH です。",
+    "msg_consolidation_default_threshold": "{target} にはスイープしきい値がないため、{kind} バリデータのデフォルトである {limit} ETH のままとなり、切り替え時にそれ以上は受け取りません。タイプは eb から判断します：32 ETH を超えれば 0x02、それ以外は 0x01 です。統合されるバリデータを受け取れるよう、{required} ETH 以上、{max} 以下のスイープしきい値を設定してください。",
+    "msg_consolidation_exact": "{target} への統合：合計 {total} ETH、スイープしきい値 {threshold} ETH。",
+    "msg_consolidation_external_target": "警告：{target} はこの実行では登録されません。統合先自身の事前登録を必ず先に送信し、取り込まれるまで待つ必要があります。そうしないと、そこへの統合はすべて無視され、統合元のバリデータは代わりにエグジットされます。そこに統合されるバリデータと合わせて約 {total} ETH を保持します。スイープしきい値が少なくともその値であることを確認してください。",
+    "msg_consolidation_assumed": "{count} 個のバリデータには実効残高（eb）が指定されていないため、{eb} ETH のタイプ 1（0x01）バリデータとみなしました。タイプ 2（0x02）バリデータを統合する場合は、どの統合先も {max} ETH を超えないことを確認してください。",
+    "msg_consolidation_balance": "切り替え時には、統合される各バリデータの整数 ETH の実効残高だけでなく、残高全体が統合先のスイープしきい値（最大 {max} ETH）まで統合先に移されます。収まらないバリデータは代わりに登録解除され、残高のうち収まらない分はその引き出しアドレスに送られます。",
+    "msg_consolidation_last_exited": "警告：{target} とそこに統合されるバリデータの実効残高は {total} ETH で、まだスイープされていない報酬を含めると最大で約 {estimate} ETH になります（{days} 日のスイープで APR {apr}%。実効残高が上限未満のバリデータはスイープされないため、さらに最大 {hysteresis} ETH）。これは切り替え時に統合先が受け取る {limit} ETH（そのスイープしきい値）を超えています。最後に統合されるバリデータは登録解除される可能性が高く、切り替え時にバリデータが保持している額に応じて、最大 {swept} ETH がその引き出しアドレスに送られます。",
+    "err_from_json_unreadable": "--from_json ファイル {path} を読み込めません: {error}",
+    "err_from_json": "--from_json ファイルの {where} が無効です: {reason}",
+    "err_from_json_option": "{option} は --from_json と併用できません。ファイルがバッチ全体を記述します。",
+    "err_from_json_start_index": "エントリに index を指定している --from_json ファイルと --start_index は併用できません。これらはインデックスを選ぶ 2 つの異なる方法です。",
+    "err_from_json_role": "--role {role} が --from_json ファイルのロール \"{json_role}\" と矛盾しています。",
+    "err_from_json_chain_id": "--from_json ファイルはチェーン ID {json_chain_id} 用ですが、選択したネットワーク {network} のチェーン ID は {chain_id} です。",
+    "msg_from_json_no_chain_id": "\n--from_json ファイルに chain_id がありません。登録データは {network}（チェーン ID {chain_id}）用に作成されます。確認させるには、ファイルに \"chain_id\": {chain_id} を追加してください。",
+    "from_json_errors": {
+      "not_object": "JSON オブジェクトである必要があります。",
+      "unexpected_key": "予期しないキーです。使用できるキー: {allowed}。",
+      "missing_key": "必須キーがありません。",
+      "bad_role": "\"validator\" または \"builder\" である必要があります。",
+      "bad_chain_id": "正の整数である必要があります: ネットワークの EIP-155 チェーン ID。確認を省略するにはキーを省いてください。",
+      "bad_data": "空でないエントリの配列である必要があります。",
+      "bad_pubkey": "16 進数の 48 バイトの BLS 公開鍵である必要があります。",
+      "bad_index": "0〜{max} の整数である必要があります。",
+      "bad_threshold": "{min}〜{max} の整数（整数の ETH）である必要があります。カスタムスイープしきい値を設定しない場合はキーを省略してください。",
+      "with_target": "consolidation_target と同時には指定できません。統合されるバリデータには PQ 鍵もスイープしきい値も不要です。",
+      "self_target": "バリデータを自分自身に統合することはできません。登録するには consolidation_target を省略してください。",
+      "chained_target": "この統合先は同じファイル内の別のバリデータに統合されるため、登録されることはなく、この統合は無視されます。",
+      "duplicate_pubkey": "$.data[{first}] と同じ公開鍵です。",
+      "duplicate_index": "$.data[{first}] と同じ index です。",
+      "missing_index": "index がありません。登録するすべてのエントリに index を指定するか、どれにも指定しないでください。",
+      "bad_eb": "{min}〜{max} の整数である必要があります：バリデータの実効残高（整数の ETH）。{assumed} ETH とみなす場合はキーを省略してください。"
+    }
+  }
+}

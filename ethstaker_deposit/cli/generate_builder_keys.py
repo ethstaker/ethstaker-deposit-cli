@@ -5,6 +5,7 @@ from typing import Any
 from collections.abc import Callable
 
 from eth_typing import HexAddress
+from ethstaker_deposit.cli.generate_keys import export_leanxmss_keystores
 from ethstaker_deposit.credentials import (
     CredentialList,
 )
@@ -129,6 +130,19 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
             help=lambda: load_text(['arg_pbkdf2', 'help'], func='generate_builder_keys_arguments_decorator'),
         ),
         jit_option(
+            callback=captive_prompt_callback(
+                lambda num, _: None if num is None else validate_int_range(num, 1, 2**32 + 1),
+                lambda: load_text(['arg_devnet_leanxmss_leaves', 'prompt'],
+                                  func='generate_builder_keys_arguments_decorator'),
+            ),
+            default=None,
+            envvar='DEVNET_LEANXMSS_LEAVES',
+            help=lambda: load_text(['arg_devnet_leanxmss_leaves', 'help'],
+                                  func='generate_builder_keys_arguments_decorator'),
+            param_decls='--devnet_leanxmss_leaves',
+            prompt=False,  # the callback handles the prompt
+        ),
+        jit_option(
             callback=validate_devnet_chain_setting,
             default=None,
             help=lambda: load_text(['arg_devnet_chain_setting', 'help'],
@@ -147,7 +161,8 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
 def generate_builder_keys(ctx: click.Context, builder_start_index: int,
                           num_builders: int, folder: str, chain: str, keystore_password: str,
                           withdrawal_address: HexAddress, builder_amount: int, pbkdf2: bool,
-                          devnet_chain_setting: BaseChainSetting | None, **kwargs: Any) -> None:
+                          devnet_chain_setting: BaseChainSetting | None,
+                          devnet_leanxmss_leaves: int | None, **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
 
@@ -170,6 +185,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
         hex_withdrawal_address=withdrawal_address,
         use_pbkdf2=pbkdf2,
         is_builder=True,
+        devnet_leanxmss_leaves=devnet_leanxmss_leaves,
     )
 
     timestamp = time.time()
@@ -180,6 +196,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
         raise ValidationError(load_text(['err_verify_keystores']))
     if not verify_builder_deposit_data_json(deposits_file, credentials.credentials):
         raise ValidationError(load_text(['err_verify_deposit']))
+    export_leanxmss_keystores(credentials, keystore_password, folder, timestamp)
     click.echo(load_text(['msg_creation_success']) + folder)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

@@ -93,6 +93,24 @@ def test_translation_references_marks_dynamic_validation_file(tmp_path: Path) ->
     assert dynamic_prefixes == {Path('utils/validation.json'): {'validate_devnet_chain_setting_json.dynamic.'}}
 
 
+def test_translation_references_dynamic_call_uses_named_func(tmp_path: Path) -> None:
+    package = tmp_path / 'ethstaker_deposit'
+    package.mkdir()
+    source = package / 'feature.py'
+    source.write_text(
+        'from ethstaker_deposit.utils.intl import load_text\n'
+        "FUNC_NAME = 'feature'\n"
+        'def _error(reason):\n'
+        "    return load_text(['errors', reason], func=FUNC_NAME)\n",
+        encoding='utf-8',
+    )
+
+    references, dynamic_prefixes = translation_references(package)
+
+    assert references == {}
+    assert dynamic_prefixes == {Path('feature.json'): {'feature.errors.'}}
+
+
 def test_translation_references_resolves_dunder_file_for_dynamic_call(tmp_path: Path) -> None:
     package = tmp_path / 'ethstaker_deposit'
     cli = package / 'cli'

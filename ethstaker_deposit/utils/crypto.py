@@ -3,6 +3,7 @@ from typing import Any
 from Crypto.Hash import (  # noqa: S413
     SHA256 as _sha256,
     SHA512 as _sha512,
+    keccak as _keccak,
 )
 from Crypto.Protocol.KDF import (
     scrypt as _scrypt,
@@ -20,6 +21,10 @@ PBKDF2_MAX_COUNT = 2**22  # 16x the default 2**18, a few seconds
 
 def SHA256(x: bytes) -> bytes:
     return _sha256.new(x).digest()
+
+
+def keccak256(x: bytes) -> bytes:
+    return _keccak.new(digest_bits=256, data=x).digest()
 
 
 def scrypt(*, password: str, salt: str, n: int, r: int, p: int, dklen: int) -> bytes:
@@ -57,7 +62,7 @@ def HKDF(*, salt: bytes, IKM: bytes, L: int, info: bytes = b'') -> bytes:
     return res if isinstance(res, bytes) else res[0]  # PyCryptodome can return Tuple[bytes]
 
 
-def AES_128_CTR(*, key: bytes, iv: bytes) -> Any:
-    if len(key) != 16:
-        raise ValueError(f"The key length should be 16. Got {len(key)}.")
+def AES_CTR(*, key: bytes, iv: bytes) -> Any:
+    if len(key) not in (16, 32):
+        raise ValueError(f"The key length should be 16 or 32. Got {len(key)}.")
     return _AES.new(key=key, mode=_AES.MODE_CTR, initial_value=iv, nonce=b'')

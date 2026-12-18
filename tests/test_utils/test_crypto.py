@@ -3,7 +3,8 @@ import pytest
 from ethstaker_deposit.utils.crypto import (
     scrypt,
     PBKDF2,
-    AES_128_CTR,
+    AES_CTR,
+    keccak256,
 )
 
 
@@ -100,11 +101,22 @@ def test_PBKDF2_invalid_count(count, prf, valid):
     [
         (b'\x12' * 16, bytes.fromhex("edc2606468f9660ad222690db8836a9d"), True),
         (b'\x12' * 15, bytes.fromhex("edc2606468f9660ad222690db8836a9d"), False),
+        (b'\x12' * 32, bytes.fromhex("edc2606468f9660ad222690db8836a9d"), True),
+        (b'\x12' * 24, bytes.fromhex("edc2606468f9660ad222690db8836a9d"), False),
     ]
 )
-def test_AES_128_CTR(key, iv, valid):
+def test_AES_CTR(key, iv, valid):
     if valid:
-        AES_128_CTR(key=key, iv=iv)
+        AES_CTR(key=key, iv=iv)
     else:
         with pytest.raises(ValueError):
-            AES_128_CTR(key=key, iv=iv)
+            AES_CTR(key=key, iv=iv)
+
+
+def test_keccak256_vectors() -> None:
+    # Empty string Keccak-256 (not NIST SHA3-256)
+    assert keccak256(b'').hex() == 'c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470'
+    # EIP-8483 POP_DOMAIN = keccak256("leanXMSS registration proof of possession v1")
+    assert keccak256(b'leanXMSS registration proof of possession v1').hex() == (
+        '2fe199f0484c92004a7143682fc0a7d76126031eb8591245f6db46fed8589497'
+    )

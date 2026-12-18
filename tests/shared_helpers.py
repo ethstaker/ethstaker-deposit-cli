@@ -5,7 +5,9 @@ import stat
 import sys
 
 from ethstaker_deposit.credentials import Credential
-from ethstaker_deposit.key_handling.keystore import Keystore
+from ethstaker_deposit.key_handling.key_derivation.path import mnemonic_and_path_to_pq_seed
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_key
+from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
 from ethstaker_deposit.settings import DEPOSIT_CLI_VERSION, BaseChainSetting
 from ethstaker_deposit.utils.constants import ETH2GWEI
 from ethstaker_deposit.utils.validation import verify_bls_to_execution_change_json
@@ -39,14 +41,38 @@ def get_uuid(key_file: str) -> str:
     return keystore.uuid
 
 
+def assert_leanxmss_keystores(folder_path: str, mnemonic: str, password: str, expected_paths: list[str]) -> None:
+    _, _, files = next(os.walk(folder_path))
+    keystore_files = [os.path.join(folder_path, f)
+                      for f in sorted(files) if f.startswith('keystore-m_5326_') and f.endswith('.json')]
+    if not leanxmss_available():  # no py-lean-pq wheels for this platform
+        assert keystore_files == []
+        return
+    keystores = [LeanXmssKeystore.from_file(f) for f in keystore_files]
+    assert sorted(keystore.path for keystore in keystores) == sorted(expected_paths)
+    leaves = int(os.environ['DEVNET_LEANXMSS_LEAVES'])  # set for every test in conftest.py
+    for keystore_file, keystore in zip(keystore_files, keystores):
+        assert keystore.version == 5 and keystore.scheme == 'leanxmss'
+        account_seed = mnemonic_and_path_to_pq_seed(mnemonic=mnemonic, path=keystore.path, password='')
+        assert keystore.pubkey == leanxmss_key(account_seed, leaves)[0].hex()
+        assert not os.path.exists(LeanXmssKeystore.cache_path(keystore_file))  # pruned keys have no tree cache
+        assert keystore.decrypt(password) == account_seed
+        assert keystore.description.startswith('DEVNET ONLY')
+
+
 def get_permissions(path: str, file_name: str) -> str:
     return oct(os.stat(os.path.join(path, file_name)).st_mode & 0o777)
+
+
+def expected_permissions(file_name: str) -> str:
+    # The EIP-8559 file is updated by pq-registration, so it stays writable by its owner
+    return '0o600' if file_name.startswith('signing_protection-') else '0o400'
 
 
 def verify_file_permission(os_ref, folder_path, files):
     if os_ref.name == 'posix':
         for file_name in files:
-            assert get_permissions(folder_path, file_name) == '0o400'
+            assert get_permissions(folder_path, file_name) == expected_permissions(file_name)
 
 
 def read_json_file(path: str, file_name: str):

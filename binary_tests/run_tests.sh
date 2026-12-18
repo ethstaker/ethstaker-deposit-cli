@@ -71,9 +71,9 @@ assert_keys() {
     local dir="$1" num="$2"
     local ks_count dep_count
     ks_count=$(count_files "$dir" 'keystore-*.json')
-    dep_count=$(count_files "$dir" 'deposit_data-*.json')
+    dep_count=$(count_files "$dir" 'bls_deposit_data-*.json')
     [[ "$ks_count" -eq "$num" ]] || fail_test "expected $num keystore-*.json in $dir, found $ks_count"
-    [[ "$dep_count" -eq "$num" ]] || fail_test "expected $num deposit_data-*.json in $dir, found $dep_count"
+    [[ "$dep_count" -eq "$num" ]] || fail_test "expected $num bls_deposit_data-*.json in $dir, found $dep_count"
     if [[ "$(uname -s)" != MINGW* ]]; then
         local ks mode
         for ks in "$dir"/keystore-*.json; do
@@ -127,8 +127,8 @@ assert_exit_mnemonic() {
 assert_partial_deposit() {
     local dir="$WORK_ROOT/out_partial_deposit/partial_deposits"
     local count
-    count=$(count_files "$dir" 'deposit_data-*.json')
-    [[ "$count" -ge 1 ]] || fail_test "no deposit_data JSON files in $dir"
+    count=$(count_files "$dir" 'bls_deposit_data-*.json')
+    [[ "$count" -ge 1 ]] || fail_test "no bls_deposit_data JSON files in $dir"
 }
 
 assert_builder() {

@@ -1,0 +1,204 @@
+# pq-registration
+
+{{#include ./snippet/warning_message.md}}
+
+## Description
+
+Generates [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) post-quantum registration calldata offline for validators or builders. Account seeds are derived from your mnemonic per [ERC-8517](https://eips.ethereum.org/EIPS/eip-8517) (`m/5326/3600/<chain_id>/<role>/<account>`).
+
+The command works in one of two modes:
+
+- **Build** (default): builds each account's leanXMSS key, writes its [ERC-8519](https://eips.ethereum.org/EIPS/eip-8519) keystore and tree cache, then signs the registration. A full key takes hours: the command measures this machine first, warns how long it will take, builds one key per CPU core at a time, and shows the time remaining. These are the same keystores `new-mnemonic` and `existing-mnemonic` write.
+- **Reuse** (`--pq_keystores_folder`): signs with keystores and tree caches written earlier by `new-mnemonic`, `existing-mnemonic` or this command, instead of building the keys again. Each key loads from its tree cache in seconds.
+
+In both modes, a validator's VRF tree is then built, which takes minutes for a full tree. It runs one per core, with a time remaining.
+
+The command does not connect to a node or broadcast transactions. Submit the generated `calldata` online from the validator's withdrawal address (the validator must have `0x01` or `0x02` execution withdrawal credentials; a `0x00` validator first needs a BLS-to-execution change) or the builder's execution address (`0xb0`). A registration does not switch a `0x01` validator to compounding `0x02`: that is a separate [EIP-7251](https://eips.ethereum.org/EIPS/eip-7251) consolidation request into itself, and a sweep threshold only takes effect for a `0x02` validator.
+
+Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS (`arm64`), and Windows (`amd64`, `arm64`).
+
+## Options
+
+- `--role`: `validator` (default, 80-byte `pq_data` with VRF root, 2394-byte `calldata`) or `builder` (40-byte `pq_data`, 2352-byte `calldata`). With `--from_json`, the role comes from the file, and a different `--role` is an error.
+- `--from_json`: a JSON file that describes the whole batch, instead of `--bls_pubkeys`, `--num_keys`, `--sweep_thresholds` and `--consolidation_targets`. See [Batch file](#batch-file---from_json).
+- `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`). A `--devnet_chain_setting` must include `chain_id`, the EIP-155 chain ID, between `1` and `2^31 - 1` for ERC-8517 derivation, and `genesis_validator_root` for the signing protection files. `ephemery` has no built-in chain ID and is not supported.
+- `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: existing BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching `m/12381/3600/<index>/0/0` BLS pubkeys are too, unless `--bls_pubkeys` is given.
+- `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from `--mnemonic` (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey.
+- `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived.
+- `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `8192`, comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. The chain also requires a threshold of at least the validator's effective balance; the command works offline and cannot check this.
+- `--consolidation_targets` (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. `none`, `self` (any case) or the validator's own public key means the validator registers its PQ key. A single value applies to every validator: with `--num_keys 10 --consolidation_targets <pubkey of index 0>`, index `0` registers and indices `1` to `9` consolidate into it; give index `0` a sweep threshold of at least `320` to hold them, see [Consolidation capacity](#consolidation-capacity).
+- `--devnet_leanxmss_leaves`: devnet-only option (requires `--devnet_chain_setting`, rejected on built-in chains) that builds pruned XMSS and VRF trees over leaves `0` to `N - 1` in seconds instead of hours.
+- `--keystore_password`: password of the keystores. In build mode it encrypts the new keystores; in reuse mode it decrypts the existing ones.
+- `--folder`: parent directory where `validator_keys/` (or `builder_keys/`) is created for the keystores and tree caches, in build mode.
+- `--pq_registrations_folder`: parent directory where `pq_registrations/` is created. Defaults to `--folder`.
+- `--pq_keystores_folder`: turns on reuse mode. A folder holding one `keystore-m_5326_3600_<chain_id>_<role>_<index>-*.json` keystore, with its `.treecache`, for each account to register, such as the `validator_keys` folder of `new-mnemonic`. The keystores are checked against `--mnemonic` before use. Devnet keystores need the same `--devnet_leanxmss_leaves` they were built with.
+
+## Batch file (`--from_json`)
+
+`--from_json <file>` describes every validator or builder of a run in one file, instead of the parallel lists of `--bls_pubkeys`, `--sweep_thresholds` and `--consolidation_targets`. The command checks the whole file before it asks for anything, and refuses a file that breaks any rule below, naming the place (such as `$.data[2].sweep_threshold`) and the reason. It never guesses what a file means.
+
+```json
+{
+  "role": "validator",
+  "chain_id": 560048,
+  "data": [
+    {"pubkey": "0x<BLS public key>", "index": 0},
+    {"pubkey": "0x<BLS public key>", "index": 1, "sweep_threshold": 64},
+    {"pubkey": "0x<BLS public key>", "consolidation_target": "0x<BLS public key>", "eb": 32}
+  ]
+}
+```
+
+### Structure
+
+The file is one JSON object with these keys:
+
+| Key | Type | Constraint |
+| --- | --- | --- |
+| `role` | string | `"validator"` or `"builder"`, exactly (lower case). |
+| `chain_id` | integer | Optional. The EIP-155 chain ID of the network the file is for, such as `560048` for Hoodi or `1` for mainnet. If it differs from the chain ID of `--chain` or `--devnet_chain_setting`, the command refuses the file, once the network is chosen. If it is left out, the command says so and names the network and chain ID it makes the registration data for. |
+| `data` | array | At least one entry. |
+
+Each entry of `data` is an object with these keys:
+
+| Key | Type | Role | Constraint |
+| --- | --- | --- | --- |
+| `pubkey` | string | both | Required. The 48-byte BLS public key to register or consolidate, in hex, with or without `0x`. |
+| `index` | integer | both | Optional, see [Indices](#indices). The account index of the entry's PQ key: `m/5326/3600/<chain_id>/<role>/<index>`. `0` to `2147483647`. |
+| `sweep_threshold` | integer | validator | Optional. Custom sweep threshold in whole ETH, `32` to `8192`. Leave the key out for no custom threshold. A target of consolidations needs one, see [Consolidation capacity](#consolidation-capacity). |
+| `eb` | integer | validator | Optional. The validator's effective balance in whole ETH, `17` to `2048`, on a registering or consolidating entry. Only used to check [consolidation capacity](#consolidation-capacity), and otherwise ignored. Leave it out to assume a `0x01` validator of `32` ETH. |
+| `consolidation_target` | string | validator | Optional. The 48-byte BLS public key, in hex, of the validator this one consolidates into. |
+
+A validator entry either registers (it may have `index` and `sweep_threshold`) or consolidates (it has `consolidation_target`, and neither `index` nor `sweep_threshold`: a consolidation uses no PQ key and has no sweep threshold). Either may have `eb`. A builder entry has only `pubkey`, and `index` when indices are given.
+
+The command refuses a file when:
+
+- it is not valid JSON, has a key twice in one object, or contains `NaN` or `Infinity`;
+- an object has a key not listed above for its role, or misses a required key;
+- a number is a string (`"64"`), a decimal (`64.0`), a boolean, or out of range. `0` is not a sweep threshold: leave the key out. An `eb` of `16` or less is refused, since a validator at the 16 ETH ejection balance is exited;
+- a public key is not 48 bytes of hex;
+- two entries have the same `pubkey`, or the same `index`;
+- a validator's `consolidation_target` is its own `pubkey` (to register it, leave `consolidation_target` out);
+- a `consolidation_target` is the `pubkey` of an entry that itself consolidates: that target never registers, so the consolidation would be ignored;
+- `--bls_pubkeys`, `--num_keys`, `--sweep_thresholds` or `--consolidation_targets` is also given, or `--role` names a different role.
+
+A sweep threshold must also be at least the validator's effective balance. The chain enforces this; the command works offline and cannot check it.
+
+### Indices
+
+As with `--bls_pubkeys`, the BLS public key of an entry is bound to the PQ key of the account index the entry gets, whether or not the BLS key was derived from `--mnemonic` at that index. Every registering entry gets its index in one of two ways, never a mix:
+
+- **No entry has `index`**: entry `n` of `data` (counting from `0`) gets `--start_index` + `n`, as with the options. `--start_index` is asked for, with default `0`, when not given. A consolidating entry keeps its place, so a file can list the validators of a `new-mnemonic` run in order. Reordering the file changes which PQ key each BLS key gets.
+- **Every registering entry has `index`**: each entry gets its own `index`, and the order of the file does not matter. `--start_index` cannot be given as well.
+
+A file in which some registering entries have `index` and others do not is refused.
+
+When the BLS keys come from `--mnemonic` as well, give each entry the index of its BLS key, `m/12381/3600/<index>/0/0`, so that the PQ and BLS keys of a validator share one account index. With `--pq_keystores_folder`, the folder must hold the keystore of each index.
+
+### Examples
+
+Validators `0` to `3` of a mnemonic: `0`, `1` and `3` register, `0` with a 64 ETH sweep threshold to hold `2`, which consolidates into it, and `3` with a 2048 ETH sweep threshold. Without `index`, this is run with `--start_index 0`:
+
+```json
+{
+  "role": "validator",
+  "chain_id": 560048,
+  "data": [
+    {"pubkey": "0x<pubkey 0>", "sweep_threshold": 64},
+    {"pubkey": "0x<pubkey 1>"},
+    {"pubkey": "0x<pubkey 2>", "consolidation_target": "0x<pubkey 0>"},
+    {"pubkey": "0x<pubkey 3>", "sweep_threshold": 2048}
+  ]
+}
+```
+
+Three `0x02` validators of PQ accounts `0` to `2` merge into account `0`. The `eb` of each lets the command check the exact total, 2048 + 2000 + 1500 = 5548 ETH, against the sweep threshold of the target, which must hold it:
+
+```json
+{
+  "role": "validator",
+  "chain_id": 560048,
+  "data": [
+    {"pubkey": "0x<pubkey 0>", "index": 0, "sweep_threshold": 6000, "eb": 2048},
+    {"pubkey": "0x<pubkey 1>", "consolidation_target": "0x<pubkey 0>", "eb": 2000},
+    {"pubkey": "0x<pubkey 2>", "consolidation_target": "0x<pubkey 0>", "eb": 1500}
+  ]
+}
+```
+
+Two builders bound to PQ accounts `7` and `4`:
+
+```json
+{
+  "role": "builder",
+  "chain_id": 560048,
+  "data": [
+    {"pubkey": "0x<builder pubkey A>", "index": 7},
+    {"pubkey": "0x<builder pubkey B>", "index": 4}
+  ]
+}
+```
+
+```sh
+./deposit.sh pq-registration --chain hoodi --from_json batch.json
+```
+
+## Registrations and consolidations
+
+Each validator gets one of two requests:
+
+- **Registration** (2394 bytes): its BLS public key, its 80-byte `pq_data`, its 2-byte sweep threshold (little-endian ETH, `0` for none), and a leanXMSS proof of possession. This is what a validator with no consolidation target, or with itself as target, gets.
+- **Consolidation** (128 bytes): its BLS public key, 32 zero bytes, and the target's BLS public key. It carries no PQ material and no sweep threshold, so the command builds no key, keystore or VRF tree for it and needs no signature. A run in which every validator consolidates takes seconds.
+
+Consolidations are applied all at once at the post-quantum switchover fork; they do not go through the consolidation queue. The consensus layer ignores a consolidation unless its target is active and already registered for itself when the request is processed, and its source validator is then exited at the switchover instead. Submit the registrations first and wait until they are included; the file lists registrations before consolidations, so every target comes before the validators consolidating into it, and the command reminds you. When this changes the order of your input, the command says so. The capacity of a target is checked within one run only.
+
+### Consolidation capacity
+
+At the switchover, a target takes the validators consolidating into it up to its sweep threshold, which is at most 8192 ETH. The threshold is set before the consolidations, and they do not raise it; the fork only raises it to the target's own effective balance when it is below that. A target without one keeps the default of its type: 32 ETH for `0x01`, 2048 ETH for `0x02`. Give each target a sweep threshold high enough to hold itself and every validator consolidating into it, or `8192` when they hold more.
+
+For each target, the command adds up the effective balances of the target and of the validators consolidating into it: the `eb` of each `--from_json` entry, and `32` ETH, a full `0x01` validator, for any validator without one, and for every validator when run without `--from_json`. It then:
+
+- takes a target that registers in it with no sweep threshold to keep the default of its type, and says so. The command cannot see the type: an `eb` above 32 ETH makes the target `0x02`, and anything else, no `eb` and every run without `--from_json` included, `0x01`;
+- warns when the total is above the target's sweep threshold, or that default, or 8192 ETH for a target that is not registered in the run: it says how much effective balance does not fit, and would be unregistered and swept, and how much in all with unswept rewards;
+- shows the total and the sweep threshold when it knows every effective balance, and says how many validators it assumed to be `0x01` with `32` ETH otherwise. If you consolidate `0x02` validators without giving their `eb`, make sure no target goes above 8192 ETH;
+- warns, for a target that is not registered in the run, that its own pre-registration must be submitted and included before the consolidations into it, or they are ignored and the source validators are exited instead, and to set its sweep threshold to at least the total, at most 8192.
+
+The fork moves the whole balance of a consolidating validator into its target, not only its whole-ETH effective balance. The Izar specification is still being reworked here. The command assumes that the fork fills a target up to its sweep threshold, at most 8192 ETH, then unregisters a validator that does not fit and sweeps what of its balance does not fit to its withdrawal address. The specification as merged in December 2026 instead skips a validator that would take its target's balance above 8193 ETH, and sweeps all of its balance to it. Every validator holds more than its effective balance. One at its maximum, `32` ETH for `0x01` or `2048` ETH for `0x02`, holds the rewards that the next sweep has not yet withdrawn: at 2.6% APR and a 6-day sweep cycle, up to about 0.043% of its effective balance, or about 3.50 ETH on 8192 ETH. Both are set above today's values to be conservative: in December 2026 a sweep of 634,240 validators takes 5.5 days. One below its maximum is not swept, and holds up to 1.25 ETH more before its effective balance rises. The command estimates the target's balance this way, taking an `eb` of `32` as a `0x01` validator, and warns when it is at least 0.1 ETH above the target's sweep threshold (its default without one, and 8192 ETH for a target that is not registered in the run): the last validator to consolidate into that target will likely be unregistered, with the estimate above the threshold, rounded down to 0.1 ETH, as the most likely swept to it. With a sweep threshold of `8192`, 256 validators of 32 ETH (8192 ETH) get the warning, with up to 3.5 ETH swept; 255 (8160 ETH, about 8163.5 ETH with rewards) do not. 248 `0x02` validators of 33 ETH (8184 ETH) with a sweep threshold of `8184` get it as well: they can hold up to about 8494 ETH, so up to 310.0 ETH would be swept.
+
+## Output files
+
+In build mode, writes `<folder>/validator_keys/` (or `builder_keys/`): a `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` keystore, for full keys its `.treecache`, and its `signing_protection-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` for each account. Keep all three: a validator client needs them to sign.
+
+In both modes, before signing, the command records the leaf it signs at in each key's [EIP-8559](https://github.com/ethereum/EIPs/pull/12926) [signing protection file](signing_protection_file.md) next to its keystore, and creates the file if it is missing. That leaf is `0` if the file records no used leaf, and otherwise the one after the highest used leaf; the command stops if that is past the key's last leaf. Other records in the file are kept. The file must be for the same key and chain, or the command stops.
+
+Writes `<pq_registrations_folder>/pq_registrations/pq_registration_data-<timestamp>.json` containing an array of entries. Each entry includes `role`, `bls_pubkey`, `xmss_pubkey` (40 bytes), `vrf_root` (40 bytes, validators only), `pq_data`, `signature` (2264-byte proof of possession), `sweep_threshold` (validators only, `0` for none), `calldata`, `chain_id`, `network_name`, and `deposit_cli_version` (plus `pruned_range` for devnet pruned keys). A consolidation entry has `role`, `bls_pubkey`, `target_pubkey`, `calldata`, `chain_id`, `network_name`, and `deposit_cli_version`.
+
+## Devnet example
+
+Generate pruned registration calldata on a devnet:
+
+```sh
+./deposit.sh --non_interactive pq-registration \
+  --role validator \
+  --devnet_chain_setting '{"network_name":"hegota-devnet-0","genesis_fork_version":"<FORK_VER>","exit_fork_version":"<EXIT_VER>","chain_id":<CHAIN_ID>}' \
+  --mnemonic "<MNEMONIC>" \
+  --start_index 0 \
+  --num_keys 1 \
+  --devnet_leanxmss_leaves 16 \
+  --keystore_password "<PASSWORD>"
+```
+
+To sign again later with the keystores this wrote, without building them again, add `--pq_keystores_folder validator_keys`.
+
+Then submit each `calldata` online to the EIP-8483 validator (or builder) predeploy contract, registrations first, checking the current fee with an empty call first:
+
+```sh
+FEE=$(cast call --rpc-url "$RPC_URL" "$CONTRACT" | cast to-dec)
+CALLDATA=$(jq -r '.[0].calldata' pq_registrations/pq_registration_data-*.json)
+cast send --rpc-url "$RPC_URL" --private-key "$WITHDRAWAL_KEY" --value "${FEE}wei" "$CONTRACT" "$CALLDATA"
+```
+
+## Notes
+
+- Building a full `2^32` leanXMSS tree takes hours per key, and a validator's `2^32` VRF tree minutes. Use `--devnet_leanxmss_leaves` for devnet testing.
+- **A leaf is used.** [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) accepts a proof of possession at any leaf. Each registration is signed with an unused leaf of its leanXMSS key, leaf `0` for a key that has not signed yet, and the command ends with a warning about it. Your validator client or other signer must never sign with a used leaf of these keys again: leanXMSS is stateful, and signing two different messages with one leaf can expose the key. The warning names each key's signing protection file, which records the used leaves: always import it together with its key into your validator client or signer. Running the command again for the same key signs at the next leaf and records it too.

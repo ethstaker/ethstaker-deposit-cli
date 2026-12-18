@@ -30,6 +30,7 @@ DEFAULT_BLS_TO_EXECUTION_CHANGES_FOLDER_NAME = 'bls_to_execution_changes'
 DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME = 'bls_to_execution_changes_keystore'
 DEFAULT_EXIT_TRANSACTION_FOLDER_NAME = 'exit_transactions'
 DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME = 'partial_deposits'
+DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME = 'pq_registrations'
 
 # Internationalisation constants
 INTL_CONTENT_PATH = os.path.join('ethstaker_deposit', 'intl')
@@ -82,3 +83,9 @@ MNEMONIC_LANG_OPTIONS = _add_index_to_options({
 
 # Sundry constants
 UNICODE_CONTROL_CHARS = list(range(0x00, 0x20)) + list(range(0x7F, 0xA0))
+
+# Peak memory of a full key build with py-lean-pq 0.23.0b2 (442 MB, Python included), rounded up
+GB_PER_LEANXMSS_KEY = 0.5
+# A pruned key of 2^22 of the 2^32 leaves, timed before building full keys to estimate their time: about a minute
+LEANXMSS_BASELINE_LEAVES = 2**22
+LEANXMSS_BASELINE_SECONDS = 60

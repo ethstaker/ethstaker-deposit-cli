@@ -1,0 +1,87 @@
+import json
+import os
+import tempfile
+from typing import Any
+
+from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.settings import BaseChainSetting
+
+# EIP-8559: the EIP-3076 interchange format with used leanXMSS leaves
+# Ref: https://github.com/ethereum/EIPs/pull/12926
+INTERCHANGE_FORMAT_VERSION = '6'
+
+
+def signing_protection_path(keystore_path: str) -> str:
+    '''
+    The EIP-8559 file of the keystore at `keystore_path`: next to it, with its derivation path and timestamp.
+    '''
+    folder, name = os.path.split(keystore_path)
+    return os.path.join(folder, 'signing_protection-' + name.removeprefix('keystore-'))
+
+
+def require_genesis_validators_root(chain_setting: BaseChainSetting) -> bytes:
+    if chain_setting.GENESIS_VALIDATORS_ROOT is None:
+        raise ValidationError("leanXMSS keys need the chain's genesis validators root for their EIP-8559 signing "
+                              "protection file: add genesis_validator_root to --devnet_chain_setting.")
+    return chain_setting.GENESIS_VALIDATORS_ROOT
+
+
+def _write(path: str, interchange: dict[str, Any]) -> None:
+    # A partial write could lose used leaves. Owner read and write: the file is updated, unlike a keystore. The
+    # temporary name is random and created exclusively, so a link planted beside the file cannot redirect the write
+    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + '.', suffix='.tmp',
+                               dir=os.path.dirname(path) or os.curdir)
+    try:
+        with open(fd, 'w', encoding='utf-8') as f:
+            json.dump(interchange, f, indent=2)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey: bytes) -> None:
+    '''
+    Write the EIP-8559 file of a key that has not signed: it has no used leaves.
+    '''
+    _write(path, {
+        'metadata': {
+            'interchange_format_version': INTERCHANGE_FORMAT_VERSION,
+            'genesis_validators_root': '0x' + genesis_validators_root.hex(),
+        },
+        'data': [{'pubkey': '0x' + pubkey.hex(), 'used_leaf_ranges': [], 'signed_blocks': [],
+                  'signed_attestations': []}],
+    })
+
+
+def use_next_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> int:
+    '''
+    Record and return the leaf after the highest used one in the EIP-8559 file at `path`, 0 if none is used. The file
+    is created if missing; its other records are kept. Call it before signing at that leaf.
+    '''
+    if not os.path.exists(path):
+        create_signing_protection(path, genesis_validators_root, pubkey)
+    try:
+        with open(path, encoding='utf-8') as f:
+            interchange = json.load(f)
+        metadata = interchange['metadata']
+        items = [item for item in interchange['data'] if bytes.fromhex(item['pubkey'][2:]) == pubkey]
+        valid = (metadata['interchange_format_version'] == INTERCHANGE_FORMAT_VERSION
+                 and bytes.fromhex(metadata['genesis_validators_root'][2:]) == genesis_validators_root
+                 and len(items) > 0)
+        ranges = [leaf_range for item in items for leaf_range in item['used_leaf_ranges']]
+        highest = max(ranges, key=lambda leaf_range: int(leaf_range['last']), default=None)
+        leaf = 0 if highest is None else int(highest['last']) + 1
+    except (OSError, KeyError, TypeError, ValueError) as e:
+        raise ValidationError(f"{path} is not a valid EIP-8559 signing protection file: {e}") from e
+    if not valid:
+        raise ValidationError(f"{path} is not the EIP-8559 signing protection file of this key on this chain.")
+    if leaf > last_leaf:
+        raise ValidationError(f"No unused leaf left in {path}: the key's last leaf, {last_leaf}, is used.")
+    if highest is None:
+        items[0]['used_leaf_ranges'].append({'first': '0', 'last': '0'})
+    else:
+        # The leaf directly follows this range: extend it rather than add one range per signature
+        highest['last'] = str(leaf)
+    _write(path, interchange)
+    return leaf

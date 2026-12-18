@@ -53,7 +53,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
 
     _, _, folder_files = next(os.walk(partial_deposit_folder))
 
-    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('deposit')]
+    deposit_files = [deposit_file for deposit_file in folder_files if deposit_file.startswith('bls_deposit_data')]
 
     assert len(deposit_files) == 1
 

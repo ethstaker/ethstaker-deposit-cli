@@ -3,7 +3,7 @@ import pytest
 from ethstaker_deposit.key_handling.key_derivation.mnemonic import abbreviate_words
 from ethstaker_deposit.utils.constants import DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
 from ethstaker_deposit.utils.intl import load_text
-from tests.shared_helpers import get_permissions, get_uuid
+from tests.shared_helpers import expected_permissions, get_permissions, get_uuid
 from tests.test_integration.helpers import build_shell_command, get_run_script_cmd
 from tests.test_integration.interactive import InteractiveProcess
 
@@ -18,7 +18,7 @@ async def test_script_abbreviated_mnemonic(deposit_cli_installed, cli_output_fol
         'new-mnemonic',
         '--num_validators', '5',
         '--mnemonic_language', 'english',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore_password', 'MyPasswordIs',
         '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
         '--folder', my_folder_path,
@@ -62,11 +62,11 @@ async def test_script_abbreviated_mnemonic(deposit_cli_installed, cli_output_fol
     all_uuid = [
         get_uuid(validator_keys_folder_path + '/' + key_file)
         for key_file in key_files
-        if key_file.startswith('keystore')
+        if key_file.startswith('keystore-m_12381_')
     ]
     assert len(set(all_uuid)) == 5
 
     # Verify file permissions
     if os.name == 'posix':
         for file_name in key_files:
-            assert get_permissions(validator_keys_folder_path, file_name) == '0o400'
+            assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)

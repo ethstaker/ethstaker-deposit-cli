@@ -7,8 +7,12 @@ from collections.abc import Callable
 from eth_typing import HexAddress
 from ethstaker_deposit.credentials import (
     CredentialList,
+    format_duration,
+    leanxmss_key_seconds,
 )
 from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_cpu_supported
+from ethstaker_deposit.signing_protection import require_genesis_validators_root
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.validation import (
     verify_deposit_data_json,
@@ -20,8 +24,10 @@ from ethstaker_deposit.utils.validation import (
 )
 from ethstaker_deposit.utils.constants import (
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
+    GB_PER_LEANXMSS_KEY,
     ETH2GWEI
 )
+from ethstaker_deposit.utils.cpu import physical_cores
 from ethstaker_deposit.utils.ascii_art import RHINO_0
 from ethstaker_deposit.utils.click import (
     chain_arguments_decorator_list,
@@ -39,6 +45,22 @@ from ethstaker_deposit.utils.symlink import create_output_directory
 from ethstaker_deposit.settings import (
     MainnetSetting,
     BaseChainSetting,
+)
+
+
+keystore_password_option = jit_option(
+    callback=captive_prompt_callback(
+        lambda password, _: validate_password_strength(password),
+        lambda: load_text(['keystore_password', 'prompt'], func='generate_keys_arguments_decorator'),
+        lambda: load_text(['keystore_password', 'confirm'], func='generate_keys_arguments_decorator'),
+        lambda: load_text(['keystore_password', 'mismatch'], func='generate_keys_arguments_decorator'),
+        True,
+        prompt_if=prompt_if_none,
+    ),
+    help=lambda: load_text(['keystore_password', 'help'], func='generate_keys_arguments_decorator'),
+    hide_input=True,
+    param_decls='--keystore_password',
+    prompt=False,  # the callback handles the prompt
 )
 
 
@@ -64,20 +86,7 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
             type=click.Path(exists=True, file_okay=False, dir_okay=True),
         ),
         *chain_arguments_decorator_list(file_path=__file__),
-        jit_option(
-            callback=captive_prompt_callback(
-                lambda password, _: validate_password_strength(password),
-                lambda: load_text(['keystore_password', 'prompt'], func='generate_keys_arguments_decorator'),
-                lambda: load_text(['keystore_password', 'confirm'], func='generate_keys_arguments_decorator'),
-                lambda: load_text(['keystore_password', 'mismatch'], func='generate_keys_arguments_decorator'),
-                True,
-                prompt_if=prompt_if_none,
-            ),
-            help=lambda: load_text(['keystore_password', 'help'], func='generate_keys_arguments_decorator'),
-            hide_input=True,
-            param_decls='--keystore_password',
-            prompt=False,  # the callback handles the prompt
-        ),
+        keystore_password_option,
         jit_option(
             callback=captive_prompt_callback(
                 lambda address, _: validate_withdrawal_address(None, None, address, True),
@@ -123,6 +132,17 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
             param_decls='--pbkdf2',
             help=lambda: load_text(['arg_pbkdf2', 'help'], func='generate_keys_arguments_decorator'),
         ),
+        jit_option(
+            callback=captive_prompt_callback(
+                lambda num, _: None if num is None else validate_int_range(num, 1, 2**32 + 1),
+                lambda: load_text(['arg_devnet_leanxmss_leaves', 'prompt'], func='generate_keys_arguments_decorator'),
+            ),
+            default=None,
+            envvar='DEVNET_LEANXMSS_LEAVES',
+            help=lambda: load_text(['arg_devnet_leanxmss_leaves', 'help'], func='generate_keys_arguments_decorator'),
+            param_decls='--devnet_leanxmss_leaves',
+            prompt=False,  # the callback handles the prompt
+        ),
     ]
     for decorator in reversed(decorators):
         function = decorator(function)
@@ -148,11 +168,47 @@ def get_default_amount() -> str:
     return str(chain_setting.MIN_ACTIVATION_AMOUNT)
 
 
+def export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str,
+                              timestamp: float) -> list[str] | None:
+    '''
+    Writes and verifies the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours. Returns
+    their paths, or None when this machine or chain cannot have them.
+    '''
+    if not leanxmss_available():
+        click.echo(load_text(['msg_unavailable']))
+        return None
+    if not leanxmss_cpu_supported():
+        click.echo(load_text(['msg_no_avx2']))
+        return None
+    if any(credential.pq_seed is None for credential in credentials.credentials):
+        click.echo(load_text(['msg_unsupported']))
+        return None
+    require_genesis_validators_root(credentials.credentials[0].chain_setting)  # before hours of key building
+    if credentials.credentials[0].devnet_leanxmss_leaves is None:
+        # Measured on this machine, before the warning, so that it gives this machine's time
+        leanxmss_seconds = leanxmss_key_seconds()
+        num_keys, cores = len(credentials.credentials), len(physical_cores())
+        # One key per core at a time: fewer keys than cores leave the others idle
+        workers = min(num_keys, cores)
+        duration = format_duration(leanxmss_seconds * -(-num_keys // cores))
+        gb = f'{GB_PER_LEANXMSS_KEY * workers:g}'
+        click.echo(load_text(['msg_full_keygen']).format(num_keys=num_keys, cores=workers, time=duration, gb=gb))
+    else:
+        leanxmss_seconds = None
+        click.echo(load_text(['msg_devnet_keygen']))
+    filefolders = credentials.export_keystores(password=password, folder=folder, timestamp=timestamp, pq=True,
+                                               leanxmss_seconds=leanxmss_seconds)
+    if not credentials.verify_keystores(keystore_filefolders=filefolders, password=password, pq=True):
+        raise ValidationError(load_text(['err_verify_keystores']))
+    return filefolders
+
+
 @click.command()
 @click.pass_context
 def generate_keys(ctx: click.Context, validator_start_index: int,
                   num_validators: int, folder: str, chain_setting: BaseChainSetting, keystore_password: str,
                   withdrawal_address: HexAddress, compounding: bool, amount: float, pbkdf2: bool,
+                  devnet_leanxmss_leaves: int | None,
                   **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
@@ -177,7 +233,8 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
         start_index=validator_start_index,
         hex_withdrawal_address=withdrawal_address,
         compounding=compounding,
-        use_pbkdf2=pbkdf2
+        use_pbkdf2=pbkdf2,
+        devnet_leanxmss_leaves=devnet_leanxmss_leaves,
     )
 
     timestamp = time.time()
@@ -188,6 +245,7 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
         raise ValidationError(load_text(['err_verify_keystores']))
     if not verify_deposit_data_json(deposits_file, credentials.credentials, chain_setting):
         raise ValidationError(load_text(['err_verify_deposit']))
+    export_leanxmss_keystores(credentials, keystore_password, folder, timestamp)
     click.echo(load_text(['msg_creation_success']) + folder)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

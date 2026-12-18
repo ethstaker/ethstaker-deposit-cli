@@ -3,6 +3,10 @@ from .tree import (
     derive_master_SK,
     derive_child_SK,
 )
+from .pq_tree import (
+    derive_master_node,
+    derive_child_node,
+)
 
 
 def path_to_nodes(path: str) -> list[int]:
@@ -32,3 +36,14 @@ def mnemonic_and_path_to_key(*, mnemonic: str, path: str, password: str) -> int:
     for node in path_to_nodes(path):
         sk = derive_child_SK(parent_SK=sk, index=node)
     return sk
+
+
+def mnemonic_and_path_to_pq_seed(*, mnemonic: str, path: str, password: str) -> bytes:
+    """
+    Return the ERC-8517 account seed at position `path`, derived from `mnemonic`.
+    """
+    seed = get_seed(mnemonic=mnemonic, password=password)
+    key, chain_code = derive_master_node(seed)
+    for node in path_to_nodes(path):
+        key, chain_code = derive_child_node(key, chain_code, node)
+    return key

@@ -1,0 +1,115 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "Buat keystore pasca-kuantum ERC-8519 dan calldata pra-registrasi EIP-8483 untuk validator atau builder."
+    },
+    "arg_role": {
+      "help": "Peran yang akan didaftarkan: 'validator' (pq_data 80-byte dengan VRF root) atau 'builder' (pq_data 40-byte, tanpa VRF).",
+      "prompt": "Pilih peran yang akan didaftarkan"
+    },
+    "arg_from_json": {
+      "help": "File JSON yang menjelaskan seluruh batch: peran, dan untuk setiap entri kunci publik BLS dengan indeks, ambang sweep, target konsolidasi, atau saldo efektif (eb) opsional. Menggantikan --bls_pubkeys, --num_keys, --sweep_thresholds, dan --consolidation_targets. Lihat dokumentasi untuk formatnya."
+    },
+    "arg_mnemonic_language": {
+      "help": "Bahasa mnemonik BIP-39."
+    },
+    "arg_mnemonic": {
+      "help": "Mnemonik BIP-39 yang sudah ada untuk menurunkan seed PQ ERC-8517 (dan kunci publik BLS yang cocok kecuali --bls_pubkeys diberikan).",
+      "prompt": "Silakan masukkan mnemonik Anda yang dipisahkan dengan spasi (\" \")"
+    },
+    "arg_mnemonic_password": {
+      "help": "Frasa sandi mnemonik BIP-39 opsional (bukan kata sandi keystore)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "Daftar kunci publik BLS 48-byte yang dipisahkan koma atau spasi untuk mengikat registrasi PQ."
+    },
+    "arg_start_index": {
+      "help": "Indeks akun awal ERC-8517 (dan indeks validator/builder ERC-2334 yang sesuai saat menggunakan kembali mnemonik bersama).",
+      "prompt": "Masukkan indeks akun awal"
+    },
+    "arg_num_keys": {
+      "help": "Jumlah registrasi PQ validator atau builder yang akan dibuat saat menurunkan kunci publik BLS dari mnemonik bersama.",
+      "prompt": "Berapa banyak registrasi PQ yang ingin Anda buat?"
+    },
+    "arg_sweep_thresholds": {
+      "help": "Ambang sweep kustom dalam ETH bulat ({min} sampai {max}) untuk setiap validator, berurutan, dipisahkan koma atau spasi; 0 atau none tidak menetapkan ambang. Satu nilai berlaku untuk setiap validator yang mendaftar. Chain juga mensyaratkan ambang setidaknya sebesar saldo efektif validator, yang tidak dapat diperiksa oleh alat offline ini.",
+      "prompt": "Masukkan ambang sweep kustom dalam ETH untuk setiap validator, dipisahkan koma, atau satu untuk semua (none untuk tidak ada)"
+    },
+    "arg_consolidation_targets": {
+      "help": "Kunci publik BLS validator tempat setiap validator dikonsolidasikan saat peralihan pasca-kuantum, berurutan, dipisahkan koma atau spasi. none, self, atau kunci validator itu sendiri berarti ia mendaftarkan kunci PQ-nya. Satu nilai berlaku untuk setiap validator: target itu sendiri, jika termasuk di antaranya, mendaftar dan yang lain dikonsolidasikan ke dalamnya. Validator yang dikonsolidasikan tidak memerlukan kunci PQ maupun ambang sweep.",
+      "prompt": "Masukkan kunci publik BLS tempat setiap validator dikonsolidasikan, dipisahkan koma, atau satu untuk semua (none untuk mendaftarkan setiap validator)"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "Khusus devnet (memerlukan --devnet_chain_setting): bangun pohon XMSS/VRF yang dipangkas untuk N daun pertama guna pengujian cepat."
+    },
+    "arg_folder": {
+      "help": "Folder tempat folder validator_keys (atau builder_keys) dibuat untuk keystore leanXMSS dan cache pohonnya."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Folder tempat folder pq_registrations dibuat untuk file registrasi. Bawaannya --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Folder berisi keystore leanXMSS dan cache pohon yang sudah ada dari mnemonik ini (seperti folder validator_keys dari new-mnemonic) untuk didaftarkan, alih-alih membangun ulang kunci, yang memakan waktu berjam-jam. --keystore_password adalah kata sandinya."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "Jaringan tujuan untuk pembuatan calldata registrasi PQ EIP-8483.",
+        "prompt": "Silakan pilih nama jaringan/chain (mainnet atau testnet)"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "Pengaturan JSON devnet kustom (menimpa --chain; harus menyertakan chain_id untuk registrasi PQ)."
+      }
+    },
+    "msg_pq_creation": "\nMembuat file registrasi pasca-kuantum Anda.",
+    "msg_creation_success": "\nBerhasil!\nFile registrasi PQ Anda dapat ditemukan di: ",
+    "msg_pause": "\n\nTekan tombol apa saja.",
+    "err_invalid_bls_pubkey": "Kunci publik BLS tidak valid: diharapkan 48 byte dalam format heksadesimal.",
+    "err_missing_mnemonic": "--mnemonic diperlukan dalam mode non-interaktif.",
+    "err_verify_registration": "Gagal memverifikasi file pq_registration_data-*.json yang dihasilkan.",
+    "msg_registration_creation": "Menandatangani registrasi PQ Anda:\t",
+    "msg_keystores_success": "\nKeystore leanXMSS dan cache pohon Anda dapat ditemukan di: ",
+    "msg_leaf_used_warning": "PENTING: setiap registrasi ditandatangani dengan daun yang belum terpakai dari kunci leanXMSS-nya.\nDaun itu kini sudah terpakai. Jangan pernah biarkan klien validator atau penanda\ntangan lain menandatangani lagi dengan daun terpakai dari kunci ini:\nmenandatangani dua kali dengan daun yang sama dapat membocorkan kunci.\n\nDaun yang terpakai tercatat dalam file perlindungan penandatanganan EIP-8559 setiap kunci:\n{files}\nSelalu impor file ini ke klien validator atau penanda tangan Anda bersama\ndengan kuncinya.",
+    "err_pq_keystore_missing": "Keystore leanXMSS tidak ditemukan: {path}",
+    "err_pq_keystore_ambiguous": "Ditemukan lebih dari satu keystore leanXMSS, simpan hanya satu: {path}",
+    "err_verify_keystores": "Gagal memverifikasi keystore leanXMSS: --keystore_password salah, keystore bukan dari mnemonik ini, atau cache pohon tidak cocok.",
+    "msg_consolidation_reordered": "\nFile keluaran mencantumkan semua registrasi sebelum konsolidasi, sehingga tidak mengikuti urutan masukan Anda: konsolidasi diabaikan jika targetnya belum terdaftar, dan validator sumbernya lalu dikeluarkan sebagai gantinya.",
+    "msg_consolidation_order": "\nKirim registrasi sebelum konsolidasi, dan tunggu hingga disertakan: konsolidasi diabaikan kecuali targetnya aktif dan sudah terdaftar saat diproses, dan validator sumbernya lalu dikeluarkan sebagai gantinya.",
+    "err_invalid_sweep_threshold": "Ambang sweep {value} tidak valid: diharapkan ETH bulat dari {min} sampai {max}, atau 0 atau none.",
+    "err_invalid_consolidation_target": "Target konsolidasi tidak valid: diharapkan kunci publik BLS 48 byte dalam hex, none, atau self.",
+    "err_list_length": "{option} memiliki {count} nilai: berikan satu, atau satu untuk setiap {num_keys} validator.",
+    "err_threshold_on_consolidation": "Validator {index} dikonsolidasikan ke validator lain, sehingga tidak dapat memiliki ambang sweep: berikan none.",
+    "err_builder_options": "--sweep_thresholds dan --consolidation_targets hanya untuk validator.",
+    "msg_consolidation_over_max": "PERINGATAN: {target} dan validator yang dikonsolidasikan ke dalamnya memiliki {total} ETH saldo efektif, {excess} ETH lebih dari {limit} ETH yang diterimanya saat peralihan, yaitu ambang sweep-nya. Validator yang tidak muat dibatalkan registrasinya, dan bagian saldonya yang tidak muat dikirim ke alamat penarikan mereka: {excess} ETH saldo efektif, dan hingga sekitar {swept} ETH secara total dengan imbalan yang belum di-sweep.",
+    "msg_consolidation_default_threshold": "{target} tidak memiliki ambang sweep, sehingga tetap memakai bawaan validator {kind}, {limit} ETH, dan tidak menerima lebih dari itu saat peralihan. Tipenya disimpulkan dari eb-nya: di atas 32 ETH berarti 0x02, selain itu 0x01. Agar dapat menerima validator yang dikonsolidasikan ke dalamnya, berikan ambang sweep paling sedikit {required} ETH, paling banyak {max}.",
+    "msg_consolidation_exact": "Konsolidasi ke {target}: total {total} ETH, ambang sweep {threshold} ETH.",
+    "msg_consolidation_external_target": "PERINGATAN: {target} tidak didaftarkan dalam proses ini. Pra-registrasinya sendiri HARUS dikirim dan disertakan terlebih dahulu, jika tidak setiap konsolidasi ke dalamnya diabaikan, dan validator sumber akan dikeluarkan sebagai gantinya. Dengan validator yang dikonsolidasikan ke dalamnya, ia memegang sekitar {total} ETH: pastikan ambang sweep-nya paling sedikit sebesar itu.",
+    "msg_consolidation_assumed": "{count} validator tidak diberi saldo efektif (eb), sehingga dianggap validator tipe 1 (0x01) sebesar {eb} ETH. Jika Anda mengonsolidasikan validator tipe 2 (0x02), pastikan tidak ada target yang memegang lebih dari {max} ETH.",
+    "msg_consolidation_balance": "Saat peralihan, seluruh saldo setiap validator yang dikonsolidasikan berpindah ke targetnya, bukan hanya saldo efektifnya dalam ETH bulat, hingga ambang sweep target, paling banyak {max} ETH. Validator yang tidak muat justru dibatalkan registrasinya, dan bagian saldonya yang tidak muat dikirim ke alamat penarikannya.",
+    "msg_consolidation_last_exited": "PERINGATAN: {target} dan validator yang dikonsolidasikan ke dalamnya memegang {total} ETH saldo efektif, dan hingga sekitar {estimate} ETH dengan imbalan yang belum di-sweep ({apr}% APR selama sweep {days} hari, dan hingga {hysteresis} ETH lebih untuk validator di bawah saldo efektif maksimumnya, yang tidak di-sweep). Itu melebihi {limit} ETH yang diterimanya saat peralihan, yaitu ambang sweep-nya: validator terakhir yang dikonsolidasikan ke dalamnya kemungkinan besar akan dibatalkan registrasinya, dan hingga {swept} ETH dikirim ke alamat penarikannya, tergantung berapa yang dipegang para validator saat peralihan.",
+    "err_from_json_unreadable": "Tidak dapat membaca file --from_json {path}: {error}",
+    "err_from_json": "File --from_json tidak valid di {where}: {reason}",
+    "err_from_json_option": "{option} tidak dapat digabungkan dengan --from_json: file tersebut menjelaskan seluruh batch.",
+    "err_from_json_start_index": "--start_index tidak dapat digabungkan dengan file --from_json yang memberikan index untuk entrinya: keduanya adalah dua cara berbeda untuk memilih indeks.",
+    "err_from_json_role": "--role {role} bertentangan dengan peran \"{json_role}\" dari file --from_json.",
+    "err_from_json_chain_id": "File --from_json ditujukan untuk chain ID {json_chain_id}, tetapi jaringan yang dipilih {network} memiliki chain ID {chain_id}.",
+    "msg_from_json_no_chain_id": "\nFile --from_json tidak memiliki chain_id. Data registrasi dibuat untuk {network} (chain ID {chain_id}). Tambahkan \"chain_id\": {chain_id} ke file agar diperiksa.",
+    "from_json_errors": {
+      "not_object": "diharapkan objek JSON.",
+      "unexpected_key": "kunci tidak terduga. Kunci yang diizinkan: {allowed}.",
+      "missing_key": "kunci wajib tidak ada.",
+      "bad_role": "diharapkan \"validator\" atau \"builder\".",
+      "bad_chain_id": "diharapkan bilangan bulat positif: chain ID EIP-155 dari jaringan. Hilangkan kunci ini untuk melewati pemeriksaan.",
+      "bad_data": "diharapkan array entri yang tidak kosong.",
+      "bad_pubkey": "diharapkan kunci publik BLS 48 byte dalam hex.",
+      "bad_index": "diharapkan bilangan bulat dari 0 sampai {max}.",
+      "bad_threshold": "diharapkan bilangan bulat dari {min} sampai {max} (ETH bulat). Hilangkan kunci ini untuk tidak menggunakan ambang sweep kustom.",
+      "with_target": "tidak diizinkan bersama consolidation_target: validator yang dikonsolidasikan tidak memerlukan kunci PQ maupun ambang sweep.",
+      "self_target": "validator tidak dapat dikonsolidasikan ke dirinya sendiri. Hilangkan consolidation_target untuk mendaftarkannya.",
+      "chained_target": "target ini dikonsolidasikan ke validator lain dalam file yang sama, sehingga tidak pernah mendaftar dan konsolidasinya akan diabaikan.",
+      "duplicate_pubkey": "kunci publik yang sama dengan $.data[{first}].",
+      "duplicate_index": "index yang sama dengan $.data[{first}].",
+      "missing_index": "index tidak ada. Berikan index untuk setiap entri yang mendaftar, atau tidak sama sekali.",
+      "bad_eb": "diharapkan bilangan bulat dari {min} sampai {max}: saldo efektif validator dalam ETH bulat. Hilangkan kunci ini untuk menganggap {assumed} ETH."
+    }
+  }
+}

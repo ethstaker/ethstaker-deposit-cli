@@ -566,6 +566,22 @@ def test_validate_devnet_chain_setting_allows_missing_root() -> None:
     assert validate_devnet_chain_setting_json(json.dumps(setting)) is True
 
 
+@pytest.mark.parametrize('chain_id, expected', [(1337, 1337), (None, None)])
+def test_validate_devnet_chain_setting_chain_id(chain_id: Any, expected: int | None) -> None:
+    setting = {'network_name': 'custom', 'genesis_fork_version': '20000910', 'exit_fork_version': '04017000'}
+    if chain_id is not None:
+        setting['chain_id'] = chain_id
+    assert validate_devnet_chain_setting(None, None, json.dumps(setting)).CHAIN_ID == expected
+
+
+@pytest.mark.parametrize('chain_id', [0, -1, 1.5, 'x', '1337', True])
+def test_validate_devnet_chain_setting_rejects_chain_id(chain_id: Any) -> None:
+    setting = {'network_name': 'custom', 'genesis_fork_version': '20000910', 'exit_fork_version': '04017000',
+               'chain_id': chain_id}
+    with pytest.raises(ValidationError):
+        validate_devnet_chain_setting_json(json.dumps(setting))
+
+
 def test_validate_devnet_chain_setting_rejects_oversized_input() -> None:
     setting = {
         'network_name': 'custom',

@@ -10,7 +10,7 @@
         "prompt": "请选择（主网或测试网）网络名/链名"
       },
       "arg_devnet_chain_setting": {
-        "help": "[DEVNET ONLY] 设置特定的 GENESIS_FORK_VERSION 值。该值应为包含以下键的对象的 JSON 字符串：network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、multiplier、min_activation_amount 和 min_deposit_amount。其格式应类似于 settings.py 中的设置。这将覆盖所选链。multiplier 必须是 JSON 整数，min_activation_amount 和 min_deposit_amount 必须是 JSON 数字，均不加引号。"
+        "help": "[DEVNET ONLY] 设置特定的 GENESIS_FORK_VERSION 值。该值应为包含以下键的对象的 JSON 字符串：network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、chain_id、multiplier、min_activation_amount 和 min_deposit_amount。其格式应类似于 settings.py 中的设置。这将覆盖所选链。multiplier 必须是 JSON 整数，min_activation_amount 和 min_deposit_amount 必须是 JSON 数字，均不加引号。"
       }
     },
     "keystore_password": {
@@ -38,6 +38,10 @@
     },
     "arg_pbkdf2": {
       "help": "为生成的密钥库文件使用 pbkdf2 哈希函数而不是 scrypt。 "
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[DEVNET ONLY] 生成限定于叶子 0 到 N-1 的 leanXMSS 密钥，只需几秒钟而不是几个小时。它们的公钥不是规范中的公钥，因此只能在为其设置的 devnet 上使用。也可以通过环境变量 DEVNET_LEANXMSS_LEAVES 设置。不能在以太坊主网上使用。",
+      "prompt": "请输入 devnet 密钥的 leanXMSS 叶子数量"
     }
   },
   "generate_keys": {
@@ -46,5 +50,13 @@
     "msg_pause": "\n\n按任意键。",
     "err_verify_keystores": "无法验证密钥库。",
     "err_verify_deposit": "无法验证存款数据 JSON 文件。"
+  },
+  "export_leanxmss_keystores": {
+    "msg_unavailable": "\n未创建任何 leanXMSS 密钥库：此平台上无法使用 leanXMSS 库（py-lean-pq）。",
+    "msg_no_avx2": "\n未创建任何 leanXMSS 密钥库：leanXMSS 库（py-lean-pq）需要支持 AVX2 和 PCLMULQDQ 的 CPU，而此 CPU 不支持。",
+    "msg_unsupported": "\n未创建任何 leanXMSS 密钥库：ERC-8517 要求链 ID 介于 1 到 2147483647 之间，且密钥索引小于 2147483648。",
+    "msg_full_keygen": "\n警告：生成每个密钥库的 leanXMSS 公钥需要数小时：在 {cores} 个 CPU 核心上生成 {num_keys} 个密钥约需 {time}，最多占用约 {gb} GB 内存。此过程无法暂停或恢复。您的 BLS 密钥库和存款数据已在上方写入。如果是 devnet，请立即停止，并改用 --devnet_leanxmss_leaves。",
+    "msg_devnet_keygen": "\n警告：正在创建仅限 DEVNET 的 leanXMSS 密钥库。其密钥是受限的，公钥也不是规范中的公钥。",
+    "err_verify_keystores": "无法验证 leanXMSS 密钥库。"
   }
 }

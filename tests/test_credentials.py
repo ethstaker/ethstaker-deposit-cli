@@ -3,11 +3,20 @@ import os
 import stat
 
 import pytest
+from jsonschema.exceptions import ValidationError as JSValidationError
 from py_ecc.bls import G2ProofOfPossession as bls
 
-from ethstaker_deposit.credentials import Credential, CredentialList, WithdrawalType
-from ethstaker_deposit.key_handling.keystore import Keystore
-from ethstaker_deposit.settings import DEPOSIT_CLI_VERSION, MainnetSetting, HoodiSetting, GnosisSetting
+from ethstaker_deposit import credentials as credentials_module
+from ethstaker_deposit.credentials import Credential, CredentialList, WithdrawalType, _keystore_verifier
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
+from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
+from ethstaker_deposit.settings import (
+    DEPOSIT_CLI_VERSION,
+    EphemerySetting,
+    GnosisSetting,
+    HoodiSetting,
+    MainnetSetting,
+)
 from ethstaker_deposit.utils.constants import (
     BUILDER_MIN_DEPOSIT,
     BUILDER_WITHDRAWAL_PREFIX,
@@ -76,6 +85,44 @@ def test_from_mnemonic() -> None:
         )
 
 
+def test_from_mnemonic_indices() -> None:
+    def from_mnemonic(**kwargs) -> list[Credential]:
+        return CredentialList.from_mnemonic(
+            mnemonic=MNEMONIC, mnemonic_password='', amounts=[0] * kwargs['num_keys'], chain_setting=HoodiSetting,
+            hex_withdrawal_address=None, **kwargs).credentials
+
+    chosen = from_mnemonic(num_keys=2, start_index=0, indices=[5, 2])
+    singles = [*from_mnemonic(num_keys=1, start_index=5), *from_mnemonic(num_keys=1, start_index=2)]
+    assert [(c.signing_pk, c.pq_seed) for c in chosen] == [(c.signing_pk, c.pq_seed) for c in singles]
+    with pytest.raises(ValueError):
+        from_mnemonic(num_keys=1, start_index=0, indices=[5, 2])
+
+
+@pytest.mark.parametrize('chain_setting, allowed', [
+    (MainnetSetting, False),
+    (MainnetSetting._replace(NETWORK_NAME='custom'), False),  # a custom chain with chain ID 1 is still mainnet
+    (GnosisSetting, True),
+    (HoodiSetting, True),
+])
+def test_from_mnemonic_devnet_leanxmss_leaves_not_on_mainnet(chain_setting, allowed: bool) -> None:
+    def from_mnemonic() -> CredentialList:
+        return CredentialList.from_mnemonic(
+            mnemonic=MNEMONIC,
+            mnemonic_password='',
+            num_keys=1,
+            amounts=[32 * ETH2GWEI],
+            chain_setting=chain_setting,
+            start_index=0,
+            hex_withdrawal_address=WITHDRAWAL_ADDRESS,
+            devnet_leanxmss_leaves=16,
+        )
+    if allowed:
+        assert from_mnemonic().credentials[0].devnet_leanxmss_leaves == 16
+    else:
+        with pytest.raises(ValidationError, match='mainnet'):
+            from_mnemonic()
+
+
 @pytest.mark.parametrize('use_pbkdf2', [False, True])
 def test_verify_keystore_passwords_and_get_key(tmp_path, use_pbkdf2: bool) -> None:
     credential = Credential(
@@ -101,8 +148,11 @@ def test_verify_keystore_passwords_and_get_key(tmp_path, use_pbkdf2: bool) -> No
     assert keystore.decrypt(password, kdf_salt, decryption_key) == credential.signing_sk.to_bytes(32, 'big')
 
 
+@pytest.mark.parametrize('pq', [False, True])
 @pytest.mark.parametrize('use_pbkdf2', [False, True])
-def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool) -> None:
+def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool, pq: bool) -> None:
+    if pq and not leanxmss_available():
+        pytest.skip('py-lean-pq is not available on this platform')
     credentials = CredentialList([
         Credential(
             mnemonic=MNEMONIC,
@@ -112,15 +162,20 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool)
             chain_setting=MainnetSetting,
             hex_withdrawal_address=WITHDRAWAL_ADDRESS,
             use_pbkdf2=use_pbkdf2,
+            devnet_leanxmss_leaves=16,
         )
         for index in range(2)
     ])
     password = 'correct-password'
-    filepaths = credentials.export_keystores(password, str(tmp_path), 123)
+    filepaths = credentials.export_keystores(password, str(tmp_path), 123, pq=pq)
 
     assert len(filepaths) == 2
-    assert credentials.verify_keystores(filepaths, password)
-    assert not credentials.verify_keystores(filepaths, 'incorrect-password')
+    assert all(os.path.basename(f).startswith('keystore-m_5326_' if pq else 'keystore-m_12381_')
+               for f in filepaths)
+    assert credentials.verify_keystores(filepaths, password, pq=pq)
+    assert not credentials.verify_keystores(filepaths, 'incorrect-password', pq=pq)
+    with pytest.raises(JSValidationError):
+        credentials.verify_keystores(filepaths, password, pq=not pq)
 
     with open(filepaths[0], encoding='utf-8') as file:
         tampered = json.load(file)
@@ -130,7 +185,76 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool)
     with open(filepaths[0], 'w', encoding='utf-8') as file:
         json.dump(tampered, file)
 
-    assert not credentials.verify_keystores(filepaths, password)
+    assert not credentials.verify_keystores(filepaths, password, pq=pq)
+
+    if pq:
+        # Pruned devnet keys have no tree cache: an ERC-8519 tree cache holds a whole level of the full tree
+        assert not any(os.path.exists(LeanXmssKeystore.cache_path(f)) for f in filepaths)
+        second = CredentialList(credentials.credentials[1:])
+
+        # ERC-8519: a pubkey swapped in without the password is refused
+        with open(filepaths[1], encoding='utf-8') as file:
+            tampered = json.load(file)
+        tampered['pubkey'] = '00' * 40
+        os.chmod(filepaths[1], stat.S_IRUSR | stat.S_IWUSR)
+        with open(filepaths[1], 'w', encoding='utf-8') as file:
+            json.dump(tampered, file)
+        assert not second.verify_keystores(filepaths[1:], password, pq=pq)
+
+
+def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypatch) -> None:
+    # A full leanXMSS key takes hours to build: py-lean-pq is stood in for, to test what is written and checked
+    pubkey, cache = bytes(range(40)), bytes([1, 32]) + bytes(20)
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
+    checked = []
+    monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', lambda *args: checked.append(args))
+    credential = Credential(
+        mnemonic=MNEMONIC,
+        mnemonic_password='',
+        index=0,
+        amount=32 * ETH2GWEI,
+        chain_setting=MainnetSetting,
+        hex_withdrawal_address=WITHDRAWAL_ADDRESS,
+    )
+    filepath = credential.save_signing_keystore('password', str(tmp_path), 123, pq=True)
+    cache_path = LeanXmssKeystore.cache_path(filepath)
+    assert cache_path == filepath[:-len('.json')] + '.treecache'
+    with open(cache_path, 'rb') as file:
+        assert file.read() == cache
+    assert LeanXmssKeystore.from_file(filepath).pubkey == pubkey.hex()
+
+    assert credential.verify_keystore(filepath, 'password', pq=True)
+    assert checked == [(credential.pq_seed, pubkey, cache)]
+    os.chmod(cache_path, stat.S_IRUSR | stat.S_IWUSR)
+    os.remove(cache_path)
+    assert not _keystore_verifier({'credential': credential, 'keystore_filefolder': filepath,
+                                   'password': 'password', 'pq': True})
+
+
+@pytest.mark.parametrize('chain_setting, index, is_builder, path, seed', [
+    (MainnetSetting, 1, False, 'm/5326/3600/1/0/1', '6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1'),
+    (MainnetSetting, 0, True, 'm/5326/3600/1/1/0', 'c7e588290de2bacb01c12a2fdab2e5cb7d92d3eaa0ca7dd4964cc5dadc0004c6'),
+    (HoodiSetting, 0, False, 'm/5326/3600/560048/0/0',
+     '0c605f1757ec93579bd21b36fc405485831805b12c83f7192a6d8e2e2288f029'),
+    (EphemerySetting, 0, False, None, None),
+    (MainnetSetting, 2**31, False, None, None),
+])
+def test_credential_pq_seed(chain_setting, index: int, is_builder: bool, path: str | None, seed: str | None) -> None:
+    # ERC-8517 test vectors
+    credential = Credential(
+        mnemonic='abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        mnemonic_password='TREZOR',
+        index=index,
+        amount=32 * ETH2GWEI,
+        chain_setting=chain_setting,
+        hex_withdrawal_address=WITHDRAWAL_ADDRESS,
+        is_builder=is_builder,
+    )
+    assert credential.pq_seed_path == path
+    assert (credential.pq_seed.hex() if credential.pq_seed else None) == seed
+    if seed is None:
+        with pytest.raises(ValueError):
+            credential.signing_keystore('password', pq=True)
 
 
 def test_empty_credential_list_workflows(tmp_path) -> None:

@@ -1,6 +1,6 @@
 {
   "verify_deposit_data_json": {
-    "msg_deposit_verification": "Ihre deposit_data-*.json-Datei(en) werden überprüft:\t"
+    "msg_deposit_verification": "Ihre bls_deposit_data-*.json-Datei(en) werden überprüft:\t"
   },
   "validate_password_strength": {
     "msg_password_length": "Das Passwort muss mindestens 12 Zeichen lang sein. Bitte geben Sie es erneut ein.",

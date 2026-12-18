@@ -1,0 +1,638 @@
+import glob
+import json
+import math
+import os
+import time
+from typing import Any, NamedTuple
+
+import click
+from eth_utils import decode_hex
+
+from ethstaker_deposit.cli.existing_mnemonic import validate_mnemonic
+from ethstaker_deposit.cli.generate_keys import export_leanxmss_keystores, keystore_password_option
+from ethstaker_deposit.credentials import Credential, CredentialList, leanxmss_key_seconds, run_key_jobs
+from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import HARDENED_OFFSET
+from ethstaker_deposit.pq_registration import (
+    ASSUMED_EFFECTIVE_BALANCE,
+    BLS_PUBKEY_LENGTH,
+    HYSTERESIS_UPWARD,
+    MAX_EFFECTIVE_BALANCE,
+    MAX_SWEEP_THRESHOLD,
+    MIN_EFFECTIVE_BALANCE,
+    MIN_SWEEP_THRESHOLD,
+    REWARD_APR_PERCENT,
+    SWEEP_DAYS,
+    XMSS_MAX_LEAVES,
+    _pq_registration_builder,
+    _require_lean_pq,
+    parse_role,
+    pq_consolidation_entry,
+    max_consolidated_balance,
+    validate_pq_registration_setting,
+    validate_sweep_threshold,
+    verify_pq_registration_data_json,
+)
+from ethstaker_deposit.settings import BaseChainSetting
+from ethstaker_deposit.signing_protection import signing_protection_path
+from ethstaker_deposit.utils import config
+from ethstaker_deposit.utils.ascii_art import RHINO_0
+from ethstaker_deposit.utils.click import (
+    captive_prompt_callback,
+    chain_arguments_decorator,
+    choice_prompt_func,
+    jit_option,
+)
+from ethstaker_deposit.utils.constants import (
+    DEFAULT_BUILDER_KEYS_FOLDER_NAME,
+    DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME,
+    DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
+    MNEMONIC_LANG_OPTIONS,
+)
+from ethstaker_deposit.utils.export_data import export_pq_registration_data_json
+from ethstaker_deposit.utils.intl import fuzzy_reverse_dict_lookup, load_text
+from ethstaker_deposit.utils.symlink import create_output_directory, warn_if_output_directory_symlink
+from ethstaker_deposit.utils.terminal import clear_terminal
+from ethstaker_deposit.utils.validation import normalize_input_list, validate_int_range
+
+FUNC_NAME = 'pq_registration'
+ROLE_CHOICES = ('validator', 'builder')
+JSON_ENTRY_KEYS = {
+    'validator': ('pubkey', 'index', 'sweep_threshold', 'consolidation_target', 'eb'),
+    'builder': ('pubkey', 'index'),
+}
+FROM_JSON_EXCLUSIVE_OPTIONS = ('bls_pubkeys', 'num_keys', 'sweep_thresholds', 'consolidation_targets')
+
+
+class JsonEntry(NamedTuple):
+    pubkey: bytes
+    account_index: int | None
+    sweep_threshold: int  # 0 for none
+    consolidation_target: bytes | None
+    effective_balance: int | None  # whole ETH, only for the consolidation check
+
+
+def _list_items(raw: str | None) -> list[str]:
+    return [item for item in normalize_input_list(raw) if item] if raw is not None and raw.strip() else []
+
+
+def _decode_bls_pubkey(item: str, error: str) -> bytes:
+    try:
+        decoded = decode_hex(item)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(error) from exc
+    if len(decoded) != BLS_PUBKEY_LENGTH:
+        raise ValidationError(error)
+    return decoded
+
+
+def _validate_bls_pubkeys(raw: str | None) -> list[bytes] | None:
+    items = _list_items(raw)
+    return [_decode_bls_pubkey(item, load_text(['err_invalid_bls_pubkey'], func=FUNC_NAME))
+            for item in items] or None
+
+
+def _validate_sweep_thresholds(raw: str | None) -> list[int] | None:
+    '''
+    Sweep thresholds in whole ETH, 0 for `0` or `none` (any case): no custom threshold.
+    '''
+    thresholds = []
+    for item in _list_items(raw):
+        try:
+            thresholds.append(0 if item.lower() == 'none' else validate_sweep_threshold(int(item)))
+        except ValueError as exc:
+            raise ValidationError(load_text(['err_invalid_sweep_threshold'], func=FUNC_NAME).format(
+                value=item, min=MIN_SWEEP_THRESHOLD, max=MAX_SWEEP_THRESHOLD)) from exc
+    return thresholds or None
+
+
+def _validate_consolidation_targets(raw: str | None) -> list[bytes | None] | None:
+    '''
+    Target BLS public keys, None for `none` or `self` (any case): the validator registers.
+    '''
+    error = load_text(['err_invalid_consolidation_target'], func=FUNC_NAME)
+    return [None if item.lower() in ('none', 'self') else _decode_bls_pubkey(item, error)
+            for item in _list_items(raw)] or None
+
+
+def _per_validator(values: list[Any] | None, num_keys: int, unset: Any, option: str) -> list[Any]:
+    '''
+    One value per validator from `values`: none given is `unset` for all, and a single value applies to all.
+    '''
+    if values is None:
+        return [unset] * num_keys
+    if len(values) == 1:
+        return values * num_keys
+    if len(values) != num_keys:
+        raise ValidationError(load_text(['err_list_length'], func=FUNC_NAME).format(
+            option=option, count=len(values), num_keys=num_keys))
+    return values
+
+
+def _json_error(where: str, reason: str, **kwargs: Any) -> ValidationError:
+    return ValidationError(load_text(['err_from_json'], func=FUNC_NAME).format(
+        where=where, reason=load_text(['from_json_errors', reason], func=FUNC_NAME).format(**kwargs)))
+
+
+def _check_keys(value: Any, allowed: tuple[str, ...], required: tuple[str, ...], where: str) -> None:
+    if not isinstance(value, dict):
+        raise _json_error(where, 'not_object')
+    for key in value:
+        if key not in allowed:
+            raise _json_error(f'{where}.{key}', 'unexpected_key', allowed=', '.join(allowed))
+    for key in required:
+        if key not in value:
+            raise _json_error(f'{where}.{key}', 'missing_key')
+
+
+def _json_pubkey(value: Any, where: str) -> bytes:
+    try:
+        return _decode_bls_pubkey(value, '')
+    except ValidationError:
+        raise _json_error(where, 'bad_pubkey') from None
+
+
+def _object_without_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    value: dict[str, Any] = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError(f'duplicate key {key!r}')
+        value[key] = item
+    return value
+
+
+def _reject_constant(name: str) -> None:
+    raise ValueError(f'{name} is not a number')
+
+
+def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int | None] | None:
+    '''
+    The role, entries and chain ID, if given, of a --from_json file. A file that breaks any rule is rejected,
+    never guessed at.
+    '''
+    if path is None:
+        return None
+    try:
+        with open(path, encoding='utf-8') as f:
+            document = json.load(f, object_pairs_hook=_object_without_duplicates, parse_constant=_reject_constant)
+    except (OSError, ValueError) as exc:  # ValueError: also bad JSON and bad UTF-8
+        raise ValidationError(load_text(['err_from_json_unreadable'], func=FUNC_NAME).format(
+            path=path, error=exc)) from exc
+    _check_keys(document, ('role', 'chain_id', 'data'), ('role', 'data'), '$')
+    role, data, chain_id = document['role'], document['data'], document.get('chain_id')
+    if role not in ROLE_CHOICES:
+        raise _json_error('$.role', 'bad_role')
+    if 'chain_id' in document and (type(chain_id) is not int or chain_id < 1):
+        raise _json_error('$.chain_id', 'bad_chain_id')
+    if not isinstance(data, list) or not data:
+        raise _json_error('$.data', 'bad_data')
+
+    entries = []
+    for position, item in enumerate(data):
+        where = f'$.data[{position}]'
+        _check_keys(item, JSON_ENTRY_KEYS[role], ('pubkey',), where)
+        pubkey = _json_pubkey(item['pubkey'], f'{where}.pubkey')
+        target = None
+        if 'consolidation_target' in item:
+            for key in ('index', 'sweep_threshold'):
+                if key in item:
+                    raise _json_error(f'{where}.{key}', 'with_target')
+            target = _json_pubkey(item['consolidation_target'], f'{where}.consolidation_target')
+            if target == pubkey:
+                raise _json_error(f'{where}.consolidation_target', 'self_target')
+        # type() rather than isinstance(): JSON true is not an index, nor a threshold
+        index = item.get('index')
+        if 'index' in item and (type(index) is not int or not 0 <= index < HARDENED_OFFSET):
+            raise _json_error(f'{where}.index', 'bad_index', max=HARDENED_OFFSET - 1)
+        threshold = item.get('sweep_threshold', 0)
+        if 'sweep_threshold' in item and (
+                type(threshold) is not int or not MIN_SWEEP_THRESHOLD <= threshold <= MAX_SWEEP_THRESHOLD):
+            raise _json_error(f'{where}.sweep_threshold', 'bad_threshold',
+                              min=MIN_SWEEP_THRESHOLD, max=MAX_SWEEP_THRESHOLD)
+        eb = item.get('eb')
+        if 'eb' in item and (type(eb) is not int or not MIN_EFFECTIVE_BALANCE <= eb <= MAX_EFFECTIVE_BALANCE):
+            raise _json_error(f'{where}.eb', 'bad_eb', min=MIN_EFFECTIVE_BALANCE, max=MAX_EFFECTIVE_BALANCE,
+                              assumed=ASSUMED_EFFECTIVE_BALANCE)
+        entries.append(JsonEntry(pubkey, index, threshold, target, eb))
+
+    # Indices are given for every registering entry or for none: a mix is two ways of choosing them
+    explicit = any(entry.account_index is not None for entry in entries)
+    consolidating = {entry.pubkey for entry in entries if entry.consolidation_target is not None}
+    pubkey_positions: dict[bytes, int] = {}
+    index_positions: dict[int, int] = {}
+    for position, entry in enumerate(entries):
+        where = f'$.data[{position}]'
+        if entry.pubkey in pubkey_positions:
+            raise _json_error(f'{where}.pubkey', 'duplicate_pubkey', first=pubkey_positions[entry.pubkey])
+        pubkey_positions[entry.pubkey] = position
+        if entry.consolidation_target is not None:
+            # A target that consolidates away never registers, so this consolidation would be ignored
+            if entry.consolidation_target in consolidating:
+                raise _json_error(f'{where}.consolidation_target', 'chained_target')
+        elif entry.account_index is not None:
+            if entry.account_index in index_positions:
+                raise _json_error(f'{where}.index', 'duplicate_index', first=index_positions[entry.account_index])
+            index_positions[entry.account_index] = position
+        elif explicit:
+            raise _json_error(f'{where}.index', 'missing_index')
+    return role, entries, chain_id
+
+
+def _json_uses_start_index(from_json: tuple[str, list[JsonEntry], int | None]) -> bool:
+    '''
+    Whether --start_index assigns the indices of a --from_json file: it registers and gives no index.
+    '''
+    registering = [entry for entry in from_json[1] if entry.consolidation_target is None]
+    return bool(registering) and all(entry.account_index is None for entry in registering)
+
+
+def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[bytes, int],
+                          effective_balances: dict[bytes, int]) -> list[str]:
+    '''
+    The notes for the user on what each target takes at the switchover, with `thresholds` of the validators that
+    register in this run and `effective_balances` known in whole ETH.
+    '''
+    sources: dict[bytes, list[bytes]] = {}
+    for source, target in pairs:
+        sources.setdefault(target, []).append(source)
+    notes = []
+    assumed = 0
+    for target, target_sources in sources.items():
+        members = [target, *target_sources]
+        missing = sum(member not in effective_balances for member in members)
+        assumed += missing
+        balances = [effective_balances.get(member, ASSUMED_EFFECTIVE_BALANCE) for member in members]
+        total = sum(balances)
+        shown = '0x' + target.hex()
+        # Assumes the reworked Izar fills a target up to its sweep threshold, then unregisters what does not fit and
+        # sweeps the rest; as merged, it skips a source over 8193 ETH
+        required = min(total, MAX_SWEEP_THRESHOLD)
+        threshold = thresholds.get(target)
+        if threshold is None:  # not in this run: the best it can be
+            notes.append(click.style(load_text(['msg_consolidation_external_target'], func=FUNC_NAME).format(
+                target=shown, total=required), fg='red', bold=True))
+            fill = MAX_SWEEP_THRESHOLD
+        elif threshold == 0:
+            # No threshold keeps the default of the target's type, which only its eb tells: 0x02 above 32 ETH
+            compounding = effective_balances.get(target, ASSUMED_EFFECTIVE_BALANCE) > ASSUMED_EFFECTIVE_BALANCE
+            fill = MAX_EFFECTIVE_BALANCE if compounding else ASSUMED_EFFECTIVE_BALANCE
+            notes.append(load_text(['msg_consolidation_default_threshold'], func=FUNC_NAME).format(
+                target=shown, kind='0x02' if compounding else '0x01', limit=fill, required=required,
+                max=MAX_SWEEP_THRESHOLD))
+        else:
+            fill = max(threshold, balances[0])  # the fork raises a threshold to the target's own effective balance
+            if not missing:
+                notes.append(load_text(['msg_consolidation_exact'], func=FUNC_NAME).format(
+                    target=shown, total=total, threshold=threshold))
+        estimate = max_consolidated_balance(balances)
+        # Rounded down: the most that is likely swept
+        swept = math.floor((estimate - fill) * 10) / 10
+        if total > fill:
+            notes.append(click.style(load_text(['msg_consolidation_over_max'], func=FUNC_NAME).format(
+                target=shown, total=total, excess=total - fill, limit=fill, swept=f'{swept:.1f}'),
+                fg='red', bold=True))
+        elif swept >= 0.1:
+            notes.append(click.style(load_text(['msg_consolidation_last_exited'], func=FUNC_NAME).format(
+                target=shown, total=total, estimate=f'{estimate:.2f}', apr=REWARD_APR_PERCENT, days=SWEEP_DAYS,
+                hysteresis=HYSTERESIS_UPWARD, limit=fill, swept=f'{swept:.1f}'), fg='red', bold=True))
+    if pairs:
+        notes.append(load_text(['msg_consolidation_balance'], func=FUNC_NAME).format(max=MAX_SWEEP_THRESHOLD))
+    if assumed:
+        notes.append(load_text(['msg_consolidation_assumed'], func=FUNC_NAME).format(
+            count=assumed, eb=ASSUMED_EFFECTIVE_BALANCE, max=MAX_SWEEP_THRESHOLD))
+    return notes
+
+
+def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
+    '''
+    The one existing leanXMSS keystore of each credential in `folder`, by the name its export gives it.
+    '''
+    filefolders = []
+    for credential in credentials.credentials:
+        pattern = f'keystore-{credential._keystore_target(pq=True)[2].replace("/", "_")}-*.json'
+        matches = glob.glob(pattern, root_dir=folder)
+        if not matches:
+            raise ValidationError(load_text(['err_pq_keystore_missing'], func=FUNC_NAME).format(
+                path=os.path.join(folder, pattern)))
+        if len(matches) > 1:
+            raise ValidationError(load_text(['err_pq_keystore_ambiguous'], func=FUNC_NAME).format(
+                path=os.path.join(folder, pattern)))
+        filefolders.append(os.path.join(folder, matches[0]))
+    return filefolders
+
+
+@click.command(
+    name='pq-registration',
+    help=load_text(['arg_pq_registration', 'help'], func=FUNC_NAME),
+)
+@chain_arguments_decorator(FUNC_NAME, __file__, 'arg_chain')
+@jit_option(
+    callback=captive_prompt_callback(
+        lambda value, _: parse_role(value),
+        choice_prompt_func(lambda: load_text(['arg_role', 'prompt'], func=FUNC_NAME), ROLE_CHOICES),
+        default='validator',
+        prompt_if=lambda ctx, param, value: ctx.params.get('from_json') is None,
+    ),
+    default='validator',
+    help=lambda: load_text(['arg_role', 'help'], func=FUNC_NAME),
+    param_decls='--role',
+    prompt=False,
+    type=str,
+)
+@jit_option(
+    # Eager: a bad file fails before any prompt, and the other options' callbacks can see it
+    callback=lambda ctx, param, value: _load_from_json(value),
+    default=None,
+    help=lambda: load_text(['arg_from_json', 'help'], func=FUNC_NAME),
+    is_eager=True,
+    param_decls='--from_json',
+    prompt=False,
+    type=click.Path(exists=True, file_okay=True, dir_okay=False),
+)
+@jit_option(
+    callback=lambda ctx, param, value: (
+        fuzzy_reverse_dict_lookup(value, MNEMONIC_LANG_OPTIONS) if value else None
+    ),
+    default=None,
+    help=lambda: load_text(['arg_mnemonic_language', 'help'], func=FUNC_NAME),
+    param_decls='--mnemonic_language',
+    prompt=False,
+    type=str,
+)
+@jit_option(
+    callback=lambda ctx, param, value: (
+        validate_mnemonic(mnemonic=value, language=ctx.params.get('mnemonic_language')) if value else None
+    ),
+    default=None,
+    help=lambda: load_text(['arg_mnemonic', 'help'], func=FUNC_NAME),
+    param_decls='--mnemonic',
+    prompt=False,
+    type=str,
+)
+@jit_option(
+    default='',
+    help=lambda: load_text(['arg_mnemonic_password', 'help'], func=FUNC_NAME),
+    hidden=True,
+    param_decls='--mnemonic_password',
+    prompt=False,
+    type=str,
+)
+@jit_option(
+    callback=lambda ctx, param, value: _validate_bls_pubkeys(value),
+    default=None,
+    help=lambda: load_text(['arg_bls_pubkeys', 'help'], func=FUNC_NAME),
+    param_decls='--bls_pubkeys',
+    prompt=False,
+    type=str,
+)
+@jit_option(
+    callback=captive_prompt_callback(
+        lambda num, _: validate_int_range(num, 0, HARDENED_OFFSET),
+        lambda: load_text(['arg_start_index', 'prompt'], func=FUNC_NAME),
+        default='0',
+        prompt_if=lambda ctx, param, value: (
+            ctx.params.get('from_json') is None or _json_uses_start_index(ctx.params['from_json'])),
+    ),
+    default=0,
+    help=lambda: load_text(['arg_start_index', 'help'], func=FUNC_NAME),
+    param_decls='--start_index',
+    prompt=False,
+)
+@jit_option(
+    callback=captive_prompt_callback(
+        lambda num, _: validate_int_range(num, 1, HARDENED_OFFSET),
+        lambda: load_text(['arg_num_keys', 'prompt'], func=FUNC_NAME),
+        default='1',
+        prompt_if=lambda ctx, param, val: ctx.params.get('bls_pubkeys') is None and ctx.params.get('from_json') is None,
+    ),
+    default=1,
+    help=lambda: load_text(['arg_num_keys', 'help'], func=FUNC_NAME),
+    param_decls='--num_keys',
+    prompt=False,
+)
+@jit_option(
+    callback=captive_prompt_callback(
+        lambda value, _: _validate_sweep_thresholds(value),
+        lambda: load_text(['arg_sweep_thresholds', 'prompt'], func=FUNC_NAME),
+        default='none',
+        prompt_if=lambda ctx, param, value: (
+            ctx.params.get('role') == 'validator' and ctx.params.get('from_json') is None),
+    ),
+    default=None,
+    help=lambda: load_text(['arg_sweep_thresholds', 'help'], func=FUNC_NAME).format(
+        min=MIN_SWEEP_THRESHOLD, max=MAX_SWEEP_THRESHOLD),
+    param_decls='--sweep_thresholds',
+    prompt=False,  # the callback handles the prompt
+    type=str,
+)
+@jit_option(
+    callback=captive_prompt_callback(
+        lambda value, _: _validate_consolidation_targets(value),
+        lambda: load_text(['arg_consolidation_targets', 'prompt'], func=FUNC_NAME),
+        default='none',
+        prompt_if=lambda ctx, param, value: (
+            ctx.params.get('role') == 'validator' and ctx.params.get('from_json') is None),
+    ),
+    default=None,
+    help=lambda: load_text(['arg_consolidation_targets', 'help'], func=FUNC_NAME),
+    param_decls='--consolidation_targets',
+    prompt=False,  # the callback handles the prompt
+    type=str,
+)
+@jit_option(
+    callback=lambda ctx, param, value: (
+        validate_int_range(value, 1, XMSS_MAX_LEAVES + 1) if value is not None else None
+    ),
+    default=None,
+    help=lambda: load_text(['arg_devnet_leanxmss_leaves', 'help'], func=FUNC_NAME),
+    param_decls='--devnet_leanxmss_leaves',
+    prompt=False,
+)
+@jit_option(
+    default=os.getcwd(),
+    help=lambda: load_text(['arg_folder', 'help'], func=FUNC_NAME),
+    param_decls='--folder',
+    type=click.Path(exists=True, file_okay=False, dir_okay=True),
+)
+@jit_option(
+    default=None,
+    help=lambda: load_text(['arg_pq_registrations_folder', 'help'], func=FUNC_NAME),
+    param_decls='--pq_registrations_folder',
+    type=click.Path(exists=True, file_okay=False, dir_okay=True),
+)
+@jit_option(
+    default=None,
+    help=lambda: load_text(['arg_pq_keystores_folder', 'help'], func=FUNC_NAME),
+    param_decls='--pq_keystores_folder',
+    type=click.Path(exists=True, file_okay=False, dir_okay=True),
+)
+@keystore_password_option
+@click.pass_context
+def pq_registration(
+    ctx: click.Context,
+    chain_setting: BaseChainSetting,
+    role: str,
+    from_json: tuple[str, list[JsonEntry], int | None] | None,
+    mnemonic_language: str | None,
+    mnemonic: str | None,
+    mnemonic_password: str,
+    bls_pubkeys: list[bytes] | None,
+    start_index: int,
+    num_keys: int,
+    sweep_thresholds: list[int] | None,
+    consolidation_targets: list[bytes | None] | None,
+    devnet_leanxmss_leaves: int | None,
+    folder: str,
+    pq_registrations_folder: str | None,
+    pq_keystores_folder: str | None,
+    keystore_password: str,
+    **kwargs: Any,
+) -> None:
+    _require_lean_pq()
+    validate_pq_registration_setting(chain_setting, devnet_leanxmss_leaves)
+    if from_json is not None:
+        json_role, json_entries, json_chain_id = from_json
+        if json_chain_id is not None and json_chain_id != chain_setting.CHAIN_ID:
+            raise ValidationError(load_text(['err_from_json_chain_id'], func=FUNC_NAME).format(
+                json_chain_id=json_chain_id, network=chain_setting.NETWORK_NAME, chain_id=chain_setting.CHAIN_ID))
+        if ctx.get_parameter_source('role') != click.core.ParameterSource.DEFAULT and role != json_role:
+            raise ValidationError(load_text(['err_from_json_role'], func=FUNC_NAME).format(
+                role=role, json_role=json_role))
+        role = json_role
+        for name in FROM_JSON_EXCLUSIVE_OPTIONS:
+            if ctx.get_parameter_source(name) != click.core.ParameterSource.DEFAULT:
+                raise ValidationError(load_text(['err_from_json_option'], func=FUNC_NAME).format(option='--' + name))
+        if (ctx.get_parameter_source('start_index') != click.core.ParameterSource.DEFAULT
+                and any(entry.account_index is not None for entry in json_entries)):
+            raise ValidationError(load_text(['err_from_json_start_index'], func=FUNC_NAME))
+    if role == 'builder' and (sweep_thresholds is not None or consolidation_targets is not None):
+        raise ValidationError(load_text(['err_builder_options'], func=FUNC_NAME))
+    if mnemonic is None:
+        if config.non_interactive:
+            raise ValidationError(load_text(['err_missing_mnemonic'], func=FUNC_NAME))
+        raw_mnemonic = click.prompt(load_text(['arg_mnemonic', 'prompt'], func=FUNC_NAME))
+        mnemonic = validate_mnemonic(mnemonic=raw_mnemonic, language=mnemonic_language)
+
+    if not config.non_interactive:
+        clear_terminal()
+        click.echo(RHINO_0)
+    click.echo(load_text(['msg_pq_creation'], func=FUNC_NAME))
+    if from_json is not None and from_json[2] is None:
+        # After the screen is cleared, so that it stays visible
+        click.echo(load_text(['msg_from_json_no_chain_id'], func=FUNC_NAME).format(
+            network=chain_setting.NETWORK_NAME, chain_id=chain_setting.CHAIN_ID), err=True)
+
+    def credentials_for(indices: list[int]) -> list[Credential]:
+        return CredentialList.from_mnemonic(
+            mnemonic=mnemonic,
+            mnemonic_password=mnemonic_password,
+            num_keys=len(indices),
+            amounts=[0] * len(indices),  # registrations make no deposits
+            chain_setting=chain_setting,
+            start_index=start_index,
+            hex_withdrawal_address=None,
+            is_builder=role == 'builder',
+            devnet_leanxmss_leaves=devnet_leanxmss_leaves,
+            indices=indices,
+        ).credentials if indices else []
+
+    # Both inputs come to the same: (credential, BLS pubkey, sweep threshold) per registration, and
+    # (BLS pubkey, target) per consolidation
+    if from_json is None:
+        num_keys = len(bls_pubkeys) if bls_pubkeys is not None else num_keys
+        credentials = credentials_for(list(range(start_index, start_index + num_keys)))
+        pubkeys = bls_pubkeys or [credential.signing_pk for credential in credentials]
+        targets = _per_validator(consolidation_targets, num_keys, None, '--consolidation_targets')
+        # A validator registers when it has no target, or targets itself; otherwise it consolidates into its target
+        registering = [target is None or target == pubkey for pubkey, target in zip(pubkeys, targets)]
+        if sweep_thresholds is not None and len(sweep_thresholds) == 1:  # one for all registering validators
+            thresholds = [sweep_thresholds[0] if registers else 0 for registers in registering]
+        else:
+            thresholds = _per_validator(sweep_thresholds, num_keys, 0, '--sweep_thresholds')
+        for index, (registers, threshold) in enumerate(zip(registering, thresholds)):
+            if not registers and threshold != 0:
+                raise ValidationError(load_text(['err_threshold_on_consolidation'], func=FUNC_NAME).format(
+                    index=start_index + index))
+        registrants = [registrant for registrant, registers in zip(zip(credentials, pubkeys, thresholds), registering)
+                       if registers]
+        consolidation_pairs = [(pubkey, target) for pubkey, target, registers in zip(pubkeys, targets, registering)
+                               if not registers and target is not None]
+    else:
+        # A consolidating entry keeps its position, so its index is skipped, as with the options
+        registering_entries = [(position, entry) for position, entry in enumerate(json_entries)
+                               if entry.consolidation_target is None]
+        indices = [start_index + position if entry.account_index is None else entry.account_index
+                   for position, entry in registering_entries]
+        registrants = [(credential, entry.pubkey, entry.sweep_threshold)
+                       for credential, (_, entry) in zip(credentials_for(indices), registering_entries)]
+        consolidation_pairs = [(entry.pubkey, entry.consolidation_target) for entry in json_entries
+                               if entry.consolidation_target is not None]
+        registering = [entry.consolidation_target is None for entry in json_entries]
+    # The file lists every registration first: a consolidation given before one in the input is moved
+    reordered = registering != sorted(registering, reverse=True)
+
+    consolidation_notes = _check_consolidations(
+        consolidation_pairs, {pubkey: threshold for _, pubkey, threshold in registrants},
+        {} if from_json is None else {entry.pubkey: entry.effective_balance for entry in from_json[1]
+                                      if entry.effective_balance is not None})
+
+    registrant_list = CredentialList([credential for credential, _, _ in registrants])
+    if registrants and pq_keystores_folder is not None:
+        warn_if_output_directory_symlink(pq_keystores_folder)  # their signing protection files are written there
+        keystore_filefolders = _find_pq_keystores(pq_keystores_folder, registrant_list)
+        if not registrant_list.verify_keystores(keystore_filefolders, keystore_password, pq=True):
+            raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
+
+    # After the input checks, so an error leaves no folder, and before the keys are built, which can take hours, so
+    # a warning about it comes first
+    out_folder = os.path.join(pq_registrations_folder or folder, DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME)
+    create_output_directory(out_folder)
+
+    registrations: list[dict[str, Any]] = []
+    keystore_folder = None
+    if registrants:
+        if pq_keystores_folder is None:
+            keystore_folder = os.path.join(
+                folder, DEFAULT_BUILDER_KEYS_FOLDER_NAME if role == 'builder' else DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
+            create_output_directory(keystore_folder)
+            exported = export_leanxmss_keystores(registrant_list, keystore_password, keystore_folder, time.time())
+            if exported is None:  # it has said why
+                raise ValidationError("No leanXMSS keystores were created.")
+            keystore_filefolders = exported
+
+        # A full validator's VRF tree takes minutes: time it as a leanXMSS key is, and run one per core
+        key_seconds = None
+        if role == 'validator' and devnet_leanxmss_leaves is None:
+            key_seconds = leanxmss_key_seconds(vrf=True)
+        registrations = run_key_jobs(_pq_registration_builder, [{
+            'credential': credential,
+            'keystore_filefolder': keystore_filefolder,
+            'bls_pubkey': pubkey,
+            'sweep_threshold': threshold,
+        } for (credential, pubkey, threshold), keystore_filefolder in zip(registrants, keystore_filefolders)],
+            load_text(['msg_registration_creation'], func=FUNC_NAME), key_seconds)
+    # Consolidations carry no PQ material: nothing to build or sign
+    consolidations = [pq_consolidation_entry(pubkey, target, chain_setting) for pubkey, target in consolidation_pairs]
+    # Registrations first: the consensus layer ignores a consolidation into a target not yet registered
+    entries = registrations + consolidations
+
+    reg_file = export_pq_registration_data_json(out_folder, time.time(), entries)
+    if not verify_pq_registration_data_json(reg_file, entries, chain_setting):
+        raise ValidationError(load_text(['err_verify_registration'], func=FUNC_NAME))
+
+    if keystore_folder is not None:
+        click.echo(load_text(['msg_keystores_success'], func=FUNC_NAME) + keystore_folder)
+    click.echo(load_text(['msg_creation_success'], func=FUNC_NAME) + out_folder)
+    if consolidations:
+        if reordered:
+            click.echo(load_text(['msg_consolidation_reordered'], func=FUNC_NAME))
+        click.echo(load_text(['msg_consolidation_order'], func=FUNC_NAME))
+        for note in consolidation_notes:
+            click.echo('\n' + note)
+    if registrations:
+        frame = '!' * 72
+        files = '\n'.join(signing_protection_path(path) for path in keystore_filefolders)
+        warning = load_text(['msg_leaf_used_warning'], func=FUNC_NAME).format(files=files)
+        click.secho(f"\n{frame}\n{warning}\n{frame}", fg='red', bold=True)
+    if not config.non_interactive:
+        click.pause(load_text(['msg_pause'], func=FUNC_NAME))

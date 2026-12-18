@@ -1,0 +1,115 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "검증자 또는 빌더용 ERC-8519 양자내성 keystore 및 EIP-8483 사전 등록 calldata를 생성합니다."
+    },
+    "arg_role": {
+      "help": "등록할 역할: 'validator'(VRF 루트가 포함된 80바이트 pq_data) 또는 'builder'(VRF 없는 40바이트 pq_data).",
+      "prompt": "등록할 역할을 선택하세요"
+    },
+    "arg_from_json": {
+      "help": "전체 배치를 기술하는 JSON 파일입니다: 역할, 그리고 각 항목마다 BLS 공개 키와 선택적 인덱스, 스윕 임계값, 통합 대상 또는 유효 잔액(eb). --bls_pubkeys, --num_keys, --sweep_thresholds 및 --consolidation_targets를 대체합니다. 형식은 문서를 참조하십시오."
+    },
+    "arg_mnemonic_language": {
+      "help": "BIP-39 니모닉 언어입니다."
+    },
+    "arg_mnemonic": {
+      "help": "ERC-8517 PQ 시드(및 --bls_pubkeys가 제공되지 않은 경우 일치하는 BLS 공개 키)를 파생하는 데 사용하는 기존 BIP-39 니모닉입니다.",
+      "prompt": "공백(\" \")으로 구분하여 니모닉을 입력하세요"
+    },
+    "arg_mnemonic_password": {
+      "help": "선택적 BIP-39 니모닉 암호문구입니다(keystore 비밀번호가 아님)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "PQ 등록을 연결할 48바이트 BLS 공개 키의 쉼표 또는 공백 구분 목록입니다."
+    },
+    "arg_start_index": {
+      "help": "시작 ERC-8517 계정 인덱스입니다(공유 니모닉 재사용 시 일치하는 ERC-2334 검증자/빌더 인덱스).",
+      "prompt": "시작 계정 인덱스를 입력하세요"
+    },
+    "arg_num_keys": {
+      "help": "공유 니모닉에서 BLS 공개 키를 파생할 때 생성할 검증자 또는 빌더 PQ 등록 수입니다.",
+      "prompt": "생성할 PQ 등록 수를 입력하세요"
+    },
+    "arg_sweep_thresholds": {
+      "help": "각 검증자의 사용자 지정 스윕 임계값(정수 ETH, {min}~{max})을 순서대로 쉼표나 공백으로 구분해 지정합니다. 0 또는 none은 임계값을 설정하지 않습니다. 값을 하나만 주면 등록하는 모든 검증자에 적용됩니다. 체인은 또한 검증자의 유효 잔액 이상의 임계값을 요구하지만, 이 오프라인 도구는 이를 확인할 수 없습니다.",
+      "prompt": "각 검증자의 사용자 지정 스윕 임계값을 ETH 단위로 쉼표로 구분해 입력하거나 모두에 하나를 입력하십시오(없으면 none)"
+    },
+    "arg_consolidation_targets": {
+      "help": "포스트 양자 전환 시 각 검증자가 통합될 검증자의 BLS 공개 키를 순서대로 쉼표나 공백으로 구분해 지정합니다. none, self 또는 검증자 자신의 키는 대신 PQ 키를 등록한다는 뜻입니다. 값을 하나만 주면 모든 검증자에 적용되어, 대상 자신이 그중에 있으면 등록하고 나머지는 그 대상으로 통합됩니다. 통합되는 검증자에는 PQ 키도 스윕 임계값도 필요 없습니다.",
+      "prompt": "각 검증자가 통합될 BLS 공개 키를 쉼표로 구분해 입력하거나 모두에 하나를 입력하십시오(모두 등록하려면 none)"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "devnet 전용(--devnet_chain_setting 필요): 빠른 테스트를 위해 처음 N개 리프에 대해 가지치기된 XMSS/VRF 트리를 구축합니다."
+    },
+    "arg_folder": {
+      "help": "leanXMSS 키스토어와 트리 캐시를 위한 validator_keys(또는 builder_keys) 폴더를 만들 폴더입니다."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "등록 파일을 위한 pq_registrations 폴더를 만들 폴더입니다. 기본값은 --folder입니다."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "키를 다시 생성하는 대신(몇 시간 소요) 등록할, 이 니모닉의 기존 leanXMSS 키스토어와 트리 캐시 폴더입니다(예: new-mnemonic의 validator_keys 폴더). --keystore_password가 그 비밀번호입니다."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "EIP-8483 PQ 등록 calldata를 생성할 네트워크입니다.",
+        "prompt": "네트워크/체인 이름(메인넷 또는 테스트넷)을 선택하세요"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "사용자 지정 devnet JSON 설정(--chain을 재정의하며 PQ 등록에는 chain_id가 포함되어야 합니다)."
+      }
+    },
+    "msg_pq_creation": "\n양자내성 등록 파일을 생성하고 있습니다.",
+    "msg_creation_success": "\n성공!\nPQ 등록 파일은 다음 위치에 있습니다: ",
+    "msg_pause": "\n\n아무 키나 누르세요.",
+    "err_invalid_bls_pubkey": "유효하지 않은 BLS 공개 키입니다: 48바이트 16진수가 필요합니다.",
+    "err_missing_mnemonic": "비대화형 모드에서는 --mnemonic이 필요합니다.",
+    "err_verify_registration": "생성된 pq_registration_data-*.json 파일 검증에 실패했습니다.",
+    "msg_registration_creation": "PQ 등록에 서명하는 중:\t",
+    "msg_keystores_success": "\nleanXMSS 키스토어와 트리 캐시 위치: ",
+    "msg_leaf_used_warning": "중요: 각 등록은 해당 leanXMSS 키의 사용되지 않은 리프로 서명됩니다.\n그 리프는 이제 사용되었습니다. 검증자 클라이언트나 다른 서명자가 이 키의\n사용된 리프로 다시 서명하지 않도록 하십시오. 같은 리프로 두 번 서명하면 키가\n노출될 수 있습니다.\n\n사용된 리프는 각 키의 EIP-8559 서명 보호 파일에 기록되어 있습니다:\n{files}\n키를 검증자 클라이언트나 서명자로 가져올 때는 항상 이 파일도 함께\n가져오십시오.",
+    "err_pq_keystore_missing": "leanXMSS 키스토어를 찾을 수 없습니다: {path}",
+    "err_pq_keystore_ambiguous": "leanXMSS 키스토어가 둘 이상 있습니다. 하나만 남기십시오: {path}",
+    "err_verify_keystores": "leanXMSS 키스토어를 검증하지 못했습니다: --keystore_password가 틀렸거나, 이 니모닉의 키스토어가 아니거나, 트리 캐시가 일치하지 않습니다.",
+    "msg_consolidation_reordered": "\n출력 파일은 모든 등록을 통합보다 먼저 나열하므로 입력 순서와 다릅니다. 대상이 아직 등록되지 않았으면 통합은 무시되고, 대신 원본 검증자가 종료됩니다.",
+    "msg_consolidation_order": "\n통합보다 먼저 등록을 제출하고 포함될 때까지 기다리십시오. 처리 시점에 대상이 활성 상태이고 이미 등록되어 있지 않으면 통합은 무시되고, 대신 원본 검증자가 종료됩니다.",
+    "err_invalid_sweep_threshold": "잘못된 스윕 임계값 {value}: {min}~{max}의 정수 ETH, 또는 0이나 none이어야 합니다.",
+    "err_invalid_consolidation_target": "잘못된 통합 대상: 16진수 48바이트 BLS 공개 키, none 또는 self여야 합니다.",
+    "err_list_length": "{option}에 값이 {count}개 있습니다. 하나, 또는 {num_keys}개 검증자마다 하나씩 지정하십시오.",
+    "err_threshold_on_consolidation": "검증자 {index}은(는) 다른 검증자로 통합되므로 스윕 임계값을 가질 수 없습니다. none을 지정하십시오.",
+    "err_builder_options": "--sweep_thresholds와 --consolidation_targets는 검증자 전용입니다.",
+    "msg_consolidation_over_max": "경고: {target}와(과) 여기로 통합되는 검증자의 유효 잔액은 {total} ETH로, 전환 시 대상이 받는 {limit} ETH(대상의 스윕 임계값)보다 {excess} ETH 많습니다. 들어가지 못하는 검증자는 등록이 해제되고, 잔액 중 들어가지 못한 부분은 각자의 출금 주소로 보내집니다: 유효 잔액 {excess} ETH, 아직 스윕되지 않은 보상을 포함하면 총 최대 약 {swept} ETH입니다.",
+    "msg_consolidation_default_threshold": "{target}에는 스윕 임계값이 없으므로 {kind} 검증자의 기본값인 {limit} ETH를 유지하며, 전환 시 그 이상은 받지 않습니다. 유형은 eb로 판단합니다: 32 ETH 초과면 0x02, 그 외는 0x01입니다. 여기로 통합되는 검증자를 받을 수 있도록 최소 {required} ETH, 최대 {max}의 스윕 임계값을 지정하십시오.",
+    "msg_consolidation_exact": "{target}(으)로 통합: 합계 {total} ETH, 스윕 임계값 {threshold} ETH.",
+    "msg_consolidation_external_target": "경고: {target}은(는) 이번 실행에서 등록되지 않습니다. 대상 자체의 사전 등록을 반드시 먼저 제출하고 포함되어야 합니다. 그렇지 않으면 여기로의 모든 통합이 무시되고, 대신 원본 검증자가 종료됩니다. 여기로 통합되는 검증자와 합쳐 약 {total} ETH를 보유하게 됩니다. 스윕 임계값이 최소 그 값 이상인지 확인하십시오.",
+    "msg_consolidation_assumed": "검증자 {count}개에 유효 잔액(eb)이 지정되지 않아 {eb} ETH의 유형 1(0x01) 검증자로 간주했습니다. 유형 2(0x02) 검증자를 통합한다면 어떤 대상도 {max} ETH를 넘지 않도록 하십시오.",
+    "msg_consolidation_balance": "전환 시에는 통합되는 각 검증자의 정수 ETH 유효 잔액만이 아니라 잔액 전체가 대상의 스윕 임계값(최대 {max} ETH)까지 대상으로 옮겨집니다. 들어가지 못하는 검증자는 대신 등록이 해제되며, 잔액 중 들어가지 못한 부분은 출금 주소로 보내집니다.",
+    "msg_consolidation_last_exited": "경고: {target}와(과) 여기로 통합되는 검증자의 유효 잔액은 {total} ETH이며, 아직 스윕되지 않은 보상을 포함하면 최대 약 {estimate} ETH입니다({days}일 스윕 기준 APR {apr}%, 유효 잔액이 최대치 미만인 검증자는 스윕되지 않으므로 최대 {hysteresis} ETH 추가). 이는 전환 시 대상이 받는 {limit} ETH(대상의 스윕 임계값)를 초과합니다. 마지막으로 통합되는 검증자는 등록이 해제될 가능성이 높으며, 전환 시점에 검증자들이 보유한 금액에 따라 최대 {swept} ETH가 그 출금 주소로 보내집니다.",
+    "err_from_json_unreadable": "--from_json 파일 {path}을(를) 읽을 수 없습니다: {error}",
+    "err_from_json": "{where}에서 --from_json 파일이 유효하지 않습니다: {reason}",
+    "err_from_json_option": "{option}은(는) --from_json과 함께 사용할 수 없습니다: 파일이 전체 배치를 기술합니다.",
+    "err_from_json_start_index": "--start_index는 항목에 index를 지정하는 --from_json 파일과 함께 사용할 수 없습니다: 둘은 인덱스를 선택하는 서로 다른 방법입니다.",
+    "err_from_json_role": "--role {role}이(가) --from_json 파일의 역할 \"{json_role}\"과(와) 충돌합니다.",
+    "err_from_json_chain_id": "--from_json 파일은 체인 ID {json_chain_id}용이지만, 선택한 네트워크 {network}의 체인 ID는 {chain_id}입니다.",
+    "msg_from_json_no_chain_id": "\n--from_json 파일에 chain_id가 없습니다. 등록 데이터는 {network}(체인 ID {chain_id})용으로 생성됩니다. 확인되도록 하려면 파일에 \"chain_id\": {chain_id}를 추가하세요.",
+    "from_json_errors": {
+      "not_object": "JSON 객체여야 합니다.",
+      "unexpected_key": "예상치 못한 키입니다. 허용되는 키: {allowed}.",
+      "missing_key": "필수 키가 없습니다.",
+      "bad_role": "\"validator\" 또는 \"builder\"여야 합니다.",
+      "bad_chain_id": "양의 정수여야 합니다: 네트워크의 EIP-155 체인 ID. 확인을 건너뛰려면 키를 생략하세요.",
+      "bad_data": "비어 있지 않은 항목 배열이어야 합니다.",
+      "bad_pubkey": "16진수 48바이트 BLS 공개 키여야 합니다.",
+      "bad_index": "0~{max}의 정수여야 합니다.",
+      "bad_threshold": "{min}~{max}의 정수(정수 ETH)여야 합니다. 사용자 지정 스윕 임계값을 두지 않으려면 키를 생략하십시오.",
+      "with_target": "consolidation_target과 함께 사용할 수 없습니다: 통합되는 검증자에는 PQ 키도 스윕 임계값도 필요 없습니다.",
+      "self_target": "검증자는 자기 자신으로 통합될 수 없습니다. 등록하려면 consolidation_target을 생략하십시오.",
+      "chained_target": "이 대상은 같은 파일의 다른 검증자로 통합되므로 등록되지 않으며 통합은 무시됩니다.",
+      "duplicate_pubkey": "$.data[{first}]와 같은 공개 키입니다.",
+      "duplicate_index": "$.data[{first}]와 같은 index입니다.",
+      "missing_index": "index가 없습니다. 등록하는 모든 항목에 index를 지정하거나, 아무 항목에도 지정하지 마십시오.",
+      "bad_eb": "{min}~{max}의 정수여야 합니다: 검증자의 유효 잔액(정수 ETH). {assumed} ETH로 간주하려면 키를 생략하십시오."
+    }
+  }
+}

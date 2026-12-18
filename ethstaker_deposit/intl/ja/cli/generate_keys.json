@@ -10,7 +10,7 @@
         "prompt": "(mainnet または testnet) ネットワーク/チェーン名を選択してください"
       },
       "arg_devnet_chain_setting": {
-        "help": "[DEVNET ONLY] 特定の GENESIS_FORK_VERSION 値を設定します。network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、multiplier、min_activation_amount、min_deposit_amount のキーを含むオブジェクトの JSON 文字列を指定してください。settings.py にあるものと同様です。選択したチェーンの設定は上書きされます。multiplier は JSON の整数、min_activation_amount と min_deposit_amount は JSON の数値で、引用符なしで指定する必要があります。"
+        "help": "[DEVNET ONLY] 特定の GENESIS_FORK_VERSION 値を設定します。network_name、genesis_fork_version、exit_fork_version、genesis_validator_root、chain_id、multiplier、min_activation_amount、min_deposit_amount のキーを含むオブジェクトの JSON 文字列を指定してください。settings.py にあるものと同様です。選択したチェーンの設定は上書きされます。multiplier は JSON の整数、min_activation_amount と min_deposit_amount は JSON の数値で、引用符なしで指定する必要があります。"
       }
     },
     "keystore_password": {
@@ -38,6 +38,10 @@
     },
     "arg_pbkdf2": {
       "help": "生成されたキーストアファイルに scrypt ではなく pbkdf2 ハッシュ関数を使用します。 "
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "[DEVNET ONLY] リーフ 0 から N-1 に限定した leanXMSS 鍵を、数時間ではなく数秒で生成します。その公開鍵は仕様のものではないため、それに合わせて設定された devnet でのみ機能します。環境変数 DEVNET_LEANXMSS_LEAVES でも設定できます。Ethereum メインネットでは使用できません。",
+      "prompt": "devnet 鍵の leanXMSS リーフ数を入力してください"
     }
   },
   "generate_keys": {
@@ -46,5 +50,13 @@
     "msg_pause": "\n任意のキーを押してください。",
     "err_verify_keystores": "キーストアの確認に失敗しました。",
     "err_verify_deposit": "入金データ JSON ファイルの確認に失敗しました。"
+  },
+  "export_leanxmss_keystores": {
+    "msg_unavailable": "\nleanXMSS キーストアは作成されませんでした: leanXMSS ライブラリ (py-lean-pq) はこのプラットフォームでは利用できません。",
+    "msg_no_avx2": "\nleanXMSS キーストアは作成されませんでした: leanXMSS ライブラリ (py-lean-pq) には AVX2 と PCLMULQDQ に対応した CPU が必要ですが、この CPU は対応していません。",
+    "msg_unsupported": "\nleanXMSS キーストアは作成されませんでした: ERC-8517 では、チェーン ID が 1 から 2147483647 の間で、鍵のインデックスが 2147483648 未満である必要があります。",
+    "msg_full_keygen": "\n警告: 各キーストアの leanXMSS 公開鍵の生成には数時間かかります: {cores} 個の CPU コアで {num_keys} 個の鍵に約 {time}、メモリは最大で約 {gb} GB。一時停止や再開はできません。BLS キーストアと入金データは上記ですでに書き込まれています。devnet の場合は、ここで中止し、代わりに --devnet_leanxmss_leaves を使用してください。",
+    "msg_devnet_keygen": "\n警告: DEVNET 専用の leanXMSS キーストアを作成しています。その鍵は限定されており、公開鍵は仕様のものではありません。",
+    "err_verify_keystores": "leanXMSS キーストアの確認に失敗しました。"
   }
 }

@@ -1,0 +1,115 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "为验证者或构建者生成 ERC-8519 后量子密钥库以及 EIP-8483 预注册 calldata。"
+    },
+    "arg_role": {
+      "help": "要注册的角色：'validator'（带 VRF 根的 80 字节 pq_data）或 'builder'（无 VRF 的 40 字节 pq_data）。",
+      "prompt": "请选择要注册的角色"
+    },
+    "arg_from_json": {
+      "help": "描述整个批次的 JSON 文件：角色，以及每个条目的 BLS 公钥和可选的索引、清扫阈值、合并目标或有效余额（eb）。取代 --bls_pubkeys、--num_keys、--sweep_thresholds 和 --consolidation_targets。其格式请参阅文档。"
+    },
+    "arg_mnemonic_language": {
+      "help": "BIP-39 助记词的语言。"
+    },
+    "arg_mnemonic": {
+      "help": "用于派生 ERC-8517 PQ 种子（以及除非提供 --bls_pubkeys 否则对应的 BLS 公钥）的现有 BIP-39 助记词。",
+      "prompt": "请输入您的助记词，以空格（\" \"）分隔"
+    },
+    "arg_mnemonic_password": {
+      "help": "可选的 BIP-39 助记词口令（不是密钥库密码）。"
+    },
+    "arg_bls_pubkeys": {
+      "help": "以逗号或空格分隔的 48 字节 BLS 公钥列表，用于绑定 PQ 注册。"
+    },
+    "arg_start_index": {
+      "help": "起始 ERC-8517 账户索引（复用共享助记词时也对应 ERC-2334 验证者/构建者索引）。",
+      "prompt": "请输入起始账户索引"
+    },
+    "arg_num_keys": {
+      "help": "从共享助记词派生 BLS 公钥时，要生成的验证者或构建者 PQ 注册数量。",
+      "prompt": "您希望生成多少个 PQ 注册？"
+    },
+    "arg_sweep_thresholds": {
+      "help": "每个验证者的自定义清扫阈值（整数 ETH，{min} 至 {max}），按顺序，以逗号或空格分隔；0 或 none 表示不设阈值。只给一个值时适用于每个注册的验证者。链上还要求阈值不低于该验证者的有效余额，而此离线工具无法检查这一点。",
+      "prompt": "请为每个验证者输入以 ETH 为单位的自定义清扫阈值，以逗号分隔，或为全部输入一个（none 表示不设）"
+    },
+    "arg_consolidation_targets": {
+      "help": "每个验证者在后量子切换时要合并进的验证者的 BLS 公钥，按顺序，以逗号或空格分隔。none、self 或该验证者自己的公钥表示它改为注册自己的 PQ 密钥。只给一个值时适用于每个验证者：目标本身若在其中则注册，其余的合并进它。被合并的验证者不需要 PQ 密钥，也不需要清扫阈值。",
+      "prompt": "请输入每个验证者要合并进的 BLS 公钥，以逗号分隔，或为全部输入一个（none 表示注册每个验证者）"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "仅限 devnet（需要 --devnet_chain_setting）：仅为前 N 个叶子构建裁剪后的 XMSS/VRF 树以用于快速测试。"
+    },
+    "arg_folder": {
+      "help": "在其中为 leanXMSS 密钥库和树缓存创建 validator_keys（或 builder_keys）文件夹的文件夹。"
+    },
+    "arg_pq_registrations_folder": {
+      "help": "在其中为注册文件创建 pq_registrations 文件夹的文件夹。默认为 --folder。"
+    },
+    "arg_pq_keystores_folder": {
+      "help": "此助记词现有的 leanXMSS 密钥库和树缓存所在的文件夹（例如 new-mnemonic 的 validator_keys 文件夹），用于注册，而不是重新构建密钥（需要数小时）。--keystore_password 是它们的密码。"
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "要为其生成 EIP-8483 PQ 注册 calldata 的网络。",
+        "prompt": "请选择网络/链名称（主网或测试网）"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "自定义 devnet JSON 设置（覆盖 --chain；对于 PQ 注册必须包含 chain_id）。"
+      }
+    },
+    "msg_pq_creation": "\n正在创建您的后量子注册文件。",
+    "msg_creation_success": "\n成功！\n您的 PQ 注册文件位于：",
+    "msg_pause": "\n\n请按任意键。",
+    "err_invalid_bls_pubkey": "无效的 BLS 公钥：需要 48 字节的十六进制值。",
+    "err_missing_mnemonic": "在非交互模式下必须提供 --mnemonic。",
+    "err_verify_registration": "验证生成的 pq_registration_data-*.json 文件失败。",
+    "msg_registration_creation": "正在签署你的 PQ 注册：\t",
+    "msg_keystores_success": "\n你的 leanXMSS 密钥库和树缓存位于：",
+    "msg_leaf_used_warning": "重要：每个注册都使用其 leanXMSS 密钥的一个未使用叶子签名。\n该叶子现已被使用。切勿让验证者客户端或其他签名者再次使用这些密钥已使用的叶子\n签名：用同一叶子签名两次可能会泄露密钥。\n\n已使用的叶子记录在每个密钥的 EIP-8559 签名保护文件中：\n{files}\n将密钥导入验证者客户端或签名者时，务必同时导入此文件。",
+    "err_pq_keystore_missing": "未找到 leanXMSS 密钥库：{path}",
+    "err_pq_keystore_ambiguous": "找到多个 leanXMSS 密钥库，只保留一个：{path}",
+    "err_verify_keystores": "验证 leanXMSS 密钥库失败：--keystore_password 错误、它们不属于此助记词，或树缓存不匹配。",
+    "msg_consolidation_reordered": "\n输出文件把所有注册排在合并之前，因此与你输入的顺序不同：如果合并的目标尚未注册，合并会被忽略，源验证者将改为被退出。",
+    "msg_consolidation_order": "\n请先提交注册，再提交合并，并等待注册被打包：如果处理合并时其目标未激活或尚未注册，合并会被忽略，源验证者将改为被退出。",
+    "err_invalid_sweep_threshold": "无效的清扫阈值 {value}：应为 {min} 至 {max} 的整数 ETH，或 0 或 none。",
+    "err_invalid_consolidation_target": "无效的合并目标：应为十六进制的 48 字节 BLS 公钥、none 或 self。",
+    "err_list_length": "{option} 有 {count} 个值：请给出一个，或为 {num_keys} 个验证者各给一个。",
+    "err_threshold_on_consolidation": "验证者 {index} 要合并进另一个验证者，因此不能有清扫阈值：请给 none。",
+    "err_builder_options": "--sweep_thresholds 和 --consolidation_targets 仅适用于验证者。",
+    "msg_consolidation_over_max": "警告：{target} 与合并进它的验证者的有效余额共 {total} ETH，比它在切换时接收的 {limit} ETH（即其清扫阈值）多 {excess} ETH。放不下的验证者会被取消注册，其余额中放不下的部分会转到它们的提款地址：有效余额 {excess} ETH，加上尚未清扫的奖励共计最多约 {swept} ETH。",
+    "msg_consolidation_default_threshold": "{target} 没有清扫阈值，因此保持 {kind} 验证者的默认值 {limit} ETH，切换时不会接收更多。类型根据其 eb 推断：高于 32 ETH 为 0x02，否则为 0x01。为接收合并进它的验证者，请给它设置至少 {required} ETH、至多 {max} 的清扫阈值。",
+    "msg_consolidation_exact": "合并进 {target}：共 {total} ETH，清扫阈值 {threshold} ETH。",
+    "msg_consolidation_external_target": "警告：{target} 不在本次运行中注册。必须先提交它自己的预注册并等待其被打包，否则所有合并进它的操作都会被忽略，源验证者将改为被退出。加上合并进它的验证者，它将持有约 {total} ETH：请确保其清扫阈值至少为此数。",
+    "msg_consolidation_assumed": "{count} 个验证者未给出有效余额（eb），因此按 {eb} ETH 的类型 1（0x01）验证者计算。如果你合并的是类型 2（0x02）验证者，请确保没有目标持有超过 {max} ETH。",
+    "msg_consolidation_balance": "切换时，每个合并验证者的全部余额都会转入其目标（不仅是其整数 ETH 的有效余额），最多到目标的清扫阈值，至多 {max} ETH。放不下的验证者改为被取消注册，其余额中放不下的部分会转到其提款地址。",
+    "msg_consolidation_last_exited": "警告：{target} 与合并进它的验证者的有效余额为 {total} ETH，加上尚未清扫的奖励最多约 {estimate} ETH（按 {days} 天清扫周期、年化 {apr}% 计算；有效余额低于上限的验证者不会被清扫，另计最多 {hysteresis} ETH）。这超过了它在切换时接收的 {limit} ETH（即其清扫阈值）：最后合并进它的验证者很可能被取消注册，并视切换时各验证者持有的金额，最多 {swept} ETH 转到其提款地址。",
+    "err_from_json_unreadable": "无法读取 --from_json 文件 {path}：{error}",
+    "err_from_json": "--from_json 文件在 {where} 处无效：{reason}",
+    "err_from_json_option": "{option} 不能与 --from_json 同时使用：该文件描述整个批次。",
+    "err_from_json_start_index": "当 --from_json 文件为其条目给出索引时，不能同时使用 --start_index：这是选择索引的两种不同方式。",
+    "err_from_json_role": "--role {role} 与 --from_json 文件的角色 \"{json_role}\" 冲突。",
+    "err_from_json_chain_id": "--from_json 文件针对链 ID {json_chain_id}，但所选网络 {network} 的链 ID 为 {chain_id}。",
+    "msg_from_json_no_chain_id": "\n--from_json 文件没有 chain_id。注册数据将为 {network}（链 ID {chain_id}）创建。在文件中添加 \"chain_id\": {chain_id} 即可进行校验。",
+    "from_json_errors": {
+      "not_object": "应为 JSON 对象。",
+      "unexpected_key": "意外的键。允许的键：{allowed}。",
+      "missing_key": "缺少必需的键。",
+      "bad_role": "应为 \"validator\" 或 \"builder\"。",
+      "bad_chain_id": "应为正整数：网络的 EIP-155 链 ID。省略该键可跳过校验。",
+      "bad_data": "应为非空的条目数组。",
+      "bad_pubkey": "应为十六进制（hex）的 48 字节 BLS 公钥。",
+      "bad_index": "应为 0 至 {max} 的整数。",
+      "bad_threshold": "应为 {min} 至 {max} 的整数（整数 ETH）。不设自定义清扫阈值时请省略该键。",
+      "with_target": "不能与 consolidation_target 同时出现：被合并的验证者不需要 PQ 密钥，也不需要清扫阈值。",
+      "self_target": "验证者不能合并进自身。要注册它，请省略 consolidation_target。",
+      "chained_target": "此目标会合并进同一文件中的另一个验证者，因此它永远不会注册，该合并也会被忽略。",
+      "duplicate_pubkey": "与 $.data[{first}] 的公钥相同。",
+      "duplicate_index": "与 $.data[{first}] 的索引相同。",
+      "missing_index": "缺少索引。请为每个注册的条目都给出索引，或都不给。",
+      "bad_eb": "应为 {min} 至 {max} 的整数：验证者的有效余额（整数 ETH）。省略该键则按 {assumed} ETH 计算。"
+    }
+  }
+}

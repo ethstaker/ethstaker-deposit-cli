@@ -1,0 +1,339 @@
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from ethstaker_deposit import credentials as credentials_module
+from ethstaker_deposit import pq_registration as pq_registration_module
+from ethstaker_deposit.credentials import Credential
+from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import derive_xmss_seed, leanxmss_available
+from ethstaker_deposit.pq_registration import (
+    BUILDER_CALLDATA_LENGTH,
+    POP_DOMAIN,
+    VALIDATOR_CALLDATA_LENGTH,
+    VRF_ROOT_LENGTH,
+    XMSS_MESSAGE_LENGTH,
+    XMSS_PUBKEY_LENGTH,
+    XMSS_SIGNATURE_LENGTH,
+    CONSOLIDATION_CALLDATA_LENGTH,
+    build_pq_consolidation_calldata,
+    build_pq_registration_calldata,
+    compute_pop_message,
+    max_consolidated_balance,
+    pq_consolidation_entry,
+    pq_registration_entry,
+    validate_pq_registration_setting,
+    validate_sweep_threshold,
+    verify_pq_registration_data_json,
+    verify_pq_registration_entry,
+)
+from ethstaker_deposit.settings import (
+    ALL_CHAINS,
+    DEPOSIT_CLI_VERSION,
+    BaseChainSetting,
+    get_chain_setting,
+    get_devnet_chain_setting,
+)
+from ethstaker_deposit.utils.export_data import export_pq_registration_data_json
+
+TREZOR_MNEMONIC = (
+    'abandon abandon abandon abandon abandon abandon '
+    'abandon abandon abandon abandon abandon about'
+)
+SAMPLE_BLS_PUBKEY = bytes.fromhex(
+    '739e40c752e9f0dcf5771f5725dc63db87b606c4de2a37459c06555419eef177'
+    '20e5722c178002f0ae7b22a8afe8389f'
+)
+VECTOR_FILE = Path(__file__).parent / 'test_pq_registration_vectors' / 'leanxmss_pop_vector.json'
+WAITING_FOR_VECTOR = pytest.mark.skip(reason='the EIP-8483 vector is for py-lean-pq 0.23 (36 bytes): '
+                                             'waiting for its 0.24 vector')
+
+
+def _make_devnet(chain_id: int | None = 31337) -> BaseChainSetting:
+    return get_devnet_chain_setting(
+        network_name='hegota-devnet-0',
+        genesis_fork_version='20000910',
+        exit_fork_version='40000910',
+        genesis_validator_root='21' * 32,
+    )._replace(CHAIN_ID=chain_id)
+
+
+@WAITING_FOR_VECTOR
+def test_pop_domain_and_message_match_official_vector() -> None:
+    vector = json.loads(VECTOR_FILE.read_text(encoding='utf-8'))
+    assert POP_DOMAIN == bytes.fromhex(vector['popDomain'][2:])
+
+    proof = vector['proof']
+    msg = compute_pop_message(
+        chain_id=int(vector['chainId'], 16),
+        bls_pubkey=bytes.fromhex(proof['blsPubkey'][2:]),
+        xmss_pubkey=bytes.fromhex(proof['xmssPubkey'][2:]),
+    )
+    assert len(msg) == XMSS_MESSAGE_LENGTH == 40
+    assert msg.endswith(bytes(8))
+    assert msg == bytes.fromhex(proof['message'][2:])
+
+
+def test_build_calldata_layouts_at_any_leaf() -> None:
+    xmss_pk = b'\x11' * XMSS_PUBKEY_LENGTH
+    vrf_root = b'\x22' * VRF_ROOT_LENGTH
+    leaf0_sig = b'\x00\x00\x00\x00' + b'\xaa' * (XMSS_SIGNATURE_LENGTH - 4)
+    leaf7_sig = (7).to_bytes(4, 'little') + b'\xaa' * (XMSS_SIGNATURE_LENGTH - 4)
+
+    val_pq_data, val_calldata = build_pq_registration_calldata(
+        role='validator',
+        bls_pubkey=SAMPLE_BLS_PUBKEY,
+        xmss_pubkey=xmss_pk,
+        vrf_root=vrf_root,
+        signature=leaf0_sig,
+    )
+    assert len(val_pq_data) == 80
+    assert len(val_calldata) == VALIDATOR_CALLDATA_LENGTH == 2394
+    # No threshold: two zero bytes before the signature
+    assert val_calldata == SAMPLE_BLS_PUBKEY + xmss_pk + vrf_root + bytes(2) + leaf0_sig
+
+    _, val_calldata = build_pq_registration_calldata(
+        role='validator',
+        bls_pubkey=SAMPLE_BLS_PUBKEY,
+        xmss_pubkey=xmss_pk,
+        vrf_root=vrf_root,
+        signature=leaf0_sig,
+        sweep_threshold=1000,
+    )
+    # EIPs#12927: the threshold at 128:130, little-endian ETH
+    assert val_calldata[128:130] == (1000).to_bytes(2, 'little') == b'\xe8\x03'
+    assert val_calldata[130:] == leaf0_sig
+
+    bldr_pq_data, bldr_calldata = build_pq_registration_calldata(
+        role='builder',
+        bls_pubkey=SAMPLE_BLS_PUBKEY,
+        xmss_pubkey=xmss_pk,
+        signature=leaf0_sig,
+    )
+    assert len(bldr_pq_data) == 40
+    assert len(bldr_calldata) == BUILDER_CALLDATA_LENGTH == 2352
+    assert bldr_calldata == SAMPLE_BLS_PUBKEY + xmss_pk + leaf0_sig
+
+    # EIPs#12923: any leaf
+    _, val_calldata = build_pq_registration_calldata(
+        role='validator',
+        bls_pubkey=SAMPLE_BLS_PUBKEY,
+        xmss_pubkey=xmss_pk,
+        vrf_root=vrf_root,
+        signature=leaf7_sig,
+    )
+    assert val_calldata[130:] == leaf7_sig
+    with pytest.raises(ValueError, match='signature must be'):
+        build_pq_registration_calldata(
+            role='builder',
+            bls_pubkey=SAMPLE_BLS_PUBKEY,
+            xmss_pubkey=xmss_pk,
+            signature=leaf7_sig[:-1],
+        )
+    with pytest.raises(ValueError, match='vrf_root'):
+        build_pq_registration_calldata(
+            role='validator',
+            bls_pubkey=SAMPLE_BLS_PUBKEY,
+            xmss_pubkey=xmss_pk,
+            signature=leaf0_sig,
+        )
+    with pytest.raises(ValueError, match='vrf_root'):
+        build_pq_registration_calldata(
+            role='builder',
+            bls_pubkey=SAMPLE_BLS_PUBKEY,
+            xmss_pubkey=xmss_pk,
+            vrf_root=vrf_root,
+            signature=leaf0_sig,
+        )
+    with pytest.raises(ValueError, match='sweep_threshold'):
+        build_pq_registration_calldata(
+            role='builder',
+            bls_pubkey=SAMPLE_BLS_PUBKEY,
+            xmss_pubkey=xmss_pk,
+            signature=leaf0_sig,
+            sweep_threshold=64,
+        )
+
+
+@pytest.mark.parametrize('effective_balances, expected', [
+    ([2048] * 4, 8192 * (1 + 0.026 * 6 / 365)),  # all at their maximum: a sweep's rewards
+    ([32] * 256, 8192 * (1 + 0.026 * 6 / 365)),
+    ([33, 2047, 17], 33 + 2047 + 17 + 3 * 1.25),  # below their maximum: unswept, up to the hysteresis threshold
+    ([2048, 2000], 2048 * (1 + 0.026 * 6 / 365) + 2001.25),
+])
+def test_max_consolidated_balance(effective_balances: list[int], expected: float) -> None:
+    assert max_consolidated_balance(effective_balances) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize('threshold, valid', [
+    (0, True), (32, True), (2048, True), (100, True), (1, False), (31, False),
+    (8191, True), (8192, True), (8193, False),
+    (-1, False), (True, False), (32.0, False),
+])
+def test_sweep_threshold_bounds(threshold, valid: bool) -> None:
+    if valid:
+        assert validate_sweep_threshold(threshold) == threshold
+    else:
+        with pytest.raises(ValueError):
+            validate_sweep_threshold(threshold)
+
+
+def test_consolidation_calldata_and_entry() -> None:
+    target = b'\x33' * 48
+    calldata = build_pq_consolidation_calldata(SAMPLE_BLS_PUBKEY, target)
+    assert len(calldata) == CONSOLIDATION_CALLDATA_LENGTH == 128
+    assert calldata == SAMPLE_BLS_PUBKEY + bytes(32) + target
+    with pytest.raises(ValueError, match='itself'):
+        build_pq_consolidation_calldata(SAMPLE_BLS_PUBKEY, SAMPLE_BLS_PUBKEY)
+    with pytest.raises(ValueError):
+        build_pq_consolidation_calldata(SAMPLE_BLS_PUBKEY, target[:47])
+
+    devnet = _make_devnet()
+    entry = pq_consolidation_entry(SAMPLE_BLS_PUBKEY, target, devnet)
+    assert entry['target_pubkey'] == '0x' + target.hex() and entry['calldata'] == '0x' + calldata.hex()
+    assert verify_pq_registration_entry(entry, devnet) is True
+    for key, value in (('target_pubkey', '0x' + '44' * 48), ('calldata', '0x' + (calldata[:-1] + b'\x00').hex()),
+                       ('role', 'builder'), ('chain_id', 1)):
+        assert verify_pq_registration_entry({**entry, key: value}, devnet) is False
+
+
+def test_pruned_leaves_forbidden_on_all_builtin_chains() -> None:
+    for name in ALL_CHAINS:
+        chain_setting = get_chain_setting(name)
+        if chain_setting.CHAIN_ID is None or chain_setting.CHAIN_ID >= 2**31:
+            continue
+        validate_pq_registration_setting(chain_setting, None)
+        with pytest.raises(ValidationError, match='forbidden'):
+            validate_pq_registration_setting(chain_setting, 16)
+
+
+@pytest.mark.parametrize('chain_id', [None, 0, 2**31])
+def test_chain_id_outside_erc_8517_range_rejected(chain_id: int | None) -> None:
+    with pytest.raises(ValidationError, match='chain_id'):
+        validate_pq_registration_setting(_make_devnet(chain_id=chain_id), None)
+
+
+def _credential(role: str, devnet_leanxmss_leaves: int | None = 16) -> Credential:
+    return Credential(
+        mnemonic=TREZOR_MNEMONIC,
+        mnemonic_password='',
+        index=0,
+        amount=0,
+        chain_setting=_make_devnet(),
+        hex_withdrawal_address=None,
+        is_builder=role == 'builder',
+        devnet_leanxmss_leaves=devnet_leanxmss_leaves,
+    )
+
+
+@WAITING_FOR_VECTOR
+@pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+def test_official_leanxmss_pop_vector_with_real_backend() -> None:
+    vector = json.loads(VECTOR_FILE.read_text(encoding='utf-8'))
+    proof = vector['proof']
+    chain_id = int(vector['chainId'], 16)
+    bls_pk = bytes.fromhex(proof['blsPubkey'][2:])
+    xmss_pk = bytes.fromhex(proof['xmssPubkey'][2:])
+    vrf_data = bytes.fromhex(proof['pqData'][2:])
+    sig = bytes.fromhex(proof['signature'][2:])
+    devnet = _make_devnet(chain_id=chain_id)
+
+    val_pq_data, val_calldata = build_pq_registration_calldata(
+        role='validator',
+        bls_pubkey=bls_pk,
+        xmss_pubkey=xmss_pk,
+        vrf_root=vrf_data,
+        signature=sig,
+    )
+    val_entry = {
+        'role': 'validator',
+        'bls_pubkey': '0x' + bls_pk.hex(),
+        'xmss_pubkey': '0x' + xmss_pk.hex(),
+        'vrf_root': '0x' + vrf_data.hex(),
+        'pq_data': '0x' + val_pq_data.hex(),
+        'signature': '0x' + sig.hex(),
+        'calldata': '0x' + val_calldata.hex(),
+        'chain_id': chain_id,
+        'network_name': devnet.NETWORK_NAME,
+        'deposit_cli_version': DEPOSIT_CLI_VERSION,
+    }
+    assert verify_pq_registration_entry(val_entry, devnet) is True
+
+    bldr_pq_data, bldr_calldata = build_pq_registration_calldata(
+        role='builder',
+        bls_pubkey=bls_pk,
+        xmss_pubkey=xmss_pk,
+        signature=sig,
+    )
+    bldr_entry = {
+        'role': 'builder',
+        'bls_pubkey': '0x' + bls_pk.hex(),
+        'xmss_pubkey': '0x' + xmss_pk.hex(),
+        'pq_data': '0x' + bldr_pq_data.hex(),
+        'signature': '0x' + sig.hex(),
+        'calldata': '0x' + bldr_calldata.hex(),
+        'chain_id': chain_id,
+        'network_name': devnet.NETWORK_NAME,
+        'deposit_cli_version': DEPOSIT_CLI_VERSION,
+    }
+    assert verify_pq_registration_entry(bldr_entry, devnet) is True
+
+    bad_sig = bytearray(sig)
+    bad_sig[-1] ^= 0x01
+    bad_entry = copy.deepcopy(val_entry)
+    bad_entry['signature'] = '0x' + bytes(bad_sig).hex()
+    bad_entry['calldata'] = '0x' + (bls_pk + val_pq_data + bytes(bad_sig)).hex()
+    assert verify_pq_registration_entry(bad_entry, devnet) is False
+
+
+@pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+@pytest.mark.parametrize('role', ['validator', 'builder'])
+def test_build_export_and_verify_pruned_roundtrip(role: str, tmp_path: Path) -> None:
+    devnet = _make_devnet(chain_id=31337)
+    credential = _credential(role)
+    keystore = credential.save_signing_keystore('password', str(tmp_path), 0, pq=True)
+    threshold = 64 if role == 'validator' else 0
+    entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY, threshold)
+    assert entry['role'] == role
+    assert entry.get('sweep_threshold') == (64 if role == 'validator' else None)
+    assert entry['xmss_pubkey'] == '0x' + json.loads(Path(keystore).read_text(encoding='utf-8'))['pubkey']
+    assert entry['pruned_range'] == {'first': 0, 'last': 15}
+    assert ('vrf_root' in entry) == (role == 'validator')
+
+    reg_file = export_pq_registration_data_json(str(tmp_path), 1700000000.0, [entry])
+    assert verify_pq_registration_data_json(reg_file, [entry], devnet) is True
+    if role == 'validator':  # the threshold is not signed: only the calldata ties it to the entry
+        assert verify_pq_registration_entry({**entry, 'sweep_threshold': 65}, devnet) is False
+
+
+@pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+def test_pruned_keystore_with_other_leaf_count_rejected(tmp_path: Path) -> None:
+    keystore = _credential('validator', 16).save_signing_keystore('password', str(tmp_path), 0, pq=True)
+    with pytest.raises(ValidationError, match='does not match the keystore'):
+        pq_registration_entry(_credential('validator', 32), keystore, SAMPLE_BLS_PUBKEY)
+
+
+@pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
+    # A full key and VRF tree take hours and minutes: a pruned key stands in, loaded "from the cache"
+    from py_lean_pq import XmssSecretKey
+
+    credential = _credential('validator', None)
+    assert credential.pq_seed is not None
+    key = XmssSecretKey.from_seed_pruned(derive_xmss_seed(credential.pq_seed), 0, 15)
+    pubkey, cache, vrf = bytes(key.public_key), b'tree cache', bytes(range(VRF_ROOT_LENGTH))
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
+    loads, vrfs = [], []
+    monkeypatch.setattr(pq_registration_module, 'leanxmss_key_from_cache',
+                        lambda *args: loads.append(args) or key)
+    monkeypatch.setattr(pq_registration_module, 'vrf_root', lambda *args: vrfs.append(args) or vrf)
+
+    keystore = credential.save_signing_keystore('password', str(tmp_path), 0, pq=True)
+    entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY)
+    assert loads == [(credential.pq_seed, pubkey, cache)]
+    assert vrfs == [(credential.pq_seed, None)]
+    assert entry['xmss_pubkey'] == '0x' + pubkey.hex() and entry['vrf_root'] == '0x' + vrf.hex()
+    assert 'pruned_range' not in entry
+    assert verify_pq_registration_entry(entry, _make_devnet()) is True

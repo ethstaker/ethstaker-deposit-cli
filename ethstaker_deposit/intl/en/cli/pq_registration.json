@@ -1,0 +1,115 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "Generate EIP-8483 post-quantum registration calldata for validators or builders."
+    },
+    "arg_role": {
+      "help": "Role to register: 'validator' (80-byte pq_data with VRF root) or 'builder' (40-byte pq_data, no VRF).",
+      "prompt": "Choose the role to register"
+    },
+    "arg_from_json": {
+      "help": "JSON file describing the whole batch: role, and per entry the BLS public key with an optional index, sweep threshold, consolidation target or effective balance (eb). Replaces --bls_pubkeys, --num_keys, --sweep_thresholds and --consolidation_targets. See the documentation for its format."
+    },
+    "arg_mnemonic_language": {
+      "help": "Language of the BIP-39 mnemonic."
+    },
+    "arg_mnemonic": {
+      "help": "Existing BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; BLS pubkeys are too, unless --bls_pubkeys is given.",
+      "prompt": "Please enter your mnemonic separated by spaces (\" \")"
+    },
+    "arg_mnemonic_password": {
+      "help": "Optional BIP-39 mnemonic passphrase (not the keystore password)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "Comma- or space-separated 48-byte BLS public keys to bind to, for keys not derived from --mnemonic (other mnemonic, DVT, imported keystores). One registration per pubkey; --num_keys is ignored."
+    },
+    "arg_start_index": {
+      "help": "First account index: used for the ERC-8517 PQ seeds and, when BLS pubkeys are derived, for the ERC-2334 BLS keys.",
+      "prompt": "Enter the starting account index"
+    },
+    "arg_num_keys": {
+      "help": "Number of registrations to generate. Ignored when --bls_pubkeys is given.",
+      "prompt": "How many PQ registrations do you want to generate?"
+    },
+    "arg_sweep_thresholds": {
+      "help": "Custom sweep threshold in whole ETH ({min} to {max}) of each validator, in order, comma- or space-separated; 0 or none sets no threshold. A single value applies to every registering validator. The chain also requires a threshold of at least the validator's effective balance, which this offline tool cannot check.",
+      "prompt": "Enter a custom sweep threshold in ETH for each validator, comma-separated, or one for all (none for no custom threshold)"
+    },
+    "arg_consolidation_targets": {
+      "help": "BLS public key of the validator each validator consolidates into at the post-quantum switchover, in order, comma- or space-separated. none, self or the validator's own key means it registers its PQ key instead. A single value applies to every validator, so the target itself, if among them, registers and the others consolidate into it. Consolidating validators need no PQ key and no sweep threshold.",
+      "prompt": "Enter the BLS public key each validator consolidates into, comma-separated, or one for all (none to register every validator)"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "Devnet only (requires --devnet_chain_setting): build pruned XMSS/VRF trees over the first N leaves for fast testing."
+    },
+    "arg_folder": {
+      "help": "Folder in which the validator_keys (or builder_keys) folder is created for the leanXMSS keystores and tree caches."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Folder in which the pq_registrations folder is created for the registration file. Defaults to --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Folder of existing leanXMSS keystores and tree caches of this mnemonic (such as the validator_keys folder of new-mnemonic) to register, instead of building the keys again, which takes hours. --keystore_password is their password."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "The network for which to generate EIP-8483 PQ registration calldata.",
+        "prompt": "Please choose the (mainnet or testnet) network/chain name"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "Custom devnet JSON setting (overrides --chain; must include chain_id for PQ registrations)."
+      }
+    },
+    "msg_pq_creation": "\nCreating your post-quantum registration files.",
+    "msg_creation_success": "\nSuccess!\nYour PQ registration files can be found at: ",
+    "msg_pause": "\n\nPress any key.",
+    "err_invalid_bls_pubkey": "Invalid BLS public key: expected 48 bytes of hex.",
+    "err_missing_mnemonic": "--mnemonic is required in non-interactive mode.",
+    "err_verify_registration": "Failed to verify the generated pq_registration_data-*.json file.",
+    "msg_registration_creation": "Signing your PQ registrations:\t",
+    "msg_keystores_success": "\nYour leanXMSS keystores and tree caches can be found at: ",
+    "msg_leaf_used_warning": "IMPORTANT: each registration is signed with an unused leaf of its leanXMSS key.\nThat leaf is now used. Never let a validator client or other signer sign\nwith a used leaf of these keys again: signing twice with the same leaf can\nexpose the key.\n\nThe used leaves are recorded in the EIP-8559 signing protection file of each key:\n{files}\nAlways import this file into your validator client or signer together\nwith its key.",
+    "err_pq_keystore_missing": "No leanXMSS keystore found: {path}",
+    "err_pq_keystore_ambiguous": "More than one leanXMSS keystore found, keep only one: {path}",
+    "err_verify_keystores": "Failed to verify the leanXMSS keystores: wrong --keystore_password, or they are not this mnemonic's, or a tree cache does not match.",
+    "msg_consolidation_reordered": "\nThe output file lists all registrations before the consolidations, so it is not in the order of your input: a consolidation is ignored if its target has not registered yet, and its source validator is then exited instead.",
+    "msg_consolidation_order": "\nSubmit the registrations before the consolidations, and wait until they are included: a consolidation is ignored unless its target is active and already registered when it is processed, and its source validator is then exited instead.",
+    "err_invalid_sweep_threshold": "Invalid sweep threshold {value}: expected whole ETH from {min} to {max}, or 0 or none.",
+    "err_invalid_consolidation_target": "Invalid consolidation target: expected a 48-byte BLS public key in hex, none or self.",
+    "err_list_length": "{option} has {count} values: give one, or one for each of the {num_keys} validators.",
+    "err_threshold_on_consolidation": "Validator {index} consolidates into another validator, so it cannot have a sweep threshold: give it none.",
+    "err_builder_options": "--sweep_thresholds and --consolidation_targets are for validators only.",
+    "msg_consolidation_over_max": "WARNING: {target} and the validators consolidating into it have {total} ETH of effective balance, {excess} ETH more than the {limit} ETH it takes at the switchover, its sweep threshold. The validators that do not fit are unregistered, and what of their balance does not fit is swept to their withdrawal addresses: {excess} ETH of effective balance, and up to about {swept} ETH in all with unswept rewards.",
+    "msg_consolidation_default_threshold": "{target} has no sweep threshold, so it keeps the default of a {kind} validator, {limit} ETH, which is all it takes at the switchover. The type is taken from its eb: above 32 ETH is 0x02, otherwise 0x01. To hold the validators consolidating into it, give it a sweep threshold of at least {required} ETH, at most {max}.",
+    "msg_consolidation_exact": "Consolidating into {target}: {total} ETH in total, sweep threshold {threshold} ETH.",
+    "msg_consolidation_external_target": "WARNING: {target} does not register in this run. Its own pre-registration MUST be submitted and included first, or every consolidation into it is ignored, and the source validator(s) will be exited instead. With the validators consolidating into it, it holds about {total} ETH: make sure its sweep threshold is at least that.",
+    "msg_consolidation_assumed": "{count} validators have no effective balance (eb) given, so they were taken to be type 1 (0x01) validators of {eb} ETH. If you consolidate type 2 (0x02) validators, make sure no target holds more than {max} ETH.",
+    "msg_consolidation_balance": "At the switchover, each consolidating validator's whole balance moves into its target, not only its whole-ETH effective balance, up to the target's sweep threshold, at most {max} ETH. A validator that does not fit is unregistered instead, and what of its balance does not fit is swept to its withdrawal address.",
+    "msg_consolidation_last_exited": "WARNING: {target} and the validators consolidating into it hold {total} ETH of effective balance, and up to about {estimate} ETH with unswept rewards ({apr}% APR over a {days}-day sweep, and up to {hysteresis} ETH more for a validator below its maximum effective balance, which is not swept). That is above the {limit} ETH it takes at the switchover, its sweep threshold: the last validator to consolidate into it will likely be unregistered, and up to {swept} ETH swept to its withdrawal address, depending on how much the validators hold at the switchover.",
+    "err_from_json_unreadable": "Cannot read the --from_json file {path}: {error}",
+    "err_from_json": "Invalid --from_json file at {where}: {reason}",
+    "err_from_json_option": "{option} cannot be combined with --from_json: the file describes the whole batch.",
+    "err_from_json_start_index": "--start_index cannot be combined with a --from_json file that gives an index for its entries: these are two different ways of choosing the indices.",
+    "err_from_json_role": "--role {role} conflicts with the role \"{json_role}\" of the --from_json file.",
+    "err_from_json_chain_id": "The --from_json file is for chain ID {json_chain_id}, but the selected network {network} has chain ID {chain_id}.",
+    "msg_from_json_no_chain_id": "\nThe --from_json file has no chain_id. The registration data is made for {network} (chain ID {chain_id}). Add \"chain_id\": {chain_id} to the file to have it checked.",
+    "from_json_errors": {
+      "not_object": "expected a JSON object.",
+      "unexpected_key": "unexpected key. Allowed keys: {allowed}.",
+      "missing_key": "missing required key.",
+      "bad_role": "expected \"validator\" or \"builder\".",
+      "bad_chain_id": "expected a positive integer: the EIP-155 chain ID of the network. Leave the key out to skip the check.",
+      "bad_data": "expected a non-empty array of entries.",
+      "bad_pubkey": "expected a 48-byte BLS public key in hex.",
+      "bad_index": "expected an integer from 0 to {max}.",
+      "bad_threshold": "expected an integer from {min} to {max} (whole ETH). Leave the key out for no custom sweep threshold.",
+      "with_target": "not allowed together with consolidation_target: a consolidating validator needs no PQ key and no sweep threshold.",
+      "self_target": "a validator cannot consolidate into itself. Leave consolidation_target out to register it.",
+      "chained_target": "this target consolidates into another validator in the same file, so it never registers and the consolidation would be ignored.",
+      "duplicate_pubkey": "the same public key as $.data[{first}].",
+      "duplicate_index": "the same index as $.data[{first}].",
+      "missing_index": "missing index. Give an index to every registering entry, or to none.",
+      "bad_eb": "expected an integer from {min} to {max}: the validator's effective balance in whole ETH. Leave the key out to assume {assumed} ETH."
+    }
+  }
+}

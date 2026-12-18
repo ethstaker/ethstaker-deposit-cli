@@ -172,8 +172,8 @@ def translation_references(root: Path) -> tuple[dict[Path, set[str]], dict[Path,
             if func is None and isinstance(keywords.get("func"), ast.Name):
                 func = assigned_strings_map.get(keywords["func"].id)
             if params is None or ("func" in keywords and func is None):
-                dynamic_func = literal_string(keywords.get("func")) or source_file.stem
-                if dynamic_func == source_file.stem:
+                dynamic_func = func or source_file.stem
+                if func is None:
                     for parent, name in function_names.items():
                         if parent.lineno <= node.lineno <= (getattr(parent, "end_lineno", parent.lineno)):
                             dynamic_func = name
@@ -262,7 +262,8 @@ def main() -> int:
                 if key not in translated:
                     errors.append(f"{language}: missing key {relative}:{key}")
                     continue
-                if PLACEHOLDER.findall(str(text)) != PLACEHOLDER.findall(str(translated[key])):
+                # Named placeholders may be reordered to fit a language's grammar
+                if sorted(PLACEHOLDER.findall(str(text))) != sorted(PLACEHOLDER.findall(str(translated[key]))):
                     errors.append(f"{language}: placeholder mismatch {relative}:{key}")
                 if translated[key] == text:
                     fallback_count += 1

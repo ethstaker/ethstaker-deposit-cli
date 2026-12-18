@@ -1,11 +1,15 @@
+import math
 import os
 import click
 from enum import Enum
 import time
 import json
 import concurrent.futures
+import multiprocessing
+import multiprocessing.pool
+import signal
 from typing import Any, Self
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from eth_typing import Address, HexAddress
 from eth_utils import to_canonical_address
@@ -13,15 +17,28 @@ from py_ecc.bls import G2ProofOfPossession as bls
 
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.utils.exit_transaction import exit_transaction_generation, export_exit_transaction_json
-from ethstaker_deposit.key_handling.key_derivation.path import mnemonic_and_path_to_key
+from ethstaker_deposit.key_handling.key_derivation.path import (
+    mnemonic_and_path_to_key,
+    mnemonic_and_path_to_pq_seed,
+)
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
+    LEANXMSS_MULTITHREADED,
+    leanxmss_key,
+    leanxmss_key_from_cache,
+    vrf_root,
+)
 from ethstaker_deposit.key_handling.keystore import (
     Keystore,
+    LeanXmssKeystore,
+    LeanXmssPbkdf2Keystore,
+    LeanXmssScryptKeystore,
     Pbkdf2Keystore,
     ScryptKeystore,
 )
 from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
     BaseChainSetting,
+    MainnetSetting,
 )
 from ethstaker_deposit.utils.constants import (
     EXECUTION_ADDRESS_WITHDRAWAL_PREFIX,
@@ -29,8 +46,11 @@ from ethstaker_deposit.utils.constants import (
     BUILDER_WITHDRAWAL_PREFIX,
     BUILDER_MIN_DEPOSIT,
     ETH2GWEI,
+    LEANXMSS_BASELINE_LEAVES,
+    LEANXMSS_BASELINE_SECONDS,
     MAX_DEPOSIT_AMOUNT,
 )
+from ethstaker_deposit.utils.cpu import allocate_cpus, lower_priority, physical_cores, pin_to_cpus
 from ethstaker_deposit.utils.export_data import (
     export_builder_deposit_data_json as export_builder_deposit_data_json_util,
     export_deposit_data_json as export_deposit_data_json_util,
@@ -45,6 +65,11 @@ from ethstaker_deposit.utils.ssz import (
     DepositData,
     DepositMessage,
     SignedBLSToExecutionChange,
+)
+from ethstaker_deposit.signing_protection import (
+    create_signing_protection,
+    require_genesis_validators_root,
+    signing_protection_path,
 )
 from ethstaker_deposit.utils.file_handling import (
     sensitive_opener,
@@ -64,10 +89,11 @@ class Credential:
     """
     def __init__(self, *, mnemonic: str, mnemonic_password: str,
                  index: int, amount: int, chain_setting: BaseChainSetting,
-                 hex_withdrawal_address: HexAddress,
+                 hex_withdrawal_address: HexAddress | None,
                  compounding: bool | None = False,
                  use_pbkdf2: bool | None = False,
-                 is_builder: bool | None = False):
+                 is_builder: bool | None = False,
+                 devnet_leanxmss_leaves: int | None = None):
         # Set path as EIP-2334 format
         # https://eips.ethereum.org/EIPS/eip-2334
         # Builders reuse this same derivation path
@@ -81,12 +107,24 @@ class Credential:
             mnemonic=mnemonic, path=withdrawal_key_path, password=mnemonic_password)
         self.signing_sk = mnemonic_and_path_to_key(
             mnemonic=mnemonic, path=self.signing_key_path, password=mnemonic_password)
+
+        # ERC-8517 leanXMSS account seed, only for chain ids and indices it can encode
+        # https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md
+        self.pq_seed_path: str | None = None
+        self.pq_seed: bytes | None = None
+        chain_id = chain_setting.CHAIN_ID
+        if chain_id is not None and 1 <= chain_id < 2**31 and index < 2**31:
+            role = 1 if is_builder else 0
+            self.pq_seed_path = f'm/5326/{coin_type}/{chain_id}/{role}/{account}'
+            self.pq_seed = mnemonic_and_path_to_pq_seed(
+                mnemonic=mnemonic, path=self.pq_seed_path, password=mnemonic_password)
         self.amount = amount
         self.chain_setting = chain_setting
         self.hex_withdrawal_address = hex_withdrawal_address
         self.compounding = compounding
         self.use_pbkdf2 = use_pbkdf2
         self.is_builder = is_builder
+        self.devnet_leanxmss_leaves = devnet_leanxmss_leaves
 
     @property
     def signing_pk(self) -> bytes:
@@ -98,6 +136,8 @@ class Credential:
 
     @property
     def withdrawal_address(self) -> Address:
+        if self.hex_withdrawal_address is None:
+            raise ValueError("This credential has no withdrawal address.")
         return to_canonical_address(self.hex_withdrawal_address)
 
     @property
@@ -221,33 +261,73 @@ class Credential:
         datum_dict.update({'deposit_cli_version': DEPOSIT_CLI_VERSION})
         return datum_dict
 
+    def _keystore_target(self, pq: bool) -> tuple[type[Keystore], bytes, str]:
+        '''
+        Returns the keystore class, secret and path of the BLS signing keystore, or with `pq` of the leanXMSS one.
+        '''
+        keystore: type[Keystore]
+        if not pq:
+            keystore = Pbkdf2Keystore if self.use_pbkdf2 else ScryptKeystore
+            return keystore, self.signing_sk.to_bytes(32, 'big'), self.signing_key_path
+        if self.pq_seed is None or self.pq_seed_path is None:
+            raise ValueError("No ERC-8517 seed: chain id or index out of its range.")
+        keystore = LeanXmssPbkdf2Keystore if self.use_pbkdf2 else LeanXmssScryptKeystore
+        return keystore, self.pq_seed, self.pq_seed_path
+
     def signing_keystore(self, password: str, kdf_salt: bytes | None = None,
-                         decryption_key: bytes | None = None) -> Keystore:
-        secret = self.signing_sk.to_bytes(32, 'big')
-        keystore = Pbkdf2Keystore if self.use_pbkdf2 else ScryptKeystore
-        return keystore.encrypt(
+                         decryption_key: bytes | None = None, pq: bool = False) -> tuple[Keystore, bytes | None]:
+        '''
+        Returns the signing keystore and, with `pq` for a full key, the ERC-8519 tree cache of its leanXMSS key.
+        '''
+        keystore, secret, path = self._keystore_target(pq)
+        pubkey, cache, description = None, None, ''
+        if pq:
+            # One key build gives both: a full leanXMSS key takes hours
+            pubkey_bytes, cache = leanxmss_key(secret, self.devnet_leanxmss_leaves)
+            pubkey = pubkey_bytes.hex()
+            if self.devnet_leanxmss_leaves is not None:
+                description = (f'DEVNET ONLY: leanXMSS key pruned to leaves 0 to {self.devnet_leanxmss_leaves - 1}. '
+                               'Its pubkey is not the specification\'s.')
+        signing_keystore = keystore.encrypt(
             secret=secret,
             password=password,
-            path=self.signing_key_path,
+            path=path,
             kdf_salt=kdf_salt,
-            decryption_key=decryption_key)
+            decryption_key=decryption_key,
+            pubkey=pubkey,
+            description=description)
+        return signing_keystore, cache
 
     def save_signing_keystore(self, password: str, folder: str, timestamp: float,
                               kdf_salt: bytes | None = None,
-                              decryption_key: bytes | None = None) -> str:
-        keystore = self.signing_keystore(password, kdf_salt, decryption_key)
+                              decryption_key: bytes | None = None, pq: bool = False) -> str:
+        keystore, cache = self.signing_keystore(password, kdf_salt, decryption_key, pq)
         filefolder = os.path.join(folder, f'keystore-{keystore.path.replace("/", "_")}-{int(timestamp)}.json')
         keystore.save(filefolder)
+        if cache is not None:
+            with open(LeanXmssKeystore.cache_path(filefolder), 'wb', opener=sensitive_opener) as f:
+                f.write(cache)
+        if pq:
+            create_signing_protection(signing_protection_path(filefolder),
+                                      require_genesis_validators_root(self.chain_setting),
+                                      bytes.fromhex(keystore.pubkey))
         return filefolder
 
     def verify_keystore(self, keystore_filefolder: str, password: str, kdf_salt: bytes | None = None,
-                              decryption_key: bytes | None = None) -> bool:
-        saved_keystore = Keystore.from_file(keystore_filefolder)
-        secret_bytes = saved_keystore.decrypt(password, kdf_salt, decryption_key)
-        return self.signing_sk == int.from_bytes(secret_bytes, 'big')
+                              decryption_key: bytes | None = None, pq: bool = False) -> bool:
+        if pq:
+            saved_keystore = LeanXmssKeystore.from_file(keystore_filefolder)
+            # The checksum covers the pubkey
+            secret_bytes = saved_keystore.decrypt(password, kdf_salt, decryption_key)
+            if self.devnet_leanxmss_leaves is None:  # pruned devnet keys have no tree cache
+                with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
+                    leanxmss_key_from_cache(secret_bytes, bytes.fromhex(saved_keystore.pubkey), f.read())
+        else:
+            secret_bytes = Keystore.from_file(keystore_filefolder).decrypt(password, kdf_salt, decryption_key)
+        return secret_bytes == self._keystore_target(pq)[1]
 
-    def _get_keystore_key(self, keystore_filefolder: str, password: str) -> tuple[bytes, bytes]:
-        saved_keystore = Keystore.from_file(keystore_filefolder)
+    def _get_keystore_key(self, keystore_filefolder: str, password: str, pq: bool = False) -> tuple[bytes, bytes]:
+        saved_keystore = (LeanXmssKeystore if pq else Keystore).from_file(keystore_filefolder)
         decryption_key = saved_keystore._get_decryption_key(password=password)
         return (decryption_key, saved_keystore.crypto.kdf.params['salt'])
 
@@ -324,6 +404,114 @@ def _keystore_exporter(kwargs: dict[str, Any]) -> str:
     return credential.save_signing_keystore(**kwargs)
 
 
+def _pin_worker(cpus: 'multiprocessing.queues.Queue[list[int]]') -> None:
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    lower_priority()
+    pin_to_cpus(cpus.get())
+
+
+def _leanxmss_baseline() -> float:
+    start = time.monotonic()
+    leanxmss_key(bytes(32), LEANXMSS_BASELINE_LEAVES)
+    return time.monotonic() - start
+
+
+def _vrf_baseline() -> float:
+    start = time.monotonic()
+    vrf_root(bytes(32), LEANXMSS_BASELINE_LEAVES)
+    return time.monotonic() - start
+
+
+def format_duration(seconds: float) -> str:
+    '''
+    `seconds` in hours and minutes, or in minutes under an hour, rounded up to at least a minute.
+    '''
+    hours, minutes = divmod(max(1, math.ceil(seconds / 60)), 60)
+    if hours:
+        return load_text(['msg_hours_minutes']).format(hours=hours, minutes=minutes)
+    return load_text(['msg_minutes']).format(minutes=minutes)
+
+
+def _pinned_pool(allocation: list[list[int]]) -> multiprocessing.pool.Pool:
+    '''
+    A Pool of one worker per entry of `allocation`, each pinned to its CPUs. Ctrl-C must stop leanXMSS key builds,
+    which a signal cannot interrupt: a Pool terminates its workers on exit, and they ignore SIGINT.
+    '''
+    cpus: multiprocessing.queues.Queue[list[int]] = multiprocessing.Queue()
+    for key_cpus in allocation:
+        cpus.put(key_cpus)
+    return multiprocessing.Pool(len(allocation), initializer=_pin_worker, initargs=(cpus,))
+
+
+def leanxmss_key_seconds(vrf: bool = False) -> float:
+    '''
+    The seconds one full leanXMSS key, or with `vrf` one full VRF tree, takes on this machine, on the CPUs a
+    key build gets: a pruned one timed, with a progress bar, and scaled to all 2**32 leaves.
+    '''
+    with _pinned_pool(allocate_cpus(1, physical_cores()[:1], LEANXMSS_MULTITHREADED)) as pool:
+        baseline = pool.apply_async(_vrf_baseline if vrf else _leanxmss_baseline)
+        # update_min_steps=0: redraw every second, though a step of a full key's bar takes about a minute
+        with click.progressbar(length=1000, label=load_text(['msg_leanxmss_baseline']), show_eta=False,
+                               update_min_steps=0) as bar:
+            start = time.monotonic()
+            while not baseline.ready():
+                baseline.wait(1)
+                bar.update(int(min((time.monotonic() - start) / LEANXMSS_BASELINE_SECONDS, 0.99) * 1000) - bar.pos)
+            bar.update(1000 - bar.pos)
+        return baseline.get() * 2**32 / LEANXMSS_BASELINE_LEAVES
+
+
+def _show_item(text: str | None) -> str | None:
+    # Typed, unlike a lambda, so mypy infers the progress bar's items as str
+    return text
+
+
+def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dict[str, Any]], label: str,
+                 key_seconds: float | None = None) -> list[Any]:
+    '''
+    Runs `job` on each of `executor_kwargs` in worker processes, with a progress bar labelled `label`, and returns the
+    results in order. Ctrl-C must stop leanXMSS key builds, which take hours and which a signal cannot interrupt: a
+    Pool terminates its workers on exit, and they ignore SIGINT so that none dies holding the queue lock.
+
+    With `key_seconds`, for jobs that take hours, runs one job per physical core at a time, each pinned to its core,
+    and shows the time remaining, from `key_seconds` per job, corrected after each round of jobs: py-lean-pq does not
+    report progress. Without, runs a job per CPU and counts the jobs done.
+    '''
+    if key_seconds is None:
+        results: list[Any] = []
+        with click.progressbar(length=len(executor_kwargs), label=label, show_percent=False, show_pos=True) as bar:
+            with multiprocessing.Pool(initializer=signal.signal, initargs=(signal.SIGINT, signal.SIG_IGN)) as pool:
+                for result in pool.imap(job, executor_kwargs):
+                    results.append(result)
+                    bar.update(1)
+        return results
+    allocation = allocate_cpus(len(executor_kwargs), physical_cores(), LEANXMSS_MULTITHREADED)
+    workers = len(allocation)
+    with _pinned_pool(allocation) as pool:
+        async_results = [pool.apply_async(job, (kwargs,)) for kwargs in executor_kwargs]
+        rounds, rounds_done = -(-len(async_results) // workers), 0
+        remaining_text, overrun_text = load_text(['msg_time_remaining']), load_text(['msg_time_remaining_overrun'])
+        with click.progressbar(length=1000, label=label,
+                               show_eta=False, show_percent=True, item_show_func=_show_item,
+                               update_min_steps=0) as bar:
+            start = time.monotonic()
+            # get() raises
+            while len(done := [result.get() for result in async_results if result.ready()]) < len(async_results):
+                elapsed = time.monotonic() - start
+                if len(done) // workers > rounds_done:  # a round of keys finished: time the others by it
+                    rounds_done = len(done) // workers
+                    key_seconds = elapsed / rounds_done
+                if elapsed >= rounds * key_seconds:  # no estimate left to count down: say so, not "1 min" for hours
+                    remaining = overrun_text
+                else:
+                    remaining = remaining_text.format(time=format_duration(rounds * key_seconds - elapsed))
+                # Never backwards, as when a round took longer than estimated: the time remaining says so
+                bar.update(max(int(min(elapsed / (rounds * key_seconds), 0.99) * 1000) - bar.pos, 0), remaining)
+                time.sleep(1)
+            bar.update(1000 - bar.pos, '')
+    return done
+
+
 def _deposit_data_builder(credential: Credential) -> dict[str, bytes]:
     return credential.deposit_datum_dict
 
@@ -336,7 +524,7 @@ def _keystore_verifier(kwargs: dict[str, Any]) -> bool:
     credential: Credential = kwargs.pop('credential')
     try:
         return credential.verify_keystore(**kwargs)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OSError):  # OSError: a leanXMSS keystore without its tree cache file
         return False
 
 
@@ -361,15 +549,26 @@ class CredentialList:
                       amounts: Sequence[float],
                       chain_setting: BaseChainSetting,
                       start_index: int,
-                      hex_withdrawal_address: HexAddress,
+                      hex_withdrawal_address: HexAddress | None,
                       compounding: bool | None = False,
                       use_pbkdf2: bool | None = False,
-                      is_builder: bool | None = False) -> Self:
+                      is_builder: bool | None = False,
+                      devnet_leanxmss_leaves: int | None = None,
+                      indices: Sequence[int] | None = None) -> Self:
+        '''
+        Credentials for `num_keys` consecutive indices from `start_index`, or for `indices`, in order, when given.
+        '''
+        # Pruned leanXMSS keys are not the specification's: keep them off Ethereum mainnet
+        if devnet_leanxmss_leaves is not None and chain_setting.CHAIN_ID == MainnetSetting.CHAIN_ID:
+            raise ValidationError(load_text(['err_devnet_leanxmss_mainnet']))
         if len(amounts) != num_keys:
             raise ValueError(
                 f"The number of keys ({num_keys}) doesn't equal to the corresponding deposit amounts ({len(amounts)})."
             )
-        key_indices = range(start_index, start_index + num_keys)
+        key_indices = range(start_index, start_index + num_keys) if indices is None else indices
+        if len(key_indices) != num_keys:
+            raise ValueError(
+                f"The number of keys ({num_keys}) doesn't equal the number of indices ({len(key_indices)}).")
 
         credentials: list[Credential] = []
         with click.progressbar(length=num_keys, label=load_text(['msg_key_creation']),
@@ -378,13 +577,14 @@ class CredentialList:
                 'mnemonic': mnemonic,
                 'mnemonic_password': mnemonic_password,
                 'index': index,
-                'amount': amounts[index - start_index],
+                'amount': amount,
                 'chain_setting': chain_setting,
                 'hex_withdrawal_address': hex_withdrawal_address,
                 'compounding': compounding,
                 'use_pbkdf2': use_pbkdf2,
                 'is_builder': is_builder,
-            } for index in key_indices]
+                'devnet_leanxmss_leaves': devnet_leanxmss_leaves,
+            } for index, amount in zip(key_indices, amounts)]
 
             with concurrent.futures.ProcessPoolExecutor() as executor:
                 for credential in executor.map(_credential_builder, executor_kwargs):
@@ -392,38 +592,37 @@ class CredentialList:
                     bar.update(1)
         return cls(credentials)
 
-    def export_keystores(self, password: str, folder: str, timestamp: float) -> list[str]:
-        filefolders: list[str] = []
+    def export_keystores(self, password: str, folder: str, timestamp: float, pq: bool = False,
+                         leanxmss_seconds: float | None = None) -> list[str]:
+        '''
+        Exports the BLS keystores, or with `pq` the leanXMSS ones. Full leanXMSS keys take `leanxmss_seconds` each
+        for the time remaining, which is measured first when not given.
+        '''
         # Re-use same decryption key and salt
         if len(self.credentials) < 1:
-            return filefolders
+            return []
         decryption_key = None
         kdf_salt = None
         is_pbkdf2 = self.credentials[0].use_pbkdf2
         # NOTE: we can re-use pbkdf2 too
         reuse_kdf_key = not is_pbkdf2
         if reuse_kdf_key:
-            keystore_cls = Pbkdf2Keystore if is_pbkdf2 else ScryptKeystore
-            keystore = keystore_cls()
+            keystore = self.credentials[0]._keystore_target(pq)[0]()
             decryption_key = keystore._get_decryption_key(password=password)
             kdf_salt = keystore.crypto.kdf.params['salt']
-        with click.progressbar(length=len(self.credentials),
-                               label=load_text(['msg_keystore_creation']),
-                               show_percent=False, show_pos=True) as bar:
-            executor_kwargs = [{
-                'credential': credential,
-                'password': password,
-                'folder': folder,
-                'timestamp': timestamp,
-                'kdf_salt': kdf_salt,
-                'decryption_key': decryption_key
-            } for credential in self.credentials]
-
-            with concurrent.futures.ProcessPoolExecutor() as executor:
-                for filefolder in executor.map(_keystore_exporter, executor_kwargs):
-                    filefolders.append(filefolder)
-                    bar.update(1)
-        return filefolders
+        executor_kwargs = [{
+            'credential': credential,
+            'password': password,
+            'folder': folder,
+            'timestamp': timestamp,
+            'kdf_salt': kdf_salt,
+            'decryption_key': decryption_key,
+            'pq': pq,
+        } for credential in self.credentials]
+        key_seconds = None
+        if pq and self.credentials[0].devnet_leanxmss_leaves is None:
+            key_seconds = leanxmss_key_seconds() if leanxmss_seconds is None else leanxmss_seconds
+        return run_key_jobs(_keystore_exporter, executor_kwargs, load_text(['msg_keystore_creation']), key_seconds)
 
     def export_deposit_data_json(self, folder: str, timestamp: float) -> str:
         deposit_data = []
@@ -451,12 +650,12 @@ class CredentialList:
 
         return export_builder_deposit_data_json_util(folder, timestamp, builder_deposit_data)
 
-    def verify_keystores(self, keystore_filefolders: list[str], password: str) -> bool:
+    def verify_keystores(self, keystore_filefolders: list[str], password: str, pq: bool = False) -> bool:
         all_valid_keystores = True
         if len(self.credentials) < 1:
             return all_valid_keystores
         # Try to use first decryption key if salt is same, if different will use actual salt (as before)
-        (decryption_key, kdf_salt) = self.credentials[0]._get_keystore_key(keystore_filefolders[0], password)
+        (decryption_key, kdf_salt) = self.credentials[0]._get_keystore_key(keystore_filefolders[0], password, pq)
         with click.progressbar(length=len(self.credentials),
                                label=load_text(['msg_keystore_verification']),
                                show_percent=False, show_pos=True) as bar:
@@ -466,6 +665,7 @@ class CredentialList:
                 'password': password,
                 'decryption_key': decryption_key,
                 'kdf_salt': kdf_salt,
+                'pq': pq,
             } for credential, fileholder in zip(self.credentials, keystore_filefolders)]
 
             with concurrent.futures.ProcessPoolExecutor() as executor:

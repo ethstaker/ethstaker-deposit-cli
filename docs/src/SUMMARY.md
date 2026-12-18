@@ -16,11 +16,13 @@
 - [Partial Deposit](partial_deposit.md)
 - [Test Keystore](test_keystore.md)
 - [Builder](builder.md)
+- [PQ Registration](pq_registration.md)
 
 # End to End Usage
 
 - [Fully Automatic Key Generation](scripted_keygen.md)
 - [Mnemonic Verification](verify_mnemonic.md)
+- [leanXMSS Keystores](leanxmss_keystores.md)
 
 # File formats
 
@@ -29,6 +31,7 @@
 - [BLS to Execution Change](bls_to_execution_change_file.md)
 - [BLS to Execution Change Keystore](bls_to_execution_change_keystore_file.md)
 - [Signed Exit Transaction](signed_exit_transaction_file.md)
+- [Signing Protection](signing_protection_file.md)
 
 # Development
 

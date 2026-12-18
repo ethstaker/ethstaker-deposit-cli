@@ -1,0 +1,115 @@
+{
+  "pq_registration": {
+    "arg_pq_registration": {
+      "help": "Genera keystore post-quantistici ERC-8519 e calldata di pre-registrazione EIP-8483 per validatori o builder."
+    },
+    "arg_role": {
+      "help": "Ruolo da registrare: 'validator' (pq_data di 80 byte con radice VRF) oppure 'builder' (pq_data di 40 byte, senza VRF).",
+      "prompt": "Scegli il ruolo da registrare"
+    },
+    "arg_from_json": {
+      "help": "File JSON che descrive l'intero batch: il ruolo e, per ogni voce, la chiave pubblica BLS con un indice, una soglia di sweep, un target di consolidamento o un saldo effettivo (eb) facoltativi. Sostituisce --bls_pubkeys, --num_keys, --sweep_thresholds e --consolidation_targets. Consulta la documentazione per il formato."
+    },
+    "arg_mnemonic_language": {
+      "help": "Lingua del mnemonico BIP-39."
+    },
+    "arg_mnemonic": {
+      "help": "Mnemonico BIP-39 esistente usato per derivare i seed PQ ERC-8517 (e le corrispondenti chiavi pubbliche BLS, a meno che non sia fornito --bls_pubkeys).",
+      "prompt": "Inserisci il tuo mnemonico separato da spazi (\" \")"
+    },
+    "arg_mnemonic_password": {
+      "help": "Passphrase facoltativa del mnemonico BIP-39 (non è la password del keystore)."
+    },
+    "arg_bls_pubkeys": {
+      "help": "Elenco separato da virgole o spazi di chiavi pubbliche BLS da 48 byte a cui associare la/le registrazione/i PQ."
+    },
+    "arg_start_index": {
+      "help": "Indice di account iniziale ERC-8517 (e corrispondente indice validatore/builder ERC-2334 quando si riutilizza un mnemonico condiviso).",
+      "prompt": "Inserisci l'indice di account iniziale"
+    },
+    "arg_num_keys": {
+      "help": "Numero di registrazioni PQ di validatori o builder da generare quando si derivano le chiavi pubbliche BLS dal mnemonico condiviso.",
+      "prompt": "Quante registrazioni PQ vuoi generare?"
+    },
+    "arg_sweep_thresholds": {
+      "help": "Soglia di sweep personalizzata in ETH interi (da {min} a {max}) di ogni validatore, in ordine, separate da virgole o spazi; 0 o none non imposta alcuna soglia. Un singolo valore vale per ogni validatore che si registra. La chain richiede inoltre una soglia almeno pari al saldo effettivo del validatore, che questo strumento offline non può verificare.",
+      "prompt": "Inserisci una soglia di sweep personalizzata in ETH per ogni validatore, separate da virgole, o una per tutti (none per nessuna)"
+    },
+    "arg_consolidation_targets": {
+      "help": "Chiave pubblica BLS del validatore in cui ogni validatore viene consolidato al passaggio post-quantistico, in ordine, separate da virgole o spazi. none, self o la chiave stessa del validatore significa che registra invece la propria chiave PQ. Un singolo valore vale per ogni validatore: il target stesso, se è tra questi, si registra e gli altri vengono consolidati in esso. I validatori consolidati non richiedono chiave PQ né soglia di sweep.",
+      "prompt": "Inserisci la chiave pubblica BLS in cui ogni validatore viene consolidato, separate da virgole, o una per tutti (none per registrare ogni validatore)"
+    },
+    "arg_devnet_leanxmss_leaves": {
+      "help": "Solo devnet (richiede --devnet_chain_setting): costruisce alberi XMSS/VRF potati sulle prime N foglie per test rapidi."
+    },
+    "arg_folder": {
+      "help": "Cartella in cui viene creata la cartella validator_keys (o builder_keys) per i keystore leanXMSS e le relative cache dell'albero."
+    },
+    "arg_pq_registrations_folder": {
+      "help": "Cartella in cui viene creata la cartella pq_registrations per il file di registrazione. Per impostazione predefinita, --folder."
+    },
+    "arg_pq_keystores_folder": {
+      "help": "Cartella di keystore leanXMSS esistenti e relative cache dell'albero di questo mnemonico (come la cartella validator_keys di new-mnemonic) da registrare, invece di ricostruire le chiavi, operazione che richiede ore. --keystore_password è la loro password."
+    },
+    "dynamic": {
+      "arg_chain": {
+        "help": "La rete per cui generare i calldata di registrazione PQ EIP-8483.",
+        "prompt": "Scegli il nome della rete/catena (mainnet o testnet)"
+      },
+      "arg_devnet_chain_setting": {
+        "help": "Impostazione JSON devnet personalizzata (sostituisce --chain; deve includere chain_id per le registrazioni PQ)."
+      }
+    },
+    "msg_pq_creation": "\nCreazione dei tuoi file di registrazione post-quantistica.",
+    "msg_creation_success": "\nOperazione riuscita!\nPuoi trovare i tuoi file di registrazione PQ in: ",
+    "msg_pause": "\n\nPremi un tasto qualsiasi.",
+    "err_invalid_bls_pubkey": "Chiave pubblica BLS non valida: attesi 48 byte esadecimali.",
+    "err_missing_mnemonic": "--mnemonic è obbligatorio in modalità non interattiva.",
+    "err_verify_registration": "Verifica del file pq_registration_data-*.json generato non riuscita.",
+    "msg_registration_creation": "Firma delle tue registrazioni PQ:\t",
+    "msg_keystores_success": "\nI tuoi keystore leanXMSS e le relative cache dell'albero si trovano in: ",
+    "msg_leaf_used_warning": "IMPORTANTE: ogni registrazione è firmata con una foglia inutilizzata della sua chiave leanXMSS.\nQuella foglia è ora usata. Non lasciare mai che un client validatore o un altro\nfirmatario firmi di nuovo con una foglia usata di queste chiavi: firmare due\nvolte con la stessa foglia può esporre la chiave.\n\nLe foglie usate sono registrate nel file di protezione della firma EIP-8559 di ogni chiave:\n{files}\nImporta sempre questo file nel tuo client validatore o firmatario insieme\nalla sua chiave.",
+    "err_pq_keystore_missing": "Nessun keystore leanXMSS trovato: {path}",
+    "err_pq_keystore_ambiguous": "Trovato più di un keystore leanXMSS, tienine solo uno: {path}",
+    "err_verify_keystores": "Verifica dei keystore leanXMSS non riuscita: --keystore_password errata, non appartengono a questo mnemonico, oppure una cache dell'albero non corrisponde.",
+    "msg_consolidation_reordered": "\nIl file di output elenca tutte le registrazioni prima dei consolidamenti, quindi non segue l'ordine del tuo input: un consolidamento viene ignorato se il suo target non è ancora registrato, e il suo validatore di origine viene allora fatto uscire.",
+    "msg_consolidation_order": "\nInvia le registrazioni prima dei consolidamenti e attendi che siano incluse: un consolidamento viene ignorato se il suo target non è attivo e già registrato quando viene elaborato, e il suo validatore di origine viene allora fatto uscire.",
+    "err_invalid_sweep_threshold": "Soglia di sweep {value} non valida: attesi ETH interi da {min} a {max}, oppure 0 o none.",
+    "err_invalid_consolidation_target": "Target di consolidamento non valido: attesa una chiave pubblica BLS di 48 byte in esadecimale, none o self.",
+    "err_list_length": "{option} ha {count} valori: indicane uno, o uno per ciascuno dei {num_keys} validatori.",
+    "err_threshold_on_consolidation": "Il validatore {index} viene consolidato in un altro validatore, quindi non può avere una soglia di sweep: indica none.",
+    "err_builder_options": "--sweep_thresholds e --consolidation_targets sono solo per i validatori.",
+    "msg_consolidation_over_max": "ATTENZIONE: {target} e i validatori consolidati in esso hanno {total} ETH di saldo effettivo, {excess} ETH in più dei {limit} ETH che riceve al passaggio, la sua soglia di sweep. I validatori che non ci stanno vengono deregistrati, e la parte del loro saldo che non ci sta viene versata ai loro indirizzi di prelievo: {excess} ETH di saldo effettivo, e fino a circa {swept} ETH in totale con le ricompense non ancora prelevate.",
+    "msg_consolidation_default_threshold": "{target} non ha una soglia di sweep, quindi mantiene quella predefinita di un validatore {kind}, {limit} ETH, e al passaggio non riceve di più. Il tipo è ricavato dal suo eb: oltre 32 ETH è 0x02, altrimenti 0x01. Perché riceva i validatori consolidati in esso, dagli una soglia di sweep di almeno {required} ETH, al massimo {max}.",
+    "msg_consolidation_exact": "Consolidamento in {target}: {total} ETH in totale, soglia di sweep {threshold} ETH.",
+    "msg_consolidation_external_target": "ATTENZIONE: {target} non si registra in questa esecuzione. La sua pre-registrazione DEVE essere inviata e inclusa prima, altrimenti ogni consolidamento in esso viene ignorato, e i validatori di origine verranno invece fatti uscire. Con i validatori consolidati in esso, detiene circa {total} ETH: assicurati che la sua soglia di sweep sia almeno pari a questo valore.",
+    "msg_consolidation_assumed": "{count} validatori non hanno un saldo effettivo (eb) indicato, quindi sono stati considerati validatori di tipo 1 (0x01) da {eb} ETH. Se consolidi validatori di tipo 2 (0x02), assicurati che nessun target detenga più di {max} ETH.",
+    "msg_consolidation_balance": "Al passaggio, l'intero saldo di ogni validatore consolidato passa al suo target, non solo il suo saldo effettivo in ETH interi, fino alla soglia di sweep del target, al massimo {max} ETH. Un validatore che non ci sta viene invece deregistrato, e la parte del suo saldo che non ci sta viene versata al suo indirizzo di prelievo.",
+    "msg_consolidation_last_exited": "ATTENZIONE: {target} e i validatori consolidati in esso detengono {total} ETH di saldo effettivo, e fino a circa {estimate} ETH con le ricompense non ancora prelevate dallo sweep ({apr}% APR su uno sweep di {days} giorni, e fino a {hysteresis} ETH in più per un validatore sotto il suo saldo effettivo massimo, che non viene prelevato dallo sweep). È oltre i {limit} ETH che riceve al passaggio, la sua soglia di sweep: l'ultimo validatore consolidato in esso sarà probabilmente deregistrato, e fino a {swept} ETH versati al suo indirizzo di prelievo, a seconda di quanto detengono i validatori al passaggio.",
+    "err_from_json_unreadable": "Impossibile leggere il file --from_json {path}: {error}",
+    "err_from_json": "File --from_json non valido in {where}: {reason}",
+    "err_from_json_option": "{option} non può essere combinato con --from_json: il file descrive l'intero batch.",
+    "err_from_json_start_index": "--start_index non può essere combinato con un file --from_json che indica un index per le sue voci: sono due modi diversi di scegliere gli indici.",
+    "err_from_json_role": "--role {role} è in conflitto con il ruolo \"{json_role}\" del file --from_json.",
+    "err_from_json_chain_id": "Il file --from_json è per il chain ID {json_chain_id}, ma la rete selezionata {network} ha chain ID {chain_id}.",
+    "msg_from_json_no_chain_id": "\nIl file --from_json non ha chain_id. I dati di registrazione vengono creati per {network} (chain ID {chain_id}). Aggiungi \"chain_id\": {chain_id} al file per farlo controllare.",
+    "from_json_errors": {
+      "not_object": "atteso un oggetto JSON.",
+      "unexpected_key": "chiave inattesa. Chiavi consentite: {allowed}.",
+      "missing_key": "chiave obbligatoria mancante.",
+      "bad_role": "atteso \"validator\" o \"builder\".",
+      "bad_chain_id": "atteso un intero positivo: il chain ID EIP-155 della rete. Ometti la chiave per saltare il controllo.",
+      "bad_data": "atteso un array non vuoto di voci.",
+      "bad_pubkey": "attesa una chiave pubblica BLS di 48 byte in esadecimale.",
+      "bad_index": "atteso un intero da 0 a {max}.",
+      "bad_threshold": "atteso un intero da {min} a {max} (ETH interi). Ometti la chiave per non avere una soglia di sweep personalizzata.",
+      "with_target": "non consentito insieme a consolidation_target: un validatore consolidato non richiede chiave PQ né soglia di sweep.",
+      "self_target": "un validatore non può essere consolidato in se stesso. Ometti consolidation_target per registrarlo.",
+      "chained_target": "questo target viene consolidato in un altro validatore dello stesso file, quindi non si registra mai e il consolidamento verrebbe ignorato.",
+      "duplicate_pubkey": "la stessa chiave pubblica di $.data[{first}].",
+      "duplicate_index": "lo stesso index di $.data[{first}].",
+      "missing_index": "index mancante. Indica un index per ogni voce che si registra, oppure per nessuna.",
+      "bad_eb": "atteso un intero da {min} a {max}: il saldo effettivo del validatore in ETH interi. Ometti la chiave per assumere {assumed} ETH."
+    }
+  }
+}
