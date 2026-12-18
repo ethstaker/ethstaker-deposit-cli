@@ -1,3 +1,4 @@
+import hashlib
 import json
 import multiprocessing
 import os
@@ -93,7 +94,13 @@ LAST_LEAF = 2**32 - 1
 
 
 def _in_pop_region(leaf: int) -> bool:
-    return LAST_LEAF - POP_LEAF_REGION < leaf <= LAST_LEAF
+    return 0 <= leaf < POP_LEAF_REGION
+
+
+def test_pop_leaf_is_the_message_hash_modulo_the_region(tmp_path: Path) -> None:
+    leaf = use_pop_leaf(str(tmp_path / 'sp.json'), GVR, PUBKEY, MESSAGE, LAST_LEAF)
+    assert POP_LEAF_REGION == 2**20
+    assert leaf == int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % 2**20
 
 
 def test_pop_leaf_is_the_same_for_the_same_message_in_every_copy(tmp_path: Path) -> None:
@@ -120,20 +127,31 @@ def test_pop_leaf_skips_a_used_leaf_and_keeps_other_records(tmp_path: Path) -> N
     interchange['data'][0]['used_leaf_ranges'].insert(0, {'first': '0', 'last': '9'})
     interchange['data'][0]['signed_attestations'] = [{'source_epoch': '1', 'target_epoch': '2'}]
     path.write_text(json.dumps(interchange), encoding='utf-8')
-    # The same message again: its leaf is used, so the next one down, wrapping within the region
+    # The same message again: its leaf is used, so never signed at again: the next one up, wrapping within the region
     second = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, LAST_LEAF)
-    assert _in_pop_region(second) and second == (first - 1 if first > LAST_LEAF - POP_LEAF_REGION + 1 else LAST_LEAF)
+    assert second == (first + 1) % POP_LEAF_REGION
     interchange['data'][0]['used_leaf_ranges'].append({'first': str(second), 'last': str(second)})
     assert _read(path) == interchange
 
 
-def test_pop_leaf_of_a_pruned_key_is_in_its_top_half(tmp_path: Path) -> None:
+def test_pop_leaf_wraps_past_the_region_end_and_skips_any_used_range(tmp_path: Path) -> None:
     path = tmp_path / 'sp.json'
-    leaves = {use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15) for _ in range(8)}
-    assert leaves == set(range(8, 16))
+    assert int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % 16 == 2  # the message's leaf in a 16-leaf key
+    create_signing_protection(str(path), GVR, PUBKEY)
+    interchange = _read(path)
+    # Leaves 2 to 15, in one range, and leaf 0 are used: the search wraps past 15 and skips 0, to leaf 1
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': '2', 'last': '15'}, {'first': '0', 'last': '0'}]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    assert use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15) == 1
+
+
+def test_pop_leaf_of_a_pruned_key_uses_all_its_leaves(tmp_path: Path) -> None:
+    path = tmp_path / 'sp.json'
+    leaves = [use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15) for _ in range(16)]
+    assert sorted(leaves) == list(range(16))
     with pytest.raises(ValidationError, match='No unused leaf left'):
         use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15)
-    assert len(_read(path)['data'][0]['used_leaf_ranges']) == 8
+    assert len(_read(path)['data'][0]['used_leaf_ranges']) == 16
 
 
 @pytest.mark.parametrize('gvr, pubkey, version', [
@@ -177,7 +195,7 @@ def test_pop_leaf_is_never_given_to_two_processes(tmp_path: Path) -> None:
     # Each worker blocks at the barrier on its first leaf, so the 8 leaves go to 8 processes at once
     with context.Pool(8, initializer=_start_together, initargs=(context.Barrier(8, timeout=60),)) as pool:
         leaves = pool.map(_take_leaf, [path] * 8, chunksize=1)
-    # A 16-leaf key's region is leaves 8 to 15: each once
-    assert sorted(leaves) == list(range(8, 16))
+    # A 16-leaf key's region is all its leaves; the message's leaf is 2: leaves 2 to 9, each once
+    assert sorted(leaves) == list(range(2, 10))
     with open(path, encoding='utf-8') as f:
-        assert sorted(int(r['first']) for r in json.load(f)['data'][0]['used_leaf_ranges']) == list(range(8, 16))
+        assert sorted(int(r['first']) for r in json.load(f)['data'][0]['used_leaf_ranges']) == list(range(2, 10))

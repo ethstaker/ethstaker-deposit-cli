@@ -236,7 +236,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
         vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves)
 
     pop_message = compute_pop_message(chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
-    # EIP-8483 accepts any leaf: one of the top leaves, from the message, far from those a validator client signs at
+    # EIP-8483 accepts any leaf: one of the leaves reserved for one-shot signers, from the message
     last_leaf = XMSS_MAX_LEAVES - 1 if devnet_leanxmss_leaves is None else devnet_leanxmss_leaves - 1
     leaf = use_pop_leaf(signing_protection_path(keystore_filefolder), require_genesis_validators_root(chain_setting),
                         xmss_pubkey, pop_message, last_leaf)

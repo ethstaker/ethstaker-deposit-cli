@@ -108,10 +108,10 @@ def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> N
         'signing_protection-m_5326_3600_31337_0_0.json', 'signing_protection-m_5326_3600_31337_0_0.lock',
         'signing_protection-m_5326_3600_31337_0_1.json', 'signing_protection-m_5326_3600_31337_0_1.lock']
     entries = _entries(regs)
-    # A 16-leaf key signs its proof of possession in its top half, leaves 8 to 15
+    # A 16-leaf key, smaller than the reserved region, signs its proof of possession at any of its leaves
     for keystore, entry in zip(sorted(keystores.glob('keystore-*.json')), entries):
         leaf = _signed_leaf(entry)
-        assert 8 <= leaf <= 15
+        assert 0 <= leaf <= 15
         assert _used_leaf_ranges(keystore) == [{'first': str(leaf), 'last': str(leaf)}]
     assert [entry['xmss_pubkey'] for entry in entries] == _keystore_pubkeys(keystores)
     for index, entry in enumerate(entries):
@@ -169,10 +169,10 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
     reused, built = _entries(regs2), _entries(regs)
     for key in ('bls_pubkey', 'xmss_pubkey', 'vrf_root'):
         assert [entry[key] for entry in reused] == [entry[key] for entry in built]
-    # The message's leaf is used: the next run signs at the next one down, wrapping within leaves 8 to 15
+    # The message's leaf is used, so never signed at again: the next run signs at the next one up, wrapping in 0 to 15
     for keystore, entry_reused, entry_built in zip(sorted(keystores.glob('keystore-*.json')), reused, built):
         leaf, next_leaf = _signed_leaf(entry_built), _signed_leaf(entry_reused)
-        assert next_leaf == (leaf - 1 if leaf > 8 else 15)
+        assert next_leaf == (leaf + 1) % 16
         assert entry_reused['signature'] != entry_built['signature']
         assert _used_leaf_ranges(keystore) == [{'first': str(leaf), 'last': str(leaf)},
                                                {'first': str(next_leaf), 'last': str(next_leaf)}]
@@ -208,10 +208,10 @@ def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
     res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
                   '--pq_registrations_folder', str(tmp_path))
     assert res.exit_code == 0, res.output
-    # Of the first key's leaves 8 to 15, only 15 is unused
+    # Of the first key's leaves 0 to 15, only 15 is unused
     assert _used_leaf_ranges(first) == [{'first': '0', 'last': '14'}, {'first': '15', 'last': '15'}]
     [created] = _used_leaf_ranges(second)
-    assert created['first'] == created['last'] and 8 <= int(created['first']) <= 15
+    assert created['first'] == created['last'] and 0 <= int(created['first']) <= 15
 
 
 @needs_lean_pq

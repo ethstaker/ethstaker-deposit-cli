@@ -14,9 +14,9 @@ from ethstaker_deposit.utils.crypto import SHA256
 # Ref: https://github.com/ethereum/EIPs/pull/12926
 INTERCHANGE_FORMAT_VERSION = '6'
 
-# Proofs of possession are signed in the top 2^24 leaves: a validator client that starts from leaf 0, as with a stale
-# signing protection file, would take centuries to reach them
-POP_LEAF_REGION = 2**24
+# Proofs of possession are signed in leaves 0 to 2^20 - 1, which a proposed ERC, not yet numbered, reserves for
+# one-shot signers such as this tool
+POP_LEAF_REGION = 2**20
 
 
 def signing_protection_path(keystore_path: str) -> str:
@@ -92,9 +92,10 @@ def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey:
 def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int) -> int:
     '''
     Record and return the leaf at which to sign the EIP-8483 proof of possession `pop_message`, in the EIP-8559 file at
-    `path`. The leaf is in the top 2^24 leaves of the key, or the top half of a smaller, pruned key, chosen by a hash of
-    the message: the same message gets the same leaf in every copy of the file, and so the same signature, and another
-    message almost surely another leaf. A leaf the file records as used is skipped. The file is created if missing;
+    `path`. The leaf is SHA-256(message) modulo the size of the reserved region, leaves 0 to 2^20 - 1, or all leaves of
+    a smaller, pruned key: the same message gets the same leaf in every copy of the file, and so the same signature,
+    and another message almost surely another leaf. A leaf the file records as used is never signed at again: the next
+    unused one up is taken, wrapping within the region. The file is created if missing;
     its other records are kept. Call it before signing at that leaf. Another process calling it for the same file
     waits, so that no two get the same leaf.
     '''
@@ -119,15 +120,14 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
         raise ValidationError(f"{path} is not a valid EIP-8559 signing protection file: {e}") from e
     if not valid:
         raise ValidationError(f"{path} is not the EIP-8559 signing protection file of this key on this chain.")
-    region = max(1, min(POP_LEAF_REGION, (last_leaf + 1) // 2))
+    region = min(POP_LEAF_REGION, last_leaf + 1)
     start = int.from_bytes(SHA256(pop_message), 'big') % region
     for step in range(region):
-        leaf = last_leaf - (start + step) % region
+        leaf = (start + step) % region
         if not any(first <= leaf <= last for first, last in used):
             break
     else:
-        raise ValidationError(f"No unused leaf left in {path}: the key's top {region} leaves, up to leaf {last_leaf}, "
-                              "are used.")
+        raise ValidationError(f"No unused leaf left in {path}: the key's leaves 0 to {region - 1} are used.")
     items[0]['used_leaf_ranges'].append({'first': str(leaf), 'last': str(leaf)})
     _write(path, interchange)
     return leaf
