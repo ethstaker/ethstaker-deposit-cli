@@ -1,6 +1,9 @@
+import contextlib
 import json
 import os
+import sys
 import tempfile
+from collections.abc import Generator
 from typing import Any
 
 from ethstaker_deposit.exceptions import ValidationError
@@ -40,6 +43,33 @@ def _write(path: str, interchange: dict[str, Any]) -> None:
         raise
 
 
+@contextlib.contextmanager
+def _locked(path: str) -> Generator[None]:
+    '''
+    Holds an exclusive lock for the EIP-8559 file at `path`, waiting for any other process that holds it.
+    '''
+    # A sibling file, never removed: _write replaces the file itself, and a lock on a replaced file excludes no one
+    fd = os.open(path + '.lock', os.O_RDWR | os.O_CREAT | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+    try:
+        if sys.platform == 'win32':
+            import msvcrt
+            try:
+                msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # retries for about 10 seconds
+            except OSError as e:
+                raise ValidationError(f"Another process is using {path}: {e}") from e
+            try:
+                yield
+            finally:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield  # closing the file releases the lock
+    finally:
+        os.close(fd)
+
+
 def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey: bytes) -> None:
     '''
     Write the EIP-8559 file of a key that has not signed: it has no used leaves.
@@ -57,8 +87,14 @@ def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey:
 def use_next_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> int:
     '''
     Record and return the leaf after the highest used one in the EIP-8559 file at `path`, 0 if none is used. The file
-    is created if missing; its other records are kept. Call it before signing at that leaf.
+    is created if missing; its other records are kept. Call it before signing at that leaf. Another process calling it
+    for the same file waits, so that no two get the same leaf.
     '''
+    with _locked(path):
+        return _use_next_leaf(path, genesis_validators_root, pubkey, last_leaf)
+
+
+def _use_next_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> int:
     if not os.path.exists(path):
         create_signing_protection(path, genesis_validators_root, pubkey)
     try:

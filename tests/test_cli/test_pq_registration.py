@@ -98,9 +98,11 @@ def _build_validators(tmp_path: Path) -> tuple[Path, Path]:
 @needs_lean_pq
 def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> None:
     keystores, regs = _build_validators(tmp_path)
-    assert [f.name.rsplit('-', 1)[0] for f in sorted(keystores.iterdir())] == [
-        'keystore-m_5326_3600_31337_0_0', 'keystore-m_5326_3600_31337_0_1',
-        'signing_protection-m_5326_3600_31337_0_0', 'signing_protection-m_5326_3600_31337_0_1']
+    # Each signing protection file has its lock file next to it, from recording the leaf
+    assert [f.name.rsplit('-', 1)[0] + f.suffix for f in sorted(keystores.iterdir())] == [
+        'keystore-m_5326_3600_31337_0_0.json', 'keystore-m_5326_3600_31337_0_1.json',
+        'signing_protection-m_5326_3600_31337_0_0.json', 'signing_protection-m_5326_3600_31337_0_0.lock',
+        'signing_protection-m_5326_3600_31337_0_1.json', 'signing_protection-m_5326_3600_31337_0_1.lock']
     for keystore in keystores.glob('keystore-*.json'):
         assert _used_leaf_ranges(keystore) == [{'first': '0', 'last': '0'}]
     entries = _entries(regs)

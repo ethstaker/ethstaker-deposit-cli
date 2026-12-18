@@ -21,6 +21,8 @@ The file is not authenticated: whoever can change it can remove a used leaf and 
 
 `pq-registration` keeps every record already in the file. It signs at leaf `0` if no range is recorded, and otherwise at the leaf after the highest `last`, which it adds to that range. Running it again for the same key signs at the next leaf.
 
+While `pq-registration` records a leaf, it locks a file next to the signing protection file, with the same name and `.lock` added, so that two runs at the same time never take the same leaf. The lock file holds nothing and does not need to be copied. The lock only protects one file on one computer: a copy of the file elsewhere, or a second keystore of the same key, such as one written by another `pq-registration` run in Build mode, keeps its own record and starts again at leaf `0`. Keep one signing protection file per key, and sign only with it.
+
 ## Example
 
 After `pq-registration`:
