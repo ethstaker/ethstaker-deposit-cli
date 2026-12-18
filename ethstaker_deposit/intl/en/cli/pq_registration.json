@@ -110,6 +110,9 @@
       "duplicate_index": "the same index as $.data[{first}].",
       "missing_index": "missing index. Give an index to every registering entry, or to none.",
       "bad_eb": "expected an integer from {min} to {max}: the validator's effective balance in whole ETH. Leave the key out to assume {assumed} ETH."
+    },
+    "arg_use_gpu": {
+      "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU."
     }
   }
 }

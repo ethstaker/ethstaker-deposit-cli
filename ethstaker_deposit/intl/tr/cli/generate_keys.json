@@ -42,6 +42,9 @@
     "arg_devnet_leanxmss_leaves": {
       "help": "[DEVNET ONLY] 0 ile N-1 arasındaki yapraklarla sınırlı leanXMSS anahtarlarını saatler yerine saniyeler içinde oluşturur. Bu anahtarların genel anahtarları spesifikasyondakiler değildir, bu yüzden yalnızca bunlar için kurulmuş devnet'lerde çalışırlar. DEVNET_LEANXMSS_LEAVES ortam değişkeniyle de ayarlanabilir. Ethereum ana ağında kullanılamaz.",
       "prompt": "Lütfen devnet anahtarları için leanXMSS yaprak sayısını girin"
+    },
+    "arg_use_gpu": {
+      "help": "Tam leanXMSS anahtarlarını GPU üzerinde, anahtar başına saatler yerine dakikalar içinde hesaplar: NVIDIA GPU'da CUDA, Mac'te Metal, aksi halde OpenCL. Her adım leanVM tarafından çapraz kontrol edilir. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
     }
   },
   "generate_keys": {
@@ -55,8 +58,11 @@
     "msg_unavailable": "\nHiçbir leanXMSS anahtar deposu oluşturulmadı: leanXMSS kütüphanesi (py-lean-pq) bu platformda kullanılamıyor.",
     "msg_no_avx2": "\nHiçbir leanXMSS anahtar deposu oluşturulmadı: leanXMSS kütüphanesi (py-lean-pq) AVX2 ve PCLMULQDQ destekli bir işlemci gerektiriyor, ancak bu işlemcide bu destek yok.",
     "msg_unsupported": "\nHiçbir leanXMSS anahtar deposu oluşturulmadı: ERC-8517, 1 ile 2147483647 arasında bir zincir kimliği ve 2147483648'in altında anahtar dizinleri gerektirir.",
-    "msg_full_keygen": "\nUYARI: Her anahtar deposunun leanXMSS genel anahtarını oluşturmak saatler sürer: {cores} CPU çekirdeğinde {num_keys} anahtar için yaklaşık {time} ve en fazla yaklaşık {gb} GB bellek. İşlem duraklatılamaz veya devam ettirilemez. BLS anahtar depolarınız ve depozito verileriniz yukarıda zaten yazıldı. Bir devnet için şimdi durdurun ve bunun yerine --devnet_leanxmss_leaves kullanın.",
+    "msg_full_keygen": "\nUYARI: Her anahtar deposunun leanXMSS genel anahtarını oluşturmak saatler sürer: {cores} CPU çekirdeğinde {num_keys} anahtar için yaklaşık {time} ve en fazla yaklaşık {gb} GB bellek. İşlem duraklatılamaz veya devam ettirilemez. Bir devnet için şimdi durdurun ve bunun yerine --devnet_leanxmss_leaves kullanın.",
     "msg_devnet_keygen": "\nUYARI: YALNIZCA DEVNET için leanXMSS anahtar depoları oluşturuluyor. Anahtarları sınırlıdır ve genel anahtarları spesifikasyondakiler değildir.",
-    "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı."
+    "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı.",
+    "msg_bls_written": "\nBLS anahtar depolarınız ve depozito verileriniz yukarıda zaten yazıldı.",
+    "msg_gpu_keygen": "\n{devices} üzerinde her anahtar deposunun leanXMSS genel anahtarını oluşturmak, {num_keys} anahtar için yaklaşık {time} sürer; her GPU'da aynı anda bir anahtar işlenir ve en fazla yaklaşık {gb} GB RAM kullanılır. İşlem duraklatılamaz veya devam ettirilemez. Her adım leanVM tarafından çapraz kontrol edilir.",
+    "msg_gpu_waiting": "\n{device} kullanan başka bir çalıştırmanın bitmesi bekleniyor."
   }
 }

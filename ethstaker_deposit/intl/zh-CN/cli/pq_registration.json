@@ -110,6 +110,9 @@
       "duplicate_index": "与 $.data[{first}] 的索引相同。",
       "missing_index": "缺少索引。请为每个注册的条目都给出索引，或都不给。",
       "bad_eb": "应为 {min} 至 {max} 的整数：验证者的有效余额（整数 ETH）。省略该键则按 {assumed} ETH 计算。"
+    },
+    "arg_use_gpu": {
+      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时：NVIDIA GPU 使用 CUDA，Mac 使用 Metal，其他情况使用 OpenCL。每一步都由 leanVM 交叉验证。受限的 devnet 密钥在 CPU 上生成。"
     }
   }
 }

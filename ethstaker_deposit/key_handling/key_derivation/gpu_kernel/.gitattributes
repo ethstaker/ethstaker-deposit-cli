@@ -1,0 +1,7 @@
+# The sources are hashed byte for byte (fatbin/SOURCE.sha256): never convert line endings.
+*.h           text eol=lf
+*.cu          text eol=lf
+*.cl          text eol=lf
+Makefile      text eol=lf
+SOURCE.sha256 text eol=lf
+*.fatbin.gz   binary

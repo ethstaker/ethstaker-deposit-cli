@@ -110,6 +110,9 @@
       "duplicate_index": "același index ca $.data[{first}].",
       "missing_index": "lipsește indexul. Dă un index fiecărei intrări care se înregistrează, sau niciuneia.",
       "bad_eb": "se așteaptă un număr întreg de la {min} la {max}: soldul efectiv al validatorului în ETH întregi. Omite cheia pentru a presupune {assumed} ETH."
+    },
+    "arg_use_gpu": {
+      "help": "Calculează cheile leanXMSS complete pe GPU, în câteva minute pe cheie în loc de ore: CUDA pe un GPU NVIDIA, Metal pe un Mac, altfel OpenCL. Fiecare pas este verificat încrucișat de leanVM. Cheile devnet limitate sunt generate pe CPU."
     }
   }
 }

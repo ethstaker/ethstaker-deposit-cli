@@ -110,6 +110,9 @@
       "duplicate_index": "derselbe Index wie $.data[{first}].",
       "missing_index": "Index fehlt. Geben Sie jedem sich registrierenden Eintrag einen Index oder keinem.",
       "bad_eb": "ganze Zahl von {min} bis {max} erwartet: das effektive Guthaben des Validators in ganzen ETH. Lassen Sie den Schlüssel weg, um {assumed} ETH anzunehmen."
+    },
+    "arg_use_gpu": {
+      "help": "Berechnet vollständige leanXMSS-Schlüssel auf der GPU, in Minuten pro Schlüssel statt Stunden: CUDA auf einer NVIDIA-GPU, Metal auf einem Mac, sonst OpenCL. Jeder Schritt wird von leanVM gegengeprüft. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
     }
   }
 }

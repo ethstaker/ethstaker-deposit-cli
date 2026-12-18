@@ -36,6 +36,9 @@
     "arg_devnet_leanxmss_leaves": {
       "help": "[DEVNET ONLY] 0 ile N-1 arasındaki yapraklarla sınırlı leanXMSS anahtarlarını saatler yerine saniyeler içinde oluşturur. Bu anahtarların genel anahtarları spesifikasyondakiler değildir, bu yüzden yalnızca bunlar için kurulmuş devnet'lerde çalışırlar. DEVNET_LEANXMSS_LEAVES ortam değişkeniyle de ayarlanabilir. Ethereum ana ağında kullanılamaz.",
       "prompt": "Lütfen devnet anahtarları için leanXMSS yaprak sayısını girin"
+    },
+    "arg_use_gpu": {
+      "help": "Tam leanXMSS anahtarlarını GPU üzerinde, anahtar başına saatler yerine dakikalar içinde hesaplar: NVIDIA GPU'da CUDA, Mac'te Metal, aksi halde OpenCL. Her adım leanVM tarafından çapraz kontrol edilir. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
     }
   },
   "generate_builder_keys": {

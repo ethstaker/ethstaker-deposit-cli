@@ -36,6 +36,9 @@
     "arg_devnet_leanxmss_leaves": {
       "help": "[DEVNET ONLY] 生成限定于叶子 0 到 N-1 的 leanXMSS 密钥，只需几秒钟而不是几个小时。它们的公钥不是规范中的公钥，因此只能在为其设置的 devnet 上使用。也可以通过环境变量 DEVNET_LEANXMSS_LEAVES 设置。不能在以太坊主网上使用。",
       "prompt": "请输入 devnet 密钥的 leanXMSS 叶子数量"
+    },
+    "arg_use_gpu": {
+      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时：NVIDIA GPU 使用 CUDA，Mac 使用 Metal，其他情况使用 OpenCL。每一步都由 leanVM 交叉验证。受限的 devnet 密钥在 CPU 上生成。"
     }
   },
   "generate_builder_keys": {

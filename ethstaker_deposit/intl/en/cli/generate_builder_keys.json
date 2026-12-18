@@ -36,6 +36,9 @@
         "arg_devnet_leanxmss_leaves": {
             "help": "[DEVNET ONLY] Builds leanXMSS keys pruned to leaves 0 to N-1, in seconds instead of hours. Their public keys are not the specification's, so they only work on devnets set up for them. Can also be set with the DEVNET_LEANXMSS_LEAVES environment variable. Not allowed on Ethereum mainnet.",
             "prompt": "Please enter the number of leanXMSS leaves for devnet keys"
+        },
+        "arg_use_gpu": {
+            "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU."
         }
     },
     "generate_builder_keys": {

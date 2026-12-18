@@ -22,7 +22,9 @@ repos:
     - id: check-json
       files: ^ethstaker_deposit/intl
     - id: trailing-whitespace
+      exclude: ^ethstaker_deposit/key_handling/key_derivation/gpu_kernel/
     - id: end-of-file-fixer
+      exclude: ^ethstaker_deposit/key_handling/key_derivation/gpu_kernel/
     - id: check-yaml
     - id: check-shebang-scripts-are-executable
     - id: check-executables-have-shebangs
@@ -32,6 +34,7 @@ repos:
     - id: check-merge-conflict
     - id: check-added-large-files
     - id: mixed-line-ending
+      exclude: ^ethstaker_deposit/key_handling/key_derivation/gpu_kernel/
     - id: check-case-conflict
     - id: requirements-txt-fixer
 - repo: https://github.com/shellcheck-py/shellcheck-py

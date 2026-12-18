@@ -42,6 +42,9 @@
     "arg_devnet_leanxmss_leaves": {
       "help": "[DEVNET ONLY] 生成限定于叶子 0 到 N-1 的 leanXMSS 密钥，只需几秒钟而不是几个小时。它们的公钥不是规范中的公钥，因此只能在为其设置的 devnet 上使用。也可以通过环境变量 DEVNET_LEANXMSS_LEAVES 设置。不能在以太坊主网上使用。",
       "prompt": "请输入 devnet 密钥的 leanXMSS 叶子数量"
+    },
+    "arg_use_gpu": {
+      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时：NVIDIA GPU 使用 CUDA，Mac 使用 Metal，其他情况使用 OpenCL。每一步都由 leanVM 交叉验证。受限的 devnet 密钥在 CPU 上生成。"
     }
   },
   "generate_keys": {
@@ -55,8 +58,11 @@
     "msg_unavailable": "\n未创建任何 leanXMSS 密钥库：此平台上无法使用 leanXMSS 库（py-lean-pq）。",
     "msg_no_avx2": "\n未创建任何 leanXMSS 密钥库：leanXMSS 库（py-lean-pq）需要支持 AVX2 和 PCLMULQDQ 的 CPU，而此 CPU 不支持。",
     "msg_unsupported": "\n未创建任何 leanXMSS 密钥库：ERC-8517 要求链 ID 介于 1 到 2147483647 之间，且密钥索引小于 2147483648。",
-    "msg_full_keygen": "\n警告：生成每个密钥库的 leanXMSS 公钥需要数小时：在 {cores} 个 CPU 核心上生成 {num_keys} 个密钥约需 {time}，最多占用约 {gb} GB 内存。此过程无法暂停或恢复。您的 BLS 密钥库和存款数据已在上方写入。如果是 devnet，请立即停止，并改用 --devnet_leanxmss_leaves。",
+    "msg_full_keygen": "\n警告：生成每个密钥库的 leanXMSS 公钥需要数小时：在 {cores} 个 CPU 核心上生成 {num_keys} 个密钥约需 {time}，最多占用约 {gb} GB 内存。此过程无法暂停或恢复。如果是 devnet，请立即停止，并改用 --devnet_leanxmss_leaves。",
     "msg_devnet_keygen": "\n警告：正在创建仅限 DEVNET 的 leanXMSS 密钥库。其密钥是受限的，公钥也不是规范中的公钥。",
-    "err_verify_keystores": "无法验证 leanXMSS 密钥库。"
+    "err_verify_keystores": "无法验证 leanXMSS 密钥库。",
+    "msg_bls_written": "\n您的 BLS 密钥库和存款数据已在上方写入。",
+    "msg_gpu_keygen": "\n在 {devices} 上生成每个密钥库的 leanXMSS 公钥：{num_keys} 个密钥约需 {time}，每个 GPU 一次处理一个密钥，最多占用约 {gb} GB 内存（RAM）。此过程无法暂停或恢复。每一步都由 leanVM 交叉验证。",
+    "msg_gpu_waiting": "\n正在等待另一个使用 {device} 的运行结束。"
   }
 }

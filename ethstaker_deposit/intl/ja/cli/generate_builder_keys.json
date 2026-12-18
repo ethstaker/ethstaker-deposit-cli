@@ -36,6 +36,9 @@
         "arg_devnet_leanxmss_leaves": {
             "help": "[DEVNET ONLY] リーフ 0 から N-1 に限定した leanXMSS 鍵を、数時間ではなく数秒で生成します。その公開鍵は仕様のものではないため、それに合わせて設定された devnet でのみ機能します。環境変数 DEVNET_LEANXMSS_LEAVES でも設定できます。Ethereum メインネットでは使用できません。",
             "prompt": "devnet 鍵の leanXMSS リーフ数を入力してください"
+        },
+        "arg_use_gpu": {
+            "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です: NVIDIA GPU では CUDA、Mac では Metal、それ以外では OpenCL を使用します。各ステップは leanVM でクロスチェックされます。限定された devnet 鍵は CPU で生成されます。"
         }
     },
     "generate_builder_keys": {

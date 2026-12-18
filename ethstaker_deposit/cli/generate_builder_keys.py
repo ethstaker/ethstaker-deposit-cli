@@ -143,6 +143,12 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
             prompt=False,  # the callback handles the prompt
         ),
         jit_option(
+            default=False,
+            is_flag=True,
+            param_decls='--use-gpu',
+            help=lambda: load_text(['arg_use_gpu', 'help'], func='generate_builder_keys_arguments_decorator'),
+        ),
+        jit_option(
             callback=validate_devnet_chain_setting,
             default=None,
             help=lambda: load_text(['arg_devnet_chain_setting', 'help'],
@@ -162,7 +168,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
                           num_builders: int, folder: str, chain: str, keystore_password: str,
                           withdrawal_address: HexAddress, builder_amount: int, pbkdf2: bool,
                           devnet_chain_setting: BaseChainSetting | None,
-                          devnet_leanxmss_leaves: int | None, **kwargs: Any) -> None:
+                          devnet_leanxmss_leaves: int | None, use_gpu: bool, **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
 
@@ -196,7 +202,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
         raise ValidationError(load_text(['err_verify_keystores']))
     if not verify_builder_deposit_data_json(deposits_file, credentials.credentials):
         raise ValidationError(load_text(['err_verify_deposit']))
-    export_leanxmss_keystores(credentials, keystore_password, folder, timestamp)
+    export_leanxmss_keystores(credentials, keystore_password, folder, timestamp, use_gpu, bls_written=True)
     click.echo(load_text(['msg_creation_success']) + folder)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

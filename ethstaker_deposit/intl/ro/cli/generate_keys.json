@@ -42,6 +42,9 @@
     "arg_devnet_leanxmss_leaves": {
       "help": "[DOAR DEVNET] Generează chei leanXMSS limitate la frunzele de la 0 la N-1, în câteva secunde în loc de ore. Cheile lor publice nu sunt cele din specificație, așa că funcționează doar pe devnet-urile configurate pentru ele. Poate fi setat și cu variabila de mediu DEVNET_LEANXMSS_LEAVES. Nu este permis pe mainnet-ul Ethereum.",
       "prompt": "Introdu numărul de frunze leanXMSS pentru cheile de devnet"
+    },
+    "arg_use_gpu": {
+      "help": "Calculează cheile leanXMSS complete pe GPU, în câteva minute pe cheie în loc de ore: CUDA pe un GPU NVIDIA, Metal pe un Mac, altfel OpenCL. Fiecare pas este verificat încrucișat de leanVM. Cheile devnet limitate sunt generate pe CPU."
     }
   },
   "generate_keys": {
@@ -55,8 +58,11 @@
     "msg_unavailable": "\nNu s-a creat niciun depozit de chei leanXMSS: biblioteca leanXMSS (py-lean-pq) nu este disponibilă pe această platformă.",
     "msg_no_avx2": "\nNu s-a creat niciun depozit de chei leanXMSS: biblioteca leanXMSS (py-lean-pq) necesită un procesor cu suport AVX2 și PCLMULQDQ, pe care acest procesor nu îl are.",
     "msg_unsupported": "\nNu s-a creat niciun depozit de chei leanXMSS: ERC-8517 necesită un ID de lanț între 1 și 2147483647 și indici de chei sub 2147483648.",
-    "msg_full_keygen": "\nAVERTISMENT: Generarea cheii publice leanXMSS a fiecărui depozit de chei durează ore: aproximativ {time} pentru {num_keys} chei pe {cores} nuclee CPU, folosind până la aproximativ {gb} GB de memorie. Procesul nu poate fi întrerupt temporar sau reluat. Depozitele de chei BLS și datele de depunere au fost deja scrise mai sus. Pentru un devnet, oprește acum și folosește în schimb --devnet_leanxmss_leaves.",
+    "msg_full_keygen": "\nAVERTISMENT: Generarea cheii publice leanXMSS a fiecărui depozit de chei durează ore: aproximativ {time} pentru {num_keys} chei pe {cores} nuclee CPU, folosind până la aproximativ {gb} GB de memorie. Procesul nu poate fi întrerupt temporar sau reluat. Pentru un devnet, oprește acum și folosește în schimb --devnet_leanxmss_leaves.",
     "msg_devnet_keygen": "\nAVERTISMENT: Se creează depozite de chei leanXMSS DOAR PENTRU DEVNET. Cheile lor sunt limitate, iar cheile lor publice nu sunt cele din specificație.",
-    "err_verify_keystores": "Verificarea depozitelor de chei leanXMSS nu a reușit."
+    "err_verify_keystores": "Verificarea depozitelor de chei leanXMSS nu a reușit.",
+    "msg_bls_written": "\nDepozitele de chei BLS și datele de depunere au fost deja scrise mai sus.",
+    "msg_gpu_keygen": "\nGenerarea cheii publice leanXMSS a fiecărui depozit de chei pe {devices} durează aproximativ {time} pentru {num_keys} chei, câte o cheie pe rând pe fiecare GPU, folosind până la aproximativ {gb} GB de RAM. Procesul nu poate fi întrerupt temporar sau reluat. Fiecare pas este verificat încrucișat de leanVM.",
+    "msg_gpu_waiting": "\nSe așteaptă încheierea unei alte rulări care folosește {device}."
   }
 }
