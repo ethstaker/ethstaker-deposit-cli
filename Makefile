@@ -2,7 +2,7 @@ VENV_NAME?=.venv
 BUILD_PYTHON?=python3.14
 PYTHON?=$(BUILD_PYTHON)
 VENV_PYTHON=$(VENV_NAME)/bin/python
-PYPROJECT=pyproject.toml
+UV_SYNC=UV_PROJECT_ENVIRONMENT=$(VENV_NAME) uv sync --locked --no-install-project
 BUILD_PYTHON_MAJOR=3
 BUILD_PYTHON_MINOR=14
 DOCKER_IMAGE="ghcr.io/ethstaker/ethstaker-deposit-cli:latest"
@@ -28,55 +28,30 @@ clean:
 	rm -rf .tox/
 	find . -path './.venv' -prune -o -type d \( -name __pycache__ -o -name .mypy_cache -o -name .pytest_cache \) -prune -exec rm -rf {} +
 
-$(VENV_NAME)/bin/activate: requirements.txt $(PYPROJECT)
-	@$(PYTHON) scripts/check_python_version.py $(PYPROJECT)
-	@if test -x $(VENV_PYTHON) && test "$$($(VENV_PYTHON) -c 'import os, sys; print(os.path.realpath(sys._base_executable))')" != "$$($(PYTHON) -c 'import os, sys; print(os.path.realpath(sys._base_executable))')"; then \
-		echo "$(VENV_NAME) was created with a different Python interpreter; recreating it."; \
-		rm -rf $(VENV_NAME); \
-	fi
-	@test -d $(VENV_NAME) || $(PYTHON) -m venv $(VENV_NAME)
-	@$(VENV_PYTHON) scripts/check_python_version.py $(PYPROJECT)
-	$(VENV_PYTHON) -m pip install --require-hashes -r requirements.txt -r requirements_test.txt
-	@touch $(VENV_NAME)/bin/activate
-
-venv_build: $(VENV_NAME)/bin/activate
+venv_build:
+	$(UV_SYNC) --extra test --python "$$(command -v $(PYTHON) || echo $(PYTHON))"
 
 venv_build_test: venv_build
-	$(VENV_PYTHON) -m pip install --require-hashes -r requirements.txt -r requirements_test.txt
 
 venv_test: venv_build_test
 	PYTHONWARNINGS=error::DeprecationWarning,error::PendingDeprecationWarning $(VENV_PYTHON) -m pytest ./tests
 
 venv_lint: venv_build_test
 	$(VENV_PYTHON) -m ruff check ./ethstaker_deposit ./tests && $(VENV_PYTHON) -m mypy --config-file mypy.ini -p ethstaker_deposit
-	$(VENV_PYTHON) scripts/check_dependencies_sync.py
 
 venv_deposit: venv_build
 	$(VENV_PYTHON) -m ethstaker_deposit $(filter-out $@,$(MAKECMDGOALS))
 
-build_macos: PYTHON=$(BUILD_PYTHON)
 build_macos: binary_venv
-	@command -v $(BUILD_PYTHON) >/dev/null 2>&1 || { echo "Binary builds require Python 3.14. Install python3.14 or run make BUILD_PYTHON=/path/to/python3.14 build_macos." >&2; exit 1; }
-	$(VENV_PYTHON) -m pip install --require-hashes -r requirements_build.txt
 	PYTHONHASHSEED=42 $(VENV_PYTHON) -m PyInstaller ./build_configs/macos/build.spec
 
-build_linux: PYTHON=$(BUILD_PYTHON)
 build_linux: binary_venv
-	@command -v $(BUILD_PYTHON) >/dev/null 2>&1 || { echo "Binary builds require Python 3.14. Install python3.14 or run make BUILD_PYTHON=/path/to/python3.14 build_linux." >&2; exit 1; }
-	$(VENV_PYTHON) -m pip install --require-hashes -r requirements_build.txt
 	PYTHONHASHSEED=42 $(VENV_PYTHON) -m PyInstaller ./build_configs/linux/build.spec
 
-binary_venv: PYTHON=$(BUILD_PYTHON)
 binary_venv:
 	@command -v $(BUILD_PYTHON) >/dev/null 2>&1 || { echo "Binary builds require Python 3.14. Install python3.14 or run make BUILD_PYTHON=/path/to/python3.14." >&2; exit 1; }
-	@$(PYTHON) scripts/check_python_version.py $(PYPROJECT)
-	@if test -x $(VENV_PYTHON) && test "$$($(VENV_PYTHON) -c 'import sys; print(sys.version_info[:2])')" != "$$($(PYTHON) -c 'import sys; print(sys.version_info[:2])')"; then \
-		echo "$(VENV_NAME) was created with a different Python version; recreating it."; \
-		rm -rf $(VENV_NAME); \
-	fi
-	@test -d $(VENV_NAME) || $(PYTHON) -m venv $(VENV_NAME)
+	$(UV_SYNC) --no-dev --group build --python "$$(command -v $(BUILD_PYTHON))"
 	@$(VENV_PYTHON) -c 'import sys; expected=($(BUILD_PYTHON_MAJOR), $(BUILD_PYTHON_MINOR)); actual=sys.version_info[:2]; sys.exit(0 if actual == expected else "Binary builds require Python 3.14")'
-	$(VENV_PYTHON) -m pip install --require-hashes -r requirements.txt
 
 # Build a standalone binary for the current platform and run the
 # interactive release-asset tests from binary_tests/ against it with expect.

@@ -79,11 +79,12 @@ On Windows, you'll need:
     uv run pre-commit install
     ```
 
-**To execute tests, you will need to install the test dependencies**:
+**To execute tests, you will need [uv](https://docs.astral.sh/uv/getting-started/installation/)**, which installs the locked test dependencies:
 ```sh
-python3 -m pip install -r requirements.txt -r requirements_test.txt
-python3 -m pytest tests
+make venv_test
 ```
+
+`requirements.txt` is generated from `uv.lock` by the `sync-requirements` pre-commit hook (`scripts/sync_requirements.py`), which also accepts the extra hashes Dependabot adds. After changing dependencies, run `uv lock` and `python3 scripts/sync_requirements.py`, then commit `requirements.txt` along with `uv.lock`.
 
 ## Building Local Binaries
 
@@ -96,7 +97,7 @@ make build_linux
 make build_macos
 ```
 
-These targets look for `python3.<xx>` matching the current build Python version, create or reuse the `.venv/` environment with that interpreter, and install the pinned build dependencies. If an existing `.venv/` was created with another Python version, it is recreated automatically.
+These targets need `uv`. They look for `python3.<xx>` matching the current build Python version, and `uv sync` creates or reuses the `.venv/` environment with that interpreter and installs the locked build dependencies. If an existing `.venv/` was created with another Python, it is recreated automatically.
 
 If Python is installed under a non-standard path, provide it explicitly:
 
@@ -130,14 +131,6 @@ To test an existing build output (e.g. an unpacked release archive) without rebu
 bash binary_tests/run_tests.sh ./dist
 bash binary_tests/run_tests.sh -s new_mnemonic ./dist   # a single test
 bash binary_tests/run_tests.sh -l                        # list the available tests
-```
-
-The same suite can be run through tox against a pre-built binary:
-
-```sh
-make build_linux          # or make build_macos
-tox -e binary-test
-BINARY_TEST_BINARY_DIR=/path/to/binary-dir tox -e binary-test
 ```
 
 In CI the suite runs on the Linux and macOS `ci-build` matrix entries as part of the release build workflow (`.github/workflows/build.yml`); Windows release assets are covered there by the `--version` smoke test and the `binary_tests/test_non_interactive.sh` check, which needs no expect.
