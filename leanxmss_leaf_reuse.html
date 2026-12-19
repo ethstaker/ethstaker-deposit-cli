@@ -177,9 +177,8 @@
 <p>A leanXMSS key is made of <code>2^32</code> one-time keys, called leaves, and each leaf is meant to sign one message. This page explains what happens when a leaf signs more than one, and why each key has a <a href="signing_protection_file.html">signing protection file</a> that you must carry to your validator client or signer as described in <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
 <h2 id="in-short"><a class="header" href="#in-short">In short</a></h2>
 <ul>
-<li><strong>The same message again at the same leaf is harmless.</strong> Signing is deterministic: it gives a byte-identical signature, which reveals nothing new.</li>
-<li><strong>Two different messages at one leaf let others forge signatures at that leaf</strong>, on messages of their choosing that you never signed. The rest of the key is not exposed: the account seed and the other leaves stay secret. A forgery costs about <code>2^72</code> hashes, beyond one person's means but within reach of a state or of anyone who builds Keccak hardware, and less for a quantum computer.</li>
-<li><strong>Three or more different messages at one leaf make forging cheap</strong>: a month on one computer for three, hours for four.</li>
+<li><strong>Two signatures at one leaf let others forge signatures at that leaf</strong>, on messages of their choosing that you never signed. That holds even for two signatures of the same message: signing is not guaranteed to give the same signature twice. The rest of the key is not exposed: the account seed and the other leaves stay secret. A forgery costs about <code>2^72</code> hashes, beyond one person's means but within reach of a state or of anyone who builds Keccak hardware, and less for a quantum computer.</li>
+<li><strong>Three or more signatures at one leaf make forging cheap</strong>: a month on one computer for three, hours for four.</li>
 <li><strong>Each further leaf reused this way makes forging cheaper</strong>, because the forger picks the leaf that is easiest to forge at.</li>
 <li><strong>What a forgery can do depends on the message the forger picks.</strong> Two signatures at one leaf are not slashable in themselves. A forger who picks a message that conflicts with one you signed, as the slashing rules define a conflict, could get a validator slashed.</li>
 </ul>
@@ -188,19 +187,19 @@
 <p>Anyone who has seen a chain's value at one position can compute every position above it, but none below it.</p>
 <ul>
 <li><strong>After one signature</strong>, a forger needs digits that add up to <code>160</code> and are each at least the signer's: only the signer's own digits do that. Forging means finding another message that hashes to exactly those digits, about <code>2^160</code> hashes, which is out of reach.</li>
-<li><strong>After two signatures with different messages</strong>, the forger knows each chain from the lower of the two positions up. They fix the message they want signed and try randomizers, which verification accepts at any value, until the digits add up to <code>160</code> and each is at least that lower position. Each try costs one Keccak permutation.</li>
+<li><strong>After two signatures</strong>, which almost surely differ in their digits, even for the same message, the forger knows each chain from the lower of the two positions up. They fix the message they want signed and try randomizers, which verification accepts at any value, until the digits add up to <code>160</code> and each is at least that lower position. Each try costs one Keccak permutation.</li>
 <li><strong>Each further signature</strong> lowers those positions again, and the number of digit patterns that forge grows quickly.</li>
 </ul>
 <h2 id="how-much-work"><a class="header" href="#how-much-work">How much work</a></h2>
 <p>The work is the number of tries until one forges. It depends on the digits the signatures happened to have, so it is given for many random sets of signatures at one leaf: for each, the digits were drawn at random among those that add up to <code>160</code>, as signing draws them, and the forging digit patterns were counted exactly. The parameters are those of leanXMSS in py-lean-pq 0.25.0: 80 chains of 4 positions, digits that add up to <code>160</code>, 20-byte hashes.</p>
-<div class="table-wrapper"><table><thead><tr><th>Different messages at one leaf</th><th>Median work</th><th>10% to 90% of leaves</th><th>Least of 400</th></tr></thead><tbody>
+<div class="table-wrapper"><table><thead><tr><th>Signatures at one leaf</th><th>Median work</th><th>10% to 90% of leaves</th><th>Least of 400</th></tr></thead><tbody>
 <tr><td>1</td><td>about <code>2^160</code></td><td></td><td></td></tr>
 <tr><td>2</td><td><code>2^72</code></td><td><code>2^67</code> to <code>2^77</code></td><td><code>2^62</code></td></tr>
 <tr><td>3</td><td><code>2^49</code></td><td><code>2^45</code> to <code>2^53</code></td><td><code>2^40</code></td></tr>
 <tr><td>4</td><td><code>2^38</code></td><td><code>2^35</code> to <code>2^42</code></td><td><code>2^31</code></td></tr>
 </tbody></table>
 </div>
-<p>When several leaves have each signed two different messages, the forger picks the cheapest. From 4,000 random leaves:</p>
+<p>When several leaves have each signed twice, the forger picks the cheapest. From 4,000 random leaves:</p>
 <div class="table-wrapper"><table><thead><tr><th>Leaves reused once</th><th>Median work at the cheapest</th><th>10% to 90%</th></tr></thead><tbody>
 <tr><td>1</td><td><code>2^72</code></td><td><code>2^67</code> to <code>2^78</code></td></tr>
 <tr><td>10</td><td><code>2^66</code></td><td><code>2^63</code> to <code>2^69</code></td></tr>
@@ -209,16 +208,16 @@
 </div>
 <p>The times below are rough. A CPU core computes about <code>10^7</code> Keccak permutations a second. The GPU rate, <code>10^10</code> a second, is an assumption, not a measurement.</p>
 <ul>
-<li><strong>2 messages</strong>, <code>2^72</code> tries: about 15 million years on one CPU core, about two months on 100,000 GPUs. The Bitcoin network computes about <code>7 * 10^20</code> hashes a second, of another hash function but the same kind of work: at that rate, seconds. A tenth of such leaves take about 30 times less work than the median.</li>
-<li><strong>3 messages</strong>, <code>2^49</code> tries: about 40 days on one 16-thread computer, under a day on one GPU.</li>
-<li><strong>4 messages</strong>, <code>2^38</code> tries: about 8 hours on one CPU core, under a minute on one GPU.</li>
+<li><strong>2 signatures</strong>, <code>2^72</code> tries: about 15 million years on one CPU core, about two months on 100,000 GPUs. The Bitcoin network computes about <code>7 * 10^20</code> hashes a second, of another hash function but the same kind of work: at that rate, seconds. A tenth of such leaves take about 30 times less work than the median.</li>
+<li><strong>3 signatures</strong>, <code>2^49</code> tries: about 40 days on one 16-thread computer, under a day on one GPU.</li>
+<li><strong>4 signatures</strong>, <code>2^38</code> tries: about 8 hours on one CPU core, under a minute on one GPU.</li>
 </ul>
 <p>These are classical computers. Finding a randomizer that forges is a search, which a quantum computer speeds up to roughly the square root of the number of tries, by Grover's algorithm: about <code>2^36</code> steps for one leaf reused once. A leaf reused even once gives up much of the protection against quantum computers that leanXMSS keys exist to provide.</p>
 <h2 id="what-to-do"><a class="header" href="#what-to-do">What to do</a></h2>
 <ul>
-<li>Never let a leaf sign two different messages: follow <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a> for every key.</li>
-<li>If a key has signed two different messages at any leaf, treat it as weakened and replace it: a forgery is within reach of large classical attackers, and well within reach of a quantum computer.</li>
-<li>If a leaf has signed three or more different messages, or several leaves have been reused, treat the key as compromised and replace it at once.</li>
+<li>Never let a leaf sign twice: follow <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a> for every key.</li>
+<li>If a key has signed twice at any leaf, treat it as weakened and replace it: a forgery is within reach of large classical attackers, and well within reach of a quantum computer.</li>
+<li>If a leaf has signed three or more times, or several leaves have been reused, treat the key as compromised and replace it at once.</li>
 </ul>
 
                     </main>
