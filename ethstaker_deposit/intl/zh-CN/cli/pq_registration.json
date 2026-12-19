@@ -76,7 +76,7 @@
     "err_verify_registration": "验证生成的 pq_registration_data-*.json 文件失败。",
     "msg_registration_creation": "正在签署你的 PQ 注册：\t",
     "msg_keystores_success": "\n你的 leanXMSS 密钥库和树缓存位于：",
-    "msg_leaf_used_warning": "重要：每个注册都使用其 leanXMSS 密钥的一个未使用叶子签名。\n该叶子现已被使用。切勿让验证者客户端或其他签名者再次使用这些密钥已使用的叶子\n签名：用同一叶子签名两条不同的消息，\n会让他人能够用该叶子伪造您从未签过的消息的签名。\n\n已使用的叶子记录在每个密钥的 EIP-8559 签名保护文件中：\n{files}\n请将此文件按当前状态与其密钥一起导入验证者客户端或签名者：\n较早的副本中没有这些叶子。密钥导入后，切勿再用本工具为这些密钥签名。\n除此之外，没有任何机制能防止这些密钥用同一叶子签名两次。",
+    "msg_leaf_used_warning": "重要：每个注册都使用其 leanXMSS 密钥的一个未使用叶子签名。\n该叶子现已被使用。切勿让验证者客户端或其他签名者再次使用这些密钥已使用的叶子\n签名：用同一叶子签名两次，即使是同一条消息，\n也会让他人能够用该叶子伪造您从未签过的消息的签名。\n\n已使用的叶子记录在每个密钥的 EIP-8559 签名保护文件中：\n{files}\n请将此文件按当前状态与其密钥一起导入验证者客户端或签名者：\n较早的副本中没有这些叶子。密钥导入后，切勿再用本工具为这些密钥签名。\n除此之外，没有任何机制能防止这些密钥用同一叶子签名两次。",
     "err_pq_keystore_missing": "未找到 leanXMSS 密钥库：{path}",
     "err_pq_keystore_ambiguous": "找到多个 leanXMSS 密钥库，只保留一个：{path}",
     "err_verify_keystores": "验证 leanXMSS 密钥库失败：--keystore_password 错误、它们不属于此助记词，或树缓存不匹配。",
