@@ -409,11 +409,11 @@ def test_external_target_capacity(tmp_path: Path, count: int, warned: bool) -> N
     assert f'{count + 1} validators have no effective balance (eb) given' in res.output
     assert 'whole balance moves into its target' in res.output
     assert ('about 8195.50 ETH with unswept rewards' in res.output) is warned
-    assert ('up to 3.5 ETH swept to its withdrawal address' in res.output) is warned
+    assert ('up to 3.5 ETH stay on it and are swept to its withdrawal address' in res.output) is warned
 
 
 def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
-    # 257 validators of 32 ETH: the one that does not fit is unregistered and swept, with the dust over the limit
+    # 257 validators of 32 ETH: the one that does not fit keeps its balance, swept with the dust over the limit
     res = _invoke('--bls_pubkeys', ','.join(_sources(256)), '--folder', str(tmp_path),
                   '--consolidation_targets', EXTERNAL_TARGET)
     assert res.exit_code == 0, res.output
@@ -614,7 +614,7 @@ def test_consolidation_full_target_warns(tmp_path: Path, monkeypatch) -> None:
     assert 'WARNING' in output
     assert 'up to about 8195.50 ETH with unswept rewards (2.6% APR over a 6-day sweep, and up to 1.25 ETH' in output
     assert 'above the 8192 ETH it takes at the switchover, its sweep threshold' in output
-    assert 'up to 3.5 ETH swept to its withdrawal address' in output
+    assert 'up to 3.5 ETH stay on it and are swept to its withdrawal address' in output
     assert 'more than the 8192 ETH it takes' not in output
 
 
@@ -678,7 +678,8 @@ def test_consolidation_below_maximum_warns(tmp_path: Path, monkeypatch) -> None:
                              for source in _sources(247)])
     _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
     assert f'Consolidating into {SAMPLE_BLS_PUBKEY}: 8184 ETH in total' in output
-    assert 'up to about 8494.00 ETH' in output and 'up to 310.0 ETH swept to its withdrawal address' in output
+    assert 'up to about 8494.00 ETH' in output
+    assert 'up to 310.0 ETH stay on it and are swept to its withdrawal address' in output
 
 
 @pytest.mark.parametrize('first, reordered', [(True, False), (False, True)])
