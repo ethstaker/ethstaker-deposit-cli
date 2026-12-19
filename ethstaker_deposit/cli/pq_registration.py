@@ -271,8 +271,8 @@ def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[byt
         balances = [effective_balances.get(member, ASSUMED_EFFECTIVE_BALANCE) for member in members]
         total = sum(balances)
         shown = '0x' + target.hex()
-        # Assumes the reworked Izar fills a target up to its sweep threshold, then unregisters what does not fit and
-        # sweeps the rest; as merged, it skips a source over 8193 ETH
+        # Izar fills a target up to its sweep threshold by balance; every source exits, and what does not fit stays on
+        # it and is swept
         required = min(total, MAX_SWEEP_THRESHOLD)
         threshold = thresholds.get(target)
         if threshold is None:  # not in this run: the best it can be
