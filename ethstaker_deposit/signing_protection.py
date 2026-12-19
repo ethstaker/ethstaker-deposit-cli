@@ -1,6 +1,7 @@
 import contextlib
 import json
 import os
+import secrets
 import sys
 import tempfile
 from collections.abc import Generator
@@ -8,14 +9,14 @@ from typing import Any
 
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import BaseChainSetting
-from ethstaker_deposit.utils.crypto import SHA256
 
 # EIP-8559: the EIP-3076 interchange format with used leanXMSS leaves
 # Ref: https://github.com/ethereum/EIPs/pull/12926
 INTERCHANGE_FORMAT_VERSION = '6'
 
-# Proofs of possession are signed in leaves 0 to 2^20 - 1, which a proposed ERC, not yet numbered, reserves for
-# one-shot signers such as this tool
+# Proofs of possession are signed in leaves 0 to 2^20 - 1, the OCCASIONAL range that the proposed ERC "leanXMSS Leaf
+# Management", not yet numbered, reserves for occasional signers such as this tool
+# Ref: https://github.com/ethereum/ERCs/pull/2401
 POP_LEAF_REGION = 2**20
 
 
@@ -89,21 +90,19 @@ def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey:
     })
 
 
-def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int) -> int:
+def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> int:
     '''
-    Record and return the leaf at which to sign the EIP-8483 proof of possession `pop_message`, in the EIP-8559 file at
-    `path`. The leaf is SHA-256(message) modulo the size of the reserved region, leaves 0 to 2^20 - 1, or all leaves of
-    a smaller, pruned key: the same message gets the same leaf in every copy of the file, and so the same signature,
-    and another message almost surely another leaf. A leaf the file records as used is never signed at again: the next
-    unused one up is taken, wrapping within the region. The file is created if missing;
-    its other records are kept. Call it before signing at that leaf. Another process calling it for the same file
-    waits, so that no two get the same leaf.
+    Record and return the leaf at which to sign an EIP-8483 proof of possession, in the EIP-8559 file at `path`. The
+    leaf is drawn by a cryptographically secure random number generator, uniformly among the leaves of the reserved
+    region, leaves 0 to 2^20 - 1, or all leaves of a smaller, pruned key, that the file does not record as used: a used
+    leaf is never signed at again. The file is created if missing; its other records are kept. Call it before signing
+    at that leaf. Another process calling it for the same file waits, so that no two get the same leaf.
     '''
     with _locked(path):
-        return _use_pop_leaf(path, genesis_validators_root, pubkey, pop_message, last_leaf)
+        return _use_pop_leaf(path, genesis_validators_root, pubkey, last_leaf)
 
 
-def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int) -> int:
+def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> int:
     if not os.path.exists(path):
         create_signing_protection(path, genesis_validators_root, pubkey)
     try:
@@ -121,13 +120,17 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
     if not valid:
         raise ValidationError(f"{path} is not the EIP-8559 signing protection file of this key on this chain.")
     region = min(POP_LEAF_REGION, last_leaf + 1)
-    start = int.from_bytes(SHA256(pop_message), 'big') % region
-    for step in range(region):
-        leaf = (start + step) % region
-        if not any(first <= leaf <= last for first, last in used):
-            break
-    else:
+    is_used = bytearray(region)
+    for first, last in used:
+        first, last = max(first, 0), min(last, region - 1)
+        if first <= last:
+            is_used[first:last + 1] = b'\x01' * (last + 1 - first)
+    if is_used.count(0) == 0:
         raise ValidationError(f"No unused leaf left in {path}: the key's leaves 0 to {region - 1} are used.")
+    # Redrawing until a leaf is unused keeps the draw uniform among the unused leaves
+    leaf = secrets.randbelow(region)
+    while is_used[leaf]:
+        leaf = secrets.randbelow(region)
     items[0]['used_leaf_ranges'].append({'first': str(leaf), 'last': str(leaf)})
     _write(path, interchange)
     return leaf
