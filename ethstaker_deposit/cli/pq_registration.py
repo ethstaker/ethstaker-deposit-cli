@@ -14,10 +14,24 @@ from ethstaker_deposit.cli.generate_keys import (
     ask_keystore_password,
     export_leanxmss_keystores,
     late_keystore_password_option,
+    open_gpu_devices,
 )
 from ethstaker_deposit.cli.new_mnemonic import languages, present_new_mnemonic
-from ethstaker_deposit.credentials import Credential, CredentialList, leanxmss_key_seconds, run_key_jobs
+from ethstaker_deposit.credentials import (
+    Credential,
+    CredentialList,
+    format_duration,
+    leanxmss_key_seconds,
+    run_key_jobs,
+    vrf_roots_on_gpu,
+)
 from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
+    GpuError,
+    close_devices,
+    gpu_keys_seconds,
+    vrf_root_gpu_seconds,
+)
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import HARDENED_OFFSET
 from ethstaker_deposit.pq_registration import (
     ASSUMED_EFFECTIVE_BALANCE,
@@ -704,22 +718,53 @@ def pq_registration(
 
     registrations: list[dict[str, Any]] = []
     if registrants:
-        if keystore_folder is not None:
-            exported = export_leanxmss_keystores(registrant_list, password, keystore_folder, time.time(), use_gpu)
-            if exported is None:  # it has said why
-                raise ValidationError("No leanXMSS keystores were created.")
-            keystore_filefolders = exported
+        full_keys = devnet_leanxmss_leaves is None
+        gpu_devices: list[Any] = []
+        if use_gpu and full_keys and (keystore_folder is not None or role == 'validator'):
+            gpu_devices = open_gpu_devices(len(registrants))
+        vrfs: list[bytes | None] = [None] * len(registrants)
+        try:
+            if keystore_folder is not None:
+                exported = (
+                    export_leanxmss_keystores(
+                        registrant_list, password, keystore_folder, time.time(), use_gpu, False, gpu_devices)
+                    if gpu_devices
+                    else export_leanxmss_keystores(registrant_list, password, keystore_folder, time.time(), use_gpu)
+                )
+                if exported is None:  # it has said why
+                    raise ValidationError("No leanXMSS keystores were created.")
+                keystore_filefolders = exported
 
-        # A full validator's VRF tree takes minutes: time it as a leanXMSS key is, and run one per core
+            if role == 'validator' and full_keys and gpu_devices:
+                try:
+                    vrf_seconds = [vrf_root_gpu_seconds(device) for device in gpu_devices]
+                except GpuError as e:
+                    raise ValidationError(str(e)) from e
+                click.echo(load_text(['msg_gpu_vrf'], func=FUNC_NAME).format(
+                    devices=', '.join(device.name for device in gpu_devices), num_keys=len(registrants),
+                    time=format_duration(gpu_keys_seconds(vrf_seconds, len(registrants)))))
+                account_seeds: list[bytes] = []
+                for credential, _, _ in registrants:
+                    if credential.pq_seed is None:
+                        raise ValidationError("No ERC-8517 seed: chain id or index out of its range.")
+                    account_seeds.append(credential.pq_seed)
+                vrfs = list(vrf_roots_on_gpu(account_seeds, load_text(['msg_vrf_creation'], func=FUNC_NAME),
+                                             gpu_devices))
+        finally:
+            close_devices(gpu_devices)
+
+        # A full validator's VRF tree takes minutes on the CPU: time it as a leanXMSS key is, and run one per core
         key_seconds = None
-        if role == 'validator' and devnet_leanxmss_leaves is None:
+        if role == 'validator' and full_keys and not gpu_devices:
             key_seconds = leanxmss_key_seconds(vrf=True)
         registrations = run_key_jobs(_pq_registration_builder, [{
             'credential': credential,
             'keystore_filefolder': keystore_filefolder,
             'bls_pubkey': pubkey,
             'sweep_threshold': threshold,
-        } for (credential, pubkey, threshold), keystore_filefolder in zip(registrants, keystore_filefolders)],
+            **({'vrf': vrf} if vrf is not None else {}),
+        } for (credential, pubkey, threshold), keystore_filefolder, vrf
+            in zip(registrants, keystore_filefolders, vrfs)],
             load_text(['msg_registration_creation'], func=FUNC_NAME), key_seconds)
     # Consolidations carry no PQ material: nothing to build or sign
     consolidations = [pq_consolidation_entry(pubkey, target, chain_setting) for pubkey, target in consolidation_pairs]

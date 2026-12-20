@@ -120,7 +120,9 @@
       "bad_eb": "应为 {min} 至 {max} 的整数：验证者的有效余额（整数 ETH）。省略该键则按 {assumed} ETH 计算。"
     },
     "arg_use_gpu": {
-      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时：NVIDIA GPU 使用 CUDA，Mac 使用 Metal，其他情况使用 OpenCL。每一步都由 leanVM 交叉验证。受限的 devnet 密钥在 CPU 上生成。"
-    }
+      "help": "在 GPU 而非 CPU 上计算完整的 leanXMSS 密钥和验证者 VRF 树：NVIDIA GPU 使用 CUDA，Mac 使用 Metal，其他情况使用 OpenCL。每一步都由 leanVM 交叉验证。受限的 devnet 密钥在 CPU 上生成。"
+    },
+    "msg_gpu_vrf": "\n在 {devices} 上生成每个验证者的 VRF 树：{num_keys} 个密钥约需 {time}，每个 GPU 一次处理一棵树。每一步都由 leanVM 交叉验证。",
+    "msg_vrf_creation": "正在生成你的 VRF 树：\t"
   }
 }

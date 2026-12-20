@@ -120,7 +120,9 @@
       "bad_eb": "atteso un intero da {min} a {max}: il saldo effettivo del validatore in ETH interi. Ometti la chiave per assumere {assumed} ETH."
     },
     "arg_use_gpu": {
-      "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore: CUDA su una GPU NVIDIA, Metal su un Mac, altrimenti OpenCL. Ogni passaggio è verificato in modo incrociato da leanVM. Le chiavi devnet ridotte vengono generate sulla CPU."
-    }
+      "help": "Calcola le chiavi leanXMSS complete e gli alberi VRF dei validatori sulla GPU invece che sulla CPU: CUDA su una GPU NVIDIA, Metal su un Mac, altrimenti OpenCL. Ogni passaggio è verificato in modo incrociato da leanVM. Le chiavi devnet ridotte vengono generate sulla CPU."
+    },
+    "msg_gpu_vrf": "\nLa generazione dell'albero VRF di ogni validatore su {devices} richiede circa {time} per {num_keys} chiave/i, un albero alla volta su ogni GPU. Ogni passaggio è verificato in modo incrociato da leanVM.",
+    "msg_vrf_creation": "Creazione dei tuoi alberi VRF:\t"
   }
 }

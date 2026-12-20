@@ -341,3 +341,54 @@ def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
     assert entry['xmss_pubkey'] == '0x' + pubkey.hex() and entry['vrf_root'] == '0x' + vrf.hex()
     assert 'pruned_range' not in entry
     assert verify_pq_registration_entry(entry, _make_devnet()) is True
+
+
+@pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+def test_pq_registration_entry_uses_precomputed_vrf_and_validates_it(tmp_path: Path, monkeypatch) -> None:
+    from py_lean_pq import XmssSecretKey
+    from ethstaker_deposit.signing_protection import signing_protection_path
+
+    precomputed = bytes(range(VRF_ROOT_LENGTH))
+    # Build real pruned validator and builder keystores before patching leanxmss_key for the full-key stand-in
+    pruned = _credential('validator', 16)
+    pruned_ks = pruned.save_signing_keystore('password', str(tmp_path), 1, pq=True)
+    builder = _credential('builder', 16)
+    builder_ks = builder.save_signing_keystore('password', str(tmp_path), 2, pq=True)
+
+    validator = _credential('validator', None)
+    assert validator.pq_seed is not None
+    key = XmssSecretKey.from_seed_pruned(derive_xmss_seed(validator.pq_seed), 0, 15)
+    pubkey, cache = bytes(key.public_key), b'tree cache'
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
+    monkeypatch.setattr(pq_registration_module, 'leanxmss_key_from_cache', lambda *args: key)
+    monkeypatch.setattr(pq_registration_module, 'vrf_root', lambda *args: pytest.fail('CPU vrf_root was called'))
+
+    keystore = validator.save_signing_keystore('password', str(tmp_path), 0, pq=True)
+    sp_path = Path(signing_protection_path(keystore))
+    before_sp = sp_path.read_text(encoding='utf-8')
+
+    # Malformed precomputed VRF roots must fail before reserving any leaf in signing_protection
+    for bad_vrf in ('a' * VRF_ROOT_LENGTH, b'\x00' * (VRF_ROOT_LENGTH - 1)):
+        with pytest.raises(ValueError, match='vrf_root'):
+            pq_registration_entry(validator, keystore, SAMPLE_BLS_PUBKEY, vrf=bad_vrf)  # type: ignore[arg-type]
+    assert sp_path.read_text(encoding='utf-8') == before_sp
+
+    # Pruned devnet credentials refuse precomputed VRF without consuming a leaf
+    pruned_sp = Path(signing_protection_path(pruned_ks))
+    pruned_before = pruned_sp.read_text(encoding='utf-8')
+    with pytest.raises(ValueError, match='full keys'):
+        pq_registration_entry(pruned, pruned_ks, SAMPLE_BLS_PUBKEY, vrf=precomputed)
+    assert pruned_sp.read_text(encoding='utf-8') == pruned_before
+
+    # Builder credentials refuse precomputed VRF without consuming a leaf
+    builder_sp = Path(signing_protection_path(builder_ks))
+    builder_before = builder_sp.read_text(encoding='utf-8')
+    with pytest.raises(ValueError, match='vrf_root'):
+        pq_registration_entry(builder, builder_ks, SAMPLE_BLS_PUBKEY, vrf=precomputed)
+    assert builder_sp.read_text(encoding='utf-8') == builder_before
+
+    # Valid precomputed VRF on a full key skips CPU vrf_root
+    monkeypatch.setattr(pq_registration_module, 'use_pop_leaf', lambda *args: 5)
+    entry = pq_registration_entry(validator, keystore, SAMPLE_BLS_PUBKEY, vrf=precomputed)
+    assert entry['vrf_root'] == '0x' + precomputed.hex()
+    assert verify_pq_registration_entry(entry, _make_devnet()) is True
