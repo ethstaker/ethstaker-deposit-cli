@@ -529,7 +529,7 @@ def test_open_devices_closes_earlier_devices_on_interrupt(tmp_path, monkeypatch)
             self.release_lock()
 
     monkeypatch.setattr(pq_gpu, 'CudaDevice', FakeBackend)
-    monkeypatch.setattr(pq_gpu.sys, 'platform', 'linux')
+    monkeypatch.setattr(pq_gpu, 'MetalDevice', FakeBackend)  # tried first on a Mac, CUDA elsewhere
     with pytest.raises(KeyboardInterrupt):
         pq_gpu.open_devices(2, lambda name: None)
     assert len(created) == 1 and created[0].closed and created[0].lock_fd is None
