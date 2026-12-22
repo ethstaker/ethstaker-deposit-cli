@@ -1,10 +1,11 @@
 """
-Full leanXMSS keys and validator VRF trees hashed on a GPU, each step cross-checked by leanVM.
+Full leanXMSS keys and validator VRF trees hashed on a GPU, with samples of each job cross-checked by leanVM.
 
 The kernel in gpu_kernel/ is ethpandaops/eth2-val-tools' (MIT, see gpu_kernel/LICENSE): CUDA loads its committed
 fatbin, Metal and OpenCL compile its sources. For leanXMSS, the device hashes the 2^22 nodes of level 10 of the tree,
-the tree cache, in jobs of 4096; for VRF, it hashes the 2^18 nodes of level 14 in jobs of 16384. leanVM checks every
-job, the levels above it and the final root; see leanxmss_key_gpu and vrf_root_gpu.
+the tree cache, in jobs of 4096; for VRF, it hashes the 2^18 nodes of level 14 in jobs of 16384, each
+hashed twice. leanVM checks samples of every job, the levels above it and the final root; see leanxmss_key_gpu and
+vrf_root_gpu.
 
 Ref: https://github.com/ethpandaops/eth2-val-tools/tree/9886d067da5216740b0d776cab9d8e344360435e/internal/gpu, the
 commit gpu_kernel/ is copied from: see gpu_kernel/VENDORED.md.
@@ -1040,6 +1041,18 @@ def _vrf_cross_check(device: Device, vrf_seed: bytes, pre: bytes, first: int, no
             raise GpuError(f'{device.name} and leanVM hash VRF node {index} of level {VRF_NODE_LEVEL} differently')
 
 
+def _vrf_job(device: Device, vrf_seed: bytes, pre: bytes, first: int) -> bytes:
+    '''
+    The VRF nodes of the job of nodes `first` on, hashed twice by `device`: a random fault in any node makes the two
+    differ. A fault that repeats is left to the leanVM samples (_vrf_cross_check).
+    '''
+    nodes = device.vrf_nodes(pre, first, VRF_JOB_NODES)
+    _vrf_cross_check(device, vrf_seed, pre, first, nodes, VRF_JOB_NODES)
+    if device.vrf_nodes(pre, first, VRF_JOB_NODES) != nodes:
+        raise GpuError(f'{device.name} hashed the VRF job of nodes {first} on differently the second time')
+    return nodes
+
+
 def _vrf_root_and_cache(nodes: bytes) -> tuple[bytes, bytes]:
     if len(nodes) != VRF_LAYER_NODES * VRF_NODE_SIZE:
         raise GpuError(f'expected {VRF_LAYER_NODES} VRF level-{VRF_NODE_LEVEL} nodes, got {len(nodes)} bytes')
@@ -1061,15 +1074,14 @@ def vrf_tree_root(nodes: bytes) -> bytes:
 
 def vrf_root_gpu_seconds(device: Device) -> float:
     '''
-    The seconds a full VRF tree takes on `device`, from one of the 16 jobs of a tree timed with its cross-check, and
-    the parents of its nodes hashed on the CPU as the levels above are.
+    The seconds a full VRF tree takes on `device`, from one of the 16 jobs of a tree timed with its checks (_vrf_job),
+    and the parents of its nodes hashed on the CPU as the levels above are.
     '''
     vrf_seed = bytes(32)
     pre = vrf_pre(vrf_seed)
     device.vrf_nodes(pre, 0, 1)  # the first launch loads the kernel
     start = time.perf_counter()
-    nodes = device.vrf_nodes(pre, 0, VRF_JOB_NODES)
-    _vrf_cross_check(device, vrf_seed, pre, 0, nodes, VRF_JOB_NODES)
+    nodes = _vrf_job(device, vrf_seed, pre, 0)
     job_seconds = time.perf_counter() - start
     start = time.perf_counter()
     _vrf_parents([nodes[i:i + VRF_NODE_SIZE] for i in range(0, len(nodes), VRF_NODE_SIZE)])
@@ -1081,8 +1093,9 @@ def vrf_root_gpu(account_seed: bytes, device: Device,
                  progress: Callable[[int], None] | None = None) -> bytes:
     '''
     The 40-byte VRF root of an ERC-8517 account seed, as vrf_root gives it, with the 2^18 nodes of level 14 hashed on
-    `device`. Every dispatched part of each job is sampled and cross-checked against leanVM (_vrf_cross_check); at the
-    end leanVM loads the VRF key from its level-16 cache, checking the root and cache boundary nodes against the seed.
+    `device`. Each job is hashed twice, and every dispatched part of it is sampled and cross-checked against leanVM
+    (_vrf_job); at the end leanVM loads the VRF key from its level-16 cache, checking the root and cache boundary nodes
+    against the seed.
     `progress` is called with the number of nodes as jobs complete, holding the final increment until verification ends.
     '''
     from py_lean_pq import VrfKey  # not available on every platform
@@ -1092,9 +1105,7 @@ def vrf_root_gpu(account_seed: bytes, device: Device,
     nodes = bytearray()
     last_first = VRF_LAYER_NODES - VRF_JOB_NODES
     for first in range(0, VRF_LAYER_NODES, VRF_JOB_NODES):
-        job = device.vrf_nodes(pre, first, VRF_JOB_NODES)
-        _vrf_cross_check(device, vrf_seed, pre, first, job, VRF_JOB_NODES)
-        nodes += job
+        nodes += _vrf_job(device, vrf_seed, pre, first)
         if progress is not None:
             progress(0 if first == last_first else VRF_JOB_NODES)
     root, cache_nodes = _vrf_root_and_cache(bytes(nodes))
