@@ -244,10 +244,10 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
         raise ValueError("Builder registration does not accept a `vrf_root`.")
 
     pop_message = compute_pop_message(chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
-    # EIP-8483 accepts any leaf: a random unused one of the leaves reserved for occasional signers
+    # EIP-8483 accepts any leaf: one of the leaves reserved for occasional signers, from the message (ERC-8570)
     last_leaf = XMSS_MAX_LEAVES - 1 if devnet_leanxmss_leaves is None else devnet_leanxmss_leaves - 1
     leaf = use_pop_leaf(signing_protection_path(keystore_filefolder), require_genesis_validators_root(chain_setting),
-                        xmss_pubkey, last_leaf)
+                        xmss_pubkey, pop_message, last_leaf)
     signature = bytes(xmss_key.sign(pop_message, leaf))
     if not verify_xmss_signature(xmss_pubkey, pop_message, signature):
         raise ValidationError("Generated EIP-8483 leanXMSS proof of possession failed verification.")
