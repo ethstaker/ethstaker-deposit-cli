@@ -186,10 +186,9 @@ def _reject_constant(name: str) -> None:
     raise ValueError(f'{name} is not a number')
 
 
-def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int | None] | None:
+def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int] | None:
     '''
-    The role, entries and chain ID, if given, of a --from_json file. A file that breaks any rule is rejected,
-    never guessed at.
+    The role, entries and chain ID of a --from_json file. A file that breaks any rule is rejected, never guessed at.
     '''
     if path is None:
         return None
@@ -199,11 +198,11 @@ def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int | None]
     except (OSError, ValueError) as exc:  # ValueError: also bad JSON and bad UTF-8
         raise ValidationError(load_text(['err_from_json_unreadable'], func=FUNC_NAME).format(
             path=path, error=exc)) from exc
-    _check_keys(document, ('role', 'chain_id', 'data'), ('role', 'data'), '$')
-    role, data, chain_id = document['role'], document['data'], document.get('chain_id')
+    _check_keys(document, ('role', 'chain_id', 'data'), ('role', 'chain_id', 'data'), '$')
+    role, data, chain_id = document['role'], document['data'], document['chain_id']
     if role not in ROLE_CHOICES:
         raise _json_error('$.role', 'bad_role')
-    if 'chain_id' in document and (type(chain_id) is not int or chain_id < 1):
+    if type(chain_id) is not int or chain_id < 1:
         raise _json_error('$.chain_id', 'bad_chain_id')
     if not isinstance(data, list) or not data:
         raise _json_error('$.data', 'bad_data')
@@ -259,7 +258,7 @@ def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int | None]
     return role, entries, chain_id
 
 
-def _json_uses_start_index(from_json: tuple[str, list[JsonEntry], int | None]) -> bool:
+def _json_uses_start_index(from_json: tuple[str, list[JsonEntry], int]) -> bool:
     '''
     Whether --start_index assigns the indices of a --from_json file: it registers and gives no index.
     '''
@@ -528,7 +527,7 @@ def pq_registration(
     ctx: click.Context,
     chain_setting: BaseChainSetting,
     role: str,
-    from_json: tuple[str, list[JsonEntry], int | None] | None,
+    from_json: tuple[str, list[JsonEntry], int] | None,
     mnemonic_language: str | None,
     mnemonic: str | None,
     mnemonic_password: str,
@@ -549,7 +548,7 @@ def pq_registration(
     validate_pq_registration_setting(chain_setting, devnet_leanxmss_leaves)
     if from_json is not None:
         json_role, json_entries, json_chain_id = from_json
-        if json_chain_id is not None and json_chain_id != chain_setting.CHAIN_ID:
+        if json_chain_id != chain_setting.CHAIN_ID:
             raise ValidationError(load_text(['err_from_json_chain_id'], func=FUNC_NAME).format(
                 json_chain_id=json_chain_id, network=chain_setting.NETWORK_NAME, chain_id=chain_setting.CHAIN_ID))
         if ctx.get_parameter_source('role') != click.core.ParameterSource.DEFAULT and role != json_role:
@@ -603,10 +602,6 @@ def pq_registration(
             clear_terminal()
             click.echo(RHINO_0)
         click.echo(load_text(['msg_pq_creation'], func=FUNC_NAME))
-        if from_json is not None and from_json[2] is None:
-            # After the screen is cleared, so that it stays visible
-            click.echo(load_text(['msg_from_json_no_chain_id'], func=FUNC_NAME).format(
-                network=chain_setting.NETWORK_NAME, chain_id=chain_setting.CHAIN_ID), err=True)
 
     def resolve_mnemonic() -> tuple[str, str]:
         """

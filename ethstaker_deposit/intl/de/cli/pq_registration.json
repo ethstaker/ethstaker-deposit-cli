@@ -8,7 +8,7 @@
       "prompt": "Wählen Sie die zu registrierende Rolle"
     },
     "arg_from_json": {
-      "help": "JSON-Datei, die den gesamten Stapel beschreibt: die Rolle und je Eintrag den BLS-Public-Key mit optionalem Index, Sweep-Schwellenwert, Konsolidierungsziel oder effektivem Guthaben (eb). Ersetzt --bls_pubkeys, --num_keys, --sweep_thresholds und --consolidation_targets. Das Format ist in der Dokumentation beschrieben."
+      "help": "JSON-Datei, die den gesamten Stapel beschreibt: die Rolle, die Chain-ID und je Eintrag den BLS-Public-Key mit optionalem Index, Sweep-Schwellenwert, Konsolidierungsziel oder effektivem Guthaben (eb). Ersetzt --bls_pubkeys, --num_keys, --sweep_thresholds und --consolidation_targets. Das Format ist in der Dokumentation beschrieben."
     },
     "arg_mnemonic_language": {
       "help": "Sprache der BIP-39-Mnemonik.",
@@ -100,13 +100,12 @@
     "err_from_json_start_index": "--start_index kann nicht mit einer --from_json-Datei kombiniert werden, die für ihre Einträge einen Index angibt: Das sind zwei verschiedene Arten, die Indizes zu wählen.",
     "err_from_json_role": "--role {role} widerspricht der Rolle \"{json_role}\" der --from_json-Datei.",
     "err_from_json_chain_id": "Die --from_json-Datei ist für die Chain-ID {json_chain_id}, aber das gewählte Netzwerk {network} hat die Chain-ID {chain_id}.",
-    "msg_from_json_no_chain_id": "\nDie --from_json-Datei enthält keine chain_id. Die Registrierungsdaten werden für {network} (Chain-ID {chain_id}) erstellt. Fügen Sie \"chain_id\": {chain_id} in die Datei ein, damit sie geprüft wird.",
     "from_json_errors": {
       "not_object": "JSON-Objekt erwartet.",
       "unexpected_key": "unerwarteter Schlüssel. Erlaubte Schlüssel: {allowed}.",
       "missing_key": "erforderlicher Schlüssel fehlt.",
       "bad_role": "\"validator\" oder \"builder\" erwartet.",
-      "bad_chain_id": "positive ganze Zahl erwartet: die EIP-155-Chain-ID des Netzwerks. Lassen Sie den Schlüssel weg, um die Prüfung zu überspringen.",
+      "bad_chain_id": "positive ganze Zahl erwartet: die EIP-155-Chain-ID des Netzwerks.",
       "bad_data": "nicht leeres Array von Einträgen erwartet.",
       "bad_pubkey": "48-Byte-BLS-Public-Key in Hex erwartet.",
       "bad_index": "ganze Zahl von 0 bis {max} erwartet.",

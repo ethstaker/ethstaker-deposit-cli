@@ -8,7 +8,7 @@
       "prompt": "Pilih peran yang akan didaftarkan"
     },
     "arg_from_json": {
-      "help": "File JSON yang menjelaskan seluruh batch: peran, dan untuk setiap entri kunci publik BLS dengan indeks, ambang sweep, target konsolidasi, atau saldo efektif (eb) opsional. Menggantikan --bls_pubkeys, --num_keys, --sweep_thresholds, dan --consolidation_targets. Lihat dokumentasi untuk formatnya."
+      "help": "File JSON yang menjelaskan seluruh batch: peran, chain ID, dan untuk setiap entri kunci publik BLS dengan indeks, ambang sweep, target konsolidasi, atau saldo efektif (eb) opsional. Menggantikan --bls_pubkeys, --num_keys, --sweep_thresholds, dan --consolidation_targets. Lihat dokumentasi untuk formatnya."
     },
     "arg_mnemonic_language": {
       "help": "Bahasa mnemonik BIP-39.",
@@ -100,13 +100,12 @@
     "err_from_json_start_index": "--start_index tidak dapat digabungkan dengan file --from_json yang memberikan index untuk entrinya: keduanya adalah dua cara berbeda untuk memilih indeks.",
     "err_from_json_role": "--role {role} bertentangan dengan peran \"{json_role}\" dari file --from_json.",
     "err_from_json_chain_id": "File --from_json ditujukan untuk chain ID {json_chain_id}, tetapi jaringan yang dipilih {network} memiliki chain ID {chain_id}.",
-    "msg_from_json_no_chain_id": "\nFile --from_json tidak memiliki chain_id. Data registrasi dibuat untuk {network} (chain ID {chain_id}). Tambahkan \"chain_id\": {chain_id} ke file agar diperiksa.",
     "from_json_errors": {
       "not_object": "diharapkan objek JSON.",
       "unexpected_key": "kunci tidak terduga. Kunci yang diizinkan: {allowed}.",
       "missing_key": "kunci wajib tidak ada.",
       "bad_role": "diharapkan \"validator\" atau \"builder\".",
-      "bad_chain_id": "diharapkan bilangan bulat positif: chain ID EIP-155 dari jaringan. Hilangkan kunci ini untuk melewati pemeriksaan.",
+      "bad_chain_id": "diharapkan bilangan bulat positif: chain ID EIP-155 dari jaringan.",
       "bad_data": "diharapkan array entri yang tidak kosong.",
       "bad_pubkey": "diharapkan kunci publik BLS 48 byte dalam hex.",
       "bad_index": "diharapkan bilangan bulat dari 0 sampai {max}.",

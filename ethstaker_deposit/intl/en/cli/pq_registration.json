@@ -8,7 +8,7 @@
       "prompt": "Choose the role to register"
     },
     "arg_from_json": {
-      "help": "JSON file describing the whole batch: role, and per entry the BLS public key with an optional index, sweep threshold, consolidation target or effective balance (eb). Replaces --bls_pubkeys, --num_keys, --sweep_thresholds and --consolidation_targets. See the documentation for its format."
+      "help": "JSON file describing the whole batch: role, chain ID, and per entry the BLS public key with an optional index, sweep threshold, consolidation target or effective balance (eb). Replaces --bls_pubkeys, --num_keys, --sweep_thresholds and --consolidation_targets. See the documentation for its format."
     },
     "arg_mnemonic_language": {
       "help": "Language of the BIP-39 mnemonic.",
@@ -100,13 +100,12 @@
     "err_from_json_start_index": "--start_index cannot be combined with a --from_json file that gives an index for its entries: these are two different ways of choosing the indices.",
     "err_from_json_role": "--role {role} conflicts with the role \"{json_role}\" of the --from_json file.",
     "err_from_json_chain_id": "The --from_json file is for chain ID {json_chain_id}, but the selected network {network} has chain ID {chain_id}.",
-    "msg_from_json_no_chain_id": "\nThe --from_json file has no chain_id. The registration data is made for {network} (chain ID {chain_id}). Add \"chain_id\": {chain_id} to the file to have it checked.",
     "from_json_errors": {
       "not_object": "expected a JSON object.",
       "unexpected_key": "unexpected key. Allowed keys: {allowed}.",
       "missing_key": "missing required key.",
       "bad_role": "expected \"validator\" or \"builder\".",
-      "bad_chain_id": "expected a positive integer: the EIP-155 chain ID of the network. Leave the key out to skip the check.",
+      "bad_chain_id": "expected a positive integer: the EIP-155 chain ID of the network.",
       "bad_data": "expected a non-empty array of entries.",
       "bad_pubkey": "expected a 48-byte BLS public key in hex.",
       "bad_index": "expected an integer from 0 to {max}.",

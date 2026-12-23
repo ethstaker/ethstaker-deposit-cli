@@ -8,7 +8,7 @@
       "prompt": "등록할 역할을 선택하세요"
     },
     "arg_from_json": {
-      "help": "전체 배치를 기술하는 JSON 파일입니다: 역할, 그리고 각 항목마다 BLS 공개 키와 선택적 인덱스, 스윕 임계값, 통합 대상 또는 유효 잔액(eb). --bls_pubkeys, --num_keys, --sweep_thresholds 및 --consolidation_targets를 대체합니다. 형식은 문서를 참조하십시오."
+      "help": "전체 배치를 기술하는 JSON 파일입니다: 역할, 체인 ID, 그리고 각 항목마다 BLS 공개 키와 선택적 인덱스, 스윕 임계값, 통합 대상 또는 유효 잔액(eb). --bls_pubkeys, --num_keys, --sweep_thresholds 및 --consolidation_targets를 대체합니다. 형식은 문서를 참조하십시오."
     },
     "arg_mnemonic_language": {
       "help": "BIP-39 니모닉 언어입니다.",
@@ -100,13 +100,12 @@
     "err_from_json_start_index": "--start_index는 항목에 index를 지정하는 --from_json 파일과 함께 사용할 수 없습니다: 둘은 인덱스를 선택하는 서로 다른 방법입니다.",
     "err_from_json_role": "--role {role}이(가) --from_json 파일의 역할 \"{json_role}\"과(와) 충돌합니다.",
     "err_from_json_chain_id": "--from_json 파일은 체인 ID {json_chain_id}용이지만, 선택한 네트워크 {network}의 체인 ID는 {chain_id}입니다.",
-    "msg_from_json_no_chain_id": "\n--from_json 파일에 chain_id가 없습니다. 등록 데이터는 {network}(체인 ID {chain_id})용으로 생성됩니다. 확인되도록 하려면 파일에 \"chain_id\": {chain_id}를 추가하세요.",
     "from_json_errors": {
       "not_object": "JSON 객체여야 합니다.",
       "unexpected_key": "예상치 못한 키입니다. 허용되는 키: {allowed}.",
       "missing_key": "필수 키가 없습니다.",
       "bad_role": "\"validator\" 또는 \"builder\"여야 합니다.",
-      "bad_chain_id": "양의 정수여야 합니다: 네트워크의 EIP-155 체인 ID. 확인을 건너뛰려면 키를 생략하세요.",
+      "bad_chain_id": "양의 정수여야 합니다: 네트워크의 EIP-155 체인 ID.",
       "bad_data": "비어 있지 않은 항목 배열이어야 합니다.",
       "bad_pubkey": "16진수 48바이트 BLS 공개 키여야 합니다.",
       "bad_index": "0~{max}의 정수여야 합니다.",

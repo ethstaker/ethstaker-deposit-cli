@@ -8,7 +8,7 @@
       "prompt": "登録するロールを選択してください"
     },
     "arg_from_json": {
-      "help": "バッチ全体を記述する JSON ファイル：ロールと、各エントリの BLS 公開鍵、および任意のインデックス、スイープしきい値、統合先、または実効残高（eb）。--bls_pubkeys、--num_keys、--sweep_thresholds、--consolidation_targets の代わりに使用します。形式についてはドキュメントを参照してください。"
+      "help": "バッチ全体を記述する JSON ファイル：ロール、チェーン ID と、各エントリの BLS 公開鍵、および任意のインデックス、スイープしきい値、統合先、または実効残高（eb）。--bls_pubkeys、--num_keys、--sweep_thresholds、--consolidation_targets の代わりに使用します。形式についてはドキュメントを参照してください。"
     },
     "arg_mnemonic_language": {
       "help": "BIP-39 ニーモニックの言語。",
@@ -100,13 +100,12 @@
     "err_from_json_start_index": "エントリに index を指定している --from_json ファイルと --start_index は併用できません。これらはインデックスを選ぶ 2 つの異なる方法です。",
     "err_from_json_role": "--role {role} が --from_json ファイルのロール \"{json_role}\" と矛盾しています。",
     "err_from_json_chain_id": "--from_json ファイルはチェーン ID {json_chain_id} 用ですが、選択したネットワーク {network} のチェーン ID は {chain_id} です。",
-    "msg_from_json_no_chain_id": "\n--from_json ファイルに chain_id がありません。登録データは {network}（チェーン ID {chain_id}）用に作成されます。確認させるには、ファイルに \"chain_id\": {chain_id} を追加してください。",
     "from_json_errors": {
       "not_object": "JSON オブジェクトである必要があります。",
       "unexpected_key": "予期しないキーです。使用できるキー: {allowed}。",
       "missing_key": "必須キーがありません。",
       "bad_role": "\"validator\" または \"builder\" である必要があります。",
-      "bad_chain_id": "正の整数である必要があります: ネットワークの EIP-155 チェーン ID。確認を省略するにはキーを省いてください。",
+      "bad_chain_id": "正の整数である必要があります: ネットワークの EIP-155 チェーン ID。",
       "bad_data": "空でないエントリの配列である必要があります。",
       "bad_pubkey": "16 進数の 48 バイトの BLS 公開鍵である必要があります。",
       "bad_index": "0〜{max} の整数である必要があります。",
