@@ -13,6 +13,7 @@ from ethstaker_deposit.credentials import (
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     GpuError,
+    close_devices,
     gpu_keys_seconds,
     leanxmss_key_gpu_seconds,
     open_devices,
@@ -216,13 +217,26 @@ def get_default_amount() -> str:
     return str(chain_setting.MIN_ACTIVATION_AMOUNT)
 
 
+def open_gpu_devices(num_keys: int) -> list[Any]:
+    '''
+    Opens up to `num_keys` GPUs, waiting for any other run that holds one, and turns GpuError into ValidationError.
+    '''
+    try:  # each GPU is locked until its devices are closed
+        return open_devices(num_keys, lambda name: click.echo(
+            load_text(['msg_gpu_waiting'], func='export_leanxmss_keystores').format(device=name)))
+    except GpuError as e:
+        raise ValidationError(str(e)) from e
+
+
 def export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str,
-                              timestamp: float, use_gpu: bool = False, bls_written: bool = False) -> list[str] | None:
+                              timestamp: float, use_gpu: bool = False, bls_written: bool = False,
+                              devices: list[Any] | None = None) -> list[str] | None:
     '''
     Writes and verifies the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours, or minutes
     each on a GPU with `use_gpu`, one key at a time on each GPU. Returns their paths, or None when this machine or
     chain cannot have them.
     `bls_written` says the BLS keystores and deposit data are written already, which the user is told.
+    When `devices` is given, those already-opened GPUs are used and left open for the caller to close.
     '''
     if not leanxmss_available():
         click.echo(load_text(['msg_unavailable']))
@@ -236,18 +250,15 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     require_genesis_validators_root(credentials.credentials[0].chain_setting)  # before hours of key building
     if bls_written and credentials.credentials[0].devnet_leanxmss_leaves is None:
         click.echo(load_text(['msg_bls_written']))
-    num_keys, devices = len(credentials.credentials), []
-    if credentials.credentials[0].devnet_leanxmss_leaves is None and use_gpu:
-        try:  # each GPU is locked until its devices are closed, and timed before the warning
-            devices = open_devices(num_keys, lambda name: click.echo(
-                load_text(['msg_gpu_waiting'], func='export_leanxmss_keystores').format(device=name)))
-        except GpuError as e:
-            raise ValidationError(str(e)) from e
+    full_keys = credentials.credentials[0].devnet_leanxmss_leaves is None
+    opened_devices: list[Any] = []
+    if devices is None and full_keys and use_gpu:
+        opened_devices = open_gpu_devices(len(credentials.credentials))
+    active_devices = (opened_devices if devices is None else devices) if full_keys else []
     try:
-        filefolders = _export_leanxmss_keystores(credentials, password, folder, timestamp, devices)
+        filefolders = _export_leanxmss_keystores(credentials, password, folder, timestamp, active_devices)
     finally:
-        for device in devices:
-            device.close()
+        close_devices(opened_devices)
     if not credentials.verify_keystores(keystore_filefolders=filefolders, password=password, pq=True):
         raise ValidationError(load_text(['err_verify_keystores']))
     return filefolders

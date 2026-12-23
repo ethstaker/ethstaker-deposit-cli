@@ -120,7 +120,9 @@
       "bad_eb": "expected an integer from {min} to {max}: the validator's effective balance in whole ETH. Leave the key out to assume {assumed} ETH."
     },
     "arg_use_gpu": {
-      "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU."
-    }
+      "help": "Hash full leanXMSS keys and validator VRF trees on the GPU, instead of on the CPU: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU."
+    },
+    "msg_gpu_vrf": "\nBuilding the VRF tree of each validator on {devices} takes about {time} for {num_keys} key(s), one tree at a time on each GPU. Every step is cross-checked by leanVM.",
+    "msg_vrf_creation": "Building your VRF trees:\t"
   }
 }

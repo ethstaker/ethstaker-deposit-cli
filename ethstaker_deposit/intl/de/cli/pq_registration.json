@@ -120,7 +120,9 @@
       "bad_eb": "ganze Zahl von {min} bis {max} erwartet: das effektive Guthaben des Validators in ganzen ETH. Lassen Sie den Schlüssel weg, um {assumed} ETH anzunehmen."
     },
     "arg_use_gpu": {
-      "help": "Berechnet vollständige leanXMSS-Schlüssel auf der GPU, in Minuten pro Schlüssel statt Stunden: CUDA auf einer NVIDIA-GPU, Metal auf einem Mac, sonst OpenCL. Jeder Schritt wird von leanVM gegengeprüft. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
-    }
+      "help": "Berechnet vollständige leanXMSS-Schlüssel und Validator-VRF-Bäume auf der GPU statt auf der CPU: CUDA auf einer NVIDIA-GPU, Metal auf einem Mac, sonst OpenCL. Jeder Schritt wird von leanVM gegengeprüft. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
+    },
+    "msg_gpu_vrf": "\nDas Erzeugen des VRF-Baums jedes Validators auf {devices} dauert etwa {time} für {num_keys} Schlüssel, jeweils ein Baum pro GPU. Jeder Schritt wird von leanVM gegengeprüft.",
+    "msg_vrf_creation": "Ihre VRF-Bäume werden erstellt:\t"
   }
 }

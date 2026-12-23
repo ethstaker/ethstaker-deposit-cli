@@ -520,26 +520,23 @@ class _Stopped(Exception):
     pass
 
 
-def _export_keystores_on_gpu(executor_kwargs: list[dict[str, Any]], label: str, devices: Sequence[Any]) -> list[str]:
+def _run_gpu_jobs(work: Callable[[Any, Any, Callable[[int], None]], Any], items: Sequence[Any], units: int,
+                  label: str, devices: Sequence[Any]) -> list[Any]:
     '''
-    Saves the leanXMSS keystores of `executor_kwargs`, as _keystore_exporter does, with their full keys hashed on
-    `devices`, opened by pq_gpu.open_devices: a thread for each GPU, which takes the next key when it is done with one.
-    One key at a time on a GPU: a key keeps it busy.
+    Runs `work(item, device, progress)` on each of `items` across `devices`, opened by pq_gpu.open_devices: a thread
+    for each GPU, which takes the next item when it is done with one, with a progress bar of `units` steps per item.
     '''
-    from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (  # loads no GPU library unless asked to
-        LAYER_NODES,
-        GpuError,
-        leanxmss_key_gpu,
-    )
-    todo = iter(enumerate(executor_kwargs))
-    filefolders: list[str] = [''] * len(executor_kwargs)
+    from ethstaker_deposit.key_handling.key_derivation.pq_gpu import GpuError  # loads no GPU library unless asked to
+
+    todo = iter(enumerate(items))
+    results: list[Any] = [None] * len(items)
     lock, stop = threading.Lock(), threading.Event()
-    with click.progressbar(length=len(executor_kwargs) * LAYER_NODES, label=label, show_eta=True) as bar:
-        def progress(nodes: int) -> None:
+    with click.progressbar(length=len(items) * units, label=label, show_eta=True) as bar:
+        def progress(steps: int) -> None:
             if stop.is_set():  # another GPU failed, or the user stopped: within a job
                 raise _Stopped
             with lock:
-                bar.update(nodes)
+                bar.update(steps)
 
         def build(device: Any) -> None:
             try:
@@ -548,11 +545,8 @@ def _export_keystores_on_gpu(executor_kwargs: list[dict[str, Any]], label: str, 
                         item = next(todo, None)
                     if item is None:
                         return
-                    index, kwargs = item
-                    credential: Credential = kwargs['credential']
-                    leanxmss = leanxmss_key_gpu(credential._keystore_target(pq=True)[1], device, progress)
-                    filefolders[index] = credential.save_signing_keystore(
-                        **{k: v for k, v in kwargs.items() if k != 'credential'}, leanxmss=leanxmss)
+                    index, value = item
+                    results[index] = work(value, device, progress)
             except BaseException:
                 stop.set()
                 raise
@@ -571,7 +565,40 @@ def _export_keystores_on_gpu(executor_kwargs: list[dict[str, Any]], label: str, 
         if isinstance(errors[0], GpuError):
             raise ValidationError(str(errors[0])) from errors[0]
         raise errors[0]  # type: ignore[misc]
-    return filefolders
+    return results
+
+
+def _export_keystores_on_gpu(executor_kwargs: list[dict[str, Any]], label: str, devices: Sequence[Any]) -> list[str]:
+    '''
+    Saves the leanXMSS keystores of `executor_kwargs`, as _keystore_exporter does, with their full keys hashed on
+    `devices`, opened by pq_gpu.open_devices: a thread for each GPU, which takes the next key when it is done with one.
+    One key at a time on a GPU: a key keeps it busy.
+    '''
+    from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (  # loads no GPU library unless asked to
+        LAYER_NODES,
+        leanxmss_key_gpu,
+    )
+
+    def build(kwargs: dict[str, Any], device: Any, progress: Callable[[int], None]) -> str:
+        credential: Credential = kwargs['credential']
+        leanxmss = leanxmss_key_gpu(credential._keystore_target(pq=True)[1], device, progress)
+        return credential.save_signing_keystore(
+            **{k: v for k, v in kwargs.items() if k != 'credential'}, leanxmss=leanxmss)
+
+    return _run_gpu_jobs(build, executor_kwargs, LAYER_NODES, label, devices)
+
+
+def vrf_roots_on_gpu(account_seeds: Sequence[bytes], label: str, devices: Sequence[Any]) -> list[bytes]:
+    '''
+    Computes the full 40-byte VRF roots of `account_seeds` on `devices`, opened by pq_gpu.open_devices: a thread for
+    each GPU, one tree at a time on each GPU.
+    '''
+    from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (  # loads no GPU library unless asked to
+        VRF_LAYER_NODES,
+        vrf_root_gpu,
+    )
+
+    return _run_gpu_jobs(vrf_root_gpu, account_seeds, VRF_LAYER_NODES, label, devices)
 
 
 def _deposit_data_builder(credential: Credential) -> dict[str, bytes]:

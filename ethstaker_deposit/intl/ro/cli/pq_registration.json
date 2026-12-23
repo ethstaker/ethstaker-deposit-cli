@@ -120,7 +120,9 @@
       "bad_eb": "se așteaptă un număr întreg de la {min} la {max}: soldul efectiv al validatorului în ETH întregi. Omite cheia pentru a presupune {assumed} ETH."
     },
     "arg_use_gpu": {
-      "help": "Calculează cheile leanXMSS complete pe GPU, în câteva minute pe cheie în loc de ore: CUDA pe un GPU NVIDIA, Metal pe un Mac, altfel OpenCL. Fiecare pas este verificat încrucișat de leanVM. Cheile devnet limitate sunt generate pe CPU."
-    }
+      "help": "Calculează cheile leanXMSS complete și arborii VRF ai validatorilor pe GPU în loc de CPU: CUDA pe un GPU NVIDIA, Metal pe un Mac, altfel OpenCL. Fiecare pas este verificat încrucișat de leanVM. Cheile devnet limitate sunt generate pe CPU."
+    },
+    "msg_gpu_vrf": "\nGenerarea arborelui VRF al fiecărui validator pe {devices} durează aproximativ {time} pentru {num_keys} chei, câte un arbore pe rând pe fiecare GPU. Fiecare pas este verificat încrucișat de leanVM.",
+    "msg_vrf_creation": "Se creează arborii tăi VRF:\t"
   }
 }

@@ -120,7 +120,9 @@
       "bad_eb": "{min}〜{max} の整数である必要があります：バリデータの実効残高（整数の ETH）。{assumed} ETH とみなす場合はキーを省略してください。"
     },
     "arg_use_gpu": {
-      "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です: NVIDIA GPU では CUDA、Mac では Metal、それ以外では OpenCL を使用します。各ステップは leanVM でクロスチェックされます。限定された devnet 鍵は CPU で生成されます。"
-    }
+      "help": "完全な leanXMSS 鍵とバリデータの VRF ツリーを CPU ではなく GPU で計算します: NVIDIA GPU では CUDA、Mac では Metal、それ以外では OpenCL を使用します。各ステップは leanVM でクロスチェックされます。限定された devnet 鍵は CPU で生成されます。"
+    },
+    "msg_gpu_vrf": "\n{devices} での各バリデータの VRF ツリーの生成には、{num_keys} 個の鍵で約 {time} かかります。各 GPU で一度に 1 ツリーずつ処理します。各ステップは leanVM でクロスチェックされます。",
+    "msg_vrf_creation": "VRF ツリーを生成しています:\t"
   }
 }

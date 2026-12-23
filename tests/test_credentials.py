@@ -284,6 +284,42 @@ def test_gpu_error_stops_every_gpu(tmp_path, monkeypatch) -> None:
     assert os.listdir(tmp_path) == []
 
 
+def test_vrf_roots_on_gpus(monkeypatch) -> None:
+    from ethstaker_deposit.key_handling.key_derivation import pq_gpu
+
+    built, started = [], threading.Barrier(2)
+
+    def vrf_root_gpu(account_seed, device, progress):
+        if device not in [d for d, _ in built]:
+            started.wait(timeout=10)  # both GPUs build at the same time
+        built.append((device, account_seed))
+        progress(pq_gpu.VRF_LAYER_NODES)
+        return account_seed + account_seed[:8]
+
+    monkeypatch.setattr(pq_gpu, 'vrf_root_gpu', vrf_root_gpu)
+    seeds = [bytes([i]) * 32 for i in range(3)]
+    roots = credentials_module.vrf_roots_on_gpu(seeds, 'label', ['gpu0', 'gpu1'])
+    assert sorted(seed for _, seed in built) == sorted(seeds)
+    assert {device for device, _ in built} == {'gpu0', 'gpu1'}
+    assert roots == [seed + seed[:8] for seed in seeds]
+
+
+def test_vrf_gpu_error_stops_every_gpu(monkeypatch) -> None:
+    from ethstaker_deposit.key_handling.key_derivation import pq_gpu
+
+    def vrf_root_gpu(account_seed, device, progress):
+        if device == 'bad':
+            raise pq_gpu.GpuError('the bad VRF GPU failed')
+        for _ in range(1000):
+            time.sleep(0.01)
+            progress(1)
+        raise AssertionError('not stopped')
+
+    monkeypatch.setattr(pq_gpu, 'vrf_root_gpu', vrf_root_gpu)
+    with pytest.raises(ValidationError, match='the bad VRF GPU failed'):
+        credentials_module.vrf_roots_on_gpu([bytes(32), bytes([1]) * 32], 'label', ['good', 'bad'])
+
+
 @pytest.mark.parametrize('chain_setting, index, is_builder, path, seed', [
     (MainnetSetting, 1, False, 'm/5326/3600/1/0/1', '6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1'),
     (MainnetSetting, 0, True, 'm/5326/3600/1/1/0', 'c7e588290de2bacb01c12a2fdab2e5cb7d92d3eaa0ca7dd4964cc5dadc0004c6'),

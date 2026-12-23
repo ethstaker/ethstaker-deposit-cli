@@ -120,7 +120,9 @@
       "bad_eb": "{min}~{max}의 정수여야 합니다: 검증자의 유효 잔액(정수 ETH). {assumed} ETH로 간주하려면 키를 생략하십시오."
     },
     "arg_use_gpu": {
-      "help": "전체 leanXMSS 키를 GPU에서 계산하며, 키당 몇 시간이 아니라 몇 분이 걸립니다: NVIDIA GPU에서는 CUDA, Mac에서는 Metal, 그 외에는 OpenCL을 사용합니다. 모든 단계는 leanVM으로 교차 검증됩니다. 제한된 devnet 키는 CPU에서 생성됩니다."
-    }
+      "help": "전체 leanXMSS 키와 검증자 VRF 트리를 CPU 대신 GPU에서 계산합니다: NVIDIA GPU에서는 CUDA, Mac에서는 Metal, 그 외에는 OpenCL을 사용합니다. 모든 단계는 leanVM으로 교차 검증됩니다. 제한된 devnet 키는 CPU에서 생성됩니다."
+    },
+    "msg_gpu_vrf": "\n{devices}에서 각 검증자의 VRF 트리를 생성하는 데 키 {num_keys}개에 약 {time}이 걸립니다. 각 GPU에서 한 번에 트리 하나씩 처리합니다. 모든 단계는 leanVM으로 교차 검증됩니다.",
+    "msg_vrf_creation": "VRF 트리를 생성하는 중:\t"
   }
 }

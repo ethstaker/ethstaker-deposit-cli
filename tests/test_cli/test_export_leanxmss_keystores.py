@@ -94,6 +94,17 @@ def test_gpu_keygen_without_gpu_stops_before_building(monkeypatch, exports) -> N
     assert exports == []
 
 
+def test_gpu_keygen_reuses_caller_devices_without_closing(monkeypatch, exports) -> None:
+    gpus = [FakeGpu('cuda:0 (Fast GPU)', 5 * 60)]
+    monkeypatch.setattr(generate_keys, 'open_devices', lambda *args: pytest.fail('reopened GPU'))
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
+    monkeypatch.setattr(CredentialList, 'export_keystores',
+                        lambda self, **kwargs: exports.append(kwargs['gpu_devices']) or [])
+    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True, devices=gpus)
+    assert exports == [gpus]
+    assert not gpus[0].closed
+
+
 def test_full_keygen_warns_cores_used(monkeypatch, capsys, exports) -> None:
     monkeypatch.setattr(generate_keys, 'physical_cores', lambda: [[0, 1], [2, 3], [4, 5], [6, 7]])
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 15 * 3600 + 20 * 60)

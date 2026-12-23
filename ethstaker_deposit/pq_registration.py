@@ -204,12 +204,13 @@ def validate_pq_registration_setting(chain_setting: BaseChainSetting, devnet_lea
 
 
 def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_pubkey: bytes,
-                          sweep_threshold: int = 0) -> dict[str, Any]:
+                          sweep_threshold: int = 0, vrf: bytes | None = None) -> dict[str, Any]:
     """
     The EIP-8483 registration of `credential`'s leanXMSS key, saved at `keystore_filefolder`, for `bls_pubkey`, with
-    a validator's `sweep_threshold` in ETH, 0 for none. The
-    keystore must have been verified: its pubkey is trusted. A full key is loaded from its tree cache in seconds; a
-    validator's VRF tree is built, which takes minutes for a full one.
+    a validator's `sweep_threshold` in ETH, 0 for none, and its full-key `vrf` root when already built and checked for
+    this credential (as on a GPU). The keystore must have been verified: its pubkey is trusted, and a caller-supplied
+    `vrf` is trusted as well. A full key is loaded from its tree cache in seconds; a validator's VRF tree is built when
+    `vrf` is not given, which takes minutes for a full one.
     """
     lpq = _require_lean_pq()
     chain_setting = credential.chain_setting
@@ -231,9 +232,16 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
         with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
             xmss_key = leanxmss_key_from_cache(credential.pq_seed, xmss_pubkey, f.read())
 
-    vrf: bytes | None = None
     if role == 'validator':
-        vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves)
+        if vrf is not None:
+            if devnet_leanxmss_leaves is not None:
+                raise ValueError("Precomputed `vrf` is only supported for full keys.")
+            if not isinstance(vrf, bytes) or len(vrf) != VRF_ROOT_LENGTH:
+                raise ValueError(f"Validator registration requires a {VRF_ROOT_LENGTH}-byte `vrf_root`.")
+        else:
+            vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves)
+    elif vrf is not None:
+        raise ValueError("Builder registration does not accept a `vrf_root`.")
 
     pop_message = compute_pop_message(chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
     # EIP-8483 accepts any leaf: a random unused one of the leaves reserved for occasional signers

@@ -41,6 +41,8 @@ After writing the files, the command decrypts each leanXMSS keystore and checks 
 
 The GPU builds level 10 of the tree, the tree cache, in jobs of 4096 nodes. Three nodes of each job are cross-checked: the GPU hashes each again on its own, and once more for the key pruned to that node's 1024 leaves, which leanVM builds on the CPU and must match. The CPU hashes the levels above. leanVM then loads the key from its tree cache, which checks the cache against the public key, before the keystore is written. The keystores, tree caches and signing protection files are the same as those built on the CPU.
 
+In [`pq-registration`](pq_registration.md), `--use-gpu` also hashes full validator VRF trees on the GPU (in both build and reuse modes), in seconds per tree instead of minutes. The GPU hashes level 14 of each VRF tree in 16 jobs of 16,384 nodes. It hashes each job twice and compares every node, which catches a random fault, and at least one node from every dispatched part of each job is cross-checked against leanVM, which catches a GPU that hashes wrongly every time. The CPU hashes the levels above, and leanVM checks that the root matches the level-16 cache before signing. If a check fails, the command stops and signs nothing.
+
 On WSL2, the Windows NVIDIA driver gives the GPU to Linux: do not install an NVIDIA driver inside WSL. `nvidia-smi` in WSL shows the GPU when it works.
 
 ## Example Usage
