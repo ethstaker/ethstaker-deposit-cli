@@ -170,10 +170,10 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
     reused, built = _entries(regs2), _entries(regs)
     for key in ('bls_pubkey', 'xmss_pubkey', 'vrf_root'):
         assert [entry[key] for entry in reused] == [entry[key] for entry in built]
-    # The first run's leaf is used, so never signed at again: the next run signs at another of leaves 0 to 15
+    # The message's leaf is used, so never signed at again: the next run signs at the next one up, wrapping in 0 to 15
     for keystore, entry_reused, entry_built in zip(sorted(keystores.glob('keystore-*.json')), reused, built):
         leaf, next_leaf = _signed_leaf(entry_built), _signed_leaf(entry_reused)
-        assert next_leaf != leaf and 0 <= next_leaf < 16
+        assert next_leaf == (leaf + 1) % 16
         assert entry_reused['signature'] != entry_built['signature']
         assert _used_leaf_ranges(keystore) == [{'first': str(leaf), 'last': str(leaf)},
                                                {'first': str(next_leaf), 'last': str(next_leaf)}]
