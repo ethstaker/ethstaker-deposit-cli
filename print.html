@@ -978,7 +978,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <h2 id="options"><a class="header" href="#options">Options</a></h2>
 <ul>
 <li><code>--role</code>: <code>validator</code> (default, 80-byte <code>pq_data</code> with VRF root, 2394-byte <code>calldata</code>) or <code>builder</code> (40-byte <code>pq_data</code>, 2352-byte <code>calldata</code>). With <code>--from_json</code>, the role comes from the file, and a different <code>--role</code> is an error.</li>
-<li><code>--from_json</code>: a JSON file that describes the whole batch, instead of <code>--bls_pubkeys</code>, <code>--num_keys</code>, <code>--sweep_thresholds</code> and <code>--consolidation_targets</code>. See <a href="pq_registration.html#batch-file---from_json">Batch file</a>.</li>
+<li><code>--from_json</code>: a JSON file that describes the whole batch, instead of <code>--bls_pubkeys</code>, <code>--num_keys</code>, <code>--sweep_thresholds</code> and <code>--consolidation_targets</code>. It must give the <code>chain_id</code> of the network. See <a href="pq_registration.html#batch-file---from_json">Batch file</a>.</li>
 <li><code>--chain</code> / <code>--devnet_chain_setting</code>: target network (<code>--devnet_chain_setting</code> overrides <code>--chain</code>). A <code>--devnet_chain_setting</code> must include <code>chain_id</code>, the EIP-155 chain ID, between <code>1</code> and <code>2^31 - 1</code> for ERC-8517 derivation, and <code>genesis_validator_root</code> for the signing protection files. <code>ephemery</code> has no built-in chain ID and is not supported.</li>
 <li><code>--mnemonic</code> / <code>--mnemonic_language</code> / <code>--mnemonic_password</code>: BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching <code>m/12381/3600/&lt;index&gt;/0/0</code> BLS pubkeys are too, unless <code>--bls_pubkeys</code> or <code>--from_json</code> is given. In that case any valid mnemonic can be used and an option to generate a new mnemonic will be given.</li>
 <li><code>--bls_pubkeys</code>: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from <code>--mnemonic</code> (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey.</li>
@@ -1007,9 +1007,9 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <h3 id="structure"><a class="header" href="#structure">Structure</a></h3>
 <p>The file is one JSON object with these keys:</p>
 <div class="table-wrapper"><table><thead><tr><th>Key</th><th>Type</th><th>Constraint</th></tr></thead><tbody>
-<tr><td><code>role</code></td><td>string</td><td><code>"validator"</code> or <code>"builder"</code>, exactly (lower case).</td></tr>
-<tr><td><code>chain_id</code></td><td>integer</td><td>Optional. The EIP-155 chain ID of the network the file is for, such as <code>560048</code> for Hoodi or <code>1</code> for mainnet. If it differs from the chain ID of <code>--chain</code> or <code>--devnet_chain_setting</code>, the command refuses the file, once the network is chosen. If it is left out, the command says so and names the network and chain ID it makes the registration data for.</td></tr>
-<tr><td><code>data</code></td><td>array</td><td>At least one entry.</td></tr>
+<tr><td><code>role</code></td><td>string</td><td>Required. <code>"validator"</code> or <code>"builder"</code>, exactly (lower case).</td></tr>
+<tr><td><code>chain_id</code></td><td>integer</td><td>Required. The EIP-155 chain ID of the network the file is for, such as <code>560048</code> for Hoodi or <code>1</code> for mainnet. If it differs from the chain ID of <code>--chain</code> or <code>--devnet_chain_setting</code>, the command refuses the file, once the network is chosen.</td></tr>
+<tr><td><code>data</code></td><td>array</td><td>Required. At least one entry.</td></tr>
 </tbody></table>
 </div>
 <p>Each entry of <code>data</code> is an object with these keys:</p>
