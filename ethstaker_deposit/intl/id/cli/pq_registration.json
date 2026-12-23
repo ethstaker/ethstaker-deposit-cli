@@ -45,7 +45,7 @@
       "prompt": "Masukkan kunci publik BLS tempat setiap validator dikonsolidasikan, dipisahkan koma, atau satu untuk semua (none untuk mendaftarkan setiap validator)"
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "Khusus devnet (memerlukan --devnet_chain_setting): bangun pohon XMSS/VRF yang dipangkas untuk N daun pertama guna pengujian cepat."
+      "help": "Khusus devnet (memerlukan --devnet_chain_setting): bangun pohon XMSS/VRF yang dipangkas untuk N daun pertama, dengan N pangkat dua, guna pengujian cepat."
     },
     "arg_folder": {
       "help": "Folder tempat folder validator_keys (atau builder_keys) dibuat untuk keystore leanXMSS dan cache pohonnya."

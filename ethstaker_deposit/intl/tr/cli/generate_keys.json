@@ -40,7 +40,7 @@
       "help": "Oluşturulan keystore dosyaları için scrypt yerine pbkdf2 karma işlevini kullanır. "
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "[DEVNET ONLY] 0 ile N-1 arasındaki yapraklarla sınırlı leanXMSS anahtarlarını saatler yerine saniyeler içinde oluşturur. Bu anahtarların genel anahtarları spesifikasyondakiler değildir, bu yüzden yalnızca bunlar için kurulmuş devnet'lerde çalışırlar. DEVNET_LEANXMSS_LEAVES ortam değişkeniyle de ayarlanabilir. Ethereum ana ağında kullanılamaz.",
+      "help": "[DEVNET ONLY] 0 ile N-1 (N, ikinin bir kuvveti) arasındaki yapraklarla sınırlı leanXMSS anahtarlarını saatler yerine saniyeler içinde oluşturur. Bu anahtarların genel anahtarları spesifikasyondakiler değildir, bu yüzden yalnızca bunlar için kurulmuş devnet'lerde çalışırlar. DEVNET_LEANXMSS_LEAVES ortam değişkeniyle de ayarlanabilir. Ethereum ana ağında kullanılamaz.",
       "prompt": "Lütfen devnet anahtarları için leanXMSS yaprak sayısını girin"
     },
     "arg_use_gpu": {

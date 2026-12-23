@@ -45,7 +45,7 @@
       "prompt": "Introdu cheia publică BLS în care este consolidat fiecare validator, separate prin virgule, sau una pentru toți (none pentru a înregistra fiecare validator)"
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "Doar pentru devnet (necesită --devnet_chain_setting): construiește arbori XMSS/VRF trunchiați pe primele N frunze pentru testare rapidă."
+      "help": "Doar pentru devnet (necesită --devnet_chain_setting): construiește arbori XMSS/VRF trunchiați pe primele N frunze, N fiind o putere a lui doi, pentru testare rapidă."
     },
     "arg_folder": {
       "help": "Folderul în care se creează folderul validator_keys (sau builder_keys) pentru keystore-urile leanXMSS și cache-urile lor de arbore."
