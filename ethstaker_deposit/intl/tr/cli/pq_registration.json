@@ -8,7 +8,7 @@
       "prompt": "Kaydedilecek rolü seçin"
     },
     "arg_from_json": {
-      "help": "Tüm toplu işi tanımlayan JSON dosyası: rol ve her girdi için isteğe bağlı bir dizin, süpürme eşiği, birleştirme hedefi veya efektif bakiye (eb) ile birlikte BLS açık anahtarı. --bls_pubkeys, --num_keys, --sweep_thresholds ve --consolidation_targets yerine geçer. Biçimi için belgelere bakın."
+      "help": "Tüm toplu işi tanımlayan JSON dosyası: rol, zincir kimliği ve her girdi için isteğe bağlı bir dizin, süpürme eşiği, birleştirme hedefi veya efektif bakiye (eb) ile birlikte BLS açık anahtarı. --bls_pubkeys, --num_keys, --sweep_thresholds ve --consolidation_targets yerine geçer. Biçimi için belgelere bakın."
     },
     "arg_mnemonic_language": {
       "help": "BIP-39 anımsatma ifadesinin dili.",
@@ -100,13 +100,12 @@
     "err_from_json_start_index": "--start_index, girdileri için dizin veren bir --from_json dosyasıyla birlikte kullanılamaz: bunlar dizinleri seçmenin iki farklı yoludur.",
     "err_from_json_role": "--role {role}, --from_json dosyasındaki \"{json_role}\" rolüyle çelişiyor.",
     "err_from_json_chain_id": "--from_json dosyası {json_chain_id} zincir kimliği için, ancak seçilen {network} ağının zincir kimliği {chain_id}.",
-    "msg_from_json_no_chain_id": "\n--from_json dosyasında chain_id yok. Kayıt verileri {network} (zincir kimliği {chain_id}) için oluşturuluyor. Denetlenmesi için dosyaya \"chain_id\": {chain_id} ekleyin.",
     "from_json_errors": {
       "not_object": "bir JSON nesnesi bekleniyor.",
       "unexpected_key": "beklenmeyen anahtar. İzin verilen anahtarlar: {allowed}.",
       "missing_key": "zorunlu anahtar eksik.",
       "bad_role": "\"validator\" veya \"builder\" bekleniyor.",
-      "bad_chain_id": "pozitif bir tam sayı bekleniyor: ağın EIP-155 zincir kimliği. Denetimi atlamak için anahtarı çıkarın.",
+      "bad_chain_id": "pozitif bir tam sayı bekleniyor: ağın EIP-155 zincir kimliği.",
       "bad_data": "boş olmayan bir girdi dizisi bekleniyor.",
       "bad_pubkey": "onaltılık (hex) 48 baytlık BLS açık anahtarı bekleniyor.",
       "bad_index": "0 ile {max} arasında bir tam sayı bekleniyor.",

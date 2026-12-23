@@ -625,7 +625,7 @@ def _json_file(tmp_path: Path, document) -> str:
 
 
 def _validators(*data: dict) -> dict:
-    return {'role': 'validator', 'data': list(data)}
+    return {'role': 'validator', 'chain_id': 31337, 'data': list(data)}
 
 
 CONSOLIDATION_ONLY = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET})
@@ -639,15 +639,17 @@ BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
     ('{"role": "validator", "role": "builder", "data": []}', [], "duplicate key 'role'"),
     ('{"role": "validator", "data": [{"pubkey": "0x", "sweep_threshold": NaN}]}', [], 'NaN is not a number'),
     ([], [], 'at $: expected a JSON object'),
-    ({'role': 'validator'}, [], 'at $.data: missing required key'),
+    ({'role': 'validator', 'chain_id': 31337}, [], 'at $.data: missing required key'),
+    ({'role': 'validator', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY}]}, [], 'at $.chain_id: missing required key'),
     ({**CONSOLIDATION_ONLY, 'extra': 1}, [], 'at $.extra: unexpected key. Allowed keys: role, chain_id, data'),
     *[({**CONSOLIDATION_ONLY, 'chain_id': chain_id}, [], 'at $.chain_id: expected a positive integer')
       for chain_id in ('31337', 31337.0, True, 0, -1, None)],
     ({**CONSOLIDATION_ONLY, 'chain_id': 560048}, [],
      'The --from_json file is for chain ID 560048, but the selected network hegota-devnet-0 has chain ID 31337'),
-    ({'role': 'Validator', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY}]}, [], 'at $.role: expected "validator" or'),
+    ({'role': 'Validator', 'chain_id': 31337, 'data': [{'pubkey': SAMPLE_BLS_PUBKEY}]}, [],
+     'at $.role: expected "validator" or'),
     (_validators(), [], 'at $.data: expected a non-empty array'),
-    ({'role': 'validator', 'data': {}}, [], 'at $.data: expected a non-empty array'),
+    ({'role': 'validator', 'chain_id': 31337, 'data': {}}, [], 'at $.data: expected a non-empty array'),
     (_validators('x'), [], 'at $.data[0]: expected a JSON object'),
     (_validators({'validator_pubkey': SAMPLE_BLS_PUBKEY}), [], 'at $.data[0].validator_pubkey: unexpected key'),
     (_validators({}), [], 'at $.data[0].pubkey: missing required key'),
@@ -655,14 +657,15 @@ BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
     (_validators({'pubkey': 1234}), [], 'at $.data[0].pubkey: expected a 48-byte BLS public key'),
     (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': None}), [],
      'at $.data[0].consolidation_target: expected a 48-byte BLS public key'),
-    ({'role': 'builder', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': 64}]}, [],
+    ({'role': 'builder', 'chain_id': 31337, 'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': 64}]}, [],
      'at $.data[0].sweep_threshold: unexpected key. Allowed keys: pubkey, index'),
-    ({'role': 'builder', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET}]}, [],
+    ({'role': 'builder', 'chain_id': 31337,
+      'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET}]}, [],
      'at $.data[0].consolidation_target: unexpected key'),
     *[(_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': threshold}), [], BAD_THRESHOLD)
       for threshold in ('64', 64.0, True, 0, 31, 8193, None)],
     *[(_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'eb': eb}), [], BAD_EB) for eb in ('32', 32.0, True, 16, 2049, None)],
-    ({'role': 'builder', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'eb': 32}]}, [],
+    ({'role': 'builder', 'chain_id': 31337, 'data': [{'pubkey': SAMPLE_BLS_PUBKEY, 'eb': 32}]}, [],
      'at $.data[0].eb: unexpected key. Allowed keys: pubkey, index'),
     *[(_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': index}), [], BAD_INDEX)
       for index in (-1, 2**31, '1', 1.0, False)],
@@ -696,16 +699,6 @@ def test_from_json_errors(tmp_path: Path, document, args: list[str], error: str)
     assert res.exit_code != 0
     assert error in str(res.exception) + res.output
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
-
-
-@pytest.mark.parametrize('chain_id, notice', [(31337, False), (None, True)])
-def test_from_json_chain_id(tmp_path: Path, chain_id, notice: bool) -> None:
-    document = CONSOLIDATION_ONLY if chain_id is None else {**CONSOLIDATION_ONLY, 'chain_id': chain_id}
-    res = _invoke('--folder', str(tmp_path), '--from_json', _json_file(tmp_path, document))
-    assert res.exit_code == 0, res.output
-    no_chain_id = ('The --from_json file has no chain_id. The registration data is made for hegota-devnet-0 '
-                   '(chain ID 31337).')
-    assert (no_chain_id in res.stderr) == notice
 
 
 def test_from_json_consolidations_match_options(tmp_path: Path) -> None:
@@ -877,7 +870,7 @@ def test_from_json_explicit_indices_in_any_order(tmp_path: Path, monkeypatch) ->
     ([{'pubkey': SAMPLE_BLS_PUBKEY}], 'm/5326/3600/31337/1/0'),
 ])
 def test_from_json_builder(tmp_path: Path, monkeypatch, data: list[dict], path: str) -> None:
-    document = {'role': 'builder', 'data': data}
+    document = {'role': 'builder', 'chain_id': 31337, 'data': data}
     assert _registration_jobs(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document)) == [
         (path, SAMPLE_BLS_PUBKEY, 0)]
 
@@ -981,7 +974,7 @@ def _invoke_prompted(tmp_path: Path, monkeypatch, args: list[str], inputs: list[
 def test_new_mnemonic_seeds_the_pq_keys(tmp_path: Path, monkeypatch, pubkeys: list[str] | None) -> None:
     if pubkeys is None:
         json_file = tmp_path / 'batch.json'
-        json_file.write_text(json.dumps({'role': 'validator', 'data': [{'pubkey': SAMPLE_BLS_PUBKEY}]}))
+        json_file.write_text(json.dumps(_validators({'pubkey': SAMPLE_BLS_PUBKEY})))
         pubkeys = ['--from_json', str(json_file)]
     # Not "new" at first, the language by default, a mistyped mnemonic, then the right one
     res = _invoke_prompted(tmp_path, monkeypatch, pubkeys,

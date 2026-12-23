@@ -8,7 +8,7 @@
       "prompt": "اختر الدور المراد تسجيله"
     },
     "arg_from_json": {
-      "help": "ملف JSON يصف الدفعة كاملة: الدور، ولكل إدخال مفتاح BLS العام مع فهرس أو حد سحب أو هدف دمج أو رصيد فعّال (eb) اختياري. يحل محل ‎--bls_pubkeys و‎--num_keys و‎--sweep_thresholds و‎--consolidation_targets. راجع الوثائق لمعرفة صيغته."
+      "help": "ملف JSON يصف الدفعة كاملة: الدور ومعرّف السلسلة، ولكل إدخال مفتاح BLS العام مع فهرس أو حد سحب أو هدف دمج أو رصيد فعّال (eb) اختياري. يحل محل ‎--bls_pubkeys و‎--num_keys و‎--sweep_thresholds و‎--consolidation_targets. راجع الوثائق لمعرفة صيغته."
     },
     "arg_mnemonic_language": {
       "help": "لغة عبارة التذكّر BIP-39.",
@@ -100,13 +100,12 @@
     "err_from_json_start_index": "لا يمكن الجمع بين ‎--start_index وملف ‎--from_json يحدد فهرسًا لإدخالاته: هاتان طريقتان مختلفتان لاختيار الفهارس.",
     "err_from_json_role": "يتعارض ‎--role {role} مع الدور \"{json_role}\" في ملف ‎--from_json.",
     "err_from_json_chain_id": "ملف ‎--from_json مخصص لمعرّف السلسلة {json_chain_id}، لكن الشبكة المحددة {network} لها معرّف السلسلة {chain_id}.",
-    "msg_from_json_no_chain_id": "\nلا يحتوي ملف ‎--from_json على chain_id. تُنشأ بيانات التسجيل لشبكة {network} (معرّف السلسلة {chain_id}). أضف ‎\"chain_id\": {chain_id} إلى الملف ليتم التحقق منه.",
     "from_json_errors": {
       "not_object": "المتوقع كائن JSON.",
       "unexpected_key": "مفتاح غير متوقع. المفاتيح المسموح بها: {allowed}.",
       "missing_key": "مفتاح مطلوب مفقود.",
       "bad_role": "المتوقع \"validator\" أو \"builder\".",
-      "bad_chain_id": "المتوقع عدد صحيح موجب: معرّف السلسلة EIP-155 للشبكة. اترك المفتاح لتخطي التحقق.",
+      "bad_chain_id": "المتوقع عدد صحيح موجب: معرّف السلسلة EIP-155 للشبكة.",
       "bad_data": "المتوقع مصفوفة غير فارغة من الإدخالات.",
       "bad_pubkey": "المتوقع مفتاح BLS عام من 48 بايت بصيغة hex.",
       "bad_index": "المتوقع عدد صحيح من 0 إلى {max}.",

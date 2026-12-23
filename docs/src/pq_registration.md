@@ -20,7 +20,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 ## Options
 
 - `--role`: `validator` (default, 80-byte `pq_data` with VRF root, 2394-byte `calldata`) or `builder` (40-byte `pq_data`, 2352-byte `calldata`). With `--from_json`, the role comes from the file, and a different `--role` is an error.
-- `--from_json`: a JSON file that describes the whole batch, instead of `--bls_pubkeys`, `--num_keys`, `--sweep_thresholds` and `--consolidation_targets`. See [Batch file](#batch-file---from_json).
+- `--from_json`: a JSON file that describes the whole batch, instead of `--bls_pubkeys`, `--num_keys`, `--sweep_thresholds` and `--consolidation_targets`. It must give the `chain_id` of the network. See [Batch file](#batch-file---from_json).
 - `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`). A `--devnet_chain_setting` must include `chain_id`, the EIP-155 chain ID, between `1` and `2^31 - 1` for ERC-8517 derivation, and `genesis_validator_root` for the signing protection files. `ephemery` has no built-in chain ID and is not supported.
 - `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching `m/12381/3600/<index>/0/0` BLS pubkeys are too, unless `--bls_pubkeys` or `--from_json` is given. In that case any valid mnemonic can be used and an option to generate a new mnemonic will be given.
 - `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from `--mnemonic` (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey.
@@ -56,9 +56,9 @@ The file is one JSON object with these keys:
 
 | Key | Type | Constraint |
 | --- | --- | --- |
-| `role` | string | `"validator"` or `"builder"`, exactly (lower case). |
-| `chain_id` | integer | Optional. The EIP-155 chain ID of the network the file is for, such as `560048` for Hoodi or `1` for mainnet. If it differs from the chain ID of `--chain` or `--devnet_chain_setting`, the command refuses the file, once the network is chosen. If it is left out, the command says so and names the network and chain ID it makes the registration data for. |
-| `data` | array | At least one entry. |
+| `role` | string | Required. `"validator"` or `"builder"`, exactly (lower case). |
+| `chain_id` | integer | Required. The EIP-155 chain ID of the network the file is for, such as `560048` for Hoodi or `1` for mainnet. If it differs from the chain ID of `--chain` or `--devnet_chain_setting`, the command refuses the file, once the network is chosen. |
+| `data` | array | Required. At least one entry. |
 
 Each entry of `data` is an object with these keys:
 

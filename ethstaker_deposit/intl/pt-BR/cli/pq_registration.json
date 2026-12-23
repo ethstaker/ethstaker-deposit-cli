@@ -8,7 +8,7 @@
       "prompt": "Escolha a função a registrar"
     },
     "arg_from_json": {
-      "help": "Arquivo JSON que descreve todo o lote: a função e, por entrada, a chave pública BLS com um índice, limite de varredura, alvo de consolidação ou saldo efetivo (eb) opcional. Substitui --bls_pubkeys, --num_keys, --sweep_thresholds e --consolidation_targets. Veja a documentação para o seu formato."
+      "help": "Arquivo JSON que descreve todo o lote: a função, o chain ID e, por entrada, a chave pública BLS com um índice, limite de varredura, alvo de consolidação ou saldo efetivo (eb) opcional. Substitui --bls_pubkeys, --num_keys, --sweep_thresholds e --consolidation_targets. Veja a documentação para o seu formato."
     },
     "arg_mnemonic_language": {
       "help": "Idioma do mnemônico BIP-39.",
@@ -100,13 +100,12 @@
     "err_from_json_start_index": "--start_index não pode ser combinado com um arquivo --from_json que informa um índice para suas entradas: são duas formas diferentes de escolher os índices.",
     "err_from_json_role": "--role {role} conflita com a função \"{json_role}\" do arquivo --from_json.",
     "err_from_json_chain_id": "O arquivo --from_json é para o chain ID {json_chain_id}, mas a rede selecionada {network} tem chain ID {chain_id}.",
-    "msg_from_json_no_chain_id": "\nO arquivo --from_json não tem chain_id. Os dados de registro são criados para {network} (chain ID {chain_id}). Adicione \"chain_id\": {chain_id} ao arquivo para que ele seja verificado.",
     "from_json_errors": {
       "not_object": "esperado um objeto JSON.",
       "unexpected_key": "chave inesperada. Chaves permitidas: {allowed}.",
       "missing_key": "chave obrigatória ausente.",
       "bad_role": "esperado \"validator\" ou \"builder\".",
-      "bad_chain_id": "esperado um inteiro positivo: o chain ID EIP-155 da rede. Omita a chave para pular a verificação.",
+      "bad_chain_id": "esperado um inteiro positivo: o chain ID EIP-155 da rede.",
       "bad_data": "esperado um array não vazio de entradas.",
       "bad_pubkey": "esperada uma chave pública BLS de 48 bytes em hex.",
       "bad_index": "esperado um inteiro de 0 a {max}.",
