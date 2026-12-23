@@ -12,12 +12,15 @@ commit gpu_kernel/ is copied from: see gpu_kernel/VENDORED.md.
 """
 import ctypes
 import ctypes.util
+import functools
 import gzip
 import hashlib
 import os
+import secrets
 import struct
 import sys
 import tempfile
+import threading
 import time
 from collections.abc import Callable
 from typing import Any
@@ -51,7 +54,9 @@ VRF_PART_SUBTREES = 2**15  # height-10 subtrees (2^25 leaves) per launch, for di
 VRF_PART_NODES = max(1, VRF_PART_SUBTREES >> VRF_REDUCE_LEVELS)  # level-14 nodes covered by one subtree launch
 CUDA_BLOCK = 128
 OPENCL_LOCAL = 64
-ADRS_TREE, ADRS_KEYS = 2, 9
+ADRS_CHAIN, ADRS_WOTS_PK, ADRS_TREE, ADRS_KEYS = 0, 1, 2, 9
+XMSS_CHAINS = 80
+XMSS_FRAME = b'\x00\x12leanXMSS:160-v1' + bytes(3)  # 0 | length | the context every message is signed in
 
 
 class GpuError(Exception):
@@ -62,11 +67,11 @@ def adrs(kind: int, keypair: int = 0, word2: int = 0, word3: int = 0) -> bytes:
     return bytes(9) + bytes([kind]) + b''.join(w.to_bytes(4, 'big') for w in (keypair, word2, word3))
 
 
-def xmss_param(xmss_seed: bytes, first: int, last: int) -> bytes:
+def xmss_param(xmss_seed: bytes, b: int = LEANXMSS_TREE_HEIGHT) -> bytes:
     '''
-    The public parameter P of the leanXMSS key of `xmss_seed` over leaves `first` to `last`: it depends on the range.
+    The public parameter P of the leanXMSS key of `xmss_seed` over leaves 0 to 2^b - 1: it depends on `b`.
     '''
-    prefix = b'leanXMSS' + bytes(4) + first.to_bytes(4, 'big') + last.to_bytes(4, 'big')
+    prefix = b'leanXMSS' + bytes(8) + (2**b - 1).to_bytes(4, 'big')
     return hashlib.shake_256(prefix + adrs(ADRS_KEYS) + xmss_seed).digest(LEANXMSS_NODE_SIZE)
 
 
@@ -904,29 +909,74 @@ def _strip(lanes: bytes) -> bytes:
     return b''.join(lanes[i:i + LEANXMSS_NODE_SIZE] for i in range(0, len(lanes), NODE_BUFFER_SIZE))
 
 
-def _cross_check(device: Device, xmss_seed: bytes, key: bytes, first: int, nodes: bytes) -> None:
+def _signed_node(pubkey: bytes, message: bytes, signature: bytes) -> bytes:
+    '''
+    The node of level CACHE_LEVEL above the leaf `signature` is at, recovered from it as a verifier does.
+    '''
+    param, leaf = pubkey[:LEANXMSS_NODE_SIZE], int.from_bytes(signature[:4], 'big')
+    randomizer, *values = [signature[i:i + LEANXMSS_NODE_SIZE] for i in range(4, len(signature), LEANXMSS_NODE_SIZE)]
+    path = values[XMSS_CHAINS:]
+    digest = keccak256(randomizer + pubkey + XMSS_FRAME + message + signature[:4])
+    ends = b''
+    for i, value in enumerate(values[:XMSS_CHAINS]):
+        for position in range(digest[i // 4] >> (6 - 2 * (i % 4)) & 3, 3):
+            value = keccak256(param + adrs(ADRS_CHAIN, leaf, i, position) + value)[:LEANXMSS_NODE_SIZE]
+        ends += value
+    node = keccak256(param + adrs(ADRS_WOTS_PK, leaf) + ends)[:LEANXMSS_NODE_SIZE]
+    for level, sibling in enumerate(path[:CACHE_LEVEL]):
+        pair = sibling + node if leaf >> level & 1 else node + sibling
+        node = keccak256(param + adrs(ADRS_TREE, 0, level + 1, leaf >> level + 1) + pair)[:LEANXMSS_NODE_SIZE]
+    return node
+
+
+class _ThrowawayKey:
+    '''
+    A full leanXMSS key of a random seed, used for nothing else, whose nodes leanVM hashes at any index of level 10.
+    leanVM only builds keys pruned to the first leaves, and must not sign with a key being built, whose leaves would
+    then be used. So it loads this one from a made-up tree cache, all zeros: a signature holds nothing of the cache
+    below level 10, only what leanVM hashes from the seed.
+    '''
+    def __init__(self) -> None:
+        from py_lean_pq import XmssSecretKey  # not available on every platform
+
+        seed, cache = secrets.token_bytes(32), bytes(LAYER_NODES * LEANXMSS_NODE_SIZE)
+        param = xmss_param(seed)
+        self.kernel_key = kernel_key(param, seed)
+        self._pubkey = param + tree_root(param, cache)
+        self._key = XmssSecretKey.from_cache_bytes(seed, self._pubkey, _FULL_KEY_LEAVES + cache)
+        self._nodes: dict[int, bytes] = {}
+        self._lock = threading.Lock()
+
+    def node(self, index: int) -> bytes:
+        with self._lock:  # each leaf signs once: a node is kept for the next key or GPU
+            if index not in self._nodes:
+                message = bytes(40)
+                self._nodes[index] = _signed_node(self._pubkey, message, self._key.sign(message, index << CACHE_LEVEL))
+            return self._nodes[index]
+
+
+@functools.cache
+def _throwaway_key() -> _ThrowawayKey:
+    return _ThrowawayKey()  # its root takes the CPU many seconds: once per run
+
+
+def _cross_check(device: Device, key: bytes, first: int, nodes: bytes) -> None:
     '''
     Check three nodes of the job of nodes `first` on, the first, the last and one the nodes pick, as eth2-val-tools
-    does, but against leanVM. leanVM cannot hash one node of a full key: its public parameter, part of every hash, is
-    that of the range of a key. So the device hashes each node again on its own, which must give the job's node, and
-    hashes it once more with the parameter of the key pruned to that node's 1024 leaves, which must give leanVM's.
+    does, but against leanVM. leanVM cannot hash one node of the key being built. So the device hashes each node again
+    on its own, which must give the job's node, and hashes the node at the same index of a throwaway key, which must
+    give leanVM's.
     '''
-    from py_lean_pq import XmssSecretKey  # not available on every platform
-
+    throwaway = _throwaway_key()
     count = len(nodes) // LEANXMSS_NODE_SIZE
     middle = count // 2 * LEANXMSS_NODE_SIZE
     for i in sorted({0, count - 1, int.from_bytes(nodes[middle:middle + 8], 'little') % count}):
         index, node = first + i, nodes[i * LEANXMSS_NODE_SIZE:(i + 1) * LEANXMSS_NODE_SIZE]
         if _strip(device.nodes(key, index, 1)) != node:
             raise GpuError(f'{device.name} hashed node {index} of level {CACHE_LEVEL} differently alone than in a job')
-        low, high = index << CACHE_LEVEL, ((index + 1) << CACHE_LEVEL) - 1
-        param = xmss_param(xmss_seed, low, high)
-        pruned = XmssSecretKey.from_seed_pruned(xmss_seed, low, high)
-        if bytes(pruned.public_key)[:LEANXMSS_NODE_SIZE] != param:
-            raise GpuError(f'leanVM derives another public parameter for leaves {low} to {high}')
-        if _strip(device.nodes(kernel_key(param, xmss_seed), index, 1)) != bytes(pruned.cache_to_bytes())[8:]:
-            raise GpuError(f'{device.name} and leanVM hash node {index} of level {CACHE_LEVEL} of the key pruned to '
-                           f'leaves {low} to {high} differently')
+        if _strip(device.nodes(throwaway.kernel_key, index, 1)) != throwaway.node(index):
+            raise GpuError(f'{device.name} and leanVM hash node {index} of level {CACHE_LEVEL} of a throwaway key '
+                           'differently')
 
 
 def _parents(param: bytes, height: int, level: list[bytes]) -> list[bytes]:
@@ -950,12 +1000,13 @@ def leanxmss_key_gpu_seconds(device: Device) -> float:
     parents of its nodes hashed on the CPU as the levels above are.
     '''
     xmss_seed = bytes(32)
-    param = xmss_param(xmss_seed, 0, 2**LEANXMSS_TREE_HEIGHT - 1)
+    param = xmss_param(xmss_seed)
     key = kernel_key(param, xmss_seed)
     device.nodes(key, 0, 1)  # the first launch loads the kernel
+    _throwaway_key()  # built once, not for each job
     start = time.perf_counter()
     nodes = _strip(device.nodes(key, 0, JOB_NODES))
-    _cross_check(device, xmss_seed, key, 0, nodes)
+    _cross_check(device, key, 0, nodes)
     job_seconds = time.perf_counter() - start
     start = time.perf_counter()
     _parents(param, CACHE_LEVEL + 1,
@@ -975,12 +1026,12 @@ def leanxmss_key_gpu(account_seed: bytes, device: Device,
     from py_lean_pq import XmssSecretKey  # not available on every platform
 
     xmss_seed = derive_xmss_seed(account_seed)
-    param = xmss_param(xmss_seed, 0, 2**LEANXMSS_TREE_HEIGHT - 1)
+    param = xmss_param(xmss_seed)
     key = kernel_key(param, xmss_seed)
     nodes = bytearray()
     for first in range(0, LAYER_NODES, JOB_NODES):
         job = _strip(device.nodes(key, first, JOB_NODES))
-        _cross_check(device, xmss_seed, key, first, job)
+        _cross_check(device, key, first, job)
         nodes += job
         if progress is not None:
             progress(JOB_NODES)

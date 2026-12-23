@@ -40,7 +40,7 @@
       "help": "Folosește funcția hash pbkdf2 în loc de scrypt pentru fișierele keystore generate. "
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "[DOAR DEVNET] Generează chei leanXMSS limitate la frunzele de la 0 la N-1, în câteva secunde în loc de ore. Cheile lor publice nu sunt cele din specificație, așa că funcționează doar pe devnet-urile configurate pentru ele. Poate fi setat și cu variabila de mediu DEVNET_LEANXMSS_LEAVES. Nu este permis pe mainnet-ul Ethereum.",
+      "help": "[DOAR DEVNET] Generează chei leanXMSS limitate la frunzele de la 0 la N-1, N fiind o putere a lui doi, în câteva secunde în loc de ore. Cheile lor publice nu sunt cele din specificație, așa că funcționează doar pe devnet-urile configurate pentru ele. Poate fi setat și cu variabila de mediu DEVNET_LEANXMSS_LEAVES. Nu este permis pe mainnet-ul Ethereum.",
       "prompt": "Introdu numărul de frunze leanXMSS pentru cheile de devnet"
     },
     "arg_use_gpu": {
