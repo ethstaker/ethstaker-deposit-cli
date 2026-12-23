@@ -45,7 +45,7 @@
       "prompt": "Geben Sie den BLS-Public-Key ein, in den jeder Validator konsolidiert wird, durch Kommas getrennt, oder einen für alle (none, um jeden Validator zu registrieren)"
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "Nur für Devnets (erfordert --devnet_chain_setting): gekürzte XMSS-/VRF-Bäume über die ersten N Blätter für schnelle Tests aufbauen."
+      "help": "Nur für Devnets (erfordert --devnet_chain_setting): gekürzte XMSS-/VRF-Bäume über die ersten N Blätter (N ist eine Zweierpotenz) für schnelle Tests aufbauen."
     },
     "arg_folder": {
       "help": "Ordner, in dem der Ordner validator_keys (oder builder_keys) für die leanXMSS-Keystores und Tree-Caches angelegt wird."

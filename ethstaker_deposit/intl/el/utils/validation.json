@@ -10,6 +10,9 @@
   "validate_int_range": {
     "err_not_positive_integer": "Αυτός δεν είναι θετικός ακέραιος αριθμός. Πληκτρολογήστε ξανά."
   },
+  "validate_devnet_leanxmss_leaves": {
+    "err_not_power_of_two": "Ο αριθμός των φύλλων πρέπει να είναι δύναμη του 2, όπως το 16. Πληκτρολογήστε ξανά."
+  },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "Η δοθείσα διεύθυνση ανάληψης δεν είναι σε δεκαεξαδική κωδικοποιημένη μορφή.",
     "err_invalid_ECDSA_hex_addr_checksum": "Η δοθείσα διεύθυνση ανάληψης δεν έχει μορφή checksum.",

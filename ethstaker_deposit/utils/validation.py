@@ -20,6 +20,7 @@ from eth_utils import is_hex_address, is_checksum_address, to_normalized_address
 from py_ecc.bls import G2ProofOfPossession as bls
 
 from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import pruned_b
 from ethstaker_deposit.key_handling.keystore import Keystore
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils.ssz import (
@@ -290,6 +291,18 @@ def validate_int_range(num: Any, low: int, high: int) -> int:
         return num_int
     except (TypeError, ValueError, ValidationError):
         raise ValidationError(load_text(['err_not_positive_integer']))
+
+
+def validate_devnet_leanxmss_leaves(num: Any) -> int:
+    '''
+    Verifies that `num` is a power of two from 1 to 2^32: leanVM prunes keys to no other number of leaves
+    '''
+    leaves = validate_int_range(num, 1, 2**32 + 1)
+    try:
+        pruned_b(leaves)
+    except ValueError:
+        raise ValidationError(load_text(['err_not_power_of_two']))
+    return leaves
 
 
 def validate_withdrawal_address(ctx: click.Context | None, param: Any, address: str,

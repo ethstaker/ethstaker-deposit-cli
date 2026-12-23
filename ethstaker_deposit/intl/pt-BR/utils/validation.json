@@ -10,6 +10,9 @@
   "validate_int_range": {
     "err_not_positive_integer": "Esse não é um número inteiro positivo. Digite novamente."
   },
+  "validate_devnet_leanxmss_leaves": {
+    "err_not_power_of_two": "O número de folhas deve ser uma potência de dois, como 16. Digite novamente."
+  },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "O endereço de saque informado não está codificado em formato hexadecimal.",
     "err_invalid_ECDSA_hex_addr_checksum": "O endereço de saque informado não está no formato de checksum.",

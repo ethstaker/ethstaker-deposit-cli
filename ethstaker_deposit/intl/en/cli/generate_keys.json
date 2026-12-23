@@ -40,7 +40,7 @@
       "help": "Uses the pbkdf2 hashing function instead of scrypt for generated keystore files. "
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "[DEVNET ONLY] Builds leanXMSS keys pruned to leaves 0 to N-1, in seconds instead of hours. Their public keys are not the specification's, so they only work on devnets set up for them. Can also be set with the DEVNET_LEANXMSS_LEAVES environment variable. Not allowed on Ethereum mainnet.",
+      "help": "[DEVNET ONLY] Builds leanXMSS keys pruned to leaves 0 to N-1, N a power of two, in seconds instead of hours. Their public keys are not the specification's, so they only work on devnets set up for them. Can also be set with the DEVNET_LEANXMSS_LEAVES environment variable. Not allowed on Ethereum mainnet.",
       "prompt": "Please enter the number of leanXMSS leaves for devnet keys"
     },
     "arg_use_gpu": {
