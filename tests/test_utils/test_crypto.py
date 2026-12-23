@@ -116,7 +116,7 @@ def test_AES_CTR(key, iv, valid):
 def test_keccak256_vectors() -> None:
     # Empty string Keccak-256 (not NIST SHA3-256)
     assert keccak256(b'').hex() == 'c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470'
-    # EIP-8483 POP_DOMAIN = keccak256("leanXMSS registration proof of possession v1")
+    # A 44-byte input: EIP-8483's proof-of-possession domain up to hegota-devnet-1
     assert keccak256(b'leanXMSS registration proof of possession v1').hex() == (
         '2fe199f0484c92004a7143682fc0a7d76126031eb8591245f6db46fed8589497'
     )

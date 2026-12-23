@@ -28,7 +28,10 @@ from ethstaker_deposit.signing_protection import (
 )
 from ethstaker_deposit.utils.crypto import keccak256
 
-POP_DOMAIN = keccak256(b'leanXMSS registration proof of possession v1')
+POP_DOMAINS: dict[str, bytes] = {
+    'validator': keccak256(b'leanXMSS validator registration proof of possession v1'),
+    'builder': keccak256(b'leanXMSS builder registration proof of possession v1'),
+}
 POP_MESSAGE_PADDING = bytes(8)
 
 BLS_PUBKEY_LENGTH = 48
@@ -85,9 +88,9 @@ def parse_role(value: str) -> str:
     raise ValidationError(f"Invalid PQ registration role: {value!r}. Expected 'validator' or 'builder'.")
 
 
-def compute_pop_message(*, chain_id: int, bls_pubkey: bytes, xmss_pubkey: bytes) -> bytes:
+def compute_pop_message(*, role: str, chain_id: int, bls_pubkey: bytes, xmss_pubkey: bytes) -> bytes:
     """
-    Compute the 40-byte EIP-8483 proof-of-possession message:
+    Compute the 40-byte EIP-8483 proof-of-possession message, with the `role`'s own POP_DOMAIN:
     keccak256(POP_DOMAIN || uint256(chain_id).to_bytes(32, 'big') || bls_pubkey || xmss_pubkey) || 0x0000000000000000.
     """
     if isinstance(chain_id, bool) or not isinstance(chain_id, int) or not (1 <= chain_id < 2**256):
@@ -96,7 +99,8 @@ def compute_pop_message(*, chain_id: int, bls_pubkey: bytes, xmss_pubkey: bytes)
         raise ValueError(f"`bls_pubkey` must be {BLS_PUBKEY_LENGTH} bytes. Got {len(bls_pubkey)}.")
     if len(xmss_pubkey) != XMSS_PUBKEY_LENGTH:
         raise ValueError(f"`xmss_pubkey` must be {XMSS_PUBKEY_LENGTH} bytes. Got {len(xmss_pubkey)}.")
-    return keccak256(POP_DOMAIN + chain_id.to_bytes(32, 'big') + bls_pubkey + xmss_pubkey) + POP_MESSAGE_PADDING
+    domain = POP_DOMAINS[parse_role(role)]
+    return keccak256(domain + chain_id.to_bytes(32, 'big') + bls_pubkey + xmss_pubkey) + POP_MESSAGE_PADDING
 
 
 def max_consolidated_balance(effective_balances: Sequence[int]) -> float:
@@ -132,7 +136,7 @@ def build_pq_registration_calldata(
 ) -> tuple[bytes, bytes]:
     """
     Build `(pq_data, calldata)` for an EIP-8483 validator or builder registration. A validator's `sweep_threshold`,
-    in ETH, goes before the signature, little-endian; 0 sets none.
+    in ETH, goes before the signature, big-endian; 0 sets none.
     """
     role = parse_role(role)
     if len(bls_pubkey) != BLS_PUBKEY_LENGTH:
@@ -146,7 +150,7 @@ def build_pq_registration_calldata(
         if vrf_root is None or len(vrf_root) != VRF_ROOT_LENGTH:
             raise ValueError(f"Validator registration requires a {VRF_ROOT_LENGTH}-byte `vrf_root`.")
         pq_data = xmss_pubkey + vrf_root
-        threshold = validate_sweep_threshold(sweep_threshold).to_bytes(SWEEP_THRESHOLD_LENGTH, 'little')
+        threshold = validate_sweep_threshold(sweep_threshold).to_bytes(SWEEP_THRESHOLD_LENGTH, 'big')
         return pq_data, bls_pubkey + pq_data + threshold + signature
 
     if vrf_root is not None:
@@ -246,7 +250,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
     elif vrf is not None:
         raise ValueError("Builder registration does not accept a `vrf_root`.")
 
-    pop_message = compute_pop_message(chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
+    pop_message = compute_pop_message(role=role, chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
     # EIP-8483 accepts any leaf: one of the leaves reserved for occasional signers, from the message (ERC-8570)
     last_leaf = XMSS_MAX_LEAVES - 1 if devnet_leanxmss_leaves is None else devnet_leanxmss_leaves - 1
     leaf = use_pop_leaf(signing_protection_path(keystore_filefolder), require_genesis_validators_root(chain_setting),
@@ -335,6 +339,7 @@ def verify_pq_registration_entry(entry: dict[str, Any], chain_setting: BaseChain
         if pq_data != expected_pq_data or calldata != expected_calldata:
             return False
         pop_message = compute_pop_message(
+            role=role,
             chain_id=entry['chain_id'],
             bls_pubkey=bls_pubkey,
             xmss_pubkey=xmss_pubkey,
