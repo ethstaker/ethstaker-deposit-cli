@@ -45,7 +45,7 @@
       "prompt": "Saisissez la clé publique BLS dans laquelle chaque validateur est consolidé, séparées par des virgules, ou une pour tous (none pour enregistrer chaque validateur)"
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "Devnet uniquement (nécessite --devnet_chain_setting) : construire des arbres XMSS/VRF élagués sur les N premières feuilles pour des tests rapides."
+      "help": "Devnet uniquement (nécessite --devnet_chain_setting) : construire des arbres XMSS/VRF élagués sur les N premières feuilles (N étant une puissance de deux) pour des tests rapides."
     },
     "arg_folder": {
       "help": "Dossier dans lequel le dossier validator_keys (ou builder_keys) est créé pour les keystores leanXMSS et leurs caches d'arbre."

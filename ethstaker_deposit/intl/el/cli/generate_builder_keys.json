@@ -34,7 +34,7 @@
       "help": "[ΜΟΝΟ DEVNET] Ορίστε συγκεκριμένη τιμή GENESIS_FORK_VERSION. Αυτή πρέπει να είναι συμβολοσειρά JSON που περιέχει ένα αντικείμενο με τα ακόλουθα JSON keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, chain_id, multiplier, min_activation_amount και min_deposit_amount. Πρέπει να είναι παρόμοια με αυτή που θα βρείτε στο settings.py. Αυτό θα παρακάμψει οποιαδήποτε επιλεγμένη αλυσίδα. Το multiplier πρέπει να είναι ακέραιος JSON, και τα min_activation_amount και min_deposit_amount αριθμοί JSON, χωρίς εισαγωγικά."
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "[ΜΟΝΟ DEVNET] Δημιουργεί κλειδιά leanXMSS περιορισμένα στα φύλλα 0 έως N-1, σε δευτερόλεπτα αντί για ώρες. Τα δημόσια κλειδιά τους δεν είναι αυτά της προδιαγραφής, οπότε λειτουργούν μόνο σε devnet που έχουν ρυθμιστεί γι' αυτά. Μπορεί επίσης να οριστεί με τη μεταβλητή περιβάλλοντος DEVNET_LEANXMSS_LEAVES. Δεν επιτρέπεται στο mainnet του Ethereum.",
+      "help": "[ΜΟΝΟ DEVNET] Δημιουργεί κλειδιά leanXMSS περιορισμένα στα φύλλα 0 έως N-1, όπου N δύναμη του 2, σε δευτερόλεπτα αντί για ώρες. Τα δημόσια κλειδιά τους δεν είναι αυτά της προδιαγραφής, οπότε λειτουργούν μόνο σε devnet που έχουν ρυθμιστεί γι' αυτά. Μπορεί επίσης να οριστεί με τη μεταβλητή περιβάλλοντος DEVNET_LEANXMSS_LEAVES. Δεν επιτρέπεται στο mainnet του Ethereum.",
       "prompt": "Παρακαλώ εισαγάγετε τον αριθμό φύλλων leanXMSS για κλειδιά devnet"
     },
     "arg_use_gpu": {

@@ -22,7 +22,7 @@ Anyone who has seen a chain's value at one position can compute every position a
 
 ## How much work
 
-The work is the number of tries until one forges. It depends on the digits the signatures happened to have, so it is given for many random sets of signatures at one leaf: for each, the digits were drawn at random among those that add up to `160`, as signing draws them, and the forging digit patterns were counted exactly. The parameters are those of leanXMSS in py-lean-pq 0.25.0: 80 chains of 4 positions, digits that add up to `160`, 20-byte hashes.
+The work is the number of tries until one forges. It depends on the digits the signatures happened to have, so it is given for many random sets of signatures at one leaf: for each, the digits were drawn at random among those that add up to `160`, as signing draws them, and the forging digit patterns were counted exactly. The parameters are those of leanXMSS in py-lean-pq 0.26.0: 80 chains of 4 positions, digits that add up to `160`, 20-byte hashes.
 
 | Different messages at one leaf | Median work | 10% to 90% of leaves | Least of 400 |
 |---|---|---|---|

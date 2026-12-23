@@ -10,6 +10,9 @@
   "validate_int_range": {
     "err_not_positive_integer": "正の整数ではありません。再入力してください。"
   },
+  "validate_devnet_leanxmss_leaves": {
+    "err_not_power_of_two": "リーフ数は 2 のべき乗（例：16）でなければなりません。再入力してください。"
+  },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "指定された払い戻しアドレスは16進数形式でエンコードされていません。",
     "err_invalid_ECDSA_hex_addr_checksum": "指定された払い戻しアドレスはチェックサム形式ではありません。",

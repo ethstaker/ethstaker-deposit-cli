@@ -45,7 +45,7 @@
       "prompt": "Her doğrulayıcının birleştirileceği BLS açık anahtarını virgülle ayırarak veya hepsi için bir tane girin (her doğrulayıcıyı kaydetmek için none)"
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "Yalnızca devnet (--devnet_chain_setting gerektirir): hızlı test için ilk N yaprak üzerinde budanmış XMSS/VRF ağaçları oluşturun."
+      "help": "Yalnızca devnet (--devnet_chain_setting gerektirir): hızlı test için ilk N yaprak (N, ikinin bir kuvveti) üzerinde budanmış XMSS/VRF ağaçları oluşturun."
     },
     "arg_folder": {
       "help": "leanXMSS anahtar depoları ve ağaç önbellekleri için validator_keys (veya builder_keys) klasörünün oluşturulacağı klasör."

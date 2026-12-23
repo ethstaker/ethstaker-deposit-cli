@@ -45,7 +45,7 @@
       "prompt": "각 검증자가 통합될 BLS 공개 키를 쉼표로 구분해 입력하거나 모두에 하나를 입력하십시오(모두 등록하려면 none)"
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "devnet 전용(--devnet_chain_setting 필요): 빠른 테스트를 위해 처음 N개 리프에 대해 가지치기된 XMSS/VRF 트리를 구축합니다."
+      "help": "devnet 전용(--devnet_chain_setting 필요): 빠른 테스트를 위해 처음 N개(N은 2의 거듭제곱) 리프에 대해 가지치기된 XMSS/VRF 트리를 구축합니다."
     },
     "arg_folder": {
       "help": "leanXMSS 키스토어와 트리 캐시를 위한 validator_keys(또는 builder_keys) 폴더를 만들 폴더입니다."

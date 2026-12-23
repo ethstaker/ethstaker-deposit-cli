@@ -45,7 +45,7 @@
       "prompt": "请输入每个验证者要合并进的 BLS 公钥，以逗号分隔，或为全部输入一个（none 表示注册每个验证者）"
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "仅限 devnet（需要 --devnet_chain_setting）：仅为前 N 个叶子构建裁剪后的 XMSS/VRF 树以用于快速测试。"
+      "help": "仅限 devnet（需要 --devnet_chain_setting）：仅为前 N 个叶子（N 为 2 的幂）构建裁剪后的 XMSS/VRF 树以用于快速测试。"
     },
     "arg_folder": {
       "help": "在其中为 leanXMSS 密钥库和树缓存创建 validator_keys（或 builder_keys）文件夹的文件夹。"

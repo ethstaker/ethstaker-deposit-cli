@@ -40,7 +40,7 @@
       "help": "为生成的密钥库文件使用 pbkdf2 哈希函数而不是 scrypt。 "
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "[DEVNET ONLY] 生成限定于叶子 0 到 N-1 的 leanXMSS 密钥，只需几秒钟而不是几个小时。它们的公钥不是规范中的公钥，因此只能在为其设置的 devnet 上使用。也可以通过环境变量 DEVNET_LEANXMSS_LEAVES 设置。不能在以太坊主网上使用。",
+      "help": "[DEVNET ONLY] 生成限定于叶子 0 到 N-1（N 为 2 的幂）的 leanXMSS 密钥，只需几秒钟而不是几个小时。它们的公钥不是规范中的公钥，因此只能在为其设置的 devnet 上使用。也可以通过环境变量 DEVNET_LEANXMSS_LEAVES 设置。不能在以太坊主网上使用。",
       "prompt": "请输入 devnet 密钥的 leanXMSS 叶子数量"
     },
     "arg_use_gpu": {

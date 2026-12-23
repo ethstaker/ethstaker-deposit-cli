@@ -79,7 +79,7 @@ def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     assert 'Waiting for another run that is using cuda:1 to finish.' in output
     # The fast GPU builds keys 1 and 3 while the slow one builds key 2
     assert 'on cuda:0 (Fast GPU), cuda:1 (Slow GPU) takes about 10 min for 3 key(s)' in output
-    assert 'up to about 2 GB of RAM' in output
+    assert 'up to about 2.5 GB of RAM' in output
     assert exports == [gpus]
     assert all(gpu.closed for gpu in gpus)
 

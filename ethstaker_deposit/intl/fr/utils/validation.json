@@ -10,6 +10,9 @@
   "validate_int_range": {
     "err_not_positive_integer": "Ce n'est pas un entier positif. Veuillez recommencer."
   },
+  "validate_devnet_leanxmss_leaves": {
+    "err_not_power_of_two": "Le nombre de feuilles doit être une puissance de deux, par exemple 16. Veuillez recommencer."
+  },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "L'adresse de retrait fournie n'est pas encodée au format hexadécimal.",
     "err_invalid_ECDSA_hex_addr_checksum": "L'adresse de retrait fournie n'est pas au format checksum.",

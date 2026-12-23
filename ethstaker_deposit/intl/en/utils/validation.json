@@ -13,6 +13,9 @@
   "validate_int_range": {
     "err_not_positive_integer": "That is not a positive integer. Please retype."
   },
+  "validate_devnet_leanxmss_leaves": {
+    "err_not_power_of_two": "The number of leaves must be a power of two, such as 16. Please retype."
+  },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "The given withdrawal address is not in hexadecimal encoded form.",
     "err_invalid_ECDSA_hex_addr_checksum": "The given withdrawal address is not in checksum form.",
