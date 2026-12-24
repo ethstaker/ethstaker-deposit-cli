@@ -508,7 +508,7 @@ def test_sweep_thresholds_per_validator(tmp_path: Path, thresholds: str, expecte
     for entry, threshold in zip(entries, expected):
         calldata = _calldata(entry)
         assert len(calldata) == VALIDATOR_CALLDATA_LENGTH
-        assert calldata[128:130] == threshold.to_bytes(2, 'little')
+        assert calldata[128:130] == threshold.to_bytes(2, 'big')
         assert verify_pq_registration_entry(entry, _devnet_setting()) is True
 
 
@@ -886,7 +886,7 @@ def test_from_json_signs_registrations_and_consolidations(tmp_path: Path) -> Non
         'keystore-m_5326_3600_31337_0_3']
     registration, consolidation = _entries(tmp_path)
     assert registration['bls_pubkey'] == _pubkey(3) and registration['sweep_threshold'] == 8191
-    assert _calldata(registration)[128:130] == (8191).to_bytes(2, 'little')
+    assert _calldata(registration)[128:130] == (8191).to_bytes(2, 'big')
     assert (consolidation['bls_pubkey'], consolidation['target_pubkey']) == (SECOND_BLS_PUBKEY, _pubkey(3))
     for entry in (registration, consolidation):
         assert verify_pq_registration_entry(entry, _devnet_setting()) is True

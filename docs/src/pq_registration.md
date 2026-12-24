@@ -15,6 +15,8 @@ In both modes, a validator's VRF tree is then built, which takes minutes for a f
 
 The command does not connect to a node or broadcast transactions. Submit the generated `calldata` online from the validator's withdrawal address (the validator must have `0x01` or `0x02` execution withdrawal credentials; a `0x00` validator first needs a BLS-to-execution change) or the builder's execution address (`0xb0`). A registration does not switch a `0x01` validator to compounding `0x02`: that is a separate [EIP-7251](https://eips.ethereum.org/EIPS/eip-7251) consolidation request into itself, and a sweep threshold only takes effect for a `0x02` validator.
 
+The calldata follows the `hegota-devnet-2` version of EIP-8483, which is still a draft: [EIPs#12998](https://github.com/ethereum/EIPs/pull/12998). The contracts of `hegota-devnet-1` reject its registrations, and registrations made by an earlier build of this tool are rejected on `hegota-devnet-2`: make new ones, with new keys if the old ones are already imported into a validator client or signer.
+
 Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS (`arm64`), and Windows (`amd64`, `arm64`).
 
 ## Options
@@ -27,7 +29,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 - `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived.
 - `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `8192`, comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. The chain also requires a threshold of at least the validator's effective balance; the command works offline and cannot check this.
 - `--consolidation_targets` (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. `none`, `self` (any case) or the validator's own public key means the validator registers its PQ key. A single value applies to every validator: with `--num_keys 10 --consolidation_targets <pubkey of index 0>`, index `0` registers and indices `1` to `9` consolidate into it; give index `0` a sweep threshold of at least `320` to hold them, see [Consolidation capacity](#consolidation-capacity).
-- `--devnet_leanxmss_leaves`: devnet-only option (requires `--devnet_chain_setting`, rejected on built-in chains) that builds pruned XMSS and VRF trees over leaves `0` to `N - 1` in seconds instead of hours.
+- `--devnet_leanxmss_leaves`: devnet-only option (requires `--devnet_chain_setting`, rejected on built-in chains) that builds pruned XMSS and VRF trees over leaves `0` to `N - 1`, with `N` a power of two, in seconds instead of hours.
 - `--use-gpu`: hashes full leanXMSS keys (in build mode, in minutes per key instead of hours) and full validator VRF trees (in both build and reuse modes, in seconds per tree instead of minutes) on the GPU. See [leanXMSS keystores](leanxmss_keystores.md#gpu-keygen).
 - `--keystore_password`: password of the keystores. In build mode it encrypts the new keystores; in reuse mode it decrypts the existing ones. It is asked for only when a validator or builder registers: a run of consolidations writes no keystore and needs neither it nor `--mnemonic`.
 - `--folder`: parent directory where `validator_keys/` (or `builder_keys/`) is created for the keystores and tree caches, in build mode.
@@ -148,10 +150,12 @@ Two builders bound to PQ accounts `7` and `4`:
 
 Each validator gets one of two requests:
 
-- **Registration** (2394 bytes): its BLS public key, its 80-byte `pq_data`, its 2-byte sweep threshold (little-endian ETH, `0` for none), and a leanXMSS proof of possession. This is what a validator with no consolidation target, or with itself as target, gets.
+- **Registration** (2394 bytes): its BLS public key, its 80-byte `pq_data`, its 2-byte sweep threshold (big-endian ETH, `0` for none), and a leanXMSS proof of possession. This is what a validator with no consolidation target, or with itself as target, gets.
 - **Consolidation** (128 bytes): its BLS public key, 32 zero bytes, and the target's BLS public key. It carries no PQ material and no sweep threshold, so the command builds no key, keystore or VRF tree for it and needs no signature. A run in which every validator consolidates takes seconds.
 
-Consolidations are applied all at once at the post-quantum switchover fork; they do not go through the consolidation queue. The consensus layer ignores a consolidation unless its target is active and already registered for itself when the request is processed, and its source validator is then exited at the switchover instead. Submit the registrations first and wait until they are included; the file lists registrations before consolidations, so every target comes before the validators consolidating into it, and the command reminds you. When this changes the order of your input, the command says so. The fork also ignores a consolidation whose validator has not activated by the switchover, and exits that validator instead. The capacity of a target is checked within one run only: consolidations into the same target from other runs, or already pending in the ordinary [EIP-7251](https://eips.ethereum.org/EIPS/eip-7251) queue, also take from its sweep threshold. The fork applies the pending ones after these.
+Consolidations are applied all at once at the post-quantum switchover fork; they do not go through the consolidation queue. The consensus layer ignores a consolidation unless its target is active and already registered for itself when the request is processed, and its source validator is then exited at the switchover instead. Submit the registrations first and wait until they are included; the file lists registrations before consolidations, so every target comes before the validators consolidating into it, and the command reminds you. When this changes the order of your input, the command says so. The fork also ignores a consolidation whose source validator has not activated by the switchover, is slashed, or has already initiated an exit, or whose target has initiated an exit. A source that has not initiated an exit is then exited at the switchover. The capacity of a target is checked within one run only: consolidations into the same target from other runs, or already pending in the ordinary [EIP-7251](https://eips.ethereum.org/EIPS/eip-7251) queue, also take from its sweep threshold. The fork applies the pending ones first, in queue order, and then these.
+
+A registration or consolidation counts only if it is finalized at the switchover. A later request for the same validator replaces the earlier one, even a finalized one, so a request sent too close to the switchover can leave the validator with neither. Submit well ahead of it, and do not send another one shortly before.
 
 ### Consolidation capacity
 
@@ -164,7 +168,7 @@ For each target, the command adds up the effective balances of the target and of
 - shows the total and the sweep threshold when it knows every effective balance, and says how many validators it assumed to be `0x01` with `32` ETH otherwise. If you consolidate `0x02` validators without giving their `eb`, make sure no target goes above 8192 ETH;
 - warns, for a target that is not registered in the run, that its own pre-registration must be submitted and included before the consolidations into it, or they are ignored and the source validators are exited instead, and to set its sweep threshold to at least the total, at most 8192.
 
-The fork moves the whole balance of a consolidating validator into its target, not only its whole-ETH effective balance. The fork fills a target up to its sweep threshold, at most 8192 ETH, by balance, in the order the consolidations were included: by slot, then by validator index. If the target's own balance is already at its sweep threshold, nothing moves into it. Every consolidating validator exits at the switchover, and what of its balance does not fit stays on it and is swept to its withdrawal address. Every validator holds more than its effective balance. One at its maximum, `32` ETH for `0x01` or `2048` ETH for `0x02`, holds the rewards that the next sweep has not yet withdrawn: at 2.6% APR and a 6-day sweep cycle, up to about 0.043% of its effective balance, or about 3.50 ETH on 8192 ETH. Both are set above today's values to be conservative: in December 2026 a sweep of 634,240 validators takes 5.5 days. One below its maximum is not swept, and holds up to 1.25 ETH more before its effective balance rises. The command estimates the target's balance this way, taking an `eb` of `32` as a `0x01` validator, and warns when it is at least 0.1 ETH above the target's sweep threshold (its default without one, and 8192 ETH for a target that is not registered in the run): the validator whose consolidation into that target is included last will likely not fit in full, with the estimate above the threshold, rounded down to 0.1 ETH, as the most that likely stays on it and is swept. With a sweep threshold of `8192`, 256 validators of 32 ETH (8192 ETH) get the warning, with up to 3.5 ETH swept; 255 (8160 ETH, about 8163.5 ETH with rewards) do not. 248 `0x02` validators of 33 ETH (8184 ETH) with a sweep threshold of `8184` get it as well: they can hold up to about 8494 ETH, so up to 310.0 ETH would be swept.
+The fork moves the whole balance of a consolidating validator into its target, not only its whole-ETH effective balance. The fork fills a target up to its sweep threshold, at most 8192 ETH, by balance: first from the ordinary pending consolidations, then from the pre-registered ones. Do not rely on the order among the pre-registered ones. If the target's own balance is already at its sweep threshold, nothing moves into it. Balance reserved for a validator's pending partial withdrawals does not move either. Every consolidating validator exits at the switchover, and what of its balance does not move stays on it and is swept to its withdrawal address. Every validator holds more than its effective balance. One at its maximum, `32` ETH for `0x01` or `2048` ETH for `0x02`, holds the rewards that the next sweep has not yet withdrawn: at 2.6% APR and a 6-day sweep cycle, up to about 0.043% of its effective balance, or about 3.50 ETH on 8192 ETH. Both are set above today's values to be conservative: in December 2026 a sweep of 634,240 validators takes 5.5 days. One below its maximum is not swept, and holds up to 1.25 ETH more before its effective balance rises. The command estimates the target's balance this way, taking an `eb` of `32` as a `0x01` validator, and warns when it is at least 0.1 ETH above the target's sweep threshold (its default without one, and 8192 ETH for a target that is not registered in the run): the validator whose consolidation into that target is included last will likely not fit in full, with the estimate above the threshold, rounded down to 0.1 ETH, as the most that likely stays on it and is swept. With a sweep threshold of `8192`, 256 validators of 32 ETH (8192 ETH) get the warning, with up to 3.5 ETH swept; 255 (8160 ETH, about 8163.5 ETH with rewards) do not. 248 `0x02` validators of 33 ETH (8184 ETH) with a sweep threshold of `8184` get it as well: they can hold up to about 8494 ETH, so up to 310.0 ETH would be swept.
 
 ## Output files
 
@@ -181,7 +185,7 @@ Generate pruned registration calldata on a devnet:
 ```sh
 ./deposit.sh --non_interactive pq-registration \
   --role validator \
-  --devnet_chain_setting '{"network_name":"hegota-devnet-0","genesis_fork_version":"<FORK_VER>","exit_fork_version":"<EXIT_VER>","chain_id":<CHAIN_ID>}' \
+  --devnet_chain_setting '{"network_name":"hegota-devnet-2","genesis_fork_version":"<FORK_VER>","exit_fork_version":"<EXIT_VER>","chain_id":<CHAIN_ID>}' \
   --mnemonic "<MNEMONIC>" \
   --start_index 0 \
   --num_keys 1 \
@@ -191,12 +195,20 @@ Generate pruned registration calldata on a devnet:
 
 To sign again with the keystores this wrote, without building them again, add `--pq_keystores_folder validator_keys`: only while the keys are not yet imported into a validator client. Once a key is imported, never sign with this command again; see [the only safeguard](signing_protection_file.md#the-only-safeguard).
 
-Then submit each `calldata` online to the EIP-8483 validator (or builder) predeploy contract, registrations first, checking the current fee with an empty call first:
+Then submit each `calldata` online to the EIP-8483 contract for its role, registrations first. These are the `hegota-devnet-2` addresses; they change whenever the contracts do, so check them against [EIPs#12998](https://github.com/ethereum/EIPs/pull/12998):
+
+- Validators, registrations and consolidations: `0x49712d0f0EB49256e45299F9b50F1Df6080A8483`
+- Builders: `0x6314E499445033fc9Cd5facdde35275e550B8483`
+
+These addresses are the same on every network. Check that the contract is deployed first: `cast code --rpc-url "$RPC_URL" "$CONTRACT"` must not print `0x`. A transaction to an address without code can succeed without registering anything.
+
+There is no fee besides gas. Send no ETH with the call: the contract reverts if you do.
 
 ```sh
-FEE=$(cast call --rpc-url "$RPC_URL" "$CONTRACT" | cast to-dec)
+CONTRACT=0x49712d0f0EB49256e45299F9b50F1Df6080A8483
+cast code --rpc-url "$RPC_URL" "$CONTRACT"
 CALLDATA=$(jq -r '.[0].calldata' pq_registrations/pq_registration_data-*.json)
-cast send --rpc-url "$RPC_URL" --private-key "$WITHDRAWAL_KEY" --value "${FEE}wei" "$CONTRACT" "$CALLDATA"
+cast send --rpc-url "$RPC_URL" --private-key "$WITHDRAWAL_KEY" "$CONTRACT" "$CALLDATA"
 ```
 
 ## Notes

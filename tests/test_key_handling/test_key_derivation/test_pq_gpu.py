@@ -24,7 +24,9 @@ from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     _leanvm_vrf_node,
     _metal_deinterleave,
     _metal_interleave,
+    _signed_node,
     _strip,
+    _throwaway_key,
     _vrf_cross_check,
     close_devices,
     gpu_keys_seconds,
@@ -62,15 +64,24 @@ def test_kernel_sources_are_those_the_fatbin_was_built_from() -> None:
 
 
 def test_xmss_param_of_the_full_key() -> None:
-    assert xmss_param(XMSS_SEED, 0, 2**32 - 1).hex() == FULL_PUBKEY[:40]
+    assert xmss_param(XMSS_SEED).hex() == FULL_PUBKEY[:40]
 
 
 @needs_lean_pq
-@pytest.mark.parametrize('first, last', [(0, 15), (1024, 2047), (2**32 - 1024, 2**32 - 1)])
-def test_xmss_param_is_leanvms_for_any_range(first: int, last: int) -> None:
+@pytest.mark.parametrize('b', [0, 4, 10])
+def test_xmss_param_is_leanvms_for_any_pruning(b: int) -> None:
     from py_lean_pq import XmssSecretKey
-    assert bytes(XmssSecretKey.from_seed_pruned(XMSS_SEED, first, last).public_key)[:20] == \
-        xmss_param(XMSS_SEED, first, last)
+    assert bytes(XmssSecretKey.from_seed_pruned(XMSS_SEED, b).public_key)[:20] == xmss_param(XMSS_SEED, b)
+
+
+@needs_lean_pq
+def test_signed_node_is_the_node_in_leanvms_tree_cache() -> None:
+    from py_lean_pq import XmssSecretKey
+    key, message = XmssSecretKey.from_seed_pruned(XMSS_SEED, 12), bytes(range(40))
+    nodes = bytes(key.cache_to_bytes())[8:]
+    for leaf in (0, 1023, 1024 + 341, 2048 + 682, 4095):
+        first = leaf // 1024 * 20
+        assert _signed_node(bytes(key.public_key), message, bytes(key.sign(message, leaf))) == nodes[first:first + 20]
 
 
 HOST_HARNESS = r'''
@@ -159,13 +170,32 @@ def host_device(tmp_path_factory: pytest.TempPathFactory) -> HostDevice:
 
 
 @needs_lean_pq
-@pytest.mark.parametrize('index', [0, 5, 2**22 - 1])
-def test_kernel_hashes_leanvms_nodes(host_device: HostDevice, index: int) -> None:
+def test_kernel_hashes_leanvms_cached_nodes(host_device: HostDevice) -> None:
     from py_lean_pq import XmssSecretKey
-    low, high = index << 10, ((index + 1) << 10) - 1
-    pruned = XmssSecretKey.from_seed_pruned(XMSS_SEED, low, high)
-    node = _strip(host_device.nodes(kernel_key(xmss_param(XMSS_SEED, low, high), XMSS_SEED), index, 1))
-    assert node == bytes(pruned.cache_to_bytes())[8:]
+    nodes = bytes(XmssSecretKey.from_seed_pruned(XMSS_SEED, 12).cache_to_bytes())[8:]
+    assert _strip(host_device.nodes(kernel_key(xmss_param(XMSS_SEED, 12), XMSS_SEED), 0, 4)) == nodes
+
+
+@needs_lean_pq
+@pytest.mark.parametrize('index', [0, 5, 2**21, 2**22 - 1])
+def test_kernel_hashes_leanvms_nodes(host_device: HostDevice, index: int) -> None:
+    throwaway = _throwaway_key()
+    assert _strip(host_device.nodes(throwaway.kernel_key, index, 1)) == throwaway.node(index)
+
+
+@needs_lean_pq
+def test_throwaway_key_signs_each_leaf_once(monkeypatch) -> None:
+    throwaway, signed = _throwaway_key(), []
+
+    class Key:
+        def sign(self, message: bytes, leaf: int) -> bytes:
+            signed.append(leaf)
+            return key.sign(message, leaf)
+
+    key = throwaway._key
+    monkeypatch.setattr(throwaway, '_key', Key())
+    assert throwaway.node(77) == throwaway.node(77)
+    assert signed == [77 << 10]
 
 
 class CorruptingDevice(HostDevice):
@@ -190,27 +220,27 @@ class CorruptingDevice(HostDevice):
 
 @needs_lean_pq
 def test_cross_check_passes_a_right_job(host_device: HostDevice) -> None:
-    key = kernel_key(xmss_param(XMSS_SEED, 0, 2**32 - 1), XMSS_SEED)
-    _cross_check(host_device, XMSS_SEED, key, 40, _strip(host_device.nodes(key, 40, 4)))
+    key = kernel_key(xmss_param(XMSS_SEED), XMSS_SEED)
+    _cross_check(host_device, key, 40, _strip(host_device.nodes(key, 40, 4)))
 
 
 @needs_lean_pq
 @pytest.mark.parametrize('bad', [0, 3])
 def test_cross_check_refuses_a_wrong_first_or_last_node(host_device: HostDevice, bad: int) -> None:
-    key = kernel_key(xmss_param(XMSS_SEED, 0, 2**32 - 1), XMSS_SEED)
+    key = kernel_key(xmss_param(XMSS_SEED), XMSS_SEED)
     device = CorruptingDevice(host_device, bad)
     with pytest.raises(GpuError, match='differently alone than in a job'):
-        _cross_check(device, XMSS_SEED, key, 40, _strip(device.nodes(key, 40, 4)))
+        _cross_check(device, key, 40, _strip(device.nodes(key, 40, 4)))
 
 
 @needs_lean_pq
 def test_cross_check_refuses_a_kernel_that_is_not_leanvms(host_device: HostDevice, monkeypatch) -> None:
-    # A wrong public parameter for the pruned range stands in for a kernel that hashes otherwise than leanVM
-    key = kernel_key(xmss_param(XMSS_SEED, 0, 2**32 - 1), XMSS_SEED)
+    # A wrong public parameter for the throwaway key stands in for a kernel that hashes otherwise than leanVM
+    key = kernel_key(xmss_param(XMSS_SEED), XMSS_SEED)
     nodes = _strip(host_device.nodes(key, 40, 4))
-    monkeypatch.setattr(pq_gpu, 'kernel_key', lambda param, seed: kernel_key(bytes(20), seed))
-    with pytest.raises(GpuError, match='hash node 40 of level 10 of the key pruned'):
-        _cross_check(host_device, XMSS_SEED, key, 40, nodes)
+    monkeypatch.setattr(_throwaway_key(), 'kernel_key', bytes(56))
+    with pytest.raises(GpuError, match='hash node 40 of level 10 of a throwaway key'):
+        _cross_check(host_device, key, 40, nodes)
 
 
 @needs_lean_pq
@@ -221,13 +251,13 @@ def test_gpu_hashes_leanvms_nodes() -> None:
     except GpuError as e:
         pytest.skip(str(e))
     try:
-        key = kernel_key(xmss_param(XMSS_SEED, 0, 2**32 - 1), XMSS_SEED)
+        key = kernel_key(xmss_param(XMSS_SEED), XMSS_SEED)
         nodes = _strip(device.nodes(key, 40, 4))
-        _cross_check(device, XMSS_SEED, key, 40, nodes)
+        _cross_check(device, key, 40, nodes)
         assert _strip(device.nodes(key, 42, 1)) == nodes[40:60]
         assert pq_gpu.leanxmss_key_gpu_seconds(device) > 0
         # Another thread can use the device
-        thread = threading.Thread(target=lambda: _cross_check(device, XMSS_SEED, key, 40, nodes))
+        thread = threading.Thread(target=lambda: _cross_check(device, key, 40, nodes))
         thread.start()
         thread.join()
     finally:

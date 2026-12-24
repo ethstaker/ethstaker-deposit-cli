@@ -43,7 +43,6 @@ from ethstaker_deposit.pq_registration import (
     MIN_SWEEP_THRESHOLD,
     REWARD_APR_PERCENT,
     SWEEP_DAYS,
-    XMSS_MAX_LEAVES,
     _pq_registration_builder,
     _require_lean_pq,
     parse_role,
@@ -73,7 +72,11 @@ from ethstaker_deposit.utils.export_data import export_pq_registration_data_json
 from ethstaker_deposit.utils.intl import fuzzy_reverse_dict_lookup, load_text
 from ethstaker_deposit.utils.symlink import create_output_directory, warn_if_output_directory_symlink
 from ethstaker_deposit.utils.terminal import clear_terminal
-from ethstaker_deposit.utils.validation import normalize_input_list, validate_int_range
+from ethstaker_deposit.utils.validation import (
+    normalize_input_list,
+    validate_devnet_leanxmss_leaves,
+    validate_int_range,
+)
 
 FUNC_NAME = 'pq_registration'
 ROLE_CHOICES = ('validator', 'builder')
@@ -490,7 +493,7 @@ def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
 )
 @jit_option(
     callback=lambda ctx, param, value: (
-        validate_int_range(value, 1, XMSS_MAX_LEAVES + 1) if value is not None else None
+        validate_devnet_leanxmss_leaves(value) if value is not None else None
     ),
     default=None,
     help=lambda: load_text(['arg_devnet_leanxmss_leaves', 'help'], func=FUNC_NAME),

@@ -10,6 +10,9 @@
   "validate_int_range": {
     "err_not_positive_integer": "Non è un numero intero positivo. Inseriscilo nuovamente."
   },
+  "validate_devnet_leanxmss_leaves": {
+    "err_not_power_of_two": "Il numero di foglie deve essere una potenza di due, ad esempio 16. Inseriscilo nuovamente."
+  },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "L'indirizzo di prelievo fornito non è in formato esadecimale.",
     "err_invalid_ECDSA_hex_addr_checksum": "L'indirizzo di prelievo fornito non è in formato checksum.",
