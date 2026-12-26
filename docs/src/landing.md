@@ -36,7 +36,7 @@ The general usage of the CLI is:
 
 Each CLI command has a number of command options that can be provided:
 
-- **`--language`**: The language you wish to use the CLI in. Options: العربية, ελληνικά, English, Deutsch, Français, Bahasa melayu, Italiano, 日本語, 한국어, Português do Brasil, român, Türkçe, 简体中文. Default to English.
+- **`--language`**: The language you wish to use the CLI in. Options: English, Français, Italiano, 日本語, 한국어, Português do Brasil, 简体中文, العربية, ελληνικά, Deutsch, Bahasa melayu, român, Türkçe. Default to English.
 
 - **`--non_interactive`**: Run CLI in non-interactive mode. This will skip all confirmation and internet connectivity checks.
 

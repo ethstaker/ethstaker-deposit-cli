@@ -503,7 +503,7 @@ def test_existing_mnemonic_multiple_languages() -> None:
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
     inputs = [
         'TREZOR',
-        '的 的 的 的 的 的 的 的 的 的 的 在', '1',
+        '的 的 的 的 的 的 的 的 的 的 的 在', '7',
         '2', '2', '5', 'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address, 'no', '']
     data = '\n'.join(inputs)
