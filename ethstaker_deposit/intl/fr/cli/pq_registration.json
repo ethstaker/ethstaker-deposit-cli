@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "Phrase mnémonique BIP-39. Les graines PQ ERC-8517 en sont toujours dérivées, ainsi que les clés publiques BLS, sauf si --bls_pubkeys ou --from_json est fourni. Elle peut alors être n'importe quelle phrase mnémonique, et une exécution interactive sans --pq_keystores_folder propose d'en générer une nouvelle.",
-      "prompt": "Veuillez saisir votre phrase mnémonique séparée par des espaces (\" \")"
+      "prompt": "Veuillez saisir votre phrase mnémonique séparée par des espaces (\" \")",
+      "confirm": "Saisissez à nouveau votre phrase mnémonique pour confirmation",
+      "mismatch": "Les deux phrases mnémoniques saisies ne correspondent pas. Veuillez saisir à nouveau votre phrase mnémonique."
     },
     "arg_mnemonic_password": {
       "help": "Phrase secrète facultative de la phrase mnémonique BIP-39 (ce n'est pas le mot de passe du keystore)."
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "--mnemonic est requis en mode non interactif.",
     "err_missing_keystore_password": "--keystore_password est requis en mode non interactif lorsqu'un validateur ou un builder s'enregistre.",
     "err_invalid_mnemonic_source": "Veuillez répondre existing ou new.",
+    "msg_new_mnemonic_hint": "Les clés publiques BLS sont dérivées de cette phrase mnémonique : ce doit être celle de vos validateurs ou constructeurs. Pour générer plutôt une nouvelle phrase mnémonique pour les clés PQ, arrêtez maintenant et fournissez les clés publiques BLS avec --bls_pubkeys ou --from_json.",
     "msg_new_mnemonic_presentation": "Ceci est votre nouvelle phrase mnémonique (seed). Elle dérive les clés post-quantiques de ces enregistrements, et non les clés BLS de vos validateurs. Notez-la et conservez-la en sécurité : elle vous servira à reconstruire ces clés si vous perdez leurs keystores.",
     "err_verify_registration": "Échec de la vérification du fichier pq_registration_data-*.json généré.",
     "msg_registration_creation": "Signature de vos enregistrements PQ :\t",

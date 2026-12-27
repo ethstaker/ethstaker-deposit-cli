@@ -9,7 +9,9 @@
     },
     "arg_mnemonic": {
       "help": "Phrase mnémonique que vous avez utilisée pour générer vos clés. (Il est recommandé de ne pas utiliser ce argument, et d'attendre que l'ILC vous demande votre élément mnémonique, sinon il apparaîtra dans l'historique de votre interpréteur.)",
-      "prompt": "Veuillez saisir votre phrase mnémonique en séparant les mots par des espaces (\" \")"
+      "prompt": "Veuillez saisir votre phrase mnémonique en séparant les mots par des espaces (\" \")",
+      "confirm": "Saisissez à nouveau votre phrase mnémonique pour confirmation",
+      "mismatch": "Les deux phrases mnémoniques saisies ne correspondent pas. Veuillez saisir à nouveau votre phrase mnémonique."
     },
     "arg_mnemonic_password": {
       "help": "Ce n'est certainement pas l'argument que vous recherchez : il est destiné aux mots de passe mnémoniques, pas aux mots de passe de keystores. Fournir un mot de passe ici sans en avoir un utilisé initialement peut entraîner la perte de clés (et donc de fonds) ! Notez également que si vous avez utilisé cet outil pour générer votre phrase mnémonique initialement, cela signifie que vous n'avez pas utilisé de mot de passe mnémonique. Cependant, si vous êtes certain d'avoir utilisé un mot de passe pour \"augmenter\" la sécurité de votre phrase mnémonique, c'est ici que vous devez le saisir.",

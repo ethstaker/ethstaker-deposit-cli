@@ -1,0 +1,10 @@
+{
+  "bls_deposit_stop": {
+    "help": "GÜVENLİ DEĞİL: Bu sürümün durduğu tarihten sonra da BLS anahtarları ve depozitolar oluşturur. Izar yükseltmesinden sonra bir BLS anahtarıyla yatırılan ETH kaybolur.",
+    "msg_no_deposit": "\n{chain} için yalnızca anahtar depoları oluşturulur, depozito verisi dosyası oluşturulmaz.",
+    "msg_pq_only": "\n{chain} için yalnızca leanXMSS anahtar depoları oluşturulur, BLS anahtar depoları ve depozito verisi dosyası oluşturulmaz.",
+    "err_refused": "{chain} için depozito verisi dosyası oluşturulamaz.",
+    "msg_reason": "Bu sürüm {date} tarihinde BLS depozitoları oluşturmayı bırakır, çünkü Izar yükseltmesi bunlara son verir: sonrasında bir BLS anahtarıyla yatırılan ETH kaybolur ve yeni bir doğrulayıcının veya builder'ın kuantum sonrası anahtarını kaydetmek için öncesinde zamana ihtiyacı vardır. Daha yeni bir sürümün tarihi daha geç olabilir: {url}\n{date} tarihi henüz gelmediyse bu bilgisayarın saatini kontrol edin.",
+    "msg_late": "\nUYARI: {chain} için, bu sürümün durduğu {date} tarihinden sonra bir BLS depozitosu oluşturuyorsunuz. Izar yükseltmesinden sonra bir BLS anahtarıyla yatırılan ETH kaybolur. Öncesinde kuantum sonrası anahtar kaydetmemiş bir doğrulayıcı çıkarılır ve ETH'si uzun süre kilitli kalır."
+  }
+}

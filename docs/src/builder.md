@@ -9,7 +9,7 @@ Generates builder keys and a builder deposit, per [EIP-8282](https://eips.ethere
 
 ## Optional Arguments
 
-- **`--mnemonic`**: An existing mnemonic to derive your builder keys from. If omitted, you will be asked whether you have one, or a new mnemonic will be generated for you. <span class="warning"></span>
+- **`--mnemonic`**: An existing mnemonic to derive your builder keys from. If omitted, you will be asked whether you have one, and to type it twice, or a new mnemonic will be generated for you. <span class="warning"></span>
 
 - **`--mnemonic_password`**: The optional mnemonic password to use in your key generation. Only valid when reusing an existing mnemonic (`--mnemonic`). Note: It's not the keystore password. <span class="warning"></span>
 
@@ -36,8 +36,12 @@ Generates builder keys and a builder deposit, per [EIP-8282](https://eips.ethere
 - **`--devnet_leanxmss_leaves`**: [DEVNET ONLY] Builds the leanXMSS keys pruned to leaves 0 to N-1, which takes seconds per key instead of hours. N is a power of two, up to 2^32. The public keys of pruned keys are not those of the full keys the specification describes, so they only work on a devnet set up for pruned keys. This can also be set with the `DEVNET_LEANXMSS_LEAVES` environment variable. Not allowed on Ethereum mainnet.
 - **`--use-gpu`**: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by eth-xmss-vrf. Pruned devnet keys are built on the CPU. See [leanXMSS keystores](leanxmss_keystores.md#gpu-keygen).
 
+- **`--unsafe-create-bls-deposit-late`**: UNSAFE. Creates BLS keys and a deposit data file even after the [stop date for BLS deposits](new_mnemonic.md#stop-date-for-bls-deposits). ETH deposited with a BLS key after the Izar upgrade is lost.
+
 ## Output files
 A successful call to this command will result in one or many [keystore files](keystore_file.md) created, one per builder, and one builder deposit data (`builder_deposit_data-*.json`) file created. This file follows the same structure as the [Deposit Data file](deposit_data_file.md), with two differences: `withdrawal_credentials` always uses the builder prefix (`0xb0`) followed by the withdrawal address, and `amount` has no protocol-defined maximum. Where the network and platform support it, a [leanXMSS keystore](leanxmss_keystores.md), its tree cache and its [signing protection file](signing_protection_file.md) are also created for each builder, which takes hours. If you will register these keys with [pq-registration](pq_registration.md), import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see [the only safeguard](signing_protection_file.md#the-only-safeguard).
+
+From the [stop date for BLS deposits](new_mnemonic.md#stop-date-for-bls-deposits), no deposit data file is created for mainnet.
 
 ## Example Usage
 

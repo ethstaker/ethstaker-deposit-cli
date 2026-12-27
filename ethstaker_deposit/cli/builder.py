@@ -10,7 +10,9 @@ from ethstaker_deposit.cli.existing_mnemonic import (
     validate_mnemonic,
 )
 from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.settings import get_chain_setting
 from ethstaker_deposit.utils import config
+from ethstaker_deposit.utils.bls_deposit_stop import bls_deposits_stopped
 from ethstaker_deposit.utils.click import (
     captive_prompt_callback,
     choice_prompt_func,
@@ -30,6 +32,7 @@ from ethstaker_deposit.utils.intl import (
 from ethstaker_deposit.utils.terminal import clear_terminal
 from ethstaker_deposit.utils.validation import validate_int_range
 
+from .generate_keys import leanxmss_unavailable
 from .generate_builder_keys import (
     generate_builder_keys,
     generate_builder_keys_arguments_decorator,
@@ -63,6 +66,8 @@ def _resolve_mnemonic(ctx: click.Context, param: Any, mnemonic: str) -> str | No
     return captive_prompt_callback(
         lambda mnemonic, _: validate_mnemonic(mnemonic=mnemonic, language=ctx.params.get('mnemonic_language')),
         lambda: load_text(['arg_mnemonic', 'prompt'], func='builder'),
+        lambda: load_text(['arg_mnemonic', 'confirm'], func='builder'),  # a typing error can pass the checksum
+        lambda: load_text(['arg_mnemonic', 'mismatch'], func='builder'),
         prompt_if=prompt_if_none,
     )(ctx, param, mnemonic)
 
@@ -138,7 +143,13 @@ def _resolve_mnemonic_password(ctx: click.Context, param: Any, mnemonic_password
 )
 @generate_builder_keys_arguments_decorator
 def builder(ctx: click.Context, mnemonic: str, mnemonic_password: str, mnemonic_language: str, **kwargs: Any) -> None:
-    if not mnemonic:
+    new_mnemonic = not mnemonic
+    if new_mnemonic:
+        chain_setting = kwargs['devnet_chain_setting'] or get_chain_setting(kwargs['chain'])
+        if bls_deposits_stopped(chain_setting, kwargs['unsafe_create_bls_deposit_late']):
+            unavailable = leanxmss_unavailable()
+            if unavailable is not None:  # nothing could be created from the new mnemonic
+                raise ValidationError(unavailable.strip())
         mnemonic = get_mnemonic(language=mnemonic_language, words_path=WORD_LISTS_PATH)
         test_mnemonic = ''
         while mnemonic != reconstruct_mnemonic(test_mnemonic, WORD_LISTS_PATH, mnemonic_language):
@@ -167,5 +178,5 @@ def builder(ctx: click.Context, mnemonic: str, mnemonic_password: str, mnemonic_
         except Exception:  # noqa: S110
             pass
 
-    ctx.obj = {'mnemonic': mnemonic, 'mnemonic_password': mnemonic_password}
+    ctx.obj = {'mnemonic': mnemonic, 'mnemonic_password': mnemonic_password, 'new_mnemonic': new_mnemonic}
     ctx.forward(generate_builder_keys)

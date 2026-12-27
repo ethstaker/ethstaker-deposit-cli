@@ -1,5 +1,6 @@
 import click
 import os
+import sys
 import time
 from typing import Any
 from collections.abc import Callable
@@ -11,6 +12,12 @@ from ethstaker_deposit.credentials import (
 )
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.utils import config
+from ethstaker_deposit.utils.bls_deposit_stop import (
+    bls_deposits_stopped,
+    explain_bls_deposit_stop,
+    late_bls_deposit_option,
+    only_for_bls_deposit,
+)
 from ethstaker_deposit.utils.validation import (
     verify_builder_deposit_data_json,
     validate_devnet_leanxmss_leaves,
@@ -96,7 +103,7 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
             prompt=False,  # the callback handles the prompt
         ),
         jit_option(
-            callback=captive_prompt_callback(
+            callback=only_for_bls_deposit(captive_prompt_callback(
                 lambda address, _: validate_withdrawal_address(None, None, address, require=True),
                 lambda: load_text(['arg_withdrawal_address', 'prompt'],
                                   func='generate_builder_keys_arguments_decorator'),
@@ -105,19 +112,19 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
                 lambda: load_text(['arg_withdrawal_address', 'mismatch'],
                                   func='generate_builder_keys_arguments_decorator'),
                 prompt_if=prompt_if_none,
-            ),
+            )),
             help=lambda: load_text(['arg_withdrawal_address', 'help'],
                                     func='generate_builder_keys_arguments_decorator'),
             param_decls=['--withdrawal_address'],
             prompt=False,  # the callback handles the prompt
         ),
         jit_option(
-            callback=captive_prompt_callback(
+            callback=only_for_bls_deposit(captive_prompt_callback(
                 lambda builder_amount, _: validate_builder_deposit_amount(builder_amount),
                 lambda: load_text(['arg_builder_amount', 'prompt'], func='generate_builder_keys_arguments_decorator'),
                 prompt_if=prompt_if_none,
                 default='1',
-            ),
+            )),
             default='1',
             help=lambda: load_text(['arg_builder_amount', 'help'], func='generate_builder_keys_arguments_decorator'),
             param_decls='--builder_amount',
@@ -157,6 +164,7 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
             param_decls='--devnet_chain_setting',
             is_eager=True,
         ),
+        late_bls_deposit_option,
     ]
     for decorator in reversed(decorators):
         function = decorator(function)
@@ -169,18 +177,23 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
                           num_builders: int, folder: str, chain: str, keystore_password: str,
                           withdrawal_address: HexAddress, builder_amount: int, pbkdf2: bool,
                           devnet_chain_setting: BaseChainSetting | None,
-                          devnet_leanxmss_leaves: int | None, use_gpu: bool, **kwargs: Any) -> None:
+                          devnet_leanxmss_leaves: int | None, use_gpu: bool,
+                          unsafe_create_bls_deposit_late: bool, **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
 
     chain_setting = devnet_chain_setting if devnet_chain_setting is not None else get_chain_setting(chain)
 
-    amounts = [builder_amount] * num_builders
+    stopped = bls_deposits_stopped(chain_setting, unsafe_create_bls_deposit_late)
+    pq_only = stopped and ctx.obj.get('new_mnemonic', False)
+
+    amounts = [0 if stopped else builder_amount] * num_builders
     folder = os.path.join(folder, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
     create_output_directory(folder)
 
     clear_terminal()
     click.echo(RHINO_0)
+    explain_bls_deposit_stop(chain_setting, unsafe_create_bls_deposit_late, pq_only)
     click.echo(load_text(['msg_key_creation']))
     credentials = CredentialList.from_mnemonic(
         mnemonic=mnemonic,
@@ -197,13 +210,19 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
 
     timestamp = time.time()
 
-    keystore_filefolders = credentials.export_keystores(password=keystore_password, folder=folder, timestamp=timestamp)
-    deposits_file = credentials.export_builder_deposit_data_json(folder=folder, timestamp=timestamp)
-    if not credentials.verify_keystores(keystore_filefolders=keystore_filefolders, password=keystore_password):
-        raise ValidationError(load_text(['err_verify_keystores']))
-    if not verify_builder_deposit_data_json(deposits_file, credentials.credentials):
-        raise ValidationError(load_text(['err_verify_deposit']))
-    export_leanxmss_keystores(credentials, keystore_password, folder, timestamp, use_gpu, bls_written=True)
+    if not pq_only:
+        keystore_filefolders = credentials.export_keystores(
+            password=keystore_password, folder=folder, timestamp=timestamp)
+        deposits_file = None if stopped else credentials.export_builder_deposit_data_json(
+            folder=folder, timestamp=timestamp)
+        if not credentials.verify_keystores(keystore_filefolders=keystore_filefolders, password=keystore_password):
+            raise ValidationError(load_text(['err_verify_keystores']))
+        if deposits_file is not None and not verify_builder_deposit_data_json(deposits_file, credentials.credentials):
+            raise ValidationError(load_text(['err_verify_deposit']))
+    leanxmss_keystores = export_leanxmss_keystores(
+        credentials, keystore_password, folder, timestamp, use_gpu, bls_written=not stopped)
+    if pq_only and leanxmss_keystores is None:
+        sys.exit(1)  # nothing was created, and the reason is printed already
     click.echo(load_text(['msg_creation_success']) + folder)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

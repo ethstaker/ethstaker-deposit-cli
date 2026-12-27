@@ -101,6 +101,9 @@ def test_builder_existing_mnemonic_via_confirm() -> None:
         'english',  # top-level CLI language
         'yes',  # has an existing mnemonic
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'legal winner thank year wave sausage worth useful legal winner thank yellow',  # valid, but not the same
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '0', '0',  # builder_start_index + confirm
         '2',  # num_builders
         'hoodi',  # chain
@@ -116,6 +119,7 @@ def test_builder_existing_mnemonic_via_confirm() -> None:
     ]
     result = runner.invoke(cli, arguments, input=data)
     assert result.exit_code == 0
+    assert 'The two mnemonics you entered do not match' in result.output
 
     builder_keys_folder_path = os.path.join(my_folder_path, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
     _, _, key_files = next(os.walk(builder_keys_folder_path))

@@ -1,0 +1,10 @@
+{
+  "bls_deposit_stop": {
+    "help": "TIDAK AMAN: Buat kunci BLS dan setoran bahkan setelah tanggal saat versi ini berhenti melakukannya. ETH yang disetor dengan kunci BLS setelah peningkatan Izar akan hilang.",
+    "msg_no_deposit": "\nHanya keystore yang dibuat untuk {chain}, tanpa berkas data setoran.",
+    "msg_pq_only": "\nHanya keystore leanXMSS yang dibuat untuk {chain}, tanpa keystore BLS dan tanpa berkas data setoran.",
+    "err_refused": "Berkas data setoran tidak dapat dibuat untuk {chain}.",
+    "msg_reason": "Versi ini berhenti membuat setoran BLS pada {date}, karena peningkatan Izar mengakhirinya: ETH yang disetor dengan kunci BLS setelahnya akan hilang, dan validator atau builder baru memerlukan waktu sebelum itu untuk mendaftarkan kunci pasca-kuantumnya. Versi yang lebih baru mungkin memiliki tanggal yang lebih lambat: {url}\nJika {date} belum tiba, periksa jam komputer ini.",
+    "msg_late": "\nPERINGATAN: Anda membuat setoran BLS untuk {chain} setelah {date}, saat versi ini berhenti melakukannya. ETH yang disetor dengan kunci BLS setelah peningkatan Izar akan hilang. Validator yang belum mendaftarkan kunci pasca-kuantum sebelum itu akan dikeluarkan, dan ETH-nya tetap terkunci untuk waktu yang lama."
+  }
+}

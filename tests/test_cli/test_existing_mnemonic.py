@@ -29,6 +29,7 @@ def test_existing_mnemonic_withdrawal_address() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'no', '']
     data = '\n'.join(inputs)
     arguments = [
@@ -81,6 +82,7 @@ def test_existing_mnemonic_compounding_validators() -> None:
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
     inputs = [
         'TREZOR',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'yes', '', '']
     data = '\n'.join(inputs)
@@ -138,6 +140,7 @@ def test_existing_mnemonic_compounding_custom_amount() -> None:
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
     inputs = [
         'TREZOR',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, 'yes', '']
     data = '\n'.join(inputs)
@@ -197,6 +200,7 @@ def test_existing_mnemonic_compounding_cli_args() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, '']
     data = '\n'.join(inputs)
     arguments = [
@@ -255,6 +259,7 @@ def test_existing_mnemonic_amount_overridden_with_regular_withdrawal() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', withdrawal_address, withdrawal_address, '']
     data = '\n'.join(inputs)
     arguments = [
@@ -311,6 +316,7 @@ def test_existing_mnemonic_withdrawal_address_bad_checksum() -> None:
 
     inputs = [
         'TREZOR',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '2', '2', '5', 'hoodi', 'MyPasswordIs', 'MyPasswordIs',
         wrong_withdrawal_address, correct_withdrawal_address, correct_withdrawal_address, 'no', ''
@@ -372,6 +378,7 @@ def test_pbkdf2_new_mnemonic() -> None:
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
     inputs = [
         'TREZOR',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '0', '0', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address, 'no', '',
@@ -458,6 +465,7 @@ def test_existing_mnemonic_custom_testnet() -> None:
     inputs = [
         'TREZOR',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '2', '2', '5', 'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address, 'no', '']
     data = '\n'.join(inputs)
@@ -503,6 +511,7 @@ def test_existing_mnemonic_multiple_languages() -> None:
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
     inputs = [
         'TREZOR',
+        '的 的 的 的 的 的 的 的 的 的 的 在', '7',
         '的 的 的 的 的 的 的 的 的 的 的 在', '7',
         '2', '2', '5', 'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address, 'no', '']
@@ -550,6 +559,7 @@ def test_existing_mnemonic_multiple_languages_argument() -> None:
     inputs = [
         'TREZOR',
         '的 的 的 的 的 的 的 的 的 的 的 在',
+        '的 的 的 的 的 的 的 的 的 的 的 在',
         '2', '2', '5', 'MyPasswordIs', 'MyPasswordIs',
         withdrawal_address, withdrawal_address, 'no', '']
     data = '\n'.join(inputs)
@@ -583,3 +593,29 @@ def test_existing_mnemonic_multiple_languages_argument() -> None:
             assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)
+
+
+def test_existing_mnemonic_is_typed_twice(tmp_path) -> None:
+    mnemonic = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+    other_valid = 'legal winner thank year wave sausage worth useful legal winner thank yellow'
+    arguments = [
+        '--language', 'english', '--ignore_connectivity', 'existing-mnemonic', '--folder', str(tmp_path),
+        '--validator_start_index', '0', '--num_validators', '1', '--chain', 'hoodi',
+        '--keystore_password', 'MyPasswordIs',
+        '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa', '--regular_withdrawal',
+    ]
+    # The options above are confirmed before the mnemonic is asked for
+    confirmations = ['0', 'MyPasswordIs', '0x00000000219ab540356cBB839Cbe05303d7705Fa']
+
+    # Another valid mnemonic the second time, then the right one twice, abbreviated once
+    abbreviated = ' '.join(word[:4] for word in mnemonic.split())
+    result = CliRunner().invoke(cli, arguments, input='\n'.join(
+        [*confirmations, mnemonic, other_valid, mnemonic, abbreviated, '']))
+    assert result.exit_code == 0, result.output
+    assert result.output.count('Repeat your mnemonic for confirmation') == 2
+    assert 'The two mnemonics you entered do not match' in result.output
+
+    # Given as an option: not asked for at all
+    result = CliRunner().invoke(cli, [*arguments, '--mnemonic', mnemonic], input='\n'.join([*confirmations, '']))
+    assert result.exit_code == 0, result.output
+    assert 'Repeat your mnemonic' not in result.output

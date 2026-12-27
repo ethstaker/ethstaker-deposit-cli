@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "Mnemonic BIP-39. Seed-urile PQ ERC-8517 sunt derivate întotdeauna din el, la fel și cheile publice BLS, cu excepția cazului în care este furnizat --bls_pubkeys sau --from_json. Atunci poate fi orice mnemonic, iar o rulare interactivă fără --pq_keystores_folder oferă generarea unuia nou.",
-      "prompt": "Te rugăm să introduci mnemonicul separat cu spații (\" \")"
+      "prompt": "Te rugăm să introduci mnemonicul separat cu spații (\" \")",
+      "confirm": "Reintrodu mnemonicul pentru confirmare",
+      "mismatch": "Cele două mnemonice introduse nu coincid. Te rugăm să introduci din nou mnemonicul."
     },
     "arg_mnemonic_password": {
       "help": "Frază de acces opțională a mnemonicului BIP-39 (nu este parola keystore-ului)."
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "--mnemonic este necesar în modul neinteractiv.",
     "err_missing_keystore_password": "--keystore_password este necesar în modul neinteractiv când se înregistrează un validator sau un builder.",
     "err_invalid_mnemonic_source": "Răspunde existing sau new.",
+    "msg_new_mnemonic_hint": "Cheile publice BLS sunt derivate din acest mnemonic, deci trebuie să fie cel al validatorilor sau builderilor tăi. Pentru a genera în schimb un mnemonic nou pentru cheile PQ, oprește acum și furnizează cheile publice BLS cu --bls_pubkeys sau --from_json.",
     "msg_new_mnemonic_presentation": "Acesta este noul tău mnemonic (fraza sămânță). Din el derivă cheile post-cuantice ale acestor înregistrări, nu cheile BLS ale validatorilor tăi. Scrie-l și păstrează-l în siguranță: ai nevoie de el pentru a reconstrui aceste chei dacă pierzi keystore-urile lor.",
     "err_verify_registration": "Nu s-a putut verifica fișierul pq_registration_data-*.json generat.",
     "msg_registration_creation": "Se semnează înregistrările tale PQ:\t",

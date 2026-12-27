@@ -9,7 +9,9 @@
     },
     "arg_mnemonic": {
       "help": "Mnemonik yang Anda gunakan untuk membuat kunci Anda. (Disarankan tidak menggunakan argumen ini, dan menunggu CLI menanyakan mnemonik Anda supaya tidak akan muncul di riwayat shell Anda.)",
-      "prompt": "Silakan masukkan mnemonik Anda dipisahkan dengan spasi (\" \")"
+      "prompt": "Silakan masukkan mnemonik Anda dipisahkan dengan spasi (\" \")",
+      "confirm": "Masukkan kembali mnemonik Anda untuk konfirmasi",
+      "mismatch": "Kedua mnemonik yang Anda masukkan tidak cocok. Silakan masukkan mnemonik Anda lagi."
     },
     "arg_mnemonic_password": {
       "help": "Ini kemungkinan bukan argumen yang Anda cari: ini untuk kata sandi mnemonik, bukan kata sandi keystore. Memasukkan kata sandi di sini ketika pada awalnya Anda tidak menggunakannya, dapat mengakibatkan kunci hilang (dan karenanya dana pun hilang)! Perhatikan juga bahwa jika Anda menggunakan alat ini untuk membuat mnemonik Anda pada awalnya, maka Anda tidak menggunakan kata sandi mnemonik. Namun, jika yakin Anda menggunakan kata sandi untuk \"meningkatkan\" keamanan mnemonik Anda, di sinilah Anda memasukkannya.",

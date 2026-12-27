@@ -995,12 +995,28 @@ def test_new_mnemonic_seeds_the_pq_keys(tmp_path: Path, monkeypatch, pubkeys: li
 def test_mnemonic_source_asked_only_when_pubkeys_given(tmp_path: Path, monkeypatch, pubkeys: bool) -> None:
     args = ['--sweep_thresholds', 'none', '--consolidation_targets', 'none']
     args += ['--bls_pubkeys', SAMPLE_BLS_PUBKEY] if pubkeys else ['--num_keys', '1']
-    inputs = (['existing'] if pubkeys else []) + [MNEMONIC_24, '']
+    inputs = (['existing'] if pubkeys else []) + [MNEMONIC_24, MNEMONIC_24, '']
     res = _invoke_prompted(tmp_path, monkeypatch, args, inputs)
     assert res.exit_code == 0, res.output
     assert ('generate a new one' in res.output) == pubkeys
+    assert ('To generate a new mnemonic' in res.output) != pubkeys
     # The banner, which clears the screen, comes before the keys are derived, so their progress stays visible
     assert res.output.index('Creating your post-quantum registration files') < res.output.index('Creating your keys')
+    assert_leanxmss_keystores(str(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), MNEMONIC_24, PASSWORD,
+                              ['m/5326/3600/31337/0/0'])
+
+
+@needs_library
+def test_existing_mnemonic_is_typed_twice(tmp_path: Path, monkeypatch) -> None:
+    abbreviated = ' '.join(word[:4] for word in MNEMONIC_24.split())
+    # A typo, then another valid mnemonic the second time, then the right one twice, abbreviated once
+    res = _invoke_prompted(
+        tmp_path, monkeypatch,
+        ['--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--sweep_thresholds', 'none', '--consolidation_targets', 'none'],
+        ['existing', MNEMONIC_24 + ' typo', NEW_MNEMONIC, MNEMONIC_24, MNEMONIC_24, abbreviated, ''])
+    assert res.exit_code == 0, res.output
+    assert 'That is not a valid mnemonic' in res.output
+    assert 'The two mnemonics you entered do not match' in res.output
     assert_leanxmss_keystores(str(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), MNEMONIC_24, PASSWORD,
                               ['m/5326/3600/31337/0/0'])
 
@@ -1042,6 +1058,8 @@ def test_reuse_asks_for_the_existing_mnemonic(tmp_path: Path, monkeypatch) -> No
         '--pq_registrations_folder', str(tmp_path)], [MNEMONIC_24, ''])
     assert res.exit_code == 0, res.output
     assert 'generate a new one' not in res.output
+    # The keystores are checked against the mnemonic: no need to type it twice
+    assert 'Repeat your mnemonic' not in res.output
 
 
 def test_consolidations_only_ask_nothing(tmp_path: Path) -> None:
@@ -1073,7 +1091,8 @@ def test_password_is_asked_before_the_mnemonic(tmp_path: Path, monkeypatch) -> N
         '--language', 'english', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON, '--role', 'validator',
         '--num_keys', '1', '--start_index', '0', '--sweep_thresholds', 'none', '--consolidation_targets', 'none',
         '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
-    ], input='\n'.join(['short', PASSWORD, 'mismatch-password', PASSWORD, PASSWORD, MNEMONIC_24, '']) + '\n')
+    ], input='\n'.join(['short', PASSWORD, 'mismatch-password', PASSWORD, PASSWORD,
+                        MNEMONIC_24, MNEMONIC_24, '']) + '\n')
     assert res.exit_code == 0, res.output
     assert 'The password length should be at least 12' in res.output
     assert 'do not match' in res.output

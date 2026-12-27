@@ -9,7 +9,9 @@
     },
     "arg_mnemonic": {
       "help": "The mnemonic that you used to generate your keys. (It is recommended not to use this argument, and wait for the CLI to ask you for your mnemonic as otherwise it will appear in your shell history.)",
-      "prompt": "Please enter your mnemonic separated by spaces (\" \"). Note: you only need to enter the first 4 letters of each word if you'd prefer."
+      "prompt": "Please enter your mnemonic separated by spaces (\" \"). Note: you only need to enter the first 4 letters of each word if you'd prefer.",
+      "confirm": "Repeat your mnemonic for confirmation",
+      "mismatch": "The two mnemonics you entered do not match. Please enter your mnemonic again."
     },
     "arg_mnemonic_language": {
       "help": "The language of your mnemonic. If this is not provided we will attempt to determine it based on the mnemonic provided."

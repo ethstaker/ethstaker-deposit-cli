@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "BIP-39 助记词。ERC-8517 PQ 种子始终从它派生；除非提供 --bls_pubkeys 或 --from_json，BLS 公钥也从它派生。提供时可以是任意助记词，且不带 --pq_keystores_folder 的交互式运行会提议生成新的助记词。",
-      "prompt": "请输入您的助记词，以空格（\" \"）分隔"
+      "prompt": "请输入您的助记词，以空格（\" \"）分隔",
+      "confirm": "请再次输入您的助记词以确认",
+      "mismatch": "两次输入的助记词不匹配。请重新输入您的助记词。"
     },
     "arg_mnemonic_password": {
       "help": "可选的 BIP-39 助记词口令（不是密钥库密码）。"
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "在非交互模式下必须提供 --mnemonic。",
     "err_missing_keystore_password": "当验证者或构建者注册时，在非交互模式下必须提供 --keystore_password。",
     "err_invalid_mnemonic_source": "请回答 existing 或 new。",
+    "msg_new_mnemonic_hint": "BLS 公钥由此助记词派生，因此它必须是您的验证者或构建者的助记词。如果要改为 PQ 密钥生成新的助记词，请立即停止，并通过 --bls_pubkeys 或 --from_json 提供 BLS 公钥。",
     "msg_new_mnemonic_presentation": "这是您的新助记词（助记词短语）。这些注册的后量子密钥由它派生，而不是您的验证者的 BLS 密钥。请记下它并存放在安全的地方：如果丢失密钥库，您需要用它来重新构建这些密钥。",
     "err_verify_registration": "验证生成的 pq_registration_data-*.json 文件失败。",
     "msg_registration_creation": "正在签署你的 PQ 注册：\t",

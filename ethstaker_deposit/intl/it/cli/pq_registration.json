@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "Mnemonico BIP-39. Da esso derivano sempre i seed PQ ERC-8517, e anche le chiavi pubbliche BLS, a meno che non sia fornito --bls_pubkeys o --from_json. In tal caso può essere un mnemonico qualsiasi, e un'esecuzione interattiva senza --pq_keystores_folder propone di generarne uno nuovo.",
-      "prompt": "Inserisci il tuo mnemonico separato da spazi (\" \")"
+      "prompt": "Inserisci il tuo mnemonico separato da spazi (\" \")",
+      "confirm": "Ripeti il tuo mnemonico per conferma",
+      "mismatch": "I due mnemonici inseriti non corrispondono. Inserisci di nuovo il tuo mnemonico."
     },
     "arg_mnemonic_password": {
       "help": "Passphrase facoltativa del mnemonico BIP-39 (non è la password del keystore)."
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "--mnemonic è obbligatorio in modalità non interattiva.",
     "err_missing_keystore_password": "--keystore_password è obbligatorio in modalità non interattiva quando si registra un validatore o un builder.",
     "err_invalid_mnemonic_source": "Rispondi existing o new.",
+    "msg_new_mnemonic_hint": "Le chiavi pubbliche BLS sono derivate da questo mnemonico, che deve quindi essere quello dei tuoi validatori o builder. Per generare invece un nuovo mnemonico per le chiavi PQ, interrompi ora e fornisci le chiavi pubbliche BLS con --bls_pubkeys o --from_json.",
     "msg_new_mnemonic_presentation": "Questo è il tuo nuovo mnemonico (seed phrase). Da esso derivano le chiavi post-quantistiche di queste registrazioni, non le chiavi BLS dei tuoi validatori. Prendine nota e conservalo in un luogo sicuro: ti servirà per ricostruire queste chiavi se perdi i loro keystore.",
     "err_verify_registration": "Verifica del file pq_registration_data-*.json generato non riuscita.",
     "msg_registration_creation": "Firma delle tue registrazioni PQ:\t",
