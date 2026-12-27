@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; BLS pubkeys are too, unless --bls_pubkeys or --from_json is given, in which case it can be any mnemonic, and an interactive run without --pq_keystores_folder offers to generate a new one.",
-      "prompt": "Please enter your mnemonic separated by spaces (\" \")"
+      "prompt": "Please enter your mnemonic separated by spaces (\" \")",
+      "confirm": "Repeat your mnemonic for confirmation",
+      "mismatch": "The two mnemonics you entered do not match. Please enter your mnemonic again."
     },
     "arg_mnemonic_password": {
       "help": "Optional BIP-39 mnemonic passphrase (not the keystore password)."
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "--mnemonic is required in non-interactive mode.",
     "err_missing_keystore_password": "--keystore_password is required in non-interactive mode when a validator or builder registers.",
     "err_invalid_mnemonic_source": "Please answer existing or new.",
+    "msg_new_mnemonic_hint": "The BLS public keys are derived from this mnemonic, so it must be the one of your validators or builders. To generate a new mnemonic for the PQ keys instead, stop now and give the BLS public keys with --bls_pubkeys or --from_json.",
     "msg_new_mnemonic_presentation": "This is your new mnemonic (seed phrase). It derives the post-quantum keys of these registrations, not your validators' BLS keys. Write it down and store it safely: you need it to rebuild these keys if you lose their keystores.",
     "err_verify_registration": "Failed to verify the generated pq_registration_data-*.json file.",
     "msg_registration_creation": "Signing your PQ registrations:\t",

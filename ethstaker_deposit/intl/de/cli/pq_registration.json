@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "BIP-39-Mnemonik. ERC-8517-PQ-Seeds werden immer daraus abgeleitet, BLS-Public-Keys ebenfalls, sofern nicht --bls_pubkeys oder --from_json angegeben ist. Dann kann es eine beliebige Mnemonik sein, und ein interaktiver Lauf ohne --pq_keystores_folder bietet an, eine neue zu erzeugen.",
-      "prompt": "Bitte geben Sie Ihre Mnemonik durch Leerzeichen getrennt ein (\" \")"
+      "prompt": "Bitte geben Sie Ihre Mnemonik durch Leerzeichen getrennt ein (\" \")",
+      "confirm": "Wiederholen Sie Ihre Mnemonik zur Bestätigung",
+      "mismatch": "Die beiden eingegebenen Mnemoniken stimmen nicht überein. Bitte geben Sie Ihre Mnemonik erneut ein."
     },
     "arg_mnemonic_password": {
       "help": "Optionale BIP-39-Mnemonik-Passphrase (nicht das Keystore-Passwort)."
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "--mnemonic ist im nicht-interaktiven Modus erforderlich.",
     "err_missing_keystore_password": "--keystore_password ist im nicht-interaktiven Modus erforderlich, wenn sich ein Validator oder Builder registriert.",
     "err_invalid_mnemonic_source": "Bitte antworten Sie mit existing oder new.",
+    "msg_new_mnemonic_hint": "Die BLS-Public-Keys werden aus dieser Mnemonik abgeleitet, es muss also die Ihrer Validatoren oder Builder sein. Um stattdessen eine neue Mnemonik für die PQ-Schlüssel zu erzeugen, brechen Sie jetzt ab und geben Sie die BLS-Public-Keys mit --bls_pubkeys oder --from_json an.",
     "msg_new_mnemonic_presentation": "Dies ist Ihre neue Mnemonik (Seed-Phrase). Aus ihr werden die Post-Quanten-Schlüssel dieser Registrierungen abgeleitet, nicht die BLS-Schlüssel Ihrer Validatoren. Schreiben Sie sie auf und bewahren Sie sie sicher auf: Sie benötigen sie, um diese Schlüssel neu zu erzeugen, falls Sie ihre Keystores verlieren.",
     "err_verify_registration": "Überprüfung der erzeugten Datei pq_registration_data-*.json fehlgeschlagen.",
     "msg_registration_creation": "Ihre PQ-Registrierungen werden signiert:\t",

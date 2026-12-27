@@ -24,7 +24,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 - `--role`: `validator` (default, 80-byte `pq_data` with VRF root, 2394-byte `calldata`) or `builder` (40-byte `pq_data`, 2352-byte `calldata`). With `--from_json`, the role comes from the file, and a different `--role` is an error.
 - `--from_json`: a JSON file that describes the whole batch, instead of `--bls_pubkeys`, `--num_keys`, `--sweep_thresholds` and `--consolidation_targets`. It must give the `chain_id` of the network. See [Batch file](#batch-file---from_json).
 - `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`). A `--devnet_chain_setting` must include `chain_id`, the EIP-155 chain ID, between `1` and `2^31 - 1` for ERC-8517 derivation, and `genesis_validator_root` for the signing protection files. `ephemery` has no built-in chain ID and is not supported.
-- `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching `m/12381/3600/<index>/0/0` BLS pubkeys are too, unless `--bls_pubkeys` or `--from_json` is given. In that case any valid mnemonic can be used and an option to generate a new mnemonic will be given.
+- `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching `m/12381/3600/<index>/0/0` BLS pubkeys are too, unless `--bls_pubkeys` or `--from_json` is given. In that case any valid mnemonic can be used, including a [new one](#using-a-new-mnemonic). Best left out, so that the command asks for the mnemonic and it stays out of your shell history. In build mode it is asked for twice, as a typing error can go unnoticed otherwise.
 - `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from `--mnemonic` (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey.
 - `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived.
 - `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `8192`, comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. At the switchover, a threshold below the validator's effective balance is raised to that balance.
@@ -35,6 +35,18 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 - `--folder`: parent directory where `validator_keys/` (or `builder_keys/`) is created for the keystores and tree caches, in build mode.
 - `--pq_registrations_folder`: parent directory where `pq_registrations/` is created. Defaults to `--folder`.
 - `--pq_keystores_folder`: turns on reuse mode. A folder holding one `keystore-m_5326_3600_<chain_id>_<role>_<index>-*.json` keystore, with its `.treecache`, for each account to register, such as the `validator_keys` folder of `new-mnemonic`. The keystores are checked against `--mnemonic` before use. Devnet keystores need the same `--devnet_leanxmss_leaves` they were built with.
+
+## Using a new mnemonic
+
+The PQ keys do not have to come from the mnemonic of your BLS keys. To have the command generate a new one, give the BLS public keys of your validators or builders with `--bls_pubkeys` or `--from_json`, and leave out `--mnemonic`:
+
+```sh
+./deposit.sh pq-registration --chain hoodi --bls_pubkeys 0x<pubkey 1>,0x<pubkey 2>
+```
+
+The command then asks whether to use an existing mnemonic or generate a new one: answer `new`, write the new mnemonic down, and type it back when asked. It is a second mnemonic to keep safe: it derives the PQ keys only, not your BLS keys.
+
+Without the BLS public keys, the command derives them from the mnemonic, so it asks for the existing one. It offers no new mnemonic with `--non_interactive`, nor in reuse mode, whose keystores already have one.
 
 ## Batch file (`--from_json`)
 

@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "BIP-39 니모닉입니다. ERC-8517 PQ 시드는 항상 여기서 파생되며, --bls_pubkeys 또는 --from_json이 제공되지 않으면 BLS 공개 키도 파생됩니다. 제공된 경우 어떤 니모닉이든 사용할 수 있으며, --pq_keystores_folder 없이 대화형으로 실행하면 새 니모닉 생성을 제안합니다.",
-      "prompt": "공백(\" \")으로 구분하여 니모닉을 입력하세요"
+      "prompt": "공백(\" \")으로 구분하여 니모닉을 입력하세요",
+      "confirm": "확인을 위해 니모닉을 다시 입력하세요",
+      "mismatch": "입력한 두 니모닉이 일치하지 않습니다. 니모닉을 다시 입력하세요."
     },
     "arg_mnemonic_password": {
       "help": "선택적 BIP-39 니모닉 암호문구입니다(keystore 비밀번호가 아님)."
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "비대화형 모드에서는 --mnemonic이 필요합니다.",
     "err_missing_keystore_password": "검증자 또는 빌더가 등록하는 경우 비대화형 모드에서는 --keystore_password가 필요합니다.",
     "err_invalid_mnemonic_source": "existing 또는 new로 답하세요.",
+    "msg_new_mnemonic_hint": "BLS 공개 키는 이 니모닉에서 파생되므로 검증자 또는 빌더의 니모닉이어야 합니다. 대신 PQ 키용 새 니모닉을 생성하려면 지금 중단하고 --bls_pubkeys 또는 --from_json으로 BLS 공개 키를 제공하세요.",
     "msg_new_mnemonic_presentation": "새 니모닉(시드 문구)입니다. 이 등록들의 양자내성 키가 여기서 파생되며, 검증자의 BLS 키는 아닙니다. 적어두고 안전한 곳에 보관하세요: 키스토어를 잃어버리면 이 키를 다시 생성하는 데 필요합니다.",
     "err_verify_registration": "생성된 pq_registration_data-*.json 파일 검증에 실패했습니다.",
     "msg_registration_creation": "PQ 등록에 서명하는 중:\t",

@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "Mnemonik BIP-39. Seed PQ ERC-8517 selalu diturunkan darinya, begitu juga kunci publik BLS, kecuali --bls_pubkeys atau --from_json diberikan. Dalam hal itu, mnemonik apa pun bisa dipakai, dan proses interaktif tanpa --pq_keystores_folder menawarkan untuk membuat yang baru.",
-      "prompt": "Silakan masukkan mnemonik Anda yang dipisahkan dengan spasi (\" \")"
+      "prompt": "Silakan masukkan mnemonik Anda yang dipisahkan dengan spasi (\" \")",
+      "confirm": "Masukkan kembali mnemonik Anda untuk konfirmasi",
+      "mismatch": "Kedua mnemonik yang Anda masukkan tidak cocok. Silakan masukkan mnemonik Anda lagi."
     },
     "arg_mnemonic_password": {
       "help": "Frasa sandi mnemonik BIP-39 opsional (bukan kata sandi keystore)."
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "--mnemonic diperlukan dalam mode non-interaktif.",
     "err_missing_keystore_password": "--keystore_password diperlukan dalam mode non-interaktif saat validator atau builder mendaftar.",
     "err_invalid_mnemonic_source": "Silakan jawab existing atau new.",
+    "msg_new_mnemonic_hint": "Kunci publik BLS diturunkan dari mnemonik ini, jadi harus mnemonik milik validator atau builder Anda. Untuk membuat mnemonik baru bagi kunci PQ, hentikan sekarang dan berikan kunci publik BLS dengan --bls_pubkeys atau --from_json.",
     "msg_new_mnemonic_presentation": "Ini adalah mnemonik baru Anda (frasa benih). Mnemonik ini menurunkan kunci pasca-kuantum dari registrasi ini, bukan kunci BLS validator Anda. Catat dan simpan dengan aman: Anda memerlukannya untuk membangun ulang kunci ini jika keystore-nya hilang.",
     "err_verify_registration": "Gagal memverifikasi file pq_registration_data-*.json yang dihasilkan.",
     "msg_registration_creation": "Menandatangani registrasi PQ Anda:\t",
