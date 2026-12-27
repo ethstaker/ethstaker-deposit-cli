@@ -232,7 +232,7 @@ def test_builder_non_interactive(chain: str, leanxmss_files: int) -> None:
     assert len([f for f in key_files if f.startswith('keystore-m_12381_')]) == 1
     assert len([f for f in key_files if f.startswith('builder_deposit_data')]) == 1
     # ephemery has no chain id: no ERC-8517 path
-    if not leanxmss_available():  # no py-lean-pq wheels for this platform
+    if not leanxmss_available():  # no eth-xmss-vrf wheels for this platform
         leanxmss_files = 0
     leanxmss_extensions = sorted(os.path.splitext(f)[1] for f in key_files if f.startswith('keystore-m_5326_'))
     assert leanxmss_extensions == ['.json'] * leanxmss_files  # pruned devnet keys have no tree cache

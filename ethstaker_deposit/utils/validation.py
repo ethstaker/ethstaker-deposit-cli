@@ -295,7 +295,7 @@ def validate_int_range(num: Any, low: int, high: int) -> int:
 
 def validate_devnet_leanxmss_leaves(num: Any) -> int:
     '''
-    Verifies that `num` is a power of two from 1 to 2^32: leanVM prunes keys to no other number of leaves
+    Verifies that `num` is a power of two from 1 to 2^32: eth-xmss-vrf prunes keys to no other number of leaves
     '''
     leaves = validate_int_range(num, 1, 2**32 + 1)
     try:

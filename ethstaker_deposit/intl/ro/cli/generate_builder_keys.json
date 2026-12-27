@@ -38,7 +38,7 @@
       "prompt": "Introdu numărul de frunze leanXMSS pentru cheile de devnet"
     },
     "arg_use_gpu": {
-      "help": "Calculează cheile leanXMSS complete pe GPU, în câteva minute pe cheie în loc de ore: CUDA pe un GPU NVIDIA, Metal pe un Mac, altfel OpenCL. Fiecare pas este verificat încrucișat de leanVM. Cheile devnet limitate sunt generate pe CPU."
+      "help": "Calculează cheile leanXMSS complete pe GPU, în câteva minute pe cheie în loc de ore: CUDA pe un GPU NVIDIA, Metal pe un Mac, altfel OpenCL. Fiecare pas este verificat încrucișat de eth-xmss-vrf. Cheile devnet limitate sunt generate pe CPU."
     }
   },
   "generate_builder_keys": {

@@ -44,7 +44,7 @@
       "prompt": "Veuillez saisir le nombre de feuilles leanXMSS pour les clés de devnet"
     },
     "arg_use_gpu": {
-      "help": "Calcule les clés leanXMSS complètes sur le GPU, en quelques minutes par clé au lieu de plusieurs heures : CUDA sur un GPU NVIDIA, Metal sur un Mac, sinon OpenCL. Chaque étape est contre-vérifiée par leanVM. Les clés devnet limitées sont générées sur le processeur."
+      "help": "Calcule les clés leanXMSS complètes sur le GPU, en quelques minutes par clé au lieu de plusieurs heures : CUDA sur un GPU NVIDIA, Metal sur un Mac, sinon OpenCL. Chaque étape est contre-vérifiée par eth-xmss-vrf. Les clés devnet limitées sont générées sur le processeur."
     }
   },
   "generate_keys": {
@@ -55,14 +55,13 @@
     "err_verify_deposit": "Impossible de vérifier les fichiers JSON des données de dépôt."
   },
   "export_leanxmss_keystores": {
-    "msg_unavailable": "\nAucun keystore leanXMSS n'a été créé : la bibliothèque leanXMSS (py-lean-pq) n'est pas disponible sur cette plateforme.",
-    "msg_no_avx2": "\nAucun keystore leanXMSS n'a été créé : la bibliothèque leanXMSS (py-lean-pq) nécessite un processeur prenant en charge AVX2 et PCLMULQDQ, ce qui n'est pas le cas de ce processeur.",
+    "msg_unavailable": "\nAucun keystore leanXMSS n'a été créé : la bibliothèque leanXMSS (eth-xmss-vrf) n'est pas disponible sur cette plateforme.",
     "msg_unsupported": "\nAucun keystore leanXMSS n'a été créé : ERC-8517 exige un identifiant de chaîne compris entre 1 et 2147483647 et des indices de clé inférieurs à 2147483648.",
-    "msg_full_keygen": "\nAVERTISSEMENT : La génération de la clé publique leanXMSS de chaque keystore prend des heures : environ {time} pour {num_keys} clé(s) sur {cores} cœur(s) de processeur, avec jusqu'à environ {gb} Go de mémoire. Elle ne peut être ni mise en pause ni reprise. Pour un devnet, arrêtez maintenant et utilisez plutôt --devnet_leanxmss_leaves.",
+    "msg_full_keygen": "\nAVERTISSEMENT : La génération de la clé publique leanXMSS de chaque keystore prend des heures : environ {time} pour {num_keys} clé(s), avec jusqu'à environ {gb} Go de mémoire. Elle ne peut être ni mise en pause ni reprise. Pour un devnet, arrêtez maintenant et utilisez plutôt --devnet_leanxmss_leaves.",
     "msg_devnet_keygen": "\nAVERTISSEMENT : Création de keystores leanXMSS pour DEVNET UNIQUEMENT. Leurs clés sont limitées et leurs clés publiques ne sont pas celles de la spécification.",
     "err_verify_keystores": "Impossible de vérifier les keystores leanXMSS.",
     "msg_bls_written": "\nVos keystores BLS et vos données de dépôt sont déjà écrits ci-dessus.",
-    "msg_gpu_keygen": "\nLa génération de la clé publique leanXMSS de chaque keystore sur {devices} prend environ {time} pour {num_keys} clé(s), une clé à la fois sur chaque GPU, avec jusqu'à environ {gb} Go de RAM. Elle ne peut être ni mise en pause ni reprise. Chaque étape est contre-vérifiée par leanVM.",
+    "msg_gpu_keygen": "\nLa génération de la clé publique leanXMSS de chaque keystore sur {devices} prend environ {time} pour {num_keys} clé(s), une clé à la fois sur chaque GPU, avec jusqu'à environ {gb} Go de RAM. Elle ne peut être ni mise en pause ni reprise. Chaque étape est contre-vérifiée par eth-xmss-vrf.",
     "msg_gpu_waiting": "\nAttente de la fin d'une autre exécution qui utilise {device}."
   }
 }

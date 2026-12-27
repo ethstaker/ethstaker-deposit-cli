@@ -154,7 +154,7 @@ def test_verify_keystore_passwords_and_get_key(tmp_path, use_pbkdf2: bool) -> No
 @pytest.mark.parametrize('use_pbkdf2', [False, True])
 def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool, pq: bool) -> None:
     if pq and not leanxmss_available():
-        pytest.skip('py-lean-pq is not available on this platform')
+        pytest.skip('eth-xmss-vrf is not available on this platform')
     credentials = CredentialList([
         Credential(
             mnemonic=MNEMONIC,
@@ -205,7 +205,7 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
 
 
 def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypatch) -> None:
-    # A full leanXMSS key takes hours to build: py-lean-pq is stood in for, to test what is written and checked
+    # A full leanXMSS key takes hours to build: eth-xmss-vrf is stood in for, to test what is written and checked
     pubkey, cache = bytes(range(40)), bytes([1, 32]) + bytes(20)
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
     checked = []

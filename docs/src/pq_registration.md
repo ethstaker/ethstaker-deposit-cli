@@ -8,16 +8,16 @@ Generates [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) post-quantum regis
 
 The command works in one of two modes:
 
-- **Build** (default): builds each account's leanXMSS key, writes its [ERC-8519](https://eips.ethereum.org/EIPS/eip-8519) keystore and tree cache, then signs the registration. A full key takes hours: the command measures this machine first, warns how long it will take, builds one key per CPU core at a time, on the performance cores only if the CPU also has efficiency cores, and shows the time remaining. These are the same keystores `new-mnemonic` and `existing-mnemonic` write.
+- **Build** (default): builds each account's leanXMSS key, writes its [ERC-8519](https://eips.ethereum.org/EIPS/eip-8519) keystore and tree cache, then signs the registration. A full key takes hours: the command measures this machine first, warns how long it will take, builds one key at a time on all CPU cores, and shows the time remaining. These are the same keystores `new-mnemonic` and `existing-mnemonic` write.
 - **Reuse** (`--pq_keystores_folder`): signs with keystores and tree caches written earlier by `new-mnemonic`, `existing-mnemonic` or this command, instead of building the keys again. Each key loads from its tree cache in seconds. Only for keys not yet imported into a validator client or signer: see [the only safeguard](signing_protection_file.md#the-only-safeguard).
 
-In both modes, a validator's VRF tree is then built, which takes minutes for a full tree on the CPU (one per performance core, with a time remaining) or seconds on a GPU with `--use-gpu`.
+In both modes, a validator's VRF tree is then built, which takes minutes for a full tree on the CPU (one at a time, with a time remaining) or seconds on a GPU with `--use-gpu`.
 
 The command does not connect to a node or broadcast transactions. Submit the generated `calldata` online from the validator's withdrawal address (the validator must have `0x01` or `0x02` execution withdrawal credentials; a `0x00` validator first needs a BLS-to-execution change) or the builder's execution address (`0xb0`). A registration does not switch a `0x01` validator to compounding `0x02`: that is a separate [EIP-7251](https://eips.ethereum.org/EIPS/eip-7251) consolidation request into itself. A sweep threshold takes effect at the post-quantum switchover, for `0x01` and `0x02` validators alike.
 
 The calldata follows the `hegota-devnet-2` version of [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483). The contracts of `hegota-devnet-1` reject its registrations, and registrations made by an earlier build of this tool are rejected on `hegota-devnet-2`: make new ones, with new keys if the old ones are already imported into a validator client or signer.
 
-Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS (`arm64`), and Windows (`amd64`, `arm64`).
+Requires `eth-xmss-vrf`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS (`arm64`, `x86_64`), and Windows (`amd64`).
 
 ## Options
 

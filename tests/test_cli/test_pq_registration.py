@@ -52,7 +52,7 @@ def _devnet_setting(chain_id: int = 31337):
 
 SECOND_BLS_PUBKEY = '0x' + 'a1' * 48
 PASSWORD = 'testpassword'
-needs_lean_pq = pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+needs_library = pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 
 
 def _invoke(*args: str):
@@ -100,7 +100,7 @@ def _build_validators(tmp_path: Path) -> tuple[Path, Path]:
     return keys / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME, regs
 
 
-@needs_lean_pq
+@needs_library
 def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> None:
     keystores, regs = _build_validators(tmp_path)
     # Each signing protection file has its lock file next to it, from recording the leaf
@@ -125,7 +125,7 @@ def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> N
         assert verify_pq_registration_entry(entry, _devnet_setting(31337)) is True
 
 
-@needs_lean_pq
+@needs_library
 def test_build_ends_with_used_leaf_warning(tmp_path: Path) -> None:
     keys, regs = tmp_path / 'keys', tmp_path / 'regs'
     keys.mkdir()
@@ -140,7 +140,7 @@ def test_build_ends_with_used_leaf_warning(tmp_path: Path) -> None:
     assert res.output.rstrip().endswith('!' * 72)
 
 
-@needs_lean_pq
+@needs_library
 def test_builder_with_bls_pubkeys_ignores_num_keys(tmp_path: Path) -> None:
     # Without --pq_registrations_folder, the registrations go under --folder too
     res = _invoke('--role', 'builder', '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}', '--num_keys', '5',
@@ -156,7 +156,7 @@ def test_builder_with_bls_pubkeys_ignores_num_keys(tmp_path: Path) -> None:
         assert verify_pq_registration_entry(entry, _devnet_setting(31337)) is True
 
 
-@needs_lean_pq
+@needs_library
 def test_reuse_existing_keystores(tmp_path: Path) -> None:
     keystores, regs = _build_validators(tmp_path)
     before = sorted(keystores.iterdir())
@@ -180,7 +180,7 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
     assert all(verify_pq_registration_entry(entry, _devnet_setting(31337)) for entry in reused)
 
 
-@needs_lean_pq
+@needs_library
 # The leaves are checked against the keystore while building, after the output folder is made and checked
 @pytest.mark.parametrize('args, error, folder_made', [
     (['--start_index', '5'], 'No leanXMSS keystore found', False),
@@ -196,7 +196,7 @@ def test_reuse_errors(tmp_path: Path, args: list[str], error: str, folder_made: 
     assert (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists() == folder_made
 
 
-@needs_lean_pq
+@needs_library
 def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     first, second = sorted(keystores.glob('keystore-*.json'))
@@ -215,7 +215,7 @@ def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
     assert created['first'] == created['last'] and 0 <= int(created['first']) <= 15
 
 
-@needs_lean_pq
+@needs_library
 def test_reuse_refuses_a_key_with_no_unused_leaf(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     [keystore, _] = sorted(keystores.glob('keystore-*.json'))
@@ -230,7 +230,7 @@ def test_reuse_refuses_a_key_with_no_unused_leaf(tmp_path: Path) -> None:
     assert json.loads(path.read_text(encoding='utf-8')) == interchange
 
 
-@needs_lean_pq
+@needs_library
 def test_reuse_refuses_another_chains_signing_protection(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     path = Path(signing_protection_path(str(sorted(keystores.glob('keystore-*.json'))[0])))
@@ -251,7 +251,7 @@ def test_devnet_without_genesis_validators_root_is_refused(tmp_path: Path) -> No
     assert list(tmp_path.iterdir()) == []
 
 
-@needs_lean_pq
+@needs_library
 def test_reuse_ambiguous_keystore(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     first = sorted(keystores.glob('keystore-*.json'))[0]
@@ -300,9 +300,9 @@ def test_pq_registration_help() -> None:
         assert opt in res.output
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('role, key_seconds', [('validator', 900.0), ('builder', None)])
-def test_full_keys_time_vrf_and_pin_jobs(tmp_path: Path, monkeypatch, role: str, key_seconds: float | None) -> None:
+def test_full_keys_time_vrf_jobs(tmp_path: Path, monkeypatch, role: str, key_seconds: float | None) -> None:
     # Full keys take hours: the keystores and signing jobs are stood in for, to test how the jobs are run
     from ethstaker_deposit.cli import pq_registration as command
 
@@ -331,7 +331,7 @@ class _FakeGpu:
         self.closed = True
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('role', ['validator', 'builder'])
 def test_full_keys_use_gpu_for_xmss_and_validator_vrf(tmp_path: Path, monkeypatch, role: str) -> None:
     from ethstaker_deposit.cli import pq_registration as command
@@ -349,7 +349,7 @@ def test_full_keys_use_gpu_for_xmss_and_validator_vrf(tmp_path: Path, monkeypatc
     monkeypatch.setattr(command, 'vrf_roots_on_gpu',
                         lambda seeds, label, devices: vrf_calls.append((len(seeds), devices)) or fake_vrfs)
     monkeypatch.setattr(command, 'leanxmss_key_seconds',
-                        lambda vrf=False: pytest.fail('CPU timing should not run with --use-gpu'))
+                        lambda *args, **kwargs: pytest.fail('CPU timing should not run with --use-gpu'))
 
     def fake_run_key_jobs(job, kwargs, label, seconds):
         closed_before_sign.append(all(gpu.closed for gpu in gpus))
@@ -376,7 +376,7 @@ def test_full_keys_use_gpu_for_xmss_and_validator_vrf(tmp_path: Path, monkeypatc
         assert runs == [([('a', None), ('b', None)], None)]
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('role', ['validator', 'builder'])
 def test_reuse_mode_use_gpu_hashes_validator_vrf_only(tmp_path: Path, monkeypatch, role: str) -> None:
     from ethstaker_deposit.cli import pq_registration as command
@@ -395,7 +395,7 @@ def test_reuse_mode_use_gpu_hashes_validator_vrf_only(tmp_path: Path, monkeypatc
     monkeypatch.setattr(command, 'vrf_roots_on_gpu',
                         lambda seeds, label, devices: vrf_calls.append((len(seeds), devices)) or fake_vrfs)
     monkeypatch.setattr(command, 'leanxmss_key_seconds',
-                        lambda vrf=False: pytest.fail('CPU timing should not run with --use-gpu'))
+                        lambda *args, **kwargs: pytest.fail('CPU timing should not run with --use-gpu'))
 
     def fake_run_key_jobs(job, kwargs, label, seconds):
         closed_before_sign.append(all(gpu.closed for gpu in gpus))
@@ -420,7 +420,7 @@ def test_reuse_mode_use_gpu_hashes_validator_vrf_only(tmp_path: Path, monkeypatc
         assert runs == [([('ks0', None)], None)]
 
 
-@needs_lean_pq
+@needs_library
 def test_use_gpu_bypasses_pruned_and_consolidation_only(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
 
@@ -433,7 +433,7 @@ def test_use_gpu_bypasses_pruned_and_consolidation_only(tmp_path: Path, monkeypa
     assert res.exit_code == 0, res.output
 
 
-@needs_lean_pq
+@needs_library
 def test_use_gpu_mixed_registration_and_consolidation(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
 
@@ -460,7 +460,7 @@ def test_use_gpu_mixed_registration_and_consolidation(tmp_path: Path, monkeypatc
     assert all(gpu.closed for gpu in gpus)
 
 
-@needs_lean_pq
+@needs_library
 def test_use_gpu_vrf_timing_error_closes_devices_and_skips_signing(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
     from ethstaker_deposit.credentials import CredentialList
@@ -496,7 +496,7 @@ def _calldata(entry: dict) -> bytes:
     return bytes.fromhex(entry['calldata'][2:])
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('thresholds, expected', [('32,none,8191', [32, 0, 8191]), ('100', [100, 100, 100]),
                                                   ('NONE', [0, 0, 0]), ('0 64 0', [0, 64, 0])])
 def test_sweep_thresholds_per_validator(tmp_path: Path, thresholds: str, expected: list[int]) -> None:
@@ -512,7 +512,7 @@ def test_sweep_thresholds_per_validator(tmp_path: Path, thresholds: str, expecte
         assert verify_pq_registration_entry(entry, _devnet_setting()) is True
 
 
-@needs_lean_pq
+@needs_library
 def test_one_target_for_all_registers_the_target(tmp_path: Path) -> None:
     target = _pubkey(0)
     res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
@@ -531,7 +531,7 @@ def test_one_target_for_all_registers_the_target(tmp_path: Path) -> None:
     assert 'unused leaf' in res.output
 
 
-@needs_lean_pq
+@needs_library
 def test_targets_list_mixes_self_none_and_external(tmp_path: Path) -> None:
     res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
                   '--consolidation_targets', f'{EXTERNAL_TARGET}, SELF, none')
@@ -604,7 +604,7 @@ def test_threshold_and_target_errors(tmp_path: Path, args: list[str], error: str
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
-@needs_lean_pq
+@needs_library
 def test_reuse_with_thresholds(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     regs = tmp_path / 'reuse'
@@ -875,7 +875,7 @@ def test_from_json_builder(tmp_path: Path, monkeypatch, data: list[dict], path: 
         (path, SAMPLE_BLS_PUBKEY, 0)]
 
 
-@needs_lean_pq
+@needs_library
 def test_from_json_signs_registrations_and_consolidations(tmp_path: Path) -> None:
     document = _validators({'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': _pubkey(3)},
                            {'pubkey': _pubkey(3), 'index': 3, 'sweep_threshold': 8191})
@@ -966,7 +966,7 @@ def _invoke_prompted(tmp_path: Path, monkeypatch, args: list[str], inputs: list[
     ], input='\n'.join([PASSWORD, *inputs]) + '\n')
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('pubkeys', [
     ['--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--sweep_thresholds', 'none', '--consolidation_targets', 'none'],
     None,  # --from_json
@@ -990,7 +990,7 @@ def test_new_mnemonic_seeds_the_pq_keys(tmp_path: Path, monkeypatch, pubkeys: li
                               ['m/5326/3600/31337/0/0'])
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('pubkeys', [False, True])
 def test_mnemonic_source_asked_only_when_pubkeys_given(tmp_path: Path, monkeypatch, pubkeys: bool) -> None:
     args = ['--sweep_thresholds', 'none', '--consolidation_targets', 'none']
@@ -1033,7 +1033,7 @@ def test_consolidations_only_need_no_mnemonic_or_password(tmp_path: Path) -> Non
     assert not (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).exists()
 
 
-@needs_lean_pq
+@needs_library
 def test_reuse_asks_for_the_existing_mnemonic(tmp_path: Path, monkeypatch) -> None:
     keystores, _ = _build_validators(tmp_path)
     res = _invoke_prompted(tmp_path, monkeypatch, [
@@ -1067,7 +1067,7 @@ def test_registration_needs_a_password_in_non_interactive_mode(tmp_path: Path) -
     assert not list(tmp_path.iterdir())
 
 
-@needs_lean_pq
+@needs_library
 def test_password_is_asked_before_the_mnemonic(tmp_path: Path, monkeypatch) -> None:
     res = CliRunner().invoke(cli, [
         '--language', 'english', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON, '--role', 'validator',

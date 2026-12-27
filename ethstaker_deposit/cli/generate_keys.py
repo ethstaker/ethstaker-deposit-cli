@@ -18,7 +18,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     leanxmss_key_gpu_seconds,
     open_devices,
 )
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_cpu_supported
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
 from ethstaker_deposit.signing_protection import require_genesis_validators_root
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.validation import (
@@ -36,7 +36,6 @@ from ethstaker_deposit.utils.constants import (
     GB_PER_LEANXMSS_KEY_GPU,
     ETH2GWEI
 )
-from ethstaker_deposit.utils.cpu import physical_cores
 from ethstaker_deposit.utils.ascii_art import RHINO_0
 from ethstaker_deposit.utils.click import (
     chain_arguments_decorator_list,
@@ -242,9 +241,6 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     if not leanxmss_available():
         click.echo(load_text(['msg_unavailable']))
         return None
-    if not leanxmss_cpu_supported():
-        click.echo(load_text(['msg_no_avx2']))
-        return None
     if any(credential.pq_seed is None for credential in credentials.credentials):
         click.echo(load_text(['msg_unsupported']))
         return None
@@ -281,13 +277,8 @@ def _export_leanxmss_keystores(credentials: CredentialList, password: str, folde
     elif credentials.credentials[0].devnet_leanxmss_leaves is None:
         # Measured on this machine, before the warning, so that it gives this machine's time
         leanxmss_seconds = leanxmss_key_seconds()
-        cores = len(physical_cores())
-        # One key per core at a time: fewer keys than cores leave the others idle
-        workers = min(num_keys, cores)
-        duration = format_duration(leanxmss_seconds * -(-num_keys // cores))
-        gb = f'{GB_PER_LEANXMSS_KEY * workers:g}'
         click.echo(load_text(['msg_full_keygen'], func='export_leanxmss_keystores').format(
-            num_keys=num_keys, cores=workers, time=duration, gb=gb))
+            num_keys=num_keys, time=format_duration(leanxmss_seconds * num_keys), gb=f'{GB_PER_LEANXMSS_KEY:g}'))
     else:
         leanxmss_seconds = None
         click.echo(load_text(['msg_devnet_keygen'], func='export_leanxmss_keystores'))

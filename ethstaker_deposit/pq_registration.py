@@ -10,7 +10,6 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     HARDENED_OFFSET,
     derive_xmss_seed,
     leanxmss_available,
-    leanxmss_cpu_supported,
     leanxmss_key_from_cache,
     pruned_b,
     vrf_root,
@@ -72,13 +71,11 @@ ROLE_TO_INDEX: dict[str, int] = {
 }
 
 
-def _require_lean_pq() -> Any:
+def _require_library() -> Any:
     if not leanxmss_available():
-        raise ValidationError("`py-lean-pq` is not available on this platform.")
-    if not leanxmss_cpu_supported():
-        raise ValidationError("`py-lean-pq` requires a CPU with AVX2 and PCLMULQDQ support.")
-    import py_lean_pq
-    return py_lean_pq
+        raise ValidationError("`eth-xmss-vrf` is not available on this platform.")
+    import eth_xmss_vrf
+    return eth_xmss_vrf
 
 
 def parse_role(value: str) -> str:
@@ -179,11 +176,10 @@ def verify_xmss_signature(public_key: bytes, message: bytes, signature: bytes) -
         or len(signature) != XMSS_SIGNATURE_LENGTH
     ):
         return False
-    lpq = _require_lean_pq()
+    exv = _require_library()
     try:
-        lpq.xmss_verify(public_key, message, signature)
-        return True
-    except (lpq.LeanPqError, ValueError):
+        return bool(exv.xmss_verify(public_key, message, signature))
+    except (exv.EthXmssVrfError, ValueError):
         return False
 
 
@@ -219,7 +215,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
     `vrf` is trusted as well. A full key is loaded from its tree cache in seconds; a validator's VRF tree is built when
     `vrf` is not given, which takes minutes for a full one.
     """
-    lpq = _require_lean_pq()
+    exv = _require_library()
     chain_setting = credential.chain_setting
     devnet_leanxmss_leaves = credential.devnet_leanxmss_leaves
     chain_id = validate_pq_registration_setting(chain_setting, devnet_leanxmss_leaves)
@@ -229,7 +225,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
 
     xmss_pubkey = bytes.fromhex(LeanXmssKeystore.from_file(keystore_filefolder).pubkey)
     if devnet_leanxmss_leaves is not None:
-        xmss_key = lpq.XmssSecretKey.from_seed_pruned(
+        xmss_key = exv.XmssSecretKey.from_seed(
             derive_xmss_seed(credential.pq_seed), pruned_b(devnet_leanxmss_leaves))
         if bytes(xmss_key.public_key) != xmss_pubkey:
             raise ValidationError(
