@@ -55,7 +55,7 @@ usage() {
 
 fail_test() {
     echo "    FAIL: $*"
-    return 1
+    exit 1
 }
 
 count_files() {
@@ -69,10 +69,12 @@ count_files() {
 
 assert_keys() {
     local dir="$1" num="$2"
-    local ks_count dep_count
-    ks_count=$(count_files "$dir" 'keystore-*.json')
+    local ks_count pq_count dep_count
+    ks_count=$(count_files "$dir" 'keystore-m_12381_*.json')
+    pq_count=$(count_files "$dir" 'keystore-m_5326_*.json')
     dep_count=$(count_files "$dir" 'bls_deposit_data-*.json')
-    [[ "$ks_count" -eq "$num" ]] || fail_test "expected $num keystore-*.json in $dir, found $ks_count"
+    [[ "$ks_count" -eq "$num" ]] || fail_test "expected $num BLS keystore(s) in $dir, found $ks_count"
+    [[ "$pq_count" -eq "$num" ]] || fail_test "expected $num leanXMSS keystore(s) in $dir, found $pq_count"
     [[ "$dep_count" -eq "$num" ]] || fail_test "expected $num bls_deposit_data-*.json in $dir, found $dep_count"
     if [[ "$(uname -s)" != MINGW* ]]; then
         local ks mode
@@ -133,10 +135,12 @@ assert_partial_deposit() {
 
 assert_builder() {
     local dir="$WORK_ROOT/out_builder/builder_keys"
-    local ks_count bd_count
-    ks_count=$(count_files "$dir" 'keystore-*.json')
+    local ks_count pq_count bd_count
+    ks_count=$(count_files "$dir" 'keystore-m_12381_*.json')
+    pq_count=$(count_files "$dir" 'keystore-m_5326_*.json')
     bd_count=$(count_files "$dir" 'builder_deposit_data-*.json')
-    [[ "$ks_count" -eq 1 ]] || fail_test "expected 1 keystore-*.json in $dir, found $ks_count"
+    [[ "$ks_count" -eq 1 ]] || fail_test "expected 1 BLS keystore in $dir, found $ks_count"
+    [[ "$pq_count" -eq 1 ]] || fail_test "expected 1 leanXMSS keystore in $dir, found $pq_count"
     [[ "$bd_count" -eq 1 ]] || fail_test "expected 1 builder_deposit_data-*.json in $dir, found $bd_count"
 }
 
@@ -194,12 +198,13 @@ run_test() {
     # The prerequisite run changed WORK_DIR; point it back at this test's folder.
     export WORK_DIR="$work"
     if (cd "$WORK_ROOT" && expect "$expect_script") >"$log" 2>&1; then
-        if assert_func "$name"; then
+        # In a subshell: fail_test exits at the first failed check
+        if (assert_func "$name"); then
             echo "    PASS"
             PASS_COUNT=$((PASS_COUNT + 1))
             if [[ "$name" == "existing_mnemonic" ]]; then
                 local keystore_glob
-                keystore_glob=( "$work/validator_keys"/keystore-*.json )
+                keystore_glob=( "$work/validator_keys"/keystore-m_12381_*.json )
                 if [[ -f "${keystore_glob[0]}" ]]; then
                     KEYSTORE_PATH="${keystore_glob[0]}"
                     export KEYSTORE_PATH
@@ -299,6 +304,8 @@ export BINARY
 export KEYSTORE_PASSWORD WITHDRAWAL_ADDRESS BTEC_WITHDRAWAL_ADDRESS
 export MNEMONIC BTEC_MNEMONIC BTEC_CREDENTIALS BTEC_VALIDATOR_INDEX
 export VERSION_FILE="$REPO_ROOT/ethstaker_deposit/VERSION"
+# Full leanXMSS keys take hours: build pruned ones
+export DEVNET_LEANXMSS_LEAVES=16
 export TERM="${TERM:-xterm}"
 
 WORK_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/binary_tests.XXXXXX")"
