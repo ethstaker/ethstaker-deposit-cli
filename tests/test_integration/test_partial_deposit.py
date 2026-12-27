@@ -22,7 +22,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     os.mkdir(partial_deposit_folder)
 
-    chain_settings = get_chain_setting()
+    chain_settings = get_chain_setting('hoodi')
     password = "MyPasswordIs"
     withdrawal_address = "0xcd60A5f152724480c3a95E4Ff4dacEEf4074854d"
     mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
@@ -43,7 +43,7 @@ async def test_script(deposit_cli_installed, cli_output_folder) -> None:
         '--language', 'english',
         '--non_interactive',
         'partial-deposit',
-        '--chain', 'mainnet',
+        '--chain', 'hoodi',
         '--keystore', keystore_file_folder,
         '--keystore_password', password,
         '--amount', '32',

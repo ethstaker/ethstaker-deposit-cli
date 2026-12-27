@@ -1,0 +1,150 @@
+from datetime import date
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+from ethstaker_deposit.deposit import cli
+from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
+from ethstaker_deposit.key_handling.keystore import Pbkdf2Keystore
+from ethstaker_deposit.settings import ALL_CHAINS, HOODI, MAINNET
+from ethstaker_deposit.utils import bls_deposit_stop
+
+STOP_DATE = date(2027, 1, 1)  # today in the tests, see conftest.py
+PASSWORD = 'MyPasswordIs'
+ADDRESS = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
+MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+LATE = '--unsafe-create-bls-deposit-late'
+
+needs_leanxmss = pytest.mark.skipif(not leanxmss_available(), reason='the leanXMSS library is not available')
+
+
+@pytest.fixture
+def hoodi_stopped(monkeypatch) -> None:
+    # Not mainnet, which refuses the pruned leanXMSS keys of the tests
+    monkeypatch.setitem(ALL_CHAINS, HOODI, ALL_CHAINS[HOODI]._replace(BLS_DEPOSIT_STOP_DATE=STOP_DATE))
+
+
+def _invoke(command: str, folder: Path, *args: str, inputs: list[str] | None = None, chain: str = 'hoodi'):
+    top = ['--language', 'english', '--ignore_connectivity'] + (['--non_interactive'] if inputs is None else [])
+    count = '--num_builders' if command == 'builder' else '--num_validators'
+    return CliRunner().invoke(cli, [
+        *top, command, '--folder', str(folder), '--chain', chain, count, '1', '--keystore_password', PASSWORD, *args,
+    ], input=None if inputs is None else '\n'.join(inputs))
+
+
+def _kinds(folder: Path) -> tuple[int, int, int]:
+    names = [path.name for path in folder.rglob('*.json')]
+    return (sum(name.startswith('keystore-m_12381') for name in names),
+            sum(name.startswith('keystore-m_5326') for name in names),
+            sum('deposit_data' in name for name in names))
+
+
+def _mock_mnemonic(monkeypatch) -> None:
+    for module in ('new_mnemonic', 'builder'):
+        monkeypatch.setattr(f'ethstaker_deposit.cli.{module}.get_mnemonic', lambda **kwargs: MNEMONIC)
+
+
+def test_only_mainnet_has_a_stop_date() -> None:
+    assert [name for name, setting in ALL_CHAINS.items() if setting.BLS_DEPOSIT_STOP_DATE] == [MAINNET]
+
+
+@pytest.mark.parametrize('today, create_late, stopped', [
+    (date(2027, 3, 22), False, False),
+    (date(2027, 3, 23), False, True),
+    (date(2028, 1, 1), False, True),
+    (date(2028, 1, 1), True, False),
+])
+def test_stop_date(monkeypatch, today: date, create_late: bool, stopped: bool) -> None:
+    monkeypatch.setattr(bls_deposit_stop, '_today', lambda: today)
+    assert bls_deposit_stop.bls_deposits_stopped(ALL_CHAINS[MAINNET], create_late) == stopped
+    assert not bls_deposit_stop.bls_deposits_stopped(ALL_CHAINS[HOODI], create_late)
+
+
+@needs_leanxmss
+@pytest.mark.parametrize('command', ['new-mnemonic', 'builder'])
+def test_new_mnemonic_only_gets_leanxmss_keystores(tmp_path, monkeypatch, hoodi_stopped, command: str) -> None:
+    _mock_mnemonic(monkeypatch)
+    language = ['--mnemonic_language', 'english']
+    # The password again, for builder no existing mnemonic, then the mnemonic: no withdrawal address or amount
+    inputs = [PASSWORD, '', MNEMONIC, '', ''] if command == 'new-mnemonic' else ['no', PASSWORD, '', MNEMONIC, '', '']
+    result = _invoke(command, tmp_path, *language, inputs=inputs)
+    assert result.exit_code == 0, result.output
+    assert _kinds(tmp_path) == (0, 1, 0)
+    assert 'Only leanXMSS keystores are created for hoodi' in result.output
+    assert 'on 2027-01-01' in result.output
+    assert 'withdrawal address' not in result.output and 'amount' not in result.output
+    assert LATE not in result.output
+
+
+@needs_leanxmss
+@pytest.mark.parametrize('command, args', [
+    ('existing-mnemonic', []),
+    ('existing-mnemonic', ['--withdrawal_address', ADDRESS, '--compounding', '--amount', '40']),
+    ('builder', []),
+])
+def test_existing_mnemonic_gets_keystores_only(tmp_path, hoodi_stopped, command: str, args: list[str]) -> None:
+    # Not interactive: the withdrawal address is not required either
+    result = _invoke(command, tmp_path, '--mnemonic', MNEMONIC, *args)
+    assert result.exit_code == 0, result.output
+    assert _kinds(tmp_path) == (1, 1, 0)
+    assert 'Only keystores are created for hoodi, no deposit data file' in result.output
+    assert 'deposit data are already written' not in result.output
+
+
+@needs_leanxmss
+@pytest.mark.parametrize('command', ['existing-mnemonic', 'builder'])
+@pytest.mark.parametrize('late', [True, False])
+def test_deposit_is_created_late_or_before_the_stop_date(tmp_path, monkeypatch, command: str, late: bool) -> None:
+    if late:
+        monkeypatch.setitem(ALL_CHAINS, HOODI, ALL_CHAINS[HOODI]._replace(BLS_DEPOSIT_STOP_DATE=STOP_DATE))
+    result = _invoke(command, tmp_path, '--mnemonic', MNEMONIC, '--withdrawal_address', ADDRESS,
+                     *([LATE] if late else []))
+    assert result.exit_code == 0, result.output
+    assert _kinds(tmp_path) == (1, 1, 1)
+    assert ('WARNING: You are creating a BLS deposit for hoodi after 2027-01-01' in result.output) == late
+
+
+@needs_leanxmss
+def test_new_mnemonic_creates_a_deposit_late(tmp_path, monkeypatch, hoodi_stopped) -> None:
+    _mock_mnemonic(monkeypatch)
+    result = _invoke('new-mnemonic', tmp_path, '--mnemonic_language', 'english', LATE,
+                     inputs=[PASSWORD, ADDRESS, ADDRESS, 'yes', '32', '', MNEMONIC, '', ''])
+    assert result.exit_code == 0, result.output
+    assert _kinds(tmp_path) == (1, 1, 1)
+
+
+@pytest.mark.parametrize('command', ['new-mnemonic', 'builder'])
+def test_no_mnemonic_is_shown_when_nothing_can_be_created(tmp_path, monkeypatch, hoodi_stopped, command: str) -> None:
+    _mock_mnemonic(monkeypatch)
+    monkeypatch.setattr('ethstaker_deposit.cli.generate_keys.leanxmss_available', lambda: False)
+    inputs = [PASSWORD] if command == 'new-mnemonic' else ['no', PASSWORD]
+    result = _invoke(command, tmp_path, '--mnemonic_language', 'english', inputs=[*inputs, '', ''])
+    assert result.exit_code == 1
+    assert isinstance(result.exception, ValidationError)
+    assert 'No leanXMSS keystores were created' in str(result.exception)
+    assert MNEMONIC not in result.output
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('late', [True, False])
+def test_partial_deposit_on_mainnet(tmp_path, monkeypatch, late: bool) -> None:
+    monkeypatch.setattr(bls_deposit_stop, '_today', lambda: date(2027, 3, 23))
+    keystore = tmp_path / 'keystore.json'
+    Pbkdf2Keystore.encrypt(secret=(1).to_bytes(32, 'big'), password=PASSWORD, path='m/12381/3600/0/0/0').save(
+        str(keystore))
+    result = CliRunner().invoke(cli, [
+        '--language', 'english', '--non_interactive', 'partial-deposit', '--keystore', str(keystore),
+        '--keystore_password', PASSWORD, '--amount', '32', '--withdrawal_address', ADDRESS,
+        '--output_folder', str(tmp_path), *([LATE] if late else []),
+    ])
+    assert _kinds(tmp_path)[2] == late
+    if late:
+        assert result.exit_code == 0, result.output
+        assert 'WARNING: You are creating a BLS deposit for mainnet after 2027-03-23' in result.output
+    else:
+        assert result.exit_code == 1
+        assert 'No deposit data file can be created for mainnet.' in str(result.exception)
+        assert bls_deposit_stop.RELEASES_URL in str(result.exception)
+        assert [path.name for path in tmp_path.iterdir()] == ['keystore.json']

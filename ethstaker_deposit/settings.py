@@ -1,3 +1,4 @@
+from datetime import date
 from typing import NamedTuple
 from eth_utils import decode_hex
 
@@ -15,6 +16,7 @@ class BaseChainSetting(NamedTuple):
     MIN_ACTIVATION_AMOUNT: float = 32
     MIN_DEPOSIT_AMOUNT: float = 1
     CHAIN_ID: int | None = None  # EIP-155, for ERC-8517 leanXMSS seed paths
+    BLS_DEPOSIT_STOP_DATE: date | None = None  # UTC, 4 weeks before the earliest Izar: review it for every release
 
     def __str__(self) -> str:
         gvr_value = self.GENESIS_VALIDATORS_ROOT.hex() if self.GENESIS_VALIDATORS_ROOT is not None else 'None'
@@ -41,7 +43,8 @@ MainnetSetting = BaseChainSetting(
     GENESIS_FORK_VERSION=bytes.fromhex('00000000'),
     EXIT_FORK_VERSION=bytes.fromhex('03000000'),
     GENESIS_VALIDATORS_ROOT=bytes.fromhex('4b363db94e286120d76eb905340fdd4e54bfe9f06bf33ff6cf5ad27f511bfe95'),
-    CHAIN_ID=1)
+    CHAIN_ID=1,
+    BLS_DEPOSIT_STOP_DATE=date(2027, 3, 23))
 # Sepolia setting
 SepoliaSetting = BaseChainSetting(
     NETWORK_NAME=SEPOLIA,

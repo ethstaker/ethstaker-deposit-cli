@@ -17,6 +17,7 @@ from ethstaker_deposit.settings import (
     BaseChainSetting,
 )
 from ethstaker_deposit.utils import config
+from ethstaker_deposit.utils.bls_deposit_stop import late_bls_deposit_option, refuse_stopped_bls_deposit
 from ethstaker_deposit.utils.click import (
     chain_arguments_decorator,
     captive_prompt_callback,
@@ -53,7 +54,8 @@ FUNC_NAME = 'partial_deposit'
 @click.command(
     help=load_text(['arg_partial_deposit', 'help'], func=FUNC_NAME),
 )
-@chain_arguments_decorator(FUNC_NAME, __file__, 'arg_partial_deposit_chain')
+@chain_arguments_decorator(FUNC_NAME, __file__, 'arg_partial_deposit_chain', refuse_stopped_bls_deposit)
+@late_bls_deposit_option
 @jit_option(
     callback=captive_prompt_callback(
         lambda file, _: validate_keystore_file(file),
