@@ -1,5 +1,7 @@
 import os
 import subprocess  # noqa: S404
+from datetime import date
+
 import pytest
 
 from tests.shared_helpers import clean_folder
@@ -15,6 +17,14 @@ def devnet_leanxmss_leaves(monkeypatch) -> None:
     a full key takes hours.
     '''
     monkeypatch.setenv('DEVNET_LEANXMSS_LEAVES', str(TEST_LEANXMSS_LEAVES))
+
+
+@pytest.fixture(autouse=True)
+def before_bls_deposit_stop(monkeypatch) -> None:
+    '''
+    Fix today's date, so that the tests do not start failing on the BLS deposit stop date.
+    '''
+    monkeypatch.setattr('ethstaker_deposit.utils.bls_deposit_stop._today', lambda: date(2027, 1, 1))
 
 
 @pytest.fixture(scope='session')

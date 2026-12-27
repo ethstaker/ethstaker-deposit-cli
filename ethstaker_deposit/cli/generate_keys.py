@@ -1,5 +1,6 @@
 import click
 import os
+import sys
 import time
 from typing import Any
 from collections.abc import Callable
@@ -21,6 +22,12 @@ from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_cpu_supported
 from ethstaker_deposit.signing_protection import require_genesis_validators_root
 from ethstaker_deposit.utils import config
+from ethstaker_deposit.utils.bls_deposit_stop import (
+    bls_deposits_stopped,
+    explain_bls_deposit_stop,
+    late_bls_deposit_option,
+    only_for_bls_deposit,
+)
 from ethstaker_deposit.utils.validation import (
     verify_deposit_data_json,
     validate_devnet_leanxmss_leaves,
@@ -132,24 +139,24 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
         *chain_arguments_decorator_list(file_path=__file__),
         keystore_password_option,
         jit_option(
-            callback=captive_prompt_callback(
+            callback=only_for_bls_deposit(captive_prompt_callback(
                 lambda address, _: validate_withdrawal_address(None, None, address, True),
                 lambda: load_text(['arg_withdrawal_address', 'prompt'], func='generate_keys_arguments_decorator'),
                 lambda: load_text(['arg_withdrawal_address', 'confirm'], func='generate_keys_arguments_decorator'),
                 lambda: load_text(['arg_withdrawal_address', 'mismatch'], func='generate_keys_arguments_decorator'),
                 prompt_if=prompt_if_none,
-            ),
+            )),
             help=lambda: load_text(['arg_withdrawal_address', 'help'], func='generate_keys_arguments_decorator'),
             param_decls=['--withdrawal_address', '--execution_address', '--eth1_withdrawal_address'],
             prompt=False,  # the callback handles the prompt
         ),
         jit_option(
-            callback=captive_prompt_callback(
+            callback=only_for_bls_deposit(captive_prompt_callback(
                 lambda value, _: validate_yesno(None, None, value),
                 lambda: load_text(['arg_compounding', 'prompt'], func='generate_keys_arguments_decorator'),
                 default='yes',
                 prompt_if=prompt_if_other_exists('withdrawal_address'),
-            ),
+            )),
             default='yes',
             help=lambda: load_text(['arg_compounding', 'help'], func='generate_keys_arguments_decorator'),
             param_decls='--compounding/--regular_withdrawal',
@@ -158,13 +165,13 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
             show_default='compounding',
         ),
         jit_option(
-            callback=captive_prompt_callback(
+            callback=only_for_bls_deposit(captive_prompt_callback(
                 lambda amount, **kwargs: validate_deposit_amount(amount, **kwargs),
                 get_amount_prompt_from_template,
                 prompt_if=prompt_if_other_value('compounding', True),
                 default=get_default_amount,
                 prompt_marker="amount",
-            ),
+            )),
             help=lambda: load_text(['arg_amount', 'help'], func='generate_keys_arguments_decorator'),
             param_decls='--amount',
             prompt=False,  # the callback handles the prompt
@@ -193,6 +200,7 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
             param_decls='--use-gpu',
             help=lambda: load_text(['arg_use_gpu', 'help'], func='generate_keys_arguments_decorator'),
         ),
+        late_bls_deposit_option,
     ]
     for decorator in reversed(decorators):
         function = decorator(function)
@@ -229,6 +237,17 @@ def open_gpu_devices(num_keys: int) -> list[Any]:
         raise ValidationError(str(e)) from e
 
 
+def leanxmss_unavailable() -> str | None:
+    '''
+    Says why this machine cannot build leanXMSS keys, or returns None when it can.
+    '''
+    if not leanxmss_available():
+        return load_text(['msg_unavailable'], func='export_leanxmss_keystores')
+    if not leanxmss_cpu_supported():
+        return load_text(['msg_no_avx2'], func='export_leanxmss_keystores')
+    return None
+
+
 def export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str,
                               timestamp: float, use_gpu: bool = False, bls_written: bool = False,
                               devices: list[Any] | None = None) -> list[str] | None:
@@ -239,11 +258,9 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     `bls_written` says the BLS keystores and deposit data are written already, which the user is told.
     When `devices` is given, those already-opened GPUs are used and left open for the caller to close.
     '''
-    if not leanxmss_available():
-        click.echo(load_text(['msg_unavailable']))
-        return None
-    if not leanxmss_cpu_supported():
-        click.echo(load_text(['msg_no_avx2']))
+    unavailable = leanxmss_unavailable()
+    if unavailable is not None:
+        click.echo(unavailable)
         return None
     if any(credential.pq_seed is None for credential in credentials.credentials):
         click.echo(load_text(['msg_unsupported']))
@@ -300,12 +317,15 @@ def _export_leanxmss_keystores(credentials: CredentialList, password: str, folde
 def generate_keys(ctx: click.Context, validator_start_index: int,
                   num_validators: int, folder: str, chain_setting: BaseChainSetting, keystore_password: str,
                   withdrawal_address: HexAddress, compounding: bool, amount: float, pbkdf2: bool,
-                  devnet_leanxmss_leaves: int | None, use_gpu: bool,
+                  devnet_leanxmss_leaves: int | None, use_gpu: bool, unsafe_create_bls_deposit_late: bool,
                   **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
 
-    if not compounding:
+    stopped = bls_deposits_stopped(chain_setting, unsafe_create_bls_deposit_late)
+    pq_only = stopped and ctx.obj.get('new_mnemonic', False)
+
+    if stopped or not compounding:
         amount = chain_setting.MIN_ACTIVATION_AMOUNT * ETH2GWEI
     amounts = [amount] * num_validators
     folder = os.path.join(folder, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
@@ -315,6 +335,7 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
 
     clear_terminal()
     click.echo(RHINO_0)
+    explain_bls_deposit_stop(chain_setting, unsafe_create_bls_deposit_late, pq_only)
     click.echo(load_text(['msg_key_creation']))
     credentials = CredentialList.from_mnemonic(
         mnemonic=mnemonic,
@@ -331,13 +352,20 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
 
     timestamp = time.time()
 
-    keystore_filefolders = credentials.export_keystores(password=keystore_password, folder=folder, timestamp=timestamp)
-    deposits_file = credentials.export_deposit_data_json(folder=folder, timestamp=timestamp)
-    if not credentials.verify_keystores(keystore_filefolders=keystore_filefolders, password=keystore_password):
-        raise ValidationError(load_text(['err_verify_keystores']))
-    if not verify_deposit_data_json(deposits_file, credentials.credentials, chain_setting):
-        raise ValidationError(load_text(['err_verify_deposit']))
-    export_leanxmss_keystores(credentials, keystore_password, folder, timestamp, use_gpu, bls_written=True)
+    if not pq_only:
+        keystore_filefolders = credentials.export_keystores(
+            password=keystore_password, folder=folder, timestamp=timestamp)
+        deposits_file = None if stopped else credentials.export_deposit_data_json(
+            folder=folder, timestamp=timestamp)
+        if not credentials.verify_keystores(keystore_filefolders=keystore_filefolders, password=keystore_password):
+            raise ValidationError(load_text(['err_verify_keystores']))
+        if deposits_file is not None and not verify_deposit_data_json(
+                deposits_file, credentials.credentials, chain_setting):
+            raise ValidationError(load_text(['err_verify_deposit']))
+    leanxmss_keystores = export_leanxmss_keystores(
+        credentials, keystore_password, folder, timestamp, use_gpu, bls_written=not stopped)
+    if pq_only and leanxmss_keystores is None:
+        sys.exit(1)  # nothing was created, and the reason is printed already
     click.echo(load_text(['msg_creation_success']) + folder)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

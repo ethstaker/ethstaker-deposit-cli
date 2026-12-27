@@ -1,0 +1,10 @@
+{
+  "bls_deposit_stop": {
+    "help": "NON SICURO: crea chiavi BLS e depositi anche dopo la data in cui questa versione smette di farlo. Gli ETH depositati con una chiave BLS dopo l'aggiornamento Izar vanno persi.",
+    "msg_no_deposit": "\nPer {chain} vengono creati solo gli archivi chiavi, nessun file dei dati di deposito.",
+    "msg_pq_only": "\nPer {chain} vengono creati solo gli archivi chiavi leanXMSS, nessun archivio chiavi BLS e nessun file dei dati di deposito.",
+    "err_refused": "Non è possibile creare un file dei dati di deposito per {chain}.",
+    "msg_reason": "Questa versione smette di creare depositi BLS il {date}, perché l'aggiornamento Izar vi pone fine: gli ETH depositati in seguito con una chiave BLS vanno persi, e un nuovo validatore o builder ha bisogno di tempo prima dell'aggiornamento per registrare la propria chiave post-quantistica. Una versione più recente potrebbe avere una data successiva: {url}\nSe il {date} non è ancora arrivato, controlla l'orologio di questo computer.",
+    "msg_late": "\nATTENZIONE: stai creando un deposito BLS per {chain} dopo il {date}, data in cui questa versione smette di farlo. Gli ETH depositati con una chiave BLS dopo l'aggiornamento Izar vanno persi. Un validatore che non ha registrato prima una chiave post-quantistica viene fatto uscire e i suoi ETH restano bloccati a lungo."
+  }
+}

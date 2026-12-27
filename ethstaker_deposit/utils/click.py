@@ -103,7 +103,8 @@ def jit_option(*args: Any, **kwargs: Any) -> Callable[[Any], Any]:
 
 def chain_arguments_decorator_list(
     func: str = 'generate_keys_arguments_decorator', file_path: str = '',
-        chain_text_key: str = 'chain') -> list[Callable[[Any], Any]]:
+        chain_text_key: str = 'chain',
+        check: Callable[[click.Context, BaseChainSetting], None] | None = None) -> list[Callable[[Any], Any]]:
     chain_prompt_callback = captive_prompt_callback(
         lambda value, _: get_chain_setting(closest_match(value, ALL_CHAIN_KEYS)),
         choice_prompt_func(
@@ -117,7 +118,10 @@ def chain_arguments_decorator_list(
     def resolve_chain(ctx: click.Context, param: Any, value: str | BaseChainSetting) -> BaseChainSetting:
         # Click may pass the typed default directly instead of a chain name.
         named_chain = value if isinstance(value, BaseChainSetting) else chain_prompt_callback(ctx, param, value)
-        return ctx.params.get('devnet_chain_setting') or named_chain
+        chain_setting = ctx.params.get('devnet_chain_setting') or named_chain
+        if check is not None:
+            check(ctx, chain_setting)
+        return chain_setting
 
     return [
         jit_option(
@@ -139,16 +143,18 @@ def chain_arguments_decorator_list(
 
 def chain_arguments_decorator(
         func: str = 'generate_keys_arguments_decorator', file_path: str = '',
-        chain_text_key: str = 'chain') -> Callable[[Any], Any]:
+        chain_text_key: str = 'chain',
+        check: Callable[[click.Context, BaseChainSetting], None] | None = None) -> Callable[[Any], Any]:
     '''
     Adds the options used to select a chain and normalizes them to one setting.
 
     A custom devnet setting is eager so it is available while the named-chain
     option decides whether it needs to prompt. The named-chain callback also
     resolves its value, leaving command functions with one chain_setting.
+    `check` can raise a ValidationError to refuse that setting before any later prompt.
     '''
     def decorator(function: Callable[..., Any]) -> Callable[..., Any]:
-        for option_decorator in reversed(chain_arguments_decorator_list(func, file_path, chain_text_key)):
+        for option_decorator in reversed(chain_arguments_decorator_list(func, file_path, chain_text_key, check)):
             function = option_decorator(function)
         return function
     return decorator
