@@ -20,6 +20,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     leanxmss_key_from_cache,
     leanxmss_cpu_supported,
     leanxmss_key,
+    pruned_b,
     tree_cache_from_library,
     tree_cache_to_library,
 )
@@ -102,6 +103,17 @@ def test_leanxmss_key_devnet() -> None:
     assert pubkey != leanxmss_key(account_seed, 32)[0]
 
 
+@pytest.mark.parametrize('leaves, b', [(1, 0), (2, 1), (16, 4), (2**32, 32)])
+def test_pruned_b(leaves: int, b: int) -> None:
+    assert pruned_b(leaves) == b
+
+
+@pytest.mark.parametrize('leaves', [-1, 0, 3, 20, 2**32 - 1, 2**33])
+def test_pruned_b_refuses(leaves: int) -> None:
+    with pytest.raises(ValueError, match='must be a power of two'):
+        pruned_b(leaves)
+
+
 FULL_KEY_LEAVES = bytes.fromhex('00000000ffffffff')
 
 
@@ -151,7 +163,7 @@ def test_leanxmss_key_full() -> None:
     pubkey, cache = leanxmss_key(account_seed)
     assert pubkey.hex() == 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
     assert cache is not None
-    # py-lean-pq 0.25.0 caches level 10: 2^22 nodes
+    # py-lean-pq 0.26.0 caches level 10: 2^22 nodes
     assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + N * 2**22
     # SHA-256 of the binary .treecache file as written, so `sha256sum` on the file gives the same: no text formatting
     assert hashlib.sha256(cache).hexdigest() == '20c760fc9f47220fde99f69c4422012639df049ca4e3a3e67f90efd0a1b3dfa2'

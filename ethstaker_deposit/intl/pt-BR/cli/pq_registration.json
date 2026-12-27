@@ -45,7 +45,7 @@
       "prompt": "Informe a chave pública BLS na qual cada validador é consolidado, separadas por vírgulas, ou uma para todos (none para registrar todos os validadores)"
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "Apenas devnet (requer --devnet_chain_setting): construir árvores XMSS/VRF podadas nas primeiras N folhas para testes rápidos."
+      "help": "Apenas devnet (requer --devnet_chain_setting): construir árvores XMSS/VRF podadas nas primeiras N folhas, sendo N uma potência de dois, para testes rápidos."
     },
     "arg_folder": {
       "help": "Pasta na qual a pasta validator_keys (ou builder_keys) é criada para os keystores leanXMSS e seus caches de árvore."

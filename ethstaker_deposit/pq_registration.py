@@ -12,6 +12,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     leanxmss_available,
     leanxmss_cpu_supported,
     leanxmss_key_from_cache,
+    pruned_b,
     vrf_root,
 )
 from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
@@ -197,8 +198,10 @@ def validate_pq_registration_setting(chain_setting: BaseChainSetting, devnet_lea
             raise ValidationError(
                 f"--devnet_leanxmss_leaves is forbidden on built-in chain '{chain_setting.NETWORK_NAME}'."
             )
-        if not (1 <= devnet_leanxmss_leaves <= XMSS_MAX_LEAVES):
-            raise ValidationError(f"--devnet_leanxmss_leaves must be between 1 and {XMSS_MAX_LEAVES}.")
+        try:
+            pruned_b(devnet_leanxmss_leaves)
+        except ValueError as e:
+            raise ValidationError(f"--devnet_leanxmss_leaves: {e}") from e
     require_genesis_validators_root(chain_setting)
     return chain_id
 
@@ -223,7 +226,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
     xmss_pubkey = bytes.fromhex(LeanXmssKeystore.from_file(keystore_filefolder).pubkey)
     if devnet_leanxmss_leaves is not None:
         xmss_key = lpq.XmssSecretKey.from_seed_pruned(
-            derive_xmss_seed(credential.pq_seed), 0, devnet_leanxmss_leaves - 1)
+            derive_xmss_seed(credential.pq_seed), pruned_b(devnet_leanxmss_leaves))
         if bytes(xmss_key.public_key) != xmss_pubkey:
             raise ValidationError(
                 f"--devnet_leanxmss_leaves {devnet_leanxmss_leaves} does not match the keystore {keystore_filefolder}."

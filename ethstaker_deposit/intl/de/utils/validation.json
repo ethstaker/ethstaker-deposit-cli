@@ -10,6 +10,9 @@
   "validate_int_range": {
     "err_not_positive_integer": "Das ist keine positive Ganzzahl. Bitte geben Sie sie erneut ein."
   },
+  "validate_devnet_leanxmss_leaves": {
+    "err_not_power_of_two": "Die Anzahl der Blätter muss eine Zweierpotenz sein, zum Beispiel 16. Bitte geben Sie sie erneut ein."
+  },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "Die angegebene Auszahlungsadresse liegt nicht in hexadezimal codierter Form vor.",
     "err_invalid_ECDSA_hex_addr_checksum": "Die angegebene Auszahlungsadresse weist keine gültige Prüfsumme auf.",

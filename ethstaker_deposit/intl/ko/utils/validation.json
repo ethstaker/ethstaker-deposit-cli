@@ -10,6 +10,9 @@
   "validate_int_range": {
     "err_not_positive_integer": "양의 정수가 아닙니다. 다시 입력하세요."
   },
+  "validate_devnet_leanxmss_leaves": {
+    "err_not_power_of_two": "리프 수는 16과 같은 2의 거듭제곱이어야 합니다. 다시 입력하세요."
+  },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "입력한 출금 주소가 16진수로 인코딩된 형식이 아닙니다.",
     "err_invalid_ECDSA_hex_addr_checksum": "입력한 출금 주소가 체크섬 형식이 아닙니다.",

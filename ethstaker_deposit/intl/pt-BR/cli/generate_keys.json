@@ -40,7 +40,7 @@
       "help": "Usa a função de hash pbkdf2 em vez de scrypt nos arquivos keystore gerados. "
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "[SOMENTE DEVNET] Gera chaves leanXMSS limitadas às folhas 0 a N-1, em segundos em vez de horas. Suas chaves públicas não são as da especificação, então só funcionam em devnets configuradas para elas. Também pode ser definido com a variável de ambiente DEVNET_LEANXMSS_LEAVES. Não permitido na mainnet do Ethereum.",
+      "help": "[SOMENTE DEVNET] Gera chaves leanXMSS limitadas às folhas 0 a N-1, sendo N uma potência de dois, em segundos em vez de horas. Suas chaves públicas não são as da especificação, então só funcionam em devnets configuradas para elas. Também pode ser definido com a variável de ambiente DEVNET_LEANXMSS_LEAVES. Não permitido na mainnet do Ethereum.",
       "prompt": "Digite o número de folhas leanXMSS para chaves de devnet"
     },
     "arg_use_gpu": {

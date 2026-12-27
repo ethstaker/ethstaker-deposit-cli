@@ -13,6 +13,7 @@ from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.validation import (
     verify_builder_deposit_data_json,
+    validate_devnet_leanxmss_leaves,
     validate_int_range,
     validate_password_strength,
     validate_withdrawal_address,
@@ -131,7 +132,7 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
         ),
         jit_option(
             callback=captive_prompt_callback(
-                lambda num, _: None if num is None else validate_int_range(num, 1, 2**32 + 1),
+                lambda num, _: None if num is None else validate_devnet_leanxmss_leaves(num),
                 lambda: load_text(['arg_devnet_leanxmss_leaves', 'prompt'],
                                   func='generate_builder_keys_arguments_decorator'),
             ),

@@ -40,7 +40,7 @@
       "help": "생성된 keystore 파일에 scrypt 대신 pbkdf2 해시 함수를 사용합니다. "
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "[DEVNET ONLY] 리프 0부터 N-1까지로 제한된 leanXMSS 키를 몇 시간이 아니라 몇 초 만에 생성합니다. 이 키의 공개 키는 사양의 공개 키가 아니므로, 이를 위해 설정된 devnet에서만 작동합니다. 환경 변수 DEVNET_LEANXMSS_LEAVES로도 설정할 수 있습니다. Ethereum 메인넷에서는 사용할 수 없습니다.",
+      "help": "[DEVNET ONLY] 리프 0부터 N-1까지(N은 2의 거듭제곱)로 제한된 leanXMSS 키를 몇 시간이 아니라 몇 초 만에 생성합니다. 이 키의 공개 키는 사양의 공개 키가 아니므로, 이를 위해 설정된 devnet에서만 작동합니다. 환경 변수 DEVNET_LEANXMSS_LEAVES로도 설정할 수 있습니다. Ethereum 메인넷에서는 사용할 수 없습니다.",
       "prompt": "devnet 키에 사용할 leanXMSS 리프 수를 입력하세요"
     },
     "arg_use_gpu": {

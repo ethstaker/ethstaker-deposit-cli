@@ -322,7 +322,7 @@ def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
 
     credential = _credential('validator', None)
     assert credential.pq_seed is not None
-    key = XmssSecretKey.from_seed_pruned(derive_xmss_seed(credential.pq_seed), 0, 15)
+    key = XmssSecretKey.from_seed_pruned(derive_xmss_seed(credential.pq_seed), 4)
     pubkey, cache, vrf = bytes(key.public_key), b'tree cache', bytes(range(VRF_ROOT_LENGTH))
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
     loads, vrfs = [], []
@@ -357,7 +357,7 @@ def test_pq_registration_entry_uses_precomputed_vrf_and_validates_it(tmp_path: P
 
     validator = _credential('validator', None)
     assert validator.pq_seed is not None
-    key = XmssSecretKey.from_seed_pruned(derive_xmss_seed(validator.pq_seed), 0, 15)
+    key = XmssSecretKey.from_seed_pruned(derive_xmss_seed(validator.pq_seed), 4)
     pubkey, cache = bytes(key.public_key), b'tree cache'
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
     monkeypatch.setattr(pq_registration_module, 'leanxmss_key_from_cache', lambda *args: key)

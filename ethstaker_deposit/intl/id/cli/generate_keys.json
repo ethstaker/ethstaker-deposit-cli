@@ -40,7 +40,7 @@
       "help": "Menggunakan fungsi hash pbkdf2, bukan scrypt, untuk file keystore yang dibuat. "
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "[DEVNET ONLY] Membuat kunci leanXMSS yang dipangkas ke daun 0 sampai N-1, dalam hitungan detik, bukan jam. Kunci publiknya tidak sesuai spesifikasi, sehingga hanya berfungsi di devnet yang disiapkan untuknya. Dapat juga diatur dengan variabel lingkungan DEVNET_LEANXMSS_LEAVES. Tidak diizinkan di mainnet Ethereum.",
+      "help": "[DEVNET ONLY] Membuat kunci leanXMSS yang dipangkas ke daun 0 sampai N-1, dengan N pangkat dua, dalam hitungan detik, bukan jam. Kunci publiknya tidak sesuai spesifikasi, sehingga hanya berfungsi di devnet yang disiapkan untuknya. Dapat juga diatur dengan variabel lingkungan DEVNET_LEANXMSS_LEAVES. Tidak diizinkan di mainnet Ethereum.",
       "prompt": "Masukkan jumlah daun leanXMSS untuk kunci devnet"
     },
     "arg_use_gpu": {

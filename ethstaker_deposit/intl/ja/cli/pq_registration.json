@@ -45,7 +45,7 @@
       "prompt": "各バリデータの統合先の BLS 公開鍵をカンマ区切りで入力するか、全員に 1 つを入力してください（すべて登録するなら none）"
     },
     "arg_devnet_leanxmss_leaves": {
-      "help": "devnet 専用（--devnet_chain_setting が必要）：高速テスト用に先頭 N 個のリーフだけで剪定された XMSS/VRF ツリーを構築します。"
+      "help": "devnet 専用（--devnet_chain_setting が必要）：高速テスト用に先頭 N 個（N は 2 のべき乗）のリーフだけで剪定された XMSS/VRF ツリーを構築します。"
     },
     "arg_folder": {
       "help": "leanXMSS キーストアとツリーキャッシュ用の validator_keys（または builder_keys）フォルダを作成するフォルダ。"
