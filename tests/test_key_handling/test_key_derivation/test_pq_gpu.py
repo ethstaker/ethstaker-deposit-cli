@@ -52,6 +52,18 @@ VRF_SEED = derive_vrf_seed(ACCOUNT_SEED)
 needs_library = pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 
 
+def _open_gpu() -> pq_gpu.Device:
+    # Whichever GPU this machine has: CUDA, Metal or OpenCL
+    try:
+        device = pq_gpu.open_devices(1, print)[0]
+    except GpuError as e:
+        pytest.skip(str(e))
+    if 'Paravirtual' in device.name:
+        device.close()
+        pytest.skip(f'{device.name} is virtual, as on GitHub macOS runners, and can hang on a job')
+    return device
+
+
 def test_kernel_sources_are_those_the_fatbin_was_built_from() -> None:
     # A CUDA device runs the committed fatbin, an OpenCL device the sources: they must be the same kernel
     folder = resource_path(KERNEL_DIR)
@@ -245,11 +257,7 @@ def test_cross_check_refuses_a_kernel_that_is_not_the_librarys(host_device: Host
 
 @needs_library
 def test_gpu_hashes_the_librarys_nodes() -> None:
-    # Whichever GPU this machine has: CUDA, Metal or OpenCL
-    try:
-        device = pq_gpu.open_devices(1, print)[0]
-    except GpuError as e:
-        pytest.skip(str(e))
+    device = _open_gpu()
     try:
         key = kernel_key(xmss_param(XMSS_SEED), XMSS_SEED)
         nodes = _strip(device.nodes(key, 40, 4))
@@ -500,6 +508,18 @@ def _fake_metal_device(*, nil_cmd_on: int | None = None, nil_encoder: bool = Fal
     return device, state
 
 
+def test_metal_nodes_runs_each_part_in_its_own_command_buffer(monkeypatch) -> None:
+    monkeypatch.setattr(pq_gpu, 'PART_LEAVES', 512)
+    device, state = _fake_metal_device()
+    device.nodes(bytes(56), 3, 1)
+    assert [(c, p, t, v) for c, p, t, _, v in state['encodes'][:3]] == [
+        ('cmd-1', 'leaves', 512, [0, 3 << 10]),
+        ('cmd-2', 'leaves', 512, [512, 3 << 10]),
+        ('cmd-3', 'reduce', 512, [1, 3 << 9]),
+    ]
+    assert state['cmd_calls'] == 3  # every reduce step is in the last
+
+
 def test_metal_vrf_nodes_encodes_and_deinterleaves(monkeypatch) -> None:
     monkeypatch.setattr(pq_gpu, 'VRF_PART_SUBTREES', 8)
     device, state = _fake_metal_device()
@@ -584,11 +604,7 @@ def test_close_devices_closes_all_when_first_raises() -> None:
 
 @needs_library
 def test_gpu_hashes_the_librarys_vrf_nodes() -> None:
-    # Whichever GPU this machine has: CUDA, Metal or OpenCL
-    try:
-        device = pq_gpu.open_devices(1, print)[0]
-    except GpuError as e:
-        pytest.skip(str(e))
+    device = _open_gpu()
     try:
         pre = vrf_pre(VRF_SEED)
         nodes = device.vrf_nodes(pre, 40, 4)

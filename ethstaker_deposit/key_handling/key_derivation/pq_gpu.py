@@ -782,11 +782,14 @@ class MetalDevice(_Locked):
                     self._nodes, self._size = None, 0
                 self._nodes, self._size = self._buffer(size), size
             ctypes.memmove(self._send(self._key, 'contents'), key, len(key))
-            commands = self._command_buffer()
             first_leaf, leaves = first << CACHE_LEVEL, count << CACHE_LEVEL
             for base in range(0, leaves, PART_LEAVES):
+                # A command buffer each: the watchdog times the whole buffer, not each dispatch in it
+                commands = self._command_buffer()
                 self._encode(commands, self._leaves, min(PART_LEAVES, leaves - base),
                              [(self._key, 0), (self._nodes, 0)], [base, first_leaf])
+                self._run_commands(commands)
+            commands = self._command_buffer()
             for level in range(1, CACHE_LEVEL + 1):
                 self._encode(commands, self._reduce, leaves >> level,
                              [(self._key, 0), (self._nodes, offsets[level - 1] * NODE_BUFFER_SIZE),

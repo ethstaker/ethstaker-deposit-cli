@@ -243,6 +243,7 @@ def test_reuse_refuses_another_chains_signing_protection(tmp_path: Path) -> None
     assert 'not the EIP-8559 signing protection file of this key' in str(res.exception) + res.output
 
 
+@needs_library
 def test_devnet_without_genesis_validators_root_is_refused(tmp_path: Path) -> None:
     no_gvr = json.dumps({k: v for k, v in json.loads(DEVNET_JSON).items() if k != 'genesis_validator_root'})
     res = _invoke('--devnet_chain_setting', no_gvr, '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path))
@@ -543,6 +544,7 @@ def test_targets_list_mixes_self_none_and_external(tmp_path: Path) -> None:
     assert len(_keystore_pubkeys(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)) == 2
 
 
+@needs_library
 def test_consolidation_only_run_builds_nothing(tmp_path: Path) -> None:
     res = _invoke('--num_keys', '2', '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
     assert res.exit_code == 0, res.output
@@ -557,6 +559,7 @@ def _sources(count: int) -> list[str]:
     return ['0x' + (i + 1).to_bytes(2, 'big').hex() * 24 for i in range(count)]
 
 
+@needs_library
 @pytest.mark.parametrize('count, warned', [(254, False), (255, True)])
 def test_external_target_capacity(tmp_path: Path, count: int, warned: bool) -> None:
     res = _invoke('--bls_pubkeys', ','.join(_sources(count)), '--folder', str(tmp_path),
@@ -571,6 +574,7 @@ def test_external_target_capacity(tmp_path: Path, count: int, warned: bool) -> N
     assert ('up to 3.5 ETH stay on it and are swept to its withdrawal address' in res.output) is warned
 
 
+@needs_library
 def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
     # 257 validators of 32 ETH: the one that does not fit keeps its balance, swept with the dust over the limit
     res = _invoke('--bls_pubkeys', ','.join(_sources(256)), '--folder', str(tmp_path),
@@ -585,6 +589,7 @@ def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
     assert 'above the 8192 ETH it takes at the switchover' not in res.output
 
 
+@needs_library
 @pytest.mark.parametrize('args, error', [
     (['--num_keys', '3', '--sweep_thresholds', '32,64'], '--sweep_thresholds has 2 values'),
     (['--num_keys', '3', '--consolidation_targets', f'{EXTERNAL_TARGET},none'], '--consolidation_targets has 2'),
@@ -634,6 +639,7 @@ BAD_EB = 'at $.data[0].eb: expected an integer from 17 to 2048'
 BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
 
 
+@needs_library
 @pytest.mark.parametrize('document, args, error', [
     ('{"role": "validator", "data": [', [], 'Cannot read the --from_json file'),
     ('{"role": "validator", "role": "builder", "data": []}', [], "duplicate key 'role'"),
@@ -701,6 +707,7 @@ def test_from_json_errors(tmp_path: Path, document, args: list[str], error: str)
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
+@needs_library
 def test_from_json_consolidations_match_options(tmp_path: Path) -> None:
     by_options, by_json = tmp_path / 'options', tmp_path / 'json'
     by_options.mkdir()
@@ -738,6 +745,7 @@ def _registration_jobs(monkeypatch, tmp_path: Path, *args: str) -> list[tuple[st
     return _stubbed_run(monkeypatch, tmp_path, *args)[0]
 
 
+@needs_library
 def test_consolidation_exact_total(tmp_path: Path, monkeypatch) -> None:
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 4096, 'eb': 2048},
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 2000})
@@ -747,6 +755,7 @@ def test_consolidation_exact_total(tmp_path: Path, monkeypatch) -> None:
     assert 'no effective balance (eb) given' not in output and 'WARNING' not in output
 
 
+@needs_library
 def test_consolidation_assumed_total(tmp_path: Path, monkeypatch) -> None:
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 64},
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY})
@@ -756,6 +765,7 @@ def test_consolidation_assumed_total(tmp_path: Path, monkeypatch) -> None:
     assert 'Consolidating into' not in output
 
 
+@needs_library
 def test_consolidation_full_target_warns(tmp_path: Path, monkeypatch) -> None:
     # Four 2048 ETH validators: 8192 ETH, and about 3.50 ETH of unswept rewards over the 8192 ETH a target takes
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 8192, 'eb': 2048},
@@ -770,6 +780,7 @@ def test_consolidation_full_target_warns(tmp_path: Path, monkeypatch) -> None:
     assert 'more than the 8192 ETH it takes' not in output
 
 
+@needs_library
 def test_consolidation_over_maximum_in_run(tmp_path: Path, monkeypatch) -> None:
     # Six 2048 ETH validators: 4096 ETH of effective balance does not fit, and is swept with its dust
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 8192, 'eb': 2048},
@@ -781,6 +792,7 @@ def test_consolidation_over_maximum_in_run(tmp_path: Path, monkeypatch) -> None:
     assert '4096 ETH of effective balance, and up to about 4101.2 ETH in all with unswept rewards' in output
 
 
+@needs_library
 def test_no_threshold_keeps_type_1_default(tmp_path: Path, monkeypatch) -> None:
     # Without --from_json every validator is taken as 0x01: a target without a threshold takes 32 ETH
     _, output = _stubbed_run(monkeypatch, tmp_path, '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}',
@@ -791,6 +803,7 @@ def test_no_threshold_keeps_type_1_default(tmp_path: Path, monkeypatch) -> None:
     assert '32 ETH of effective balance, and up to about 32.0 ETH in all with unswept rewards' in output
 
 
+@needs_library
 def test_no_threshold_keeps_type_2_default(tmp_path: Path, monkeypatch) -> None:
     # An eb above 32 ETH makes the target 0x02: without a threshold it takes 2048 ETH
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'eb': 2000},
@@ -803,6 +816,7 @@ def test_no_threshold_keeps_type_2_default(tmp_path: Path, monkeypatch) -> None:
     assert 'Consolidating into' not in output
 
 
+@needs_library
 def test_consolidation_over_threshold_warns(tmp_path: Path, monkeypatch) -> None:
     # A threshold below the total is no error: the target takes up to its threshold, and the rest is swept
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 2048, 'eb': 2048},
@@ -813,6 +827,7 @@ def test_consolidation_over_threshold_warns(tmp_path: Path, monkeypatch) -> None
     assert '17 ETH of effective balance, and up to about 19.1 ETH in all with unswept rewards' in output
 
 
+@needs_library
 def test_threshold_below_target_eb_fills_to_eb(tmp_path: Path, monkeypatch) -> None:
     # The fork raises a threshold of 64 to the target's own 2000 ETH: only the source's 100 ETH does not fit
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 64, 'eb': 2000},
@@ -822,6 +837,7 @@ def test_threshold_below_target_eb_fills_to_eb(tmp_path: Path, monkeypatch) -> N
     assert '100 ETH of effective balance, and up to about 102.5 ETH in all with unswept rewards' in output
 
 
+@needs_library
 def test_consolidation_below_maximum_warns(tmp_path: Path, monkeypatch) -> None:
     # 248 0x02 validators of 33 ETH: 8184 ETH, under the limit with rewards alone, but each is never swept and can hold
     # 1.25 ETH more, 8494 ETH
@@ -834,6 +850,7 @@ def test_consolidation_below_maximum_warns(tmp_path: Path, monkeypatch) -> None:
     assert 'up to 310.0 ETH stay on it and are swept to its withdrawal address' in output
 
 
+@needs_library
 @pytest.mark.parametrize('first, reordered', [(True, False), (False, True)])
 def test_consolidation_reorder_notice(tmp_path: Path, monkeypatch, first: bool, reordered: bool) -> None:
     target = {'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': 64}
@@ -843,6 +860,7 @@ def test_consolidation_reorder_notice(tmp_path: Path, monkeypatch, first: bool, 
     assert ('not in the order of your input' in output) is reordered
 
 
+@needs_library
 def test_from_json_positional_indices_skip_consolidations(tmp_path: Path, monkeypatch) -> None:
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY},
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET},
@@ -857,6 +875,7 @@ def test_from_json_positional_indices_skip_consolidations(tmp_path: Path, monkey
                               '--sweep_thresholds', '0,0,8191') == expected
 
 
+@needs_library
 def test_from_json_explicit_indices_in_any_order(tmp_path: Path, monkeypatch) -> None:
     document = _validators({'pubkey': THIRD_BLS_PUBKEY, 'index': 7, 'sweep_threshold': 8191},
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET},
@@ -865,6 +884,7 @@ def test_from_json_explicit_indices_in_any_order(tmp_path: Path, monkeypatch) ->
         ('m/5326/3600/31337/0/7', THIRD_BLS_PUBKEY, 8191), ('m/5326/3600/31337/0/5', SAMPLE_BLS_PUBKEY, 0)]
 
 
+@needs_library
 @pytest.mark.parametrize('data, path', [
     ([{'pubkey': SAMPLE_BLS_PUBKEY, 'index': 3}], 'm/5326/3600/31337/1/3'),
     ([{'pubkey': SAMPLE_BLS_PUBKEY}], 'm/5326/3600/31337/1/0'),
@@ -907,6 +927,7 @@ def _invoke_interactive(*args: str, answer: str):
     ], input=answer)
 
 
+@needs_library
 @pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
 def test_symlinked_registrations_folder_warns_before_building(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
@@ -926,6 +947,7 @@ def test_symlinked_registrations_folder_warns_before_building(tmp_path: Path, mo
     assert not (keys / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).exists()
 
 
+@needs_library
 @pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
 def test_symlinked_keystores_folder_warns(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
@@ -1021,6 +1043,7 @@ def test_existing_mnemonic_is_typed_twice(tmp_path: Path, monkeypatch) -> None:
                               ['m/5326/3600/31337/0/0'])
 
 
+@needs_library
 @pytest.mark.parametrize('args, error', [
     (['--sweep_thresholds', '64,64,64', '--consolidation_targets', 'none'], '--sweep_thresholds has 3 values'),
     (['--sweep_thresholds', '64,64', '--consolidation_targets', f'none,{SAMPLE_BLS_PUBKEY}'],
@@ -1036,6 +1059,7 @@ def test_input_errors_come_before_the_mnemonic(tmp_path: Path, monkeypatch, args
     assert not list(tmp_path.iterdir())
 
 
+@needs_library
 def test_consolidations_only_need_no_mnemonic_or_password(tmp_path: Path) -> None:
     res = CliRunner().invoke(cli, [
         '--language', 'english', '--non_interactive', 'pq-registration',
@@ -1062,6 +1086,7 @@ def test_reuse_asks_for_the_existing_mnemonic(tmp_path: Path, monkeypatch) -> No
     assert 'Repeat your mnemonic' not in res.output
 
 
+@needs_library
 def test_consolidations_only_ask_nothing(tmp_path: Path) -> None:
     res = CliRunner().invoke(cli, [
         '--language', 'english', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON, '--role', 'validator',
@@ -1074,6 +1099,7 @@ def test_consolidations_only_ask_nothing(tmp_path: Path) -> None:
     assert entry['target_pubkey'] == SAMPLE_BLS_PUBKEY
 
 
+@needs_library
 def test_registration_needs_a_password_in_non_interactive_mode(tmp_path: Path) -> None:
     res = CliRunner().invoke(cli, [
         '--language', 'english', '--non_interactive', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON,
@@ -1101,6 +1127,7 @@ def test_password_is_asked_before_the_mnemonic(tmp_path: Path, monkeypatch) -> N
                               ['m/5326/3600/31337/0/0'])
 
 
+@needs_library
 @pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
 def test_folder_warning_comes_before_a_new_mnemonic(tmp_path: Path, monkeypatch) -> None:
     target = tmp_path / 'target'
