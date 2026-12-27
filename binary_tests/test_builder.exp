@@ -27,7 +27,10 @@ expect_or_fail {repeat the builder start index to confirm} {
 expect_or_fail {how many new builders you wish to register} {
     send_line 1
 }
-expect_or_fail {network/chain name} accept_default
+# Not mainnet: it refuses the pruned leanXMSS keys of DEVNET_LEANXMSS_LEAVES
+expect_or_fail {network/chain name} {
+    send_line hoodi
+}
 expect_or_fail {Create a password that secures your builder keystore} {
     send_line $env(KEYSTORE_PASSWORD)
 }

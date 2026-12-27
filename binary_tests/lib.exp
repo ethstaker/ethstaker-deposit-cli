@@ -22,6 +22,7 @@
 #   BTEC_VALIDATOR_INDEX    validator index matching the BTEC credentials
 #   KEYSTORE_PATH           path to a keystore produced by the existing-mnemonic test
 #   VERSION_FILE            path to ethstaker_deposit/VERSION (used by test_tty.exp)
+#   DEVNET_LEANXMSS_LEAVES  read by the binary: builds pruned leanXMSS keys, in seconds
 
 set timeout 120
 match_max 100000
@@ -184,7 +185,10 @@ proc answer_keygen_prompts {} {
     expect_or_fail {how many new validators you wish to run} {
         send_line 1
     }
-    expect_or_fail {network/chain name} accept_default
+    # Not mainnet: it refuses the pruned leanXMSS keys of DEVNET_LEANXMSS_LEAVES
+    expect_or_fail {network/chain name} {
+        send_line hoodi
+    }
     expect_or_fail {Create a password that secures your validator keystore} {
         send_line $env(KEYSTORE_PASSWORD)
     }
