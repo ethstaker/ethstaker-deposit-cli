@@ -217,9 +217,24 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <li>
 <p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
+<li>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
+</li>
 </ul>
 <h2 id="output-files"><a class="header" href="#output-files">Output files</a></h2>
 <p>A successful call to this command will result in one or many <a href="keystore_file.html">keystore files</a> created, one per validator created, and one <a href="deposit_data_file.html">deposit data file</a> created. Non-compounding validators always deposit the chain's minimum activation amount (32 ETH on mainnet). Where the network and platform support it, a <a href="leanxmss_keystores.html">leanXMSS keystore</a>, its tree cache and its <a href="signing_protection_file.html">signing protection file</a> are also created for each validator, which takes hours. If you will register these keys with <a href="pq_registration.html">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
+<h2 id="stop-date-for-bls-deposits"><a class="header" href="#stop-date-for-bls-deposits">Stop date for BLS deposits</a></h2>
+<p>The Izar upgrade ends BLS deposits. ETH deposited with a BLS key after it is <strong>lost</strong>, and a new validator needs time before it to become active and <a href="pq_registration.html">register its post-quantum key</a>. Izar had no date when this version was released, so from <strong>2027-03-23</strong> (UTC), some weeks before the earliest date it could have, this version no longer creates deposits for mainnet:</p>
+<div class="table-wrapper"><table><thead><tr><th>Command</th><th>BLS keystores</th><th>leanXMSS keystores</th><th>Deposit data file</th></tr></thead><tbody>
+<tr><td><strong>new-mnemonic</strong></td><td>no</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong></td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="builder.html">builder</a></strong> with a new mnemonic</td><td>no</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="builder.html">builder</a></strong> with an existing mnemonic</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="partial_deposit.html">partial-deposit</a></strong></td><td>refuses to run</td><td></td><td></td></tr>
+</tbody></table>
+</div>
+<p>The withdrawal address and the deposit amount are then not asked for. Check for a <a href="https://github.com/ethstaker/ethstaker-deposit-cli/releases">newer version</a>, which may have a later date. The date is compared with the clock of your computer, so make sure that it is right, also on an offline machine.</p>
+<p><code>--unsafe-create-bls-deposit-late</code> creates the BLS keys and deposits anyway. Only use it when you are sure that your deposit is processed, and your post-quantum key registered, before Izar.</p>
 <h2 id="example-usage"><a class="header" href="#example-usage">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit new-mnemonic
 </code></pre>

@@ -590,9 +590,24 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <li>
 <p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
+<li>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
+</li>
 </ul>
 <h2 id="output-files"><a class="header" href="#output-files">Output files</a></h2>
 <p>A successful call to this command will result in one or many <a href="keystore_file.html">keystore files</a> created, one per validator created, and one <a href="deposit_data_file.html">deposit data file</a> created. Non-compounding validators always deposit the chain's minimum activation amount (32 ETH on mainnet). Where the network and platform support it, a <a href="leanxmss_keystores.html">leanXMSS keystore</a>, its tree cache and its <a href="signing_protection_file.html">signing protection file</a> are also created for each validator, which takes hours. If you will register these keys with <a href="pq_registration.html">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
+<h2 id="stop-date-for-bls-deposits"><a class="header" href="#stop-date-for-bls-deposits">Stop date for BLS deposits</a></h2>
+<p>The Izar upgrade ends BLS deposits. ETH deposited with a BLS key after it is <strong>lost</strong>, and a new validator needs time before it to become active and <a href="pq_registration.html">register its post-quantum key</a>. Izar had no date when this version was released, so from <strong>2027-03-23</strong> (UTC), some weeks before the earliest date it could have, this version no longer creates deposits for mainnet:</p>
+<div class="table-wrapper"><table><thead><tr><th>Command</th><th>BLS keystores</th><th>leanXMSS keystores</th><th>Deposit data file</th></tr></thead><tbody>
+<tr><td><strong>new-mnemonic</strong></td><td>no</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong></td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="builder.html">builder</a></strong> with a new mnemonic</td><td>no</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="builder.html">builder</a></strong> with an existing mnemonic</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="partial_deposit.html">partial-deposit</a></strong></td><td>refuses to run</td><td></td><td></td></tr>
+</tbody></table>
+</div>
+<p>The withdrawal address and the deposit amount are then not asked for. Check for a <a href="https://github.com/ethstaker/ethstaker-deposit-cli/releases">newer version</a>, which may have a later date. The date is compared with the clock of your computer, so make sure that it is right, also on an offline machine.</p>
+<p><code>--unsafe-create-bls-deposit-late</code> creates the BLS keys and deposits anyway. Only use it when you are sure that your deposit is processed, and your post-quantum key registered, before Izar.</p>
 <h2 id="example-usage"><a class="header" href="#example-usage">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit new-mnemonic
 </code></pre>
@@ -653,9 +668,13 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <li>
 <p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
+<li>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
+</li>
 </ul>
 <h2 id="output-files-1"><a class="header" href="#output-files-1">Output files</a></h2>
 <p>A successful call to this command will result in one or many <a href="keystore_file.html">keystore files</a> created, one per validator created, and one <a href="deposit_data_file.html">deposit data file</a> created. Non-compounding validators always deposit the chain's minimum activation amount (32 ETH on mainnet). Where the network and platform support it, a <a href="leanxmss_keystores.html">leanXMSS keystore</a>, its tree cache and its <a href="signing_protection_file.html">signing protection file</a> are also created for each validator, which takes hours. If you will register these keys with <a href="pq_registration.html">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
+<p>From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, no deposit data file is created for mainnet.</p>
 <h2 id="example-usage-1"><a class="header" href="#example-usage-1">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit existing-mnemonic
 </code></pre>
@@ -875,9 +894,13 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <li>
 <p><strong><code>--devnet_chain_setting</code></strong>: The custom chain setting of a devnet or testnet. Note that it will override your <code>--chain</code> choice. This should be a JSON string containing an object with the following keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount and min_deposit_amount. <code>multiplier</code> must be a JSON integer, and <code>min_activation_amount</code> and <code>min_deposit_amount</code> JSON numbers, without quotes: <code>"multiplier": 4</code>, not <code>"multiplier": "4"</code>.</p>
 </li>
+<li>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
+</li>
 </ul>
 <h2 id="output-file"><a class="header" href="#output-file">Output file</a></h2>
 <p>A successful call to this command will result in one <a href="deposit_data_file.html">deposit data file</a> created.</p>
+<p>From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, this command refuses to run for mainnet.</p>
 <h2 id="example-usage-7"><a class="header" href="#example-usage-7">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit partial-deposit --keystore /path/to/keystore.json
 </code></pre>
@@ -952,9 +975,13 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <li>
 <p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
+<li>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
+</li>
 </ul>
 <h2 id="output-files-6"><a class="header" href="#output-files-6">Output files</a></h2>
 <p>A successful call to this command will result in one or many <a href="keystore_file.html">keystore files</a> created, one per builder, and one builder deposit data (<code>builder_deposit_data-*.json</code>) file created. This file follows the same structure as the <a href="deposit_data_file.html">Deposit Data file</a>, with two differences: <code>withdrawal_credentials</code> always uses the builder prefix (<code>0xb0</code>) followed by the withdrawal address, and <code>amount</code> has no protocol-defined maximum. Where the network and platform support it, a <a href="leanxmss_keystores.html">leanXMSS keystore</a>, its tree cache and its <a href="signing_protection_file.html">signing protection file</a> are also created for each builder, which takes hours. If you will register these keys with <a href="pq_registration.html">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
+<p>From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, no deposit data file is created for mainnet.</p>
 <h2 id="example-usage-9"><a class="header" href="#example-usage-9">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit builder
 </code></pre>
@@ -1187,7 +1214,7 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 </ul>
 <h2 id="time-and-memory"><a class="header" href="#time-and-memory">Time and memory</a></h2>
 <p>Building the public key of a leanXMSS key means building its whole tree of <code>2^32</code> leaves. This takes many hours per key, and about 0.5 GB of memory: for example about 15 hours on one core of a Ryzen 7 7700X, whose AVX-512 the leanXMSS library uses. Keys are built in parallel, one per physical CPU core, and on Linux and Windows each build is pinned to one thread of its core. On a CPU with performance and efficiency cores, such as recent Intel and Apple processors and Arm big.LITTLE boards, keys are built on the performance cores only: an efficiency core takes much longer, and the last keys would hold up the whole batch. Before it starts, the command times a small pruned key on this computer, for about a minute, and shows its estimate of the time and memory needed. It then shows a progress bar with the estimated time remaining, which it corrects each time a round of keys finishes. A build cannot be paused or resumed: if it is stopped, it starts again from the beginning.</p>
-<p>The BLS keystores and the deposit data file are written before the leanXMSS build starts, so they are not lost if it is stopped.</p>
+<p>The BLS keystores and the deposit data file are written before the leanXMSS build starts, so they are not lost if it is stopped. From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, a new mnemonic only gets leanXMSS keystores.</p>
 <h2 id="output-files-8"><a class="header" href="#output-files-8">Output files</a></h2>
 <p>Each leanXMSS keystore, <code>keystore-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;-&lt;timestamp&gt;.json</code>, is written into the same folder as the BLS keystores. <code>&lt;role&gt;</code> is <code>0</code> for a validator and <code>1</code> for a builder. Its format is described in <a href="keystore_file.html#leanxmss-keystore-file">leanXMSS keystore file</a>.</p>
 <p>Next to each keystore, a <code>.treecache</code> file with the same name holds one level of the leanXMSS tree, about 80 MiB per key, so that a signer does not have to spend hours building the tree again. It holds level 10 of the tree, as described in <a href="keystore_file.html#leanxmss-keystore-file">leanXMSS keystore file</a>. It holds no secret. Keep it with its keystore: a signer that does not have it can rebuild the tree from the keystore.</p>
@@ -1514,21 +1541,22 @@ bash binary_tests/run_tests.sh -l                        # list the available te
 <p>This document is meant as a guide on how to perform and publish a new release version of <a href="https://github.com/ethstaker/ethstaker-deposit-cli">ethstaker-deposit-cli</a>. It includes step by step instructions to complete the release process.</p>
 <ol>
 <li>Make sure all the tests from the latest <a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/runner.yml">ci-runner workflow</a> on the latest commit of the main branch are completed. Make sure all tests are passing on all the supported platforms.</li>
+<li>Review <code>BLS_DEPOSIT_STOP_DATE</code> in <code>ethstaker_deposit/settings.py</code>: 4 weeks before Izar, or before the earliest date it could have while it is not scheduled. Set one for a testnet once its Izar fork is scheduled. Keep the date in <code>docs/src/new_mnemonic.md</code> the same.</li>
 <li>Determine a new version number. Version numbers should adhere to <a href="https://semver.org/">Semantic Versioning</a>. For any official release, it should include a major, a minor and a patch identifier like <code>1.0.0</code>. For a pre-release append a <a href="https://peps.python.org/pep-0440/">PEP 440</a> pre-release identifier such as <code>rc1</code> e.g. <code>1.4.0-rc1</code>. This suffix is the only thing that makes PyPi treat the library package as a pre-release, and it can't be added or removed after the fact.</li>
-<li>Update <code>ethstaker_deposit/VERSION</code>'s content with the new version number (including the pre-release suffix from step 2, if any). Commit this change to the main branch of the main repository. This is a hard requirement: <a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/pypi.yml">the ci-pypi workflow</a> (see step 8 below) refuses to publish to PyPI if this file doesn't exactly match the tag pushed in the next step, or if its pre-release status doesn't match the <em>Set as a pre-release</em> checkbox in step 7.</li>
+<li>Update <code>ethstaker_deposit/VERSION</code>'s content with the new version number (including the pre-release suffix from step 3, if any). Commit this change to the main branch of the main repository. This is a hard requirement: <a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/pypi.yml">the ci-pypi workflow</a> (see step 9 below) refuses to publish to PyPI if this file doesn't exactly match the tag pushed in the next step, or if its pre-release status doesn't match the <em>Set as a pre-release</em> checkbox in step 8.</li>
 <li>Add a tag to the main repository for this changed version commit above. The name of this tag should be a string starting with <code>v</code> concatenated with the version number. With git, the main repository cloned and the commit above being the head, it can look like this:</li>
 </ol>
 <pre><code class="language-console">git tag -a -m 'Version 1.0.0' v1.0.0
 git push origin v1.0.0
 </code></pre>
-<ol start="5">
+<ol start="6">
 <li>Wait for all the build assets and the draft release to be created by <a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/build.yml">the ci-build workflow</a>.</li>
 <li>Open the draft release and fill in the different sections correctly.</li>
-<li>Check the <em>Set as a pre-release</em> checkbox if and only if the version from step 2/3 carries a pre-release suffix — these must agree, or the ci-pypi workflow will refuse to publish in the next step.</li>
+<li>Check the <em>Set as a pre-release</em> checkbox if and only if the version from step 3/4 carries a pre-release suffix — these must agree, or the ci-pypi workflow will refuse to publish in the next step.</li>
 <li>Click the <em>Publish release</em> button. This triggers:
 <ul>
 <li><a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/pypi.yml">the ci-pypi workflow</a>, which cross-checks the VERSION file's pre-release status against this release's <em>Set as a pre-release</em> flag, then builds and publishes the package to PyPI regardless of pre-release status. This workflow waits for approval against the <code>pypi</code> environment's protection rule — open the workflow run in the Actions tab and approve the pending deployment to let it proceed.</li>
-<li><a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/docker-latest.yml">the docker-latest workflow</a>, which points the <code>latest</code> Docker tag at this release's image — unless it was checked as a pre-release in step 7, in which case <code>latest</code> is left untouched.</li>
+<li><a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/docker-latest.yml">the docker-latest workflow</a>, which points the <code>latest</code> Docker tag at this release's image — unless it was checked as a pre-release in step 8, in which case <code>latest</code> is left untouched.</li>
 </ul>
 </li>
 <li>Determine a new dev version number. You can try to guess the next version number to the best of your ability. This will always be subject to change. Add a <code>-dev</code> identifier to the version number.</li>
