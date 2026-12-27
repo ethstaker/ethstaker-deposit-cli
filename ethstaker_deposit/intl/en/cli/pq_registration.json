@@ -37,7 +37,7 @@
       "prompt": "How many PQ registrations do you want to generate?"
     },
     "arg_sweep_thresholds": {
-      "help": "Custom sweep threshold in whole ETH ({min} to {max}) of each validator, in order, comma- or space-separated; 0 or none sets no threshold. A single value applies to every registering validator. The chain also requires a threshold of at least the validator's effective balance, which this offline tool cannot check.",
+      "help": "Custom sweep threshold in whole ETH ({min} to {max}) of each validator, in order, comma- or space-separated; 0 or none sets no threshold. A single value applies to every registering validator. At the switchover, a threshold below the validator's effective balance is raised to that balance.",
       "prompt": "Enter a custom sweep threshold in ETH for each validator, comma-separated, or one for all (none for no custom threshold)"
     },
     "arg_consolidation_targets": {

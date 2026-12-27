@@ -37,7 +37,7 @@
       "prompt": "Quante registrazioni PQ vuoi generare?"
     },
     "arg_sweep_thresholds": {
-      "help": "Soglia di sweep personalizzata in ETH interi (da {min} a {max}) di ogni validatore, in ordine, separate da virgole o spazi; 0 o none non imposta alcuna soglia. Un singolo valore vale per ogni validatore che si registra. La chain richiede inoltre una soglia almeno pari al saldo effettivo del validatore, che questo strumento offline non può verificare.",
+      "help": "Soglia di sweep personalizzata in ETH interi (da {min} a {max}) di ogni validatore, in ordine, separate da virgole o spazi; 0 o none non imposta alcuna soglia. Un singolo valore vale per ogni validatore che si registra. Al passaggio, una soglia inferiore al saldo effettivo del validatore viene portata a quel saldo.",
       "prompt": "Inserisci una soglia di sweep personalizzata in ETH per ogni validatore, separate da virgole, o una per tutti (none per nessuna)"
     },
     "arg_consolidation_targets": {

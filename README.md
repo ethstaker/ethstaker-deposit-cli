@@ -59,9 +59,9 @@ Ethstaker confirms the canonical Ethereum Post-Quantum pre-registration contract
 Pre-registering on the wrong address will cause your validator to be exited at the Izar hardfork.
 
 - All networks
-  - Validator pre-registration address: [0x49712d0f0EB49256e45299F9b50F1Df6080A8483](https://etherscan.io/address/0x49712d0f0EB49256e45299F9b50F1Df6080A8483)
-  - Builder pre-registration address: [0x6314E499445033fc9Cd5facdde35275e550B8483](https://etherscan.io/address/0x6314E499445033fc9Cd5facdde35275e550B8483)
-  - leanXMSS verifier address: [0xF6CC809047689a1aDf3cee4F53D6F1aA980c8483](https://etherscan.io/address/0xF6CC809047689a1aDf3cee4F53D6F1aA980c8483)
+  - Validator pre-registration address: [0x000001a33C69b7a862d04dE1Aa608baE300A8483](https://etherscan.io/address/0x000001a33C69b7a862d04dE1Aa608baE300A8483)
+  - Builder pre-registration address: [0x00000e25DcB8c1C92fF782F917E29E28C00B8483](https://etherscan.io/address/0x00000e25DcB8c1C92fF782F917E29E28C00B8483)
+  - leanXMSS verifier address: [0x00000D74d5684Cddc9E5D57A6D2035Bb500c8483](https://etherscan.io/address/0x00000D74d5684Cddc9E5D57A6D2035Bb500c8483)
 - Ethereum mainnet
   - [Staker Console](https://console.ethstaker.org)
 - Ethereum Hoodi testnet

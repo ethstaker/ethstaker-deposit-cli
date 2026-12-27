@@ -41,7 +41,7 @@ XMSS_MESSAGE_LENGTH = 40
 XMSS_SIGNATURE_LENGTH = 2264
 SWEEP_THRESHOLD_LENGTH = 2
 # Sweep threshold bounds, in whole ETH: MIN_ACTIVATION_BALANCE to Izar's 8192 ETH maximum effective balance.
-# 0 sets no threshold. The chain also requires at least the validator's effective balance, unknown offline
+# 0 sets no threshold. The fork raises one below the validator's effective balance to that balance
 MIN_SWEEP_THRESHOLD = 32
 MAX_SWEEP_THRESHOLD = 8192
 # A consolidation's pq_data: 32 zero bytes, then the target's BLS public key

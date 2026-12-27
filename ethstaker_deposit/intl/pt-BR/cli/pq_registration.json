@@ -37,7 +37,7 @@
       "prompt": "Quantos registros PQ você deseja gerar?"
     },
     "arg_sweep_thresholds": {
-      "help": "Limite de varredura personalizado em ETH inteiros ({min} a {max}) de cada validador, em ordem, separados por vírgulas ou espaços; 0 ou none não define limite. Um único valor vale para todo validador que se registra. A cadeia também exige um limite de no mínimo o saldo efetivo do validador, o que esta ferramenta offline não consegue verificar.",
+      "help": "Limite de varredura personalizado em ETH inteiros ({min} a {max}) de cada validador, em ordem, separados por vírgulas ou espaços; 0 ou none não define limite. Um único valor vale para todo validador que se registra. Na transição, um limite abaixo do saldo efetivo do validador é elevado a esse saldo.",
       "prompt": "Informe um limite de varredura personalizado em ETH para cada validador, separados por vírgulas, ou um para todos (none para nenhum)"
     },
     "arg_consolidation_targets": {

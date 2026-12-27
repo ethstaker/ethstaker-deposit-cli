@@ -13,9 +13,9 @@ The command works in one of two modes:
 
 In both modes, a validator's VRF tree is then built, which takes minutes for a full tree on the CPU (one per performance core, with a time remaining) or seconds on a GPU with `--use-gpu`.
 
-The command does not connect to a node or broadcast transactions. Submit the generated `calldata` online from the validator's withdrawal address (the validator must have `0x01` or `0x02` execution withdrawal credentials; a `0x00` validator first needs a BLS-to-execution change) or the builder's execution address (`0xb0`). A registration does not switch a `0x01` validator to compounding `0x02`: that is a separate [EIP-7251](https://eips.ethereum.org/EIPS/eip-7251) consolidation request into itself, and a sweep threshold only takes effect for a `0x02` validator.
+The command does not connect to a node or broadcast transactions. Submit the generated `calldata` online from the validator's withdrawal address (the validator must have `0x01` or `0x02` execution withdrawal credentials; a `0x00` validator first needs a BLS-to-execution change) or the builder's execution address (`0xb0`). A registration does not switch a `0x01` validator to compounding `0x02`: that is a separate [EIP-7251](https://eips.ethereum.org/EIPS/eip-7251) consolidation request into itself. A sweep threshold takes effect at the post-quantum switchover, for `0x01` and `0x02` validators alike.
 
-The calldata follows the `hegota-devnet-2` version of EIP-8483, which is still a draft: [EIPs#12998](https://github.com/ethereum/EIPs/pull/12998). The contracts of `hegota-devnet-1` reject its registrations, and registrations made by an earlier build of this tool are rejected on `hegota-devnet-2`: make new ones, with new keys if the old ones are already imported into a validator client or signer.
+The calldata follows the `hegota-devnet-2` version of [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483). The contracts of `hegota-devnet-1` reject its registrations, and registrations made by an earlier build of this tool are rejected on `hegota-devnet-2`: make new ones, with new keys if the old ones are already imported into a validator client or signer.
 
 Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS (`arm64`), and Windows (`amd64`, `arm64`).
 
@@ -27,7 +27,7 @@ Requires `py-lean-pq`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS
 - `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching `m/12381/3600/<index>/0/0` BLS pubkeys are too, unless `--bls_pubkeys` or `--from_json` is given. In that case any valid mnemonic can be used and an option to generate a new mnemonic will be given.
 - `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from `--mnemonic` (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey.
 - `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived.
-- `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `8192`, comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. The chain also requires a threshold of at least the validator's effective balance; the command works offline and cannot check this.
+- `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `8192`, comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. At the switchover, a threshold below the validator's effective balance is raised to that balance.
 - `--consolidation_targets` (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. `none`, `self` (any case) or the validator's own public key means the validator registers its PQ key. A single value applies to every validator: with `--num_keys 10 --consolidation_targets <pubkey of index 0>`, index `0` registers and indices `1` to `9` consolidate into it; give index `0` a sweep threshold of at least `320` to hold them, see [Consolidation capacity](#consolidation-capacity).
 - `--devnet_leanxmss_leaves`: devnet-only option (requires `--devnet_chain_setting`, rejected on built-in chains) that builds pruned XMSS and VRF trees over leaves `0` to `N - 1`, with `N` a power of two, in seconds instead of hours.
 - `--use-gpu`: hashes full leanXMSS keys (in build mode, in minutes per key instead of hours) and full validator VRF trees (in both build and reuse modes, in seconds per tree instead of minutes) on the GPU. See [leanXMSS keystores](leanxmss_keystores.md#gpu-keygen).
@@ -85,7 +85,7 @@ The command refuses a file when:
 - a `consolidation_target` is the `pubkey` of an entry that itself consolidates: that target never registers, so the consolidation would be ignored;
 - `--bls_pubkeys`, `--num_keys`, `--sweep_thresholds` or `--consolidation_targets` is also given, or `--role` names a different role.
 
-A sweep threshold must also be at least the validator's effective balance. The chain enforces this; the command works offline and cannot check it.
+A sweep threshold below the validator's effective balance is not an error: it is raised to that balance at the switchover.
 
 ### Indices
 
@@ -195,17 +195,19 @@ Generate pruned registration calldata on a devnet:
 
 To sign again with the keystores this wrote, without building them again, add `--pq_keystores_folder validator_keys`: only while the keys are not yet imported into a validator client. Once a key is imported, never sign with this command again; see [the only safeguard](signing_protection_file.md#the-only-safeguard).
 
-Then submit each `calldata` online to the EIP-8483 contract for its role, registrations first. These are the `hegota-devnet-2` addresses; they change whenever the contracts do, so check them against [EIPs#12998](https://github.com/ethereum/EIPs/pull/12998):
+Then submit each `calldata` online to the EIP-8483 contract for its role, registrations first. These are the addresses proposed in [sys-asm#3](https://github.com/jsign/sys-asm/pull/3), which is not merged yet; [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) still lists the earlier ones. They change whenever the contracts do, so check which ones your network uses:
 
-- Validators, registrations and consolidations: `0x49712d0f0EB49256e45299F9b50F1Df6080A8483`
-- Builders: `0x6314E499445033fc9Cd5facdde35275e550B8483`
+- Validators, registrations and consolidations: `0x000001a33C69b7a862d04dE1Aa608baE300A8483`
+- Builders: `0x00000e25DcB8c1C92fF782F917E29E28C00B8483`
 
 These addresses are the same on every network. Check that the contract is deployed first: `cast code --rpc-url "$RPC_URL" "$CONTRACT"` must not print `0x`. A transaction to an address without code can succeed without registering anything.
 
 There is no fee besides gas. Send no ETH with the call: the contract reverts if you do.
 
+Before you send, check that the validator or builder is in the beacon state; a validator whose deposit is still pending is not. The consensus layer ignores a request for a public key it does not know: the transaction still succeeds and emits its log, but the request is not retried, and you have to send it again later. Afterwards, verify on the consensus layer that the registration was recorded: a successful transaction does not prove it.
+
 ```sh
-CONTRACT=0x49712d0f0EB49256e45299F9b50F1Df6080A8483
+CONTRACT=0x000001a33C69b7a862d04dE1Aa608baE300A8483
 cast code --rpc-url "$RPC_URL" "$CONTRACT"
 CALLDATA=$(jq -r '.[0].calldata' pq_registrations/pq_registration_data-*.json)
 cast send --rpc-url "$RPC_URL" --private-key "$WITHDRAWAL_KEY" "$CONTRACT" "$CALLDATA"

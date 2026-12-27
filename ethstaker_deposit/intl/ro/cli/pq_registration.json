@@ -37,7 +37,7 @@
       "prompt": "Câte înregistrări PQ vrei să generezi?"
     },
     "arg_sweep_thresholds": {
-      "help": "Pragul de sweep personalizat în ETH întregi ({min} - {max}) al fiecărui validator, în ordine, separate prin virgule sau spații; 0 sau none nu setează niciun prag. O singură valoare se aplică fiecărui validator care se înregistrează. Lanțul cere de asemenea un prag de cel puțin soldul efectiv al validatorului, lucru pe care acest instrument offline nu îl poate verifica.",
+      "help": "Pragul de sweep personalizat în ETH întregi ({min} - {max}) al fiecărui validator, în ordine, separate prin virgule sau spații; 0 sau none nu setează niciun prag. O singură valoare se aplică fiecărui validator care se înregistrează. La trecere, un prag sub soldul efectiv al validatorului este ridicat la acel sold.",
       "prompt": "Introdu un prag de sweep personalizat în ETH pentru fiecare validator, separate prin virgule, sau unul pentru toți (none pentru niciunul)"
     },
     "arg_consolidation_targets": {
