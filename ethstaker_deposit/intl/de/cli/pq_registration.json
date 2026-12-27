@@ -37,7 +37,7 @@
       "prompt": "Wie viele PQ-Registrierungen möchten Sie erzeugen?"
     },
     "arg_sweep_thresholds": {
-      "help": "Benutzerdefinierter Sweep-Schwellenwert in ganzen ETH ({min} bis {max}) für jeden Validator, in Reihenfolge, durch Kommas oder Leerzeichen getrennt; 0 oder none setzt keinen Schwellenwert. Ein einzelner Wert gilt für jeden sich registrierenden Validator. Die Chain verlangt außerdem einen Schwellenwert von mindestens dem effektiven Guthaben des Validators, was dieses Offline-Tool nicht prüfen kann.",
+      "help": "Benutzerdefinierter Sweep-Schwellenwert in ganzen ETH ({min} bis {max}) für jeden Validator, in Reihenfolge, durch Kommas oder Leerzeichen getrennt; 0 oder none setzt keinen Schwellenwert. Ein einzelner Wert gilt für jeden sich registrierenden Validator. Beim Umstieg wird ein Schwellenwert unter dem effektiven Guthaben des Validators auf dieses Guthaben angehoben.",
       "prompt": "Geben Sie für jeden Validator einen benutzerdefinierten Sweep-Schwellenwert in ETH ein, durch Kommas getrennt, oder einen für alle (none für keinen)"
     },
     "arg_consolidation_targets": {

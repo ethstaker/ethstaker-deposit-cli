@@ -37,7 +37,7 @@
       "prompt": "Combien d'enregistrements PQ souhaitez-vous générer ?"
     },
     "arg_sweep_thresholds": {
-      "help": "Seuil de balayage personnalisé en ETH entiers ({min} à {max}) de chaque validateur, dans l'ordre, séparés par des virgules ou des espaces ; 0 ou none ne fixe aucun seuil. Une seule valeur s'applique à chaque validateur qui s'enregistre. La chaîne exige aussi un seuil au moins égal au solde effectif du validateur, ce que cet outil hors ligne ne peut pas vérifier.",
+      "help": "Seuil de balayage personnalisé en ETH entiers ({min} à {max}) de chaque validateur, dans l'ordre, séparés par des virgules ou des espaces ; 0 ou none ne fixe aucun seuil. Une seule valeur s'applique à chaque validateur qui s'enregistre. Lors de la bascule, un seuil inférieur au solde effectif du validateur est relevé à ce solde.",
       "prompt": "Saisissez un seuil de balayage personnalisé en ETH pour chaque validateur, séparés par des virgules, ou un pour tous (none pour aucun)"
     },
     "arg_consolidation_targets": {

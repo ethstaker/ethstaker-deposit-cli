@@ -37,7 +37,7 @@
       "prompt": "Kaç adet PQ kaydı oluşturmak istiyorsunuz?"
     },
     "arg_sweep_thresholds": {
-      "help": "Her doğrulayıcının tam ETH cinsinden ({min} ile {max} arası) özel süpürme eşiği, sırayla, virgül veya boşlukla ayrılmış; 0 veya none eşik ayarlamaz. Tek bir değer kayıt olan her doğrulayıcıya uygulanır. Zincir ayrıca eşiğin en az doğrulayıcının efektif bakiyesi kadar olmasını gerektirir; bu çevrimdışı araç bunu denetleyemez.",
+      "help": "Her doğrulayıcının tam ETH cinsinden ({min} ile {max} arası) özel süpürme eşiği, sırayla, virgül veya boşlukla ayrılmış; 0 veya none eşik ayarlamaz. Tek bir değer kayıt olan her doğrulayıcıya uygulanır. Geçişte, doğrulayıcının efektif bakiyesinin altındaki bir eşik o bakiyeye yükseltilir.",
       "prompt": "Her doğrulayıcı için ETH cinsinden özel süpürme eşiğini virgülle ayırarak veya hepsi için bir tane girin (yoksa none)"
     },
     "arg_consolidation_targets": {
