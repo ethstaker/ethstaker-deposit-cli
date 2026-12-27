@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "BIP-39 anımsatma ifadesi. ERC-8517 PQ tohumları her zaman bundan türetilir; --bls_pubkeys veya --from_json verilmediyse BLS açık anahtarları da. Verildiyse herhangi bir anımsatma ifadesi olabilir ve --pq_keystores_folder olmadan etkileşimli bir çalıştırma yeni bir tane oluşturmayı önerir.",
-      "prompt": "Lütfen anımsatma ifadenizi boşluklarla (\" \") ayırarak girin"
+      "prompt": "Lütfen anımsatma ifadenizi boşluklarla (\" \") ayırarak girin",
+      "confirm": "Onaylamak için anımsatma ifadenizi tekrar girin",
+      "mismatch": "Girdiğiniz iki anımsatma ifadesi eşleşmiyor. Lütfen anımsatma ifadenizi yeniden girin."
     },
     "arg_mnemonic_password": {
       "help": "İsteğe bağlı BIP-39 anımsatma geçiş ifadesi (keystore parolası değildir)."
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "Etkileşimsiz modda --mnemonic gereklidir.",
     "err_missing_keystore_password": "Bir doğrulayıcı veya builder kaydolduğunda etkileşimsiz modda --keystore_password gereklidir.",
     "err_invalid_mnemonic_source": "Lütfen existing veya new olarak yanıtlayın.",
+    "msg_new_mnemonic_hint": "BLS açık anahtarları bu anımsatma ifadesinden türetilir, bu yüzden doğrulayıcılarınızın veya builder'larınızın ifadesi olmalıdır. Bunun yerine PQ anahtarları için yeni bir anımsatma ifadesi oluşturmak isterseniz şimdi durun ve BLS açık anahtarlarını --bls_pubkeys veya --from_json ile verin.",
     "msg_new_mnemonic_presentation": "Bu, yeni anımsatma ifadenizdir (tohum ifadesi). Bu kayıtların kuantum sonrası anahtarları bundan türetilir, doğrulayıcılarınızın BLS anahtarları değil. Bir yere not alın ve güvenli bir şekilde saklayın: anahtar depolarını kaybederseniz bu anahtarları yeniden oluşturmak için buna ihtiyacınız olacak.",
     "err_verify_registration": "Oluşturulan pq_registration_data-*.json dosyası doğrulanamadı.",
     "msg_registration_creation": "PQ kayıtlarınız imzalanıyor:\t",

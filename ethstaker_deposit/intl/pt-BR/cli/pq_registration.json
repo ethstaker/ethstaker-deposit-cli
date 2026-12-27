@@ -20,7 +20,9 @@
     },
     "arg_mnemonic": {
       "help": "Mnemônico BIP-39. As seeds PQ ERC-8517 são sempre derivadas dele, assim como as chaves públicas BLS, a menos que --bls_pubkeys ou --from_json seja fornecido. Nesse caso, pode ser qualquer mnemônico, e uma execução interativa sem --pq_keystores_folder oferece gerar um novo.",
-      "prompt": "Digite seu mnemônico separado por espaços (\" \")"
+      "prompt": "Digite seu mnemônico separado por espaços (\" \")",
+      "confirm": "Repita seu mnemônico para confirmação",
+      "mismatch": "Os dois mnemônicos digitados não coincidem. Digite seu mnemônico novamente."
     },
     "arg_mnemonic_password": {
       "help": "Frase secreta opcional do mnemônico BIP-39 (não é a senha do keystore)."
@@ -72,6 +74,7 @@
     "err_missing_mnemonic": "--mnemonic é obrigatório no modo não interativo.",
     "err_missing_keystore_password": "--keystore_password é obrigatório no modo não interativo quando um validador ou builder se registra.",
     "err_invalid_mnemonic_source": "Por favor, responda existing ou new.",
+    "msg_new_mnemonic_hint": "As chaves públicas BLS são derivadas deste mnemônico, então ele deve ser o dos seus validadores ou builders. Para gerar um novo mnemônico para as chaves PQ, pare agora e forneça as chaves públicas BLS com --bls_pubkeys ou --from_json.",
     "msg_new_mnemonic_presentation": "Este é o seu novo mnemônico (frase semente). Dele derivam as chaves pós-quânticas destes registros, não as chaves BLS dos seus validadores. Anote-o e armazene-o de maneira segura: você precisará dele para gerar estas chaves de novo se perder os keystores delas.",
     "err_verify_registration": "Falha ao verificar o arquivo pq_registration_data-*.json gerado.",
     "msg_registration_creation": "Assinando seus registros PQ:\t",

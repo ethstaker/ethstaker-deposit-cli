@@ -629,8 +629,20 @@ def pq_registration(
             )
             if source == 'new':
                 return _new_pq_mnemonic(mnemonic_language), ''  # no passphrase, as new-mnemonic
-        raw_mnemonic = click.prompt(load_text(['arg_mnemonic', 'prompt'], func=FUNC_NAME))
-        return validate_mnemonic(mnemonic=raw_mnemonic, language=mnemonic_language), mnemonic_password
+        elif pq_keystores_folder is None:
+            click.echo(load_text(['msg_new_mnemonic_hint'], func=FUNC_NAME))
+
+        def confirmed_mnemonic(value: str) -> str:
+            entered = validate_mnemonic(mnemonic=value, language=mnemonic_language)
+            # A typo can pass the mnemonic's checksum. Existing keystores are checked against the mnemonic instead
+            if pq_keystores_folder is None:
+                repeated = click.prompt(load_text(['arg_mnemonic', 'confirm'], func=FUNC_NAME))
+                if validate_mnemonic(mnemonic=repeated, language=mnemonic_language) != entered:
+                    raise ValidationError(load_text(['arg_mnemonic', 'mismatch'], func=FUNC_NAME))
+            return entered
+
+        return (_prompt_until_valid(load_text(['arg_mnemonic', 'prompt'], func=FUNC_NAME), confirmed_mnemonic),
+                mnemonic_password)
 
     def credentials_for(indices: list[int], registering: bool) -> list[Credential]:
         if not indices:  # a run of consolidations only needs no mnemonic
