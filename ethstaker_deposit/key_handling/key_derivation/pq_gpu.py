@@ -1,10 +1,10 @@
 """
-Full leanXMSS keys and validator VRF trees hashed on a GPU, with samples of each job cross-checked by leanVM.
+Full leanXMSS keys and validator VRF trees hashed on a GPU, with samples of each job cross-checked by eth-xmss-vrf.
 
 The kernel in gpu_kernel/ is ethpandaops/eth2-val-tools' (MIT, see gpu_kernel/LICENSE): CUDA loads its committed
 fatbin, Metal and OpenCL compile its sources. For leanXMSS, the device hashes the 2^22 nodes of level 10 of the tree,
 the tree cache, in jobs of 4096; for VRF, it hashes the 2^18 nodes of level 14 in jobs of 16384, each
-hashed twice. leanVM checks samples of every job, the levels above it and the final root; see leanxmss_key_gpu and
+hashed twice. eth-xmss-vrf checks samples of every job, the levels above it and the final root; see leanxmss_key_gpu and
 vrf_root_gpu.
 
 Ref: https://github.com/ethpandaops/eth2-val-tools/tree/9886d067da5216740b0d776cab9d8e344360435e/internal/gpu, the
@@ -46,7 +46,7 @@ NODE_BUFFER_SIZE = 8 * NODE_LANES
 VRF_NODE_SIZE = 40  # a VRF node: 40 bytes in 5 little-endian u64 lanes, no padding
 VRF_SUBTREE_HEIGHT = 10  # PQVRF_BATCH_LOG in vrf.h and SUBH in metal/vrf.metal
 VRF_NODE_LEVEL = 14  # level returned by the device: 4 reduce steps above subtree_root
-VRF_CACHE_LEVEL = 16  # py-lean-pq's VrfKey cache level for a full tree
+VRF_CACHE_LEVEL = 16  # eth-xmss-vrf's VrfSecretKey cache level for a full tree
 VRF_REDUCE_LEVELS = VRF_NODE_LEVEL - VRF_SUBTREE_HEIGHT
 VRF_LAYER_NODES = 2**(LEANXMSS_TREE_HEIGHT - VRF_NODE_LEVEL)
 VRF_JOB_NODES = 2**14  # 2^28 leaves per job, 16 jobs per full VRF tree
@@ -782,11 +782,14 @@ class MetalDevice(_Locked):
                     self._nodes, self._size = None, 0
                 self._nodes, self._size = self._buffer(size), size
             ctypes.memmove(self._send(self._key, 'contents'), key, len(key))
-            commands = self._command_buffer()
             first_leaf, leaves = first << CACHE_LEVEL, count << CACHE_LEVEL
             for base in range(0, leaves, PART_LEAVES):
+                # A command buffer each: the watchdog times the whole buffer, not each dispatch in it
+                commands = self._command_buffer()
                 self._encode(commands, self._leaves, min(PART_LEAVES, leaves - base),
                              [(self._key, 0), (self._nodes, 0)], [base, first_leaf])
+                self._run_commands(commands)
+            commands = self._command_buffer()
             for level in range(1, CACHE_LEVEL + 1):
                 self._encode(commands, self._reduce, leaves >> level,
                              [(self._key, 0), (self._nodes, offsets[level - 1] * NODE_BUFFER_SIZE),
@@ -931,13 +934,13 @@ def _signed_node(pubkey: bytes, message: bytes, signature: bytes) -> bytes:
 
 class _ThrowawayKey:
     '''
-    A full leanXMSS key of a random seed, used for nothing else, whose nodes leanVM hashes at any index of level 10.
-    leanVM only builds keys pruned to the first leaves, and must not sign with a key being built, whose leaves would
-    then be used. So it loads this one from a made-up tree cache, all zeros: a signature holds nothing of the cache
-    below level 10, only what leanVM hashes from the seed.
+    A full leanXMSS key of a random seed, used for nothing else, whose nodes the library hashes at any index of level
+    10. The library only builds keys pruned to the first leaves, and must not sign with a key being built, whose leaves
+    would then be used. So it loads this one from a made-up tree cache, all zeros: a signature holds nothing of the
+    cache below level 10, only what the library hashes from the seed.
     '''
     def __init__(self) -> None:
-        from py_lean_pq import XmssSecretKey  # not available on every platform
+        from eth_xmss_vrf import XmssSecretKey  # not available on every platform
 
         seed, cache = secrets.token_bytes(32), bytes(LAYER_NODES * LEANXMSS_NODE_SIZE)
         param = xmss_param(seed)
@@ -963,9 +966,9 @@ def _throwaway_key() -> _ThrowawayKey:
 def _cross_check(device: Device, key: bytes, first: int, nodes: bytes) -> None:
     '''
     Check three nodes of the job of nodes `first` on, the first, the last and one the nodes pick, as eth2-val-tools
-    does, but against leanVM. leanVM cannot hash one node of the key being built. So the device hashes each node again
-    on its own, which must give the job's node, and hashes the node at the same index of a throwaway key, which must
-    give leanVM's.
+    does, but against eth-xmss-vrf, which cannot hash one node of the key being built. So the device hashes each node
+    again on its own, which must give the job's node, and hashes the node at the same index of a throwaway key, which
+    must give eth-xmss-vrf's.
     '''
     throwaway = _throwaway_key()
     count = len(nodes) // LEANXMSS_NODE_SIZE
@@ -975,8 +978,8 @@ def _cross_check(device: Device, key: bytes, first: int, nodes: bytes) -> None:
         if _strip(device.nodes(key, index, 1)) != node:
             raise GpuError(f'{device.name} hashed node {index} of level {CACHE_LEVEL} differently alone than in a job')
         if _strip(device.nodes(throwaway.kernel_key, index, 1)) != throwaway.node(index):
-            raise GpuError(f'{device.name} and leanVM hash node {index} of level {CACHE_LEVEL} of a throwaway key '
-                           'differently')
+            raise GpuError(f'{device.name} and eth-xmss-vrf hash node {index} of level {CACHE_LEVEL} of a throwaway '
+                           'key differently')
 
 
 def _parents(param: bytes, height: int, level: list[bytes]) -> list[bytes]:
@@ -986,7 +989,8 @@ def _parents(param: bytes, height: int, level: list[bytes]) -> list[bytes]:
 
 def tree_root(param: bytes, nodes: bytes) -> bytes:
     '''
-    The root of the tree above the 2^22 nodes of level 10, hashed on the CPU. leanVM checks it: see leanxmss_key_gpu.
+    The root of the tree above the 2^22 nodes of level 10, hashed on the CPU. The library checks it: see
+    leanxmss_key_gpu.
     '''
     level = [nodes[i:i + LEANXMSS_NODE_SIZE] for i in range(0, len(nodes), LEANXMSS_NODE_SIZE)]
     for height in range(CACHE_LEVEL + 1, LEANXMSS_TREE_HEIGHT + 1):
@@ -1019,11 +1023,11 @@ def leanxmss_key_gpu(account_seed: bytes, device: Device,
                      progress: Callable[[int], None] | None = None) -> tuple[bytes, bytes]:
     '''
     The leanXMSS public key of an ERC-8517 account seed and its ERC-8519 tree cache, as leanxmss_key gives them, with
-    the 2^22 nodes of the cache hashed on `device`, which takes minutes. Each job is cross-checked against leanVM
-    (_cross_check); at the end leanVM loads the key from the cache, which checks that the nodes give the root of the
-    public key. `progress` is called with the number of nodes after each job.
+    the 2^22 nodes of the cache hashed on `device`, which takes minutes. Each job is cross-checked against eth-xmss-vrf
+    (_cross_check); at the end the library loads the key from the cache, which checks that the nodes give the root of
+    the public key. `progress` is called with the number of nodes after each job.
     '''
-    from py_lean_pq import XmssSecretKey  # not available on every platform
+    from eth_xmss_vrf import XmssSecretKey  # not available on every platform
 
     xmss_seed = derive_xmss_seed(account_seed)
     param = xmss_param(xmss_seed)
@@ -1040,7 +1044,7 @@ def leanxmss_key_gpu(account_seed: bytes, device: Device,
     try:
         XmssSecretKey.from_cache_bytes(xmss_seed, pubkey, library_cache)
     except ValueError as e:
-        raise GpuError(f'leanVM refuses the key hashed on {device.name}: {e}') from e
+        raise GpuError(f'eth-xmss-vrf refuses the key hashed on {device.name}: {e}') from e
     return pubkey, tree_cache_from_library(library_cache)
 
 
@@ -1049,16 +1053,16 @@ def _vrf_parents(level: list[bytes]) -> list[bytes]:
             for j in range(len(level) // 2)]
 
 
-def _leanvm_vrf_node(vrf_seed: bytes, index: int) -> bytes:
+def _library_vrf_node(vrf_seed: bytes, index: int) -> bytes:
     '''
-    Node `index` of level VRF_NODE_LEVEL of the VRF tree of `vrf_seed`, built by leanVM on the CPU from the key
+    Node `index` of level VRF_NODE_LEVEL of the VRF tree of `vrf_seed`, built by eth-xmss-vrf on the CPU from the key
     pruned to that node's leaves. Unlike leanXMSS, VRF hashes carry no range-dependent public parameter, so a pruned
     key's subtree root equals the full tree's node directly.
     '''
-    from py_lean_pq import VrfKey  # not available on every platform
+    from eth_xmss_vrf import VrfSecretKey  # not available on every platform
 
     low, high = index << VRF_NODE_LEVEL, ((index + 1) << VRF_NODE_LEVEL) - 1
-    cache = bytes(VrfKey.from_seed_pruned(vrf_seed, low, high).cache_to_bytes())[len(_FULL_KEY_LEAVES):]
+    cache = bytes(VrfSecretKey.from_seed(vrf_seed, low, high).cache_to_bytes())[len(_FULL_KEY_LEAVES):]
     level = [cache[i:i + VRF_NODE_SIZE] for i in range(0, len(cache), VRF_NODE_SIZE)]
     while len(level) > 1:
         level = _vrf_parents(level)
@@ -1070,7 +1074,7 @@ def _vrf_cross_check(device: Device, vrf_seed: bytes, pre: bytes, first: int, no
     '''
     Check VRF nodes of the job of nodes `first` on: the first, the last, and one output-selected node from every
     dispatched part (VRF_PART_NODES each). Each sampled node is hashed again on its own by `device` and compared
-    against leanVM on the CPU.
+    against eth-xmss-vrf on the CPU.
     '''
     if not nodes or len(nodes) % VRF_NODE_SIZE != 0:
         raise GpuError(f'{device.name} returned {len(nodes)} VRF bytes, not a positive multiple of {VRF_NODE_SIZE}')
@@ -1088,14 +1092,15 @@ def _vrf_cross_check(device: Device, vrf_seed: bytes, pre: bytes, first: int, no
         if device.vrf_nodes(pre, index, 1) != node:
             raise GpuError(f'{device.name} hashed VRF node {index} of level {VRF_NODE_LEVEL} differently alone than in '
                            'a job')
-        if _leanvm_vrf_node(vrf_seed, index) != node:
-            raise GpuError(f'{device.name} and leanVM hash VRF node {index} of level {VRF_NODE_LEVEL} differently')
+        if _library_vrf_node(vrf_seed, index) != node:
+            raise GpuError(f'{device.name} and eth-xmss-vrf hash VRF node {index} of level {VRF_NODE_LEVEL} '
+                           'differently')
 
 
 def _vrf_job(device: Device, vrf_seed: bytes, pre: bytes, first: int) -> bytes:
     '''
     The VRF nodes of the job of nodes `first` on, hashed twice by `device`: a random fault in any node makes the two
-    differ. A fault that repeats is left to the leanVM samples (_vrf_cross_check).
+    differ. A fault that repeats is left to the eth-xmss-vrf samples (_vrf_cross_check).
     '''
     nodes = device.vrf_nodes(pre, first, VRF_JOB_NODES)
     _vrf_cross_check(device, vrf_seed, pre, first, nodes, VRF_JOB_NODES)
@@ -1118,7 +1123,8 @@ def _vrf_root_and_cache(nodes: bytes) -> tuple[bytes, bytes]:
 
 def vrf_tree_root(nodes: bytes) -> bytes:
     '''
-    The root of the VRF tree above the 2^18 nodes of level 14, hashed on the CPU. leanVM checks it: see vrf_root_gpu.
+    The root of the VRF tree above the 2^18 nodes of level 14, hashed on the CPU. The library checks it: see
+    vrf_root_gpu.
     '''
     return _vrf_root_and_cache(nodes)[0]
 
@@ -1144,12 +1150,12 @@ def vrf_root_gpu(account_seed: bytes, device: Device,
                  progress: Callable[[int], None] | None = None) -> bytes:
     '''
     The 40-byte VRF root of an ERC-8517 account seed, as vrf_root gives it, with the 2^18 nodes of level 14 hashed on
-    `device`. Each job is hashed twice, and every dispatched part of it is sampled and cross-checked against leanVM
-    (_vrf_job); at the end leanVM loads the VRF key from its level-16 cache, checking the root and cache boundary nodes
-    against the seed.
+    `device`. Each job is hashed twice, and every dispatched part of it is sampled and cross-checked against the library
+    (_vrf_job); at the end the library loads the VRF key from its level-16 cache, checking the root and cache boundary
+    nodes against the seed.
     `progress` is called with the number of nodes as jobs complete, holding the final increment until verification ends.
     '''
-    from py_lean_pq import VrfKey  # not available on every platform
+    from eth_xmss_vrf import VrfSecretKey  # not available on every platform
 
     vrf_seed = derive_vrf_seed(account_seed)
     pre = vrf_pre(vrf_seed)
@@ -1162,9 +1168,9 @@ def vrf_root_gpu(account_seed: bytes, device: Device,
     root, cache_nodes = _vrf_root_and_cache(bytes(nodes))
     library_cache = _FULL_KEY_LEAVES + cache_nodes
     try:
-        VrfKey.from_cache_bytes(vrf_seed, root, library_cache)
+        VrfSecretKey.from_cache_bytes(vrf_seed, root, library_cache)
     except ValueError as e:
-        raise GpuError(f'leanVM refuses the VRF tree hashed on {device.name}: {e}') from e
+        raise GpuError(f'eth-xmss-vrf refuses the VRF tree hashed on {device.name}: {e}') from e
     if progress is not None:
         progress(VRF_JOB_NODES)
     return root

@@ -23,7 +23,6 @@ from ethstaker_deposit.key_handling.key_derivation.path import (
     mnemonic_and_path_to_pq_seed,
 )
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
-    LEANXMSS_MULTITHREADED,
     leanxmss_key,
     leanxmss_key_from_cache,
     vrf_root,
@@ -51,7 +50,7 @@ from ethstaker_deposit.utils.constants import (
     LEANXMSS_BASELINE_SECONDS,
     MAX_DEPOSIT_AMOUNT,
 )
-from ethstaker_deposit.utils.cpu import allocate_cpus, lower_priority, physical_cores, pin_to_cpus
+from ethstaker_deposit.utils.cpu import lower_priority
 from ethstaker_deposit.utils.export_data import (
     export_builder_deposit_data_json as export_builder_deposit_data_json_util,
     export_deposit_data_json as export_deposit_data_json_util,
@@ -408,10 +407,9 @@ def _keystore_exporter(kwargs: dict[str, Any]) -> str:
     return credential.save_signing_keystore(**kwargs)
 
 
-def _pin_worker(cpus: 'multiprocessing.queues.Queue[list[int]]') -> None:
+def _init_key_worker() -> None:
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     lower_priority()
-    pin_to_cpus(cpus.get())
 
 
 def _leanxmss_baseline() -> float:
@@ -436,23 +434,20 @@ def format_duration(seconds: float) -> str:
     return load_text(['msg_minutes']).format(minutes=minutes)
 
 
-def _pinned_pool(allocation: list[list[int]]) -> multiprocessing.pool.Pool:
+def _key_pool() -> multiprocessing.pool.Pool:
     '''
-    A Pool of one worker per entry of `allocation`, each pinned to its CPUs. Ctrl-C must stop leanXMSS key builds,
-    which a signal cannot interrupt: a Pool terminates its workers on exit, and they ignore SIGINT.
+    A Pool of one worker, at the lowest priority: eth-xmss-vrf uses every CPU for one key. Ctrl-C must stop leanXMSS
+    key builds, which a signal cannot interrupt: a Pool terminates its worker on exit, and it ignores SIGINT.
     '''
-    cpus: multiprocessing.queues.Queue[list[int]] = multiprocessing.Queue()
-    for key_cpus in allocation:
-        cpus.put(key_cpus)
-    return multiprocessing.Pool(len(allocation), initializer=_pin_worker, initargs=(cpus,))
+    return multiprocessing.Pool(1, initializer=_init_key_worker)
 
 
 def leanxmss_key_seconds(vrf: bool = False) -> float:
     '''
-    The seconds one full leanXMSS key, or with `vrf` one full VRF tree, takes on this machine, on the CPUs a
-    key build gets: a pruned one timed, with a progress bar, and scaled to all 2**32 leaves.
+    The seconds one full leanXMSS key, or with `vrf` one full VRF tree, takes on this machine: a pruned one timed, with
+    a progress bar, on every CPU as run_key_jobs builds them, and scaled to all 2**32 leaves.
     '''
-    with _pinned_pool(allocate_cpus(1, physical_cores()[:1], LEANXMSS_MULTITHREADED)) as pool:
+    with _key_pool() as pool:
         baseline = pool.apply_async(_vrf_baseline if vrf else _leanxmss_baseline)
         # update_min_steps=0: redraw every second, though a step of a full key's bar takes about a minute
         with click.progressbar(length=1000, label=load_text(['msg_leanxmss_baseline']), show_eta=False,
@@ -477,9 +472,9 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
     results in order. Ctrl-C must stop leanXMSS key builds, which take hours and which a signal cannot interrupt: a
     Pool terminates its workers on exit, and they ignore SIGINT so that none dies holding the queue lock.
 
-    With `key_seconds`, for jobs that take hours, runs one job per physical core at a time, each pinned to its core,
-    and shows the time remaining, from `key_seconds` per job, corrected after each round of jobs: py-lean-pq does not
-    report progress. Without, runs a job per CPU and counts the jobs done.
+    With `key_seconds`, for jobs that take hours, runs one job at a time, on every CPU at the lowest priority, and shows
+    the time remaining, from `key_seconds` per job, corrected after each job: eth-xmss-vrf does not report progress.
+    Without, runs a job per CPU and counts the jobs done.
     '''
     if key_seconds is None:
         results: list[Any] = []
@@ -489,28 +484,27 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
                     results.append(result)
                     bar.update(1)
         return results
-    allocation = allocate_cpus(len(executor_kwargs), physical_cores(), LEANXMSS_MULTITHREADED)
-    workers = len(allocation)
-    with _pinned_pool(allocation) as pool:
+    # shortcut: one key at a time; build several at once if eth-xmss-vrf gains a threads parameter
+    with _key_pool() as pool:
         async_results = [pool.apply_async(job, (kwargs,)) for kwargs in executor_kwargs]
-        rounds, rounds_done = -(-len(async_results) // workers), 0
+        num_jobs, jobs_done = len(async_results), 0
         remaining_text, overrun_text = load_text(['msg_time_remaining']), load_text(['msg_time_remaining_overrun'])
         with click.progressbar(length=1000, label=label,
                                show_eta=False, show_percent=True, item_show_func=_show_item,
                                update_min_steps=0) as bar:
             start = time.monotonic()
             # get() raises
-            while len(done := [result.get() for result in async_results if result.ready()]) < len(async_results):
+            while len(done := [result.get() for result in async_results if result.ready()]) < num_jobs:
                 elapsed = time.monotonic() - start
-                if len(done) // workers > rounds_done:  # a round of keys finished: time the others by it
-                    rounds_done = len(done) // workers
-                    key_seconds = elapsed / rounds_done
-                if elapsed >= rounds * key_seconds:  # no estimate left to count down: say so, not "1 min" for hours
+                if len(done) > jobs_done:  # a key finished: time the others by it
+                    jobs_done = len(done)
+                    key_seconds = elapsed / jobs_done
+                if elapsed >= num_jobs * key_seconds:  # no estimate left to count down: say so, not "1 min" for hours
                     remaining = overrun_text
                 else:
-                    remaining = remaining_text.format(time=format_duration(rounds * key_seconds - elapsed))
-                # Never backwards, as when a round took longer than estimated: the time remaining says so
-                bar.update(max(int(min(elapsed / (rounds * key_seconds), 0.99) * 1000) - bar.pos, 0), remaining)
+                    remaining = remaining_text.format(time=format_duration(num_jobs * key_seconds - elapsed))
+                # Never backwards, as when a key took longer than estimated: the time remaining says so
+                bar.update(max(int(min(elapsed / (num_jobs * key_seconds), 0.99) * 1000) - bar.pos, 0), remaining)
                 time.sleep(1)
             bar.update(1000 - bar.pos, '')
     return done

@@ -38,7 +38,7 @@
             "prompt": "devnet 鍵の leanXMSS リーフ数を入力してください"
         },
         "arg_use_gpu": {
-            "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です: NVIDIA GPU では CUDA、Mac では Metal、それ以外では OpenCL を使用します。各ステップは leanVM でクロスチェックされます。限定された devnet 鍵は CPU で生成されます。"
+            "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です: NVIDIA GPU では CUDA、Mac では Metal、それ以外では OpenCL を使用します。各ステップは eth-xmss-vrf でクロスチェックされます。限定された devnet 鍵は CPU で生成されます。"
         }
     },
     "generate_builder_keys": {

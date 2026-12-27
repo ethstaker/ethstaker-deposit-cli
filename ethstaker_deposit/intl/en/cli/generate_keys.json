@@ -44,7 +44,7 @@
       "prompt": "Please enter the number of leanXMSS leaves for devnet keys"
     },
     "arg_use_gpu": {
-      "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU."
+      "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by eth-xmss-vrf. Pruned devnet keys are built on the CPU."
     }
   },
   "generate_keys": {
@@ -55,13 +55,12 @@
     "err_verify_deposit": "Failed to verify the deposit data JSON files."
   },
   "export_leanxmss_keystores": {
-    "msg_unavailable": "\nNo leanXMSS keystores were created: the leanXMSS library (py-lean-pq) is not available on this platform.",
-    "msg_no_avx2": "\nNo leanXMSS keystores were created: the leanXMSS library (py-lean-pq) needs a CPU with AVX2 and PCLMULQDQ support, which this CPU does not have.",
+    "msg_unavailable": "\nNo leanXMSS keystores were created: the leanXMSS library (eth-xmss-vrf) is not available on this platform.",
     "msg_unsupported": "\nNo leanXMSS keystores were created: ERC-8517 needs a chain ID between 1 and 2147483647 and key indices below 2147483648.",
-    "msg_full_keygen": "\nWARNING: Building the leanXMSS public key of each keystore takes hours: about {time} for {num_keys} key(s) on {cores} CPU core(s), using up to about {gb} GB of memory. It cannot be paused or resumed. For a devnet, stop now and use --devnet_leanxmss_leaves instead.",
+    "msg_full_keygen": "\nWARNING: Building the leanXMSS public key of each keystore takes hours: about {time} for {num_keys} key(s), using up to about {gb} GB of memory. It cannot be paused or resumed. For a devnet, stop now and use --devnet_leanxmss_leaves instead.",
     "msg_devnet_keygen": "\nWARNING: Creating DEVNET ONLY leanXMSS keystores. Their keys are pruned and their public keys are not the specification's.",
     "err_verify_keystores": "Failed to verify the leanXMSS keystores.",
-    "msg_gpu_keygen": "\nBuilding the leanXMSS public key of each keystore on {devices} takes about {time} for {num_keys} key(s), one key at a time on each GPU, using up to about {gb} GB of RAM. It cannot be paused or resumed. Every step is cross-checked by leanVM.",
+    "msg_gpu_keygen": "\nBuilding the leanXMSS public key of each keystore on {devices} takes about {time} for {num_keys} key(s), one key at a time on each GPU, using up to about {gb} GB of RAM. It cannot be paused or resumed. Every step is cross-checked by eth-xmss-vrf.",
     "msg_bls_written": "\nYour BLS keystores and deposit data are already written above.",
     "msg_gpu_waiting": "\nWaiting for another run that is using {device} to finish."
   }

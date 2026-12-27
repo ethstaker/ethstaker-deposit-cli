@@ -38,7 +38,7 @@
       "prompt": "Veuillez saisir le nombre de feuilles leanXMSS pour les clés de devnet"
     },
     "arg_use_gpu": {
-      "help": "Calcule les clés leanXMSS complètes sur le GPU, en quelques minutes par clé au lieu de plusieurs heures : CUDA sur un GPU NVIDIA, Metal sur un Mac, sinon OpenCL. Chaque étape est contre-vérifiée par leanVM. Les clés devnet limitées sont générées sur le processeur."
+      "help": "Calcule les clés leanXMSS complètes sur le GPU, en quelques minutes par clé au lieu de plusieurs heures : CUDA sur un GPU NVIDIA, Metal sur un Mac, sinon OpenCL. Chaque étape est contre-vérifiée par eth-xmss-vrf. Les clés devnet limitées sont générées sur le processeur."
     }
   },
   "generate_builder_keys": {

@@ -44,7 +44,7 @@ from ethstaker_deposit.pq_registration import (
     REWARD_APR_PERCENT,
     SWEEP_DAYS,
     _pq_registration_builder,
-    _require_lean_pq,
+    _require_library,
     parse_role,
     pq_consolidation_entry,
     max_consolidated_balance,
@@ -547,7 +547,7 @@ def pq_registration(
     use_gpu: bool,
     **kwargs: Any,
 ) -> None:
-    _require_lean_pq()
+    _require_library()
     validate_pq_registration_setting(chain_setting, devnet_leanxmss_leaves)
     if from_json is not None:
         json_role, json_entries, json_chain_id = from_json
@@ -763,7 +763,7 @@ def pq_registration(
         finally:
             close_devices(gpu_devices)
 
-        # A full validator's VRF tree takes minutes on the CPU: time it as a leanXMSS key is, and run one per core
+        # A full validator's VRF tree takes minutes on the CPU: time it as a leanXMSS key is, and run one at a time
         key_seconds = None
         if role == 'validator' and full_keys and not gpu_devices:
             key_seconds = leanxmss_key_seconds(vrf=True)

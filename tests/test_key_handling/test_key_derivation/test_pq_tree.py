@@ -1,7 +1,5 @@
 import hashlib
 import os
-import sys
-from pathlib import Path
 
 import pytest
 from Crypto.Hash import keccak  # noqa: S413
@@ -18,7 +16,6 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     derive_xmss_seed,
     leanxmss_available,
     leanxmss_key_from_cache,
-    leanxmss_cpu_supported,
     leanxmss_key,
     pruned_b,
     tree_cache_from_library,
@@ -93,7 +90,7 @@ def test_derive_xmss_seed(account_seed: str, xmss_seed: str) -> None:
     assert derive_xmss_seed(bytes.fromhex(account_seed)).hex() == xmss_seed
 
 
-@pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+@pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 def test_leanxmss_key_devnet() -> None:
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     pubkey, cache = leanxmss_key(account_seed, 16)
@@ -155,7 +152,7 @@ def test_tree_cache_to_library_refuses(cache: bytes) -> None:
                     reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
 def test_leanxmss_key_full() -> None:
     # Pubkey and level-16 tree cache of the account seed of ERC-8517 test case 0, from ERC-8519's test vectors
-    # (https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md). py-lean-pq writes level 10, which the ERC does
+    # (https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md). eth-xmss-vrf writes level 10, which the ERC does
     # not give: the level-10 hash is from a py-lean-pq 0.24.0b1 run, and its nodes hash up to the ERC's level 16
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     # Hours on every core, outside the CLI's niced workers: the rest of this pytest session stays at nice 19 too
@@ -163,7 +160,7 @@ def test_leanxmss_key_full() -> None:
     pubkey, cache = leanxmss_key(account_seed)
     assert pubkey.hex() == 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
     assert cache is not None
-    # py-lean-pq 0.26.0 caches level 10: 2^22 nodes
+    # eth-xmss-vrf 0.2.0 caches level 10: 2^22 nodes
     assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + N * 2**22
     # SHA-256 of the binary .treecache file as written, so `sha256sum` on the file gives the same: no text formatting
     assert hashlib.sha256(cache).hexdigest() == '20c760fc9f47220fde99f69c4422012639df049ca4e3a3e67f90efd0a1b3dfa2'
@@ -189,21 +186,6 @@ def tree_cache_up(cache: bytes, pubkey: bytes, level: int) -> bytes:
                             + nodes[2 * j] + nodes[2 * j + 1]).digest()[:N]
                  for j in range(len(nodes) // 2)]
     return bytes([1, level]) + b''.join(nodes)
-
-
-@pytest.mark.skipif(sys.platform == 'win32', reason='Windows asks the OS for AVX2 instead of reading /proc/cpuinfo')
-@pytest.mark.parametrize('machine, flags, supported', [
-    ('x86_64', 'fpu sse2 pclmulqdq avx avx2', True),
-    ('x86_64', 'fpu sse2 pclmulqdq avx', False),
-    ('x86_64', 'fpu sse2 avx avx2', False),
-    ('aarch64', 'fp asimd', True),
-])
-def test_leanxmss_cpu_supported(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
-                                machine: str, flags: str, supported: bool) -> None:
-    monkeypatch.setattr('platform.machine', lambda: machine)
-    cpuinfo = tmp_path / 'cpuinfo'
-    cpuinfo.write_text(f'processor\t: 0\nflags\t\t: {flags}\n')
-    assert leanxmss_cpu_supported(str(cpuinfo)) is supported
 
 
 @pytest.mark.parametrize('account_seed, vrf_seed', [

@@ -34,21 +34,17 @@ def exports(monkeypatch) -> list[bool]:
     '''
     calls: list[bool] = []
     monkeypatch.setattr(generate_keys, 'leanxmss_available', lambda: True)
-    monkeypatch.setattr(generate_keys, 'leanxmss_cpu_supported', lambda: True)
     monkeypatch.setattr(CredentialList, 'export_keystores', lambda self, **kwargs: calls.append(kwargs['pq']) or [])
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, **kwargs: True)
     return calls
 
 
 def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
-    monkeypatch.setattr(generate_keys, 'physical_cores', lambda: [[0, 1], [2, 3]])
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 15 * 3600 + 20 * 60)
     generate_keys.export_leanxmss_keystores(credential_list(3), 'password', 'folder', 0)
     output = capsys.readouterr().out
-    # 3 keys on 2 cores is 2 rounds of the 15 h 20 min this machine measured
-    assert 'about 30 h 40 min for 3 key(s) on 2 CPU core(s)' in output
-    # 2 keys at a time at 0.5 GB each
-    assert 'up to about 1 GB of memory' in output
+    # One at a time: 3 times the 15 h 20 min this machine measured, in the memory of one
+    assert 'about 46 h 0 min for 3 key(s), using up to about 0.5 GB of memory' in output
     assert '--devnet_leanxmss_leaves' in output
     assert exports == [True]
 
@@ -105,14 +101,6 @@ def test_gpu_keygen_reuses_caller_devices_without_closing(monkeypatch, exports) 
     assert not gpus[0].closed
 
 
-def test_full_keygen_warns_cores_used(monkeypatch, capsys, exports) -> None:
-    monkeypatch.setattr(generate_keys, 'physical_cores', lambda: [[0, 1], [2, 3], [4, 5], [6, 7]])
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 15 * 3600 + 20 * 60)
-    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
-    # One key builds on one core, whatever the others do
-    assert 'about 15 h 20 min for 1 key(s) on 1 CPU core(s)' in capsys.readouterr().out
-
-
 def test_devnet_keygen_warns_devnet_only(capsys, exports) -> None:
     generate_keys.export_leanxmss_keystores(credential_list(1, devnet_leanxmss_leaves=16), 'password', 'folder', 0)
     output = capsys.readouterr().out
@@ -136,16 +124,7 @@ def test_devnet_without_genesis_validators_root_is_refused(exports) -> None:
 def test_unavailable_library_skips(monkeypatch, capsys, exports) -> None:
     monkeypatch.setattr(generate_keys, 'leanxmss_available', lambda: False)
     generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
-    assert 'py-lean-pq' in capsys.readouterr().out
-    assert exports == []
-
-
-def test_cpu_without_avx2_skips(monkeypatch, capsys, exports) -> None:
-    monkeypatch.setattr(generate_keys, 'leanxmss_cpu_supported', lambda: False)
-    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
-    output = capsys.readouterr().out
-    assert 'AVX2' in output
-    assert 'takes hours' not in output
+    assert 'eth-xmss-vrf' in capsys.readouterr().out
     assert exports == []
 
 
@@ -163,18 +142,15 @@ def test_format_duration_rounds_up(seconds, expected) -> None:
     assert credentials_module.format_duration(seconds) == expected
 
 
-def test_run_key_jobs_one_key_per_core(monkeypatch) -> None:
-    # Threads stand in for the pinned processes, which would not see these patches
+def test_run_key_jobs_one_key_at_a_time(monkeypatch) -> None:
+    # Threads stand in for the worker processes, which would not see these patches
     pools = []
 
     def pool(workers=None, initializer=None, initargs=()):
         pools.append(workers)
         return ThreadPool(workers, initializer, initargs)
-    pinned: list[list[int]] = []
     monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', pool)
     monkeypatch.setattr(credentials_module.signal, 'signal', lambda *args: None)  # main thread only
-    monkeypatch.setattr(credentials_module, 'physical_cores', lambda: [[0, 1], [2, 3], [4, 5]])
-    monkeypatch.setattr(credentials_module, 'pin_to_cpus', pinned.append)
     lowered: list[None] = []
     monkeypatch.setattr(credentials_module, 'lower_priority', lambda: lowered.append(None))
     monkeypatch.setattr(credentials_module, '_leanxmss_baseline', lambda: 0.001)
@@ -185,22 +161,14 @@ def test_run_key_jobs_one_key_per_core(monkeypatch) -> None:
 
     assert credentials_module.run_key_jobs(job, [{'index': i} for i in range(5)], 'label', 60) == [
         f'keystore-{i}' for i in range(5)]
-    assert pools == [3] and sorted(pinned) == [[0], [2], [4]] and len(lowered) == 3
+    assert pools == [1] and len(lowered) == 1
 
-    pinned.clear()
-    assert credentials_module.run_key_jobs(job, [{'index': 0}], 'label', 60) == ['keystore-0']
-    assert pools == [3, 1] and pinned == [[0]]
-
-    # The baseline runs on one thread of the first core, scaled from its 2^22 leaves to 2^32
-    pinned.clear()
+    # The baseline runs as the builds do, scaled from its 2^22 leaves to 2^32
     assert credentials_module.leanxmss_key_seconds() == pytest.approx(0.001 * 1024)
-    assert pools == [3, 1, 1] and pinned == [[0]]
-    pinned.clear()
     assert credentials_module.leanxmss_key_seconds(vrf=True) == pytest.approx(0.002 * 1024)
-    assert pools == [3, 1, 1, 1] and pinned == [[0]] and len(lowered) == 6
+    assert pools == [1, 1, 1] and len(lowered) == 3
 
-    # Without a time per job, jobs are counted, not pinned
-    pinned.clear()
+    # Without a time per job, a job per CPU
     assert credentials_module.run_key_jobs(job, [{'index': i} for i in range(3)], 'label') == [
         f'keystore-{i}' for i in range(3)]
-    assert pools == [3, 1, 1, 1, None] and pinned == []
+    assert pools == [1, 1, 1, None] and len(lowered) == 3

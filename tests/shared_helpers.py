@@ -45,7 +45,7 @@ def assert_leanxmss_keystores(folder_path: str, mnemonic: str, password: str, ex
     _, _, files = next(os.walk(folder_path))
     keystore_files = [os.path.join(folder_path, f)
                       for f in sorted(files) if f.startswith('keystore-m_5326_') and f.endswith('.json')]
-    if not leanxmss_available():  # no py-lean-pq wheels for this platform
+    if not leanxmss_available():  # no eth-xmss-vrf wheels for this platform
         assert keystore_files == []
         return
     keystores = [LeanXmssKeystore.from_file(f) for f in keystore_files]

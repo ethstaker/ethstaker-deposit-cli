@@ -38,7 +38,7 @@
       "prompt": "Bitte geben Sie die Anzahl der leanXMSS-Blätter für Devnet-Schlüssel ein"
     },
     "arg_use_gpu": {
-      "help": "Berechnet vollständige leanXMSS-Schlüssel auf der GPU, in Minuten pro Schlüssel statt Stunden: CUDA auf einer NVIDIA-GPU, Metal auf einem Mac, sonst OpenCL. Jeder Schritt wird von leanVM gegengeprüft. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
+      "help": "Berechnet vollständige leanXMSS-Schlüssel auf der GPU, in Minuten pro Schlüssel statt Stunden: CUDA auf einer NVIDIA-GPU, Metal auf einem Mac, sonst OpenCL. Jeder Schritt wird von eth-xmss-vrf gegengeprüft. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
     }
   },
   "generate_builder_keys": {

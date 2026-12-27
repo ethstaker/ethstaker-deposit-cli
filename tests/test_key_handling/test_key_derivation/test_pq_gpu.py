@@ -21,7 +21,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     MetalDevice,
     OpenClDevice,
     _cross_check,
-    _leanvm_vrf_node,
+    _library_vrf_node,
     _metal_deinterleave,
     _metal_interleave,
     _signed_node,
@@ -49,7 +49,19 @@ FULL_PUBKEY = 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11
 FULL_VRF_ROOT = 'e22c4092384937850e5376b7976d1455e58a0cd8d7c11f6cdd175c6576fc4149cb2332a32d9582eb'
 XMSS_SEED = derive_xmss_seed(ACCOUNT_SEED)
 VRF_SEED = derive_vrf_seed(ACCOUNT_SEED)
-needs_lean_pq = pytest.mark.skipif(not leanxmss_available(), reason='py-lean-pq is not available on this platform')
+needs_library = pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
+
+
+def _open_gpu() -> pq_gpu.Device:
+    # Whichever GPU this machine has: CUDA, Metal or OpenCL
+    try:
+        device = pq_gpu.open_devices(1, print)[0]
+    except GpuError as e:
+        pytest.skip(str(e))
+    if 'Paravirtual' in device.name:
+        device.close()
+        pytest.skip(f'{device.name} is virtual, as on GitHub macOS runners, and can hang on a job')
+    return device
 
 
 def test_kernel_sources_are_those_the_fatbin_was_built_from() -> None:
@@ -67,17 +79,17 @@ def test_xmss_param_of_the_full_key() -> None:
     assert xmss_param(XMSS_SEED).hex() == FULL_PUBKEY[:40]
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('b', [0, 4, 10])
-def test_xmss_param_is_leanvms_for_any_pruning(b: int) -> None:
-    from py_lean_pq import XmssSecretKey
-    assert bytes(XmssSecretKey.from_seed_pruned(XMSS_SEED, b).public_key)[:20] == xmss_param(XMSS_SEED, b)
+def test_xmss_param_is_the_librarys_for_any_pruning(b: int) -> None:
+    from eth_xmss_vrf import XmssSecretKey
+    assert bytes(XmssSecretKey.from_seed(XMSS_SEED, b).public_key)[:20] == xmss_param(XMSS_SEED, b)
 
 
-@needs_lean_pq
-def test_signed_node_is_the_node_in_leanvms_tree_cache() -> None:
-    from py_lean_pq import XmssSecretKey
-    key, message = XmssSecretKey.from_seed_pruned(XMSS_SEED, 12), bytes(range(40))
+@needs_library
+def test_signed_node_is_the_node_in_the_librarys_tree_cache() -> None:
+    from eth_xmss_vrf import XmssSecretKey
+    key, message = XmssSecretKey.from_seed(XMSS_SEED, 12), bytes(range(40))
     nodes = bytes(key.cache_to_bytes())[8:]
     for leaf in (0, 1023, 1024 + 341, 2048 + 682, 4095):
         first = leaf // 1024 * 20
@@ -169,21 +181,21 @@ def host_device(tmp_path_factory: pytest.TempPathFactory) -> HostDevice:
         pytest.skip(f'the C compiler built a library this Python cannot load: {error}')
 
 
-@needs_lean_pq
-def test_kernel_hashes_leanvms_cached_nodes(host_device: HostDevice) -> None:
-    from py_lean_pq import XmssSecretKey
-    nodes = bytes(XmssSecretKey.from_seed_pruned(XMSS_SEED, 12).cache_to_bytes())[8:]
+@needs_library
+def test_kernel_hashes_the_librarys_cached_nodes(host_device: HostDevice) -> None:
+    from eth_xmss_vrf import XmssSecretKey
+    nodes = bytes(XmssSecretKey.from_seed(XMSS_SEED, 12).cache_to_bytes())[8:]
     assert _strip(host_device.nodes(kernel_key(xmss_param(XMSS_SEED, 12), XMSS_SEED), 0, 4)) == nodes
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('index', [0, 5, 2**21, 2**22 - 1])
-def test_kernel_hashes_leanvms_nodes(host_device: HostDevice, index: int) -> None:
+def test_kernel_hashes_the_librarys_nodes(host_device: HostDevice, index: int) -> None:
     throwaway = _throwaway_key()
     assert _strip(host_device.nodes(throwaway.kernel_key, index, 1)) == throwaway.node(index)
 
 
-@needs_lean_pq
+@needs_library
 def test_throwaway_key_signs_each_leaf_once(monkeypatch) -> None:
     throwaway, signed = _throwaway_key(), []
 
@@ -218,13 +230,13 @@ class CorruptingDevice(HostDevice):
         return bytes(nodes)
 
 
-@needs_lean_pq
+@needs_library
 def test_cross_check_passes_a_right_job(host_device: HostDevice) -> None:
     key = kernel_key(xmss_param(XMSS_SEED), XMSS_SEED)
     _cross_check(host_device, key, 40, _strip(host_device.nodes(key, 40, 4)))
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('bad', [0, 3])
 def test_cross_check_refuses_a_wrong_first_or_last_node(host_device: HostDevice, bad: int) -> None:
     key = kernel_key(xmss_param(XMSS_SEED), XMSS_SEED)
@@ -233,9 +245,9 @@ def test_cross_check_refuses_a_wrong_first_or_last_node(host_device: HostDevice,
         _cross_check(device, key, 40, _strip(device.nodes(key, 40, 4)))
 
 
-@needs_lean_pq
-def test_cross_check_refuses_a_kernel_that_is_not_leanvms(host_device: HostDevice, monkeypatch) -> None:
-    # A wrong public parameter for the throwaway key stands in for a kernel that hashes otherwise than leanVM
+@needs_library
+def test_cross_check_refuses_a_kernel_that_is_not_the_librarys(host_device: HostDevice, monkeypatch) -> None:
+    # A wrong public parameter for the throwaway key stands in for a kernel that hashes otherwise than eth-xmss-vrf
     key = kernel_key(xmss_param(XMSS_SEED), XMSS_SEED)
     nodes = _strip(host_device.nodes(key, 40, 4))
     monkeypatch.setattr(_throwaway_key(), 'kernel_key', bytes(56))
@@ -243,13 +255,9 @@ def test_cross_check_refuses_a_kernel_that_is_not_leanvms(host_device: HostDevic
         _cross_check(host_device, key, 40, nodes)
 
 
-@needs_lean_pq
-def test_gpu_hashes_leanvms_nodes() -> None:
-    # Whichever GPU this machine has: CUDA, Metal or OpenCL
-    try:
-        device = pq_gpu.open_devices(1, print)[0]
-    except GpuError as e:
-        pytest.skip(str(e))
+@needs_library
+def test_gpu_hashes_the_librarys_nodes() -> None:
+    device = _open_gpu()
     try:
         key = kernel_key(xmss_param(XMSS_SEED), XMSS_SEED)
         nodes = _strip(device.nodes(key, 40, 4))
@@ -294,7 +302,7 @@ def test_gpu_lock_waits_for_another_process(tmp_path, monkeypatch) -> None:
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_GPU_TEST'),
                     reason='needs a GPU and takes minutes: set LEANXMSS_GPU_TEST=1')
 def test_leanxmss_key_gpu_full() -> None:
-    # The vectors of test_pq_tree.py's test_leanxmss_key_full, which leanVM builds on the CPU in hours
+    # The vectors of test_pq_tree.py's test_leanxmss_key_full, which eth-xmss-vrf builds on the CPU in hours
     device = pq_gpu.open_devices(1, print)[0]
     try:
         pubkey, cache = pq_gpu.leanxmss_key_gpu(ACCOUNT_SEED, device)
@@ -324,20 +332,20 @@ def test_metal_interleave_matches_vrf_metal_constants_and_roundtrips() -> None:
     assert _metal_deinterleave(_metal_interleave(sample)) == sample
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('index', [0, 5, 2**(32 - VRF_NODE_LEVEL) - 1])
-def test_vrf_kernel_hashes_leanvms_nodes(host_device: HostDevice, index: int) -> None:
+def test_vrf_kernel_hashes_the_librarys_nodes(host_device: HostDevice, index: int) -> None:
     node = host_device.vrf_nodes(vrf_pre(VRF_SEED), index, 1)
-    assert node == _leanvm_vrf_node(VRF_SEED, index)
+    assert node == _library_vrf_node(VRF_SEED, index)
 
 
-@needs_lean_pq
+@needs_library
 def test_vrf_cross_check_passes_a_right_job(host_device: HostDevice) -> None:
     pre = vrf_pre(VRF_SEED)
     _vrf_cross_check(host_device, VRF_SEED, pre, 40, host_device.vrf_nodes(pre, 40, 4))
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('bad', [0, 3])
 def test_vrf_cross_check_refuses_a_wrong_first_or_last_node(host_device: HostDevice, bad: int) -> None:
     pre = vrf_pre(VRF_SEED)
@@ -346,16 +354,16 @@ def test_vrf_cross_check_refuses_a_wrong_first_or_last_node(host_device: HostDev
         _vrf_cross_check(device, VRF_SEED, pre, 40, device.vrf_nodes(pre, 40, 4))
 
 
-@needs_lean_pq
-def test_vrf_cross_check_refuses_a_kernel_that_is_not_leanvms(host_device: HostDevice) -> None:
-    # A wrong seed in `pre` stands in for a kernel that hashes otherwise than leanVM
+@needs_library
+def test_vrf_cross_check_refuses_a_kernel_that_is_not_the_librarys(host_device: HostDevice) -> None:
+    # A wrong seed in `pre` stands in for a kernel that hashes otherwise than eth-xmss-vrf
     wrong_pre = vrf_pre(bytes(32))
     nodes = host_device.vrf_nodes(wrong_pre, 40, 4)
-    with pytest.raises(GpuError, match='and leanVM hash VRF node 40'):
+    with pytest.raises(GpuError, match='and eth-xmss-vrf hash VRF node 40'):
         _vrf_cross_check(host_device, VRF_SEED, wrong_pre, 40, nodes)
 
 
-@needs_lean_pq
+@needs_library
 def test_vrf_cross_check_refuses_corrupted_interior_part(host_device: HostDevice, monkeypatch) -> None:
     # A 6-node job split into 3 parts of 2 nodes: corrupting all of interior part [2, 4) must be caught
     monkeypatch.setattr(pq_gpu, 'VRF_PART_NODES', 2)
@@ -390,7 +398,7 @@ def _unsampled_vrf_node(nodes: bytes) -> int:
     return next(i for i in range(count) if i not in sampled)
 
 
-@needs_lean_pq
+@needs_library
 @pytest.mark.parametrize('bad_pass', [0, 1])
 def test_vrf_root_gpu_refuses_a_random_fault_in_an_unsampled_node(host_device: HostDevice, monkeypatch,
                                                                   bad_pass: int) -> None:
@@ -404,7 +412,7 @@ def test_vrf_root_gpu_refuses_a_random_fault_in_an_unsampled_node(host_device: H
     _vrf_cross_check(host_device, VRF_SEED, pre, 0, device.jobs[bad_pass], 6)
 
 
-@needs_lean_pq
+@needs_library
 def test_vrf_root_gpu_seconds_times_both_passes(host_device: HostDevice, monkeypatch) -> None:
     monkeypatch.setattr(pq_gpu, 'VRF_JOB_NODES', 4)
     device = FlakyDevice(host_device)
@@ -500,6 +508,18 @@ def _fake_metal_device(*, nil_cmd_on: int | None = None, nil_encoder: bool = Fal
     return device, state
 
 
+def test_metal_nodes_runs_each_part_in_its_own_command_buffer(monkeypatch) -> None:
+    monkeypatch.setattr(pq_gpu, 'PART_LEAVES', 512)
+    device, state = _fake_metal_device()
+    device.nodes(bytes(56), 3, 1)
+    assert [(c, p, t, v) for c, p, t, _, v in state['encodes'][:3]] == [
+        ('cmd-1', 'leaves', 512, [0, 3 << 10]),
+        ('cmd-2', 'leaves', 512, [512, 3 << 10]),
+        ('cmd-3', 'reduce', 512, [1, 3 << 9]),
+    ]
+    assert state['cmd_calls'] == 3  # every reduce step is in the last
+
+
 def test_metal_vrf_nodes_encodes_and_deinterleaves(monkeypatch) -> None:
     monkeypatch.setattr(pq_gpu, 'VRF_PART_SUBTREES', 8)
     device, state = _fake_metal_device()
@@ -582,13 +602,9 @@ def test_close_devices_closes_all_when_first_raises() -> None:
     assert closed == ['d0', 'd1']
 
 
-@needs_lean_pq
-def test_gpu_hashes_leanvms_vrf_nodes() -> None:
-    # Whichever GPU this machine has: CUDA, Metal or OpenCL
-    try:
-        device = pq_gpu.open_devices(1, print)[0]
-    except GpuError as e:
-        pytest.skip(str(e))
+@needs_library
+def test_gpu_hashes_the_librarys_vrf_nodes() -> None:
+    device = _open_gpu()
     try:
         pre = vrf_pre(VRF_SEED)
         nodes = device.vrf_nodes(pre, 40, 4)
