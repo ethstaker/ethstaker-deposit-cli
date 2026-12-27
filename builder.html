@@ -224,7 +224,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--devnet_leanxmss_leaves</code></strong>: [DEVNET ONLY] Builds the leanXMSS keys pruned to leaves 0 to N-1, which takes seconds per key instead of hours. N is a power of two, up to 2^32. The public keys of pruned keys are not those of the full keys the specification describes, so they only work on a devnet set up for pruned keys. This can also be set with the <code>DEVNET_LEANXMSS_LEAVES</code> environment variable. Not allowed on Ethereum mainnet.</p>
 </li>
 <li>
-<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by leanVM. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
+<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by eth-xmss-vrf. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
 <li>
 <p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>

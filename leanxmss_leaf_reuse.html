@@ -192,7 +192,7 @@
 <li><strong>Each further signature</strong> lowers those positions again, and the number of digit patterns that forge grows quickly.</li>
 </ul>
 <h2 id="how-much-work"><a class="header" href="#how-much-work">How much work</a></h2>
-<p>The work is the number of tries until one forges. It depends on the digits the signatures happened to have, so it is given for many random sets of signatures at one leaf: for each, the digits were drawn at random among those that add up to <code>160</code>, as signing draws them, and the forging digit patterns were counted exactly. The parameters are those of leanXMSS in py-lean-pq 0.26.0: 80 chains of 4 positions, digits that add up to <code>160</code>, 20-byte hashes.</p>
+<p>The work is the number of tries until one forges. It depends on the digits the signatures happened to have, so it is given for many random sets of signatures at one leaf: for each, the digits were drawn at random among those that add up to <code>160</code>, as signing draws them, and the forging digit patterns were counted exactly. The parameters are those of leanXMSS in eth-xmss-vrf 0.2.0: 80 chains of 4 positions, digits that add up to <code>160</code>, 20-byte hashes.</p>
 <div class="table-wrapper"><table><thead><tr><th>Different messages at one leaf</th><th>Median work</th><th>10% to 90% of leaves</th><th>Least of 400</th></tr></thead><tbody>
 <tr><td>1</td><td>about <code>2^160</code></td><td></td><td></td></tr>
 <tr><td>2</td><td><code>2^72</code></td><td><code>2^67</code> to <code>2^77</code></td><td><code>2^62</code></td></tr>
