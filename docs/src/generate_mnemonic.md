@@ -10,7 +10,7 @@ or the **[existing-mnemonic](existing_mnemonic.md)** command instead. This comma
 
 ## Optional Arguments
 
-- **`--mnemonic_language`**: The language of the BIP-39 mnemonic. Options are: 'chinese_simplified', 'chinese_traditional', 'czech', 'english', 'french', 'italian', 'japanese', 'korean', 'portuguese', 'spanish'.
+- **`--mnemonic_language`**: The language of the BIP-39 mnemonic. Options are: 'english', 'french', 'italian', 'japanese', 'korean', 'portuguese', 'chinese_simplified', 'chinese_traditional', 'czech', 'spanish'.
 
 - **`--output_file`**: An optional file path where to write the mnemonic. When used, it will write the mnemonic to the file instead of displaying the mnemonic.
 

@@ -13,7 +13,7 @@ Generates builder keys and a builder deposit, per [EIP-8282](https://eips.ethere
 
 - **`--mnemonic_password`**: The optional mnemonic password to use in your key generation. Only valid when reusing an existing mnemonic (`--mnemonic`). Note: It's not the keystore password. <span class="warning"></span>
 
-- **`--mnemonic_language`**: The language of the BIP-39 mnemonic. Options are: 'chinese_simplified', 'chinese_traditional', 'czech', 'english', 'french', 'italian', 'japanese', 'korean', 'portuguese', 'spanish'.
+- **`--mnemonic_language`**: The language of the BIP-39 mnemonic. Options are: 'english', 'french', 'italian', 'japanese', 'korean', 'portuguese', 'chinese_simplified', 'chinese_traditional', 'czech', 'spanish'.
 
 - **`--builder_start_index`**: The index of the first builder's keys you wish to generate. If this is your first time generating builder keys with this mnemonic, use 0. If you have generated builder keys using this mnemonic before, use the next index from which you want to start generating keys from.
 

@@ -53,24 +53,21 @@ def _add_index_to_options(d: dict[str, list[str]]) -> dict[str, list[str]]:
 
 
 INTL_LANG_OPTIONS = _add_index_to_options({
-    'ar': ['\u202bالعربية\u202c', 'ar', 'Arabic'],
-    'el': ['ελληνικά', 'el', 'Greek'],
     'en': ['English', 'en'],
-    'de': ['Deutsch', 'de', 'German'],
     'fr': ['Français', 'Francais', 'fr', 'French'],
-    'id': ['Bahasa melayu', 'Melayu', 'id', 'Malay'],
     'it': ['Italiano', 'it', 'Italian'],
     'ja': ['日本語', 'ja', 'Japanese'],
     'ko': ['한국어', '조선말', '韓國語', 'ko', 'Korean'],
     'pt-BR': ['Português do Brasil', 'Brasil', 'pt-BR', 'Brazilian Portuguese'],
+    'zh-CN': ['简体中文', 'zh-CN', 'zh', 'Chinese'],
+    'ar': ['\u202bالعربية\u202c', 'ar', 'Arabic'],
+    'el': ['ελληνικά', 'el', 'Greek'],
+    'de': ['Deutsch', 'de', 'German'],
+    'id': ['Bahasa melayu', 'Melayu', 'id', 'Malay'],
     'ro': ['român', 'limba română', 'ro', 'Romanian'],
     'tr': ['Türkçe', 'tr', 'Turkish'],
-    'zh-CN': ['简体中文', 'zh-CN', 'zh', 'Chinese'],
 })
 MNEMONIC_LANG_OPTIONS = _add_index_to_options({
-    'chinese_simplified': ['简体中文', 'zh', 'zh-CN', 'Chinese Simplified'],
-    'chinese_traditional': ['繁體中文', 'zh-tw', 'Chinese Traditional'],
-    'czech': ['čeština', 'český jazyk', 'cs', 'Czech'],
     'english': ['English', 'en'],
     'french': ['Français', 'Francais', 'fr', 'French'],
     'italian': ['Italiano', 'it', 'Italian'],
@@ -78,6 +75,9 @@ MNEMONIC_LANG_OPTIONS = _add_index_to_options({
     'korean': ['한국어', '조선말', '韓國語', 'ko', 'Korean'],
     # Portuguese mnemonics are in both pt & pt-BR
     'portuguese': ['Português', 'Português do Brasil', 'pt', 'pt-BR', 'Portuguese'],
+    'chinese_simplified': ['简体中文', 'zh', 'zh-CN', 'Chinese Simplified'],
+    'chinese_traditional': ['繁體中文', 'zh-tw', 'Chinese Traditional'],
+    'czech': ['čeština', 'český jazyk', 'cs', 'Czech'],
     'spanish': ['Español', 'es', 'Spanish'],
 })
 

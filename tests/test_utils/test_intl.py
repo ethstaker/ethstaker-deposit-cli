@@ -103,3 +103,16 @@ def test_get_first_options(options, first_options):
 )
 def test_fuzzy_reverse_dict_lookup(test, match, options):
     assert fuzzy_reverse_dict_lookup(test, options) == match
+
+
+def test_shared_languages_lead_both_lists_in_the_same_order():
+    shared = [
+        ('en', 'english'),
+        ('fr', 'french'),
+        ('it', 'italian'),
+        ('ja', 'japanese'),
+        ('ko', 'korean'),
+        ('pt-BR', 'portuguese'),
+        ('zh-CN', 'chinese_simplified'),
+    ]
+    assert list(zip(INTL_LANG_OPTIONS, MNEMONIC_LANG_OPTIONS))[:len(shared)] == shared

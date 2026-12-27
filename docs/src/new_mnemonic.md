@@ -7,7 +7,7 @@ Generates a new random BIP-39 mnemonic along with validator keystore and deposit
 
 ## Optional Arguments
 
-- **`--mnemonic_language`**: The language of the BIP-39 mnemonic. Options are: 'chinese_simplified', 'chinese_traditional', 'czech', 'english', 'french', 'italian', 'japanese', 'korean', 'portuguese', 'spanish'.
+- **`--mnemonic_language`**: The language of the BIP-39 mnemonic. Options are: 'english', 'french', 'italian', 'japanese', 'korean', 'portuguese', 'chinese_simplified', 'chinese_traditional', 'czech', 'spanish'.
 
 - **`--chain`**: The chain to use for generating the deposit data. Options are: 'mainnet', 'sepolia', 'hoodi', 'ephemery', 'gnosis', or 'chiado'.
 
