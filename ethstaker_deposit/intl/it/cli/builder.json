@@ -6,7 +6,9 @@
     "arg_mnemonic": {
       "help": "Un mnemonico esistente da cui derivare le chiavi builder. Se omesso, ti verrà chiesto se hai un mnemonico esistente da inserire in modo interattivo, oppure se generarne uno completamente nuovo. (È consigliabile non utilizzare questo argomento e attendere che il CLI chieda il mnemonico, altrimenti apparirà nella cronologia della shell.)",
       "existing_confirm": "Hai già un mnemonico esistente che vuoi usare per questo builder? In caso contrario, ne verrà generato uno nuovo.",
-      "prompt": "Inserisci il mnemonico separato da spazi (\" \"). Nota: se preferisci, devi inserire solo le prime 4 lettere di ciascuna parola."
+      "prompt": "Inserisci il mnemonico separato da spazi (\" \"). Nota: se preferisci, devi inserire solo le prime 4 lettere di ciascuna parola.",
+      "confirm": "Ripeti il tuo mnemonico per conferma",
+      "mismatch": "I due mnemonici inseriti non corrispondono. Inserisci di nuovo il tuo mnemonico."
     },
     "arg_mnemonic_password": {
       "help": "Quasi sicuramente questo non è l'argomento che stai cercando: è per le password mnemoniche, non per le password dell'archivio chiavi. Può essere usato solo quando riutilizzi un mnemonico esistente; non è consentito quando ne generi uno nuovo.",

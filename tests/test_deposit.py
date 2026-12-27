@@ -94,6 +94,7 @@ def test_should_check_connectivity_by_default(monkeypatch) -> None:
     inputs = [
         withdrawal_address,
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '0', '0', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no', '']
     data = '\n'.join(inputs)
     arguments = [
@@ -128,6 +129,7 @@ def test_should_not_check_connectivity_with_ignore_connectivity(monkeypatch) -> 
     withdrawal_address = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
     inputs = [
         withdrawal_address,
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
         '0', '0', '1', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no', '']
     data = '\n'.join(inputs)

@@ -9,6 +9,9 @@ source [file join [file dirname [info script]] lib.exp]
 spawn_cli existing-mnemonic --folder $env(WORK_DIR)
 
 send_fixed_mnemonic
+expect_or_fail {Repeat your mnemonic for confirmation} {
+    send_line $env(MNEMONIC)
+}
 
 # Validator start index + confirmation.
 expect_or_fail {you wish to start generating more keys} {

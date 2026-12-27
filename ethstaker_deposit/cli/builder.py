@@ -63,6 +63,8 @@ def _resolve_mnemonic(ctx: click.Context, param: Any, mnemonic: str) -> str | No
     return captive_prompt_callback(
         lambda mnemonic, _: validate_mnemonic(mnemonic=mnemonic, language=ctx.params.get('mnemonic_language')),
         lambda: load_text(['arg_mnemonic', 'prompt'], func='builder'),
+        lambda: load_text(['arg_mnemonic', 'confirm'], func='builder'),  # a typing error can pass the checksum
+        lambda: load_text(['arg_mnemonic', 'mismatch'], func='builder'),
         prompt_if=prompt_if_none,
     )(ctx, param, mnemonic)
 

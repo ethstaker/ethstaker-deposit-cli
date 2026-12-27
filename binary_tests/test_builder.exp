@@ -14,6 +14,9 @@ expect_or_fail {Do you have an existing mnemonic} {
 }
 
 send_fixed_mnemonic
+expect_or_fail {Repeat your mnemonic for confirmation} {
+    send_line $env(MNEMONIC)
+}
 
 # Builder start index + confirmation.
 expect_or_fail {generating builder keys from} {

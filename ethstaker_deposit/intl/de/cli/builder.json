@@ -6,7 +6,9 @@
     "arg_mnemonic": {
       "help": "Eine vorhandene Mnemonik, aus der die Builder-Schlüssel abgeleitet werden. Wird sie weggelassen, werden Sie gefragt, ob Sie eine vorhandene Mnemonik interaktiv eingeben möchten, oder ob stattdessen eine völlig neue erzeugt werden soll. (Es wird empfohlen, dieses Argument nicht zu verwenden und zu warten, bis die CLI Sie nach Ihrer Mnemonik fragt, da sie sonst in Ihrer Shell-Historie erscheint.)",
       "existing_confirm": "Haben Sie eine vorhandene Mnemonik, die Sie für diesen Builder verwenden möchten? Wenn nicht, wird eine neue Mnemonik erzeugt.",
-      "prompt": "Bitte geben Sie Ihre Mnemonik durch Leerzeichen getrennt ein (\" \" ). Hinweis: Sie müssen auf Wunsch nur die ersten 4 Buchstaben jedes Wortes eingeben."
+      "prompt": "Bitte geben Sie Ihre Mnemonik durch Leerzeichen getrennt ein (\" \" ). Hinweis: Sie müssen auf Wunsch nur die ersten 4 Buchstaben jedes Wortes eingeben.",
+      "confirm": "Wiederholen Sie Ihre Mnemonik zur Bestätigung",
+      "mismatch": "Die beiden eingegebenen Mnemoniken stimmen nicht überein. Bitte geben Sie Ihre Mnemonik erneut ein."
     },
     "arg_mnemonic_password": {
       "help": "Dies ist mit ziemlicher Sicherheit nicht das Argument, das Sie suchen: Es ist für Mnemonik-Passwörter gedacht, nicht für Keystore-Passwörter. Es kann nur verwendet werden, wenn eine vorhandene Mnemonik wiederverwendet wird; es ist nicht erlaubt, wenn eine neue Mnemonik erzeugt wird.",
