@@ -6,7 +6,9 @@
     "arg_mnemonic": {
       "help": "Um mnemônico existente a partir do qual derivar as chaves do builder. Se omitido, você será perguntado se já possui um mnemônico existente para inserir interativamente, ou se um novo mnemônico deve ser gerado. (Recomenda-se não usar este argumento e esperar até que a CLI pergunte pelo seu mnemônico; caso contrário, ele aparecerá no seu histórico do shell.)",
       "existing_confirm": "Você já possui um mnemônico existente que gostaria de usar para este builder? Caso contrário, um novo mnemônico será gerado.",
-      "prompt": "Por favor, digite seu mnemônico separado por espaços (\" \"). Nota: você só precisa digitar as 4 primeiras letras de cada palavra, se preferir."
+      "prompt": "Por favor, digite seu mnemônico separado por espaços (\" \"). Nota: você só precisa digitar as 4 primeiras letras de cada palavra, se preferir.",
+      "confirm": "Repita seu mnemônico para confirmação",
+      "mismatch": "Os dois mnemônicos digitados não coincidem. Digite seu mnemônico novamente."
     },
     "arg_mnemonic_password": {
       "help": "Este, quase com certeza, não é o argumento que você está procurando: é para senhas mnemônicas, não para senhas do keystore. Só pode ser usado ao reutilizar um mnemônico existente; não é permitido ao gerar um novo mnemônico.",

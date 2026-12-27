@@ -9,7 +9,7 @@ Uses an existing BIP-39 mnemonic phrase for key generation.
 
 - **`--chain`**: The chain to use for generating the deposit data. Options are: 'mainnet', 'sepolia', 'hoodi', 'ephemery', 'gnosis', or 'chiado'.
 
-- **`--mnemonic`**: The mnemonic to use to create validator keys. <span class="warning"></span>
+- **`--mnemonic`**: The mnemonic to use to create validator keys. If omitted, you will be asked to type it twice, since a typing error can still give a valid mnemonic. <span class="warning"></span>
 
 - **`--mnemonic_language`**: The language of your mnemonic. If this is not provided we will attempt to determine it based on the mnemonic.
 

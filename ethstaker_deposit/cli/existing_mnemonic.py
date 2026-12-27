@@ -1,3 +1,5 @@
+import functools
+
 import click
 import pyperclip
 from typing import Any
@@ -26,10 +28,12 @@ from .generate_keys import (
 )
 
 
-def load_mnemonic_arguments_decorator(function: Callable[..., Any]) -> Callable[..., Any]:
+def load_mnemonic_arguments_decorator(function: Callable[..., Any],
+                                      confirm_mnemonic: bool = False) -> Callable[..., Any]:
     '''
     This is a decorator that, when applied to a parent-command, implements the
     to obtain the necessary arguments for the generate_keys() subcommand.
+    With `confirm_mnemonic`, a mnemonic that is prompted for must be typed twice: a typing error can pass its checksum.
     '''
     decorators = [
         jit_option(
@@ -38,6 +42,10 @@ def load_mnemonic_arguments_decorator(function: Callable[..., Any]) -> Callable[
                     lambda mnemonic, _: validate_mnemonic(mnemonic=mnemonic,
                                                           language=c.params.get('mnemonic_language')),
                     prompt=lambda: load_text(['arg_mnemonic', 'prompt'], func='existing_mnemonic'),
+                    confirmation_prompt=(lambda: load_text(['arg_mnemonic', 'confirm'], func='existing_mnemonic'))
+                    if confirm_mnemonic and mnemonic is None else None,
+                    confirmation_mismatch_msg=lambda: load_text(['arg_mnemonic', 'mismatch'],
+                                                                func='existing_mnemonic'),
                     prompt_if=prompt_if_none,
                 )(c, _, mnemonic),
             help=lambda: load_text(['arg_mnemonic', 'help'], func='existing_mnemonic'),
@@ -98,7 +106,7 @@ def validate_mnemonic_language(ctx: click.Context, param: Any, language: str) ->
 @click.command(
     help=load_text(['arg_existing_mnemonic', 'help'], func='existing_mnemonic'),
 )
-@load_mnemonic_arguments_decorator
+@functools.partial(load_mnemonic_arguments_decorator, confirm_mnemonic=True)
 @jit_option(
     callback=captive_prompt_callback(
         lambda num, _: validate_int_range(num, 0, 2**32),

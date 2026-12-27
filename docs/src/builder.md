@@ -9,7 +9,7 @@ Generates builder keys and a builder deposit, per [EIP-8282](https://eips.ethere
 
 ## Optional Arguments
 
-- **`--mnemonic`**: An existing mnemonic to derive your builder keys from. If omitted, you will be asked whether you have one, or a new mnemonic will be generated for you. <span class="warning"></span>
+- **`--mnemonic`**: An existing mnemonic to derive your builder keys from. If omitted, you will be asked whether you have one, and to type it twice, or a new mnemonic will be generated for you. <span class="warning"></span>
 
 - **`--mnemonic_password`**: The optional mnemonic password to use in your key generation. Only valid when reusing an existing mnemonic (`--mnemonic`). Note: It's not the keystore password. <span class="warning"></span>
 

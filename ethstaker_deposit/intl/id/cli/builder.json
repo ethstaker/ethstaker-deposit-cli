@@ -6,7 +6,9 @@
     "arg_mnemonic": {
       "help": "Mnemonik yang sudah ada untuk menurunkan kunci builder. Jika tidak diberikan, Anda akan ditanya apakah Anda memiliki mnemonik yang sudah ada untuk dimasukkan secara interaktif, atau apakah mnemonik baru harus dibuat. (Disarankan tidak menggunakan argumen ini, dan menunggu CLI menanyakan mnemonik Anda supaya tidak akan muncul di riwayat shell Anda.)",
       "existing_confirm": "Apakah Anda memiliki mnemonik yang sudah ada yang ingin Anda gunakan untuk builder ini? Jika tidak, mnemonik baru akan dibuat.",
-      "prompt": "Silakan masukkan mnemonik Anda dipisahkan dengan spasi (\" \"). Catatan: Anda hanya perlu memasukkan 4 huruf pertama dari setiap kata jika Anda mau."
+      "prompt": "Silakan masukkan mnemonik Anda dipisahkan dengan spasi (\" \"). Catatan: Anda hanya perlu memasukkan 4 huruf pertama dari setiap kata jika Anda mau.",
+      "confirm": "Masukkan kembali mnemonik Anda untuk konfirmasi",
+      "mismatch": "Kedua mnemonik yang Anda masukkan tidak cocok. Silakan masukkan mnemonik Anda lagi."
     },
     "arg_mnemonic_password": {
       "help": "Ini kemungkinan bukan argumen yang Anda cari: ini untuk kata sandi mnemonik, bukan kata sandi keystore. Argumen ini hanya dapat digunakan saat menggunakan kembali mnemonik yang sudah ada; tidak diperbolehkan saat membuat mnemonik baru.",

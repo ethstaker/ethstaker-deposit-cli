@@ -6,7 +6,9 @@
     "arg_mnemonic": {
       "help": "Une phrase mnémonique existante à partir de laquelle dériver les clés de constructeur. Si elle est omise, il vous sera demandé si vous disposez d'une phrase mnémonique existante à saisir de manière interactive, ou si une toute nouvelle phrase doit être générée à la place. (Il est recommandé de ne pas utiliser ce argument, et d'attendre que l'ILC vous demande votre élément mnémonique, sinon il apparaîtra dans l'historique de votre interpréteur.)",
       "existing_confirm": "Disposez-vous d'une phrase mnémonique existante que vous souhaitez utiliser pour ce constructeur ? Si non, une nouvelle phrase mnémonique sera générée.",
-      "prompt": "Veuillez saisir votre phrase mnémonique en séparant les mots par des espaces (\" \")"
+      "prompt": "Veuillez saisir votre phrase mnémonique en séparant les mots par des espaces (\" \")",
+      "confirm": "Saisissez à nouveau votre phrase mnémonique pour confirmation",
+      "mismatch": "Les deux phrases mnémoniques saisies ne correspondent pas. Veuillez saisir à nouveau votre phrase mnémonique."
     },
     "arg_mnemonic_password": {
       "help": "Ce n'est certainement pas l'argument que vous recherchez : il est destiné aux mots de passe mnémoniques, pas aux mots de passe de keystores. Il ne peut être utilisé que si vous réutilisez une phrase mnémonique existante ; il n'est pas autorisé lors de la génération d'une nouvelle phrase mnémonique.",

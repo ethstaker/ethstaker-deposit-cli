@@ -9,7 +9,9 @@
     },
     "arg_mnemonic": {
       "help": "Die Mnemonik, die Sie zur Erzeugung Ihrer Schlüssel verwendet haben. (Es wird empfohlen, dieses Argument nicht zu verwenden und zu warten, bis die CLI Sie nach Ihrer Mnemonik fragt, da sie sonst in Ihrer Shell-Historie erscheint.)",
-      "prompt": "Bitte geben Sie Ihre Mnemonik durch Leerzeichen getrennt ein (\" \" ). Hinweis: Sie müssen auf Wunsch nur die ersten 4 Buchstaben jedes Wortes eingeben."
+      "prompt": "Bitte geben Sie Ihre Mnemonik durch Leerzeichen getrennt ein (\" \" ). Hinweis: Sie müssen auf Wunsch nur die ersten 4 Buchstaben jedes Wortes eingeben.",
+      "confirm": "Wiederholen Sie Ihre Mnemonik zur Bestätigung",
+      "mismatch": "Die beiden eingegebenen Mnemoniken stimmen nicht überein. Bitte geben Sie Ihre Mnemonik erneut ein."
     },
     "arg_mnemonic_language": {
       "help": "Die Sprache Ihrer Mnemonik. Wenn diese nicht angegeben wird, versuchen wir, sie anhand der angegebenen Mnemonik zu bestimmen."

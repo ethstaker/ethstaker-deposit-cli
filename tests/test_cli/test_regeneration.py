@@ -68,6 +68,7 @@ def test_regeneration(monkeypatch) -> None:
         'english',
         withdrawal_address,
         mock_mnemonic,
+        mock_mnemonic,
         '1', '1', '2', 'hoodi', 'MyPasswordIs', 'MyPasswordIs', 'no', '']
     data = '\n'.join(inputs)
     arguments = [
