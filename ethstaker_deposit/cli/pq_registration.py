@@ -3,7 +3,7 @@ import json
 import math
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, NamedTuple
 
 import click
@@ -188,6 +188,28 @@ def _reject_constant(name: str) -> None:
     raise ValueError(f'{name} is not a number')
 
 
+def _validate_batch_targets(
+    pubkeys: Sequence[bytes],
+    targets: Sequence[bytes | None],
+    on_duplicate: Callable[[int, int], ValidationError],
+    on_chained: Callable[[int], ValidationError],
+) -> None:
+    '''
+    Refuse duplicate BLS public keys and consolidations whose target consolidates away in the same batch.
+    '''
+    pubkey_positions: dict[bytes, int] = {}
+    for position, pubkey in enumerate(pubkeys):
+        if pubkey in pubkey_positions:
+            raise on_duplicate(position, pubkey_positions[pubkey])
+        pubkey_positions[pubkey] = position
+
+    # A target that consolidates away never registers, so any consolidation into it would be ignored
+    consolidating = {pubkey for pubkey, target in zip(pubkeys, targets) if target is not None}
+    for position, target in enumerate(targets):
+        if target is not None and target in consolidating:
+            raise on_chained(position)
+
+
 def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int] | None:
     '''
     The role, entries and chain ID of a --from_json file. A file that breaks any rule is rejected, never guessed at.
@@ -237,21 +259,20 @@ def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int] | None
                               assumed=ASSUMED_EFFECTIVE_BALANCE)
         entries.append(JsonEntry(pubkey, index, threshold, target, eb))
 
+    _validate_batch_targets(
+        [entry.pubkey for entry in entries],
+        [entry.consolidation_target for entry in entries],
+        lambda position, first: _json_error(f'$.data[{position}].pubkey', 'duplicate_pubkey', first=first),
+        lambda position: _json_error(f'$.data[{position}].consolidation_target', 'chained_target'),
+    )
     # Indices are given for every registering entry or for none: a mix is two ways of choosing them
     explicit = any(entry.account_index is not None for entry in entries)
-    consolidating = {entry.pubkey for entry in entries if entry.consolidation_target is not None}
-    pubkey_positions: dict[bytes, int] = {}
     index_positions: dict[int, int] = {}
     for position, entry in enumerate(entries):
         where = f'$.data[{position}]'
-        if entry.pubkey in pubkey_positions:
-            raise _json_error(f'{where}.pubkey', 'duplicate_pubkey', first=pubkey_positions[entry.pubkey])
-        pubkey_positions[entry.pubkey] = position
         if entry.consolidation_target is not None:
-            # A target that consolidates away never registers, so this consolidation would be ignored
-            if entry.consolidation_target in consolidating:
-                raise _json_error(f'{where}.consolidation_target', 'chained_target')
-        elif entry.account_index is not None:
+            continue
+        if entry.account_index is not None:
             if entry.account_index in index_positions:
                 raise _json_error(f'{where}.index', 'duplicate_index', first=index_positions[entry.account_index])
             index_positions[entry.account_index] = position
@@ -675,6 +696,15 @@ def pq_registration(
         pubkeys = [credential.signing_pk for credential in derived] if derived is not None else bls_pubkeys or []
         # A validator registers when it has no target, or targets itself; otherwise it consolidates into its target
         registering = [target is None or target == pubkey for pubkey, target in zip(pubkeys, targets)]
+        effective_targets = [None if registers else target for target, registers in zip(targets, registering)]
+        _validate_batch_targets(
+            pubkeys,
+            effective_targets,
+            lambda position, first: ValidationError(load_text(['err_duplicate_bls_pubkey'], func=FUNC_NAME).format(
+                index=start_index + position, first=start_index + first)),
+            lambda position: ValidationError(load_text(['err_chained_consolidation_target'], func=FUNC_NAME).format(
+                index=start_index + position)),
+        )
         if sweep_thresholds is not None and len(sweep_thresholds) == 1:  # one for all registering validators
             thresholds = [sweep_thresholds[0] if registers else 0 for registers in registering]
         else:

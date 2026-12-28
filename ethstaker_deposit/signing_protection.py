@@ -1,4 +1,5 @@
 import contextlib
+import errno
 import json
 import os
 import sys
@@ -35,18 +36,55 @@ def require_genesis_validators_root(chain_setting: BaseChainSetting) -> bytes:
     return chain_setting.GENESIS_VALIDATORS_ROOT
 
 
+def _sync_fd(fd: int) -> None:
+    if sys.platform == 'darwin':
+        import fcntl
+        fullfsync = getattr(fcntl, 'F_FULLFSYNC', None)
+        if fullfsync is not None:
+            try:
+                fcntl.fcntl(fd, fullfsync)
+                return
+            except OSError:
+                os.fsync(fd)
+                return
+    os.fsync(fd)
+
+
+def _sync_dir(directory: str) -> None:
+    o_directory = getattr(os, 'O_DIRECTORY', None)
+    if sys.platform == 'win32' or o_directory is None:
+        return
+    try:
+        dir_fd = os.open(directory, os.O_RDONLY | o_directory)
+    except OSError as e:
+        if e.errno in (errno.EINVAL, errno.EROFS, errno.EPERM, errno.EACCES):
+            return
+        raise
+    try:
+        _sync_fd(dir_fd)
+    except OSError as e:
+        if e.errno not in (errno.EINVAL, errno.EROFS, errno.EPERM, errno.EBADF):
+            raise
+    finally:
+        os.close(dir_fd)
+
+
 def _write(path: str, interchange: dict[str, Any]) -> None:
     # A partial write could lose used leaves. Owner read and write: the file is updated, unlike a keystore. The
     # temporary name is random and created exclusively, so a link planted beside the file cannot redirect the write
-    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + '.', suffix='.tmp',
-                               dir=os.path.dirname(path) or os.curdir)
+    directory = os.path.dirname(path) or os.curdir
+    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + '.', suffix='.tmp', dir=directory)
     try:
         with open(fd, 'w', encoding='utf-8') as f:
             json.dump(interchange, f, indent=2)
+            f.flush()
+            _sync_fd(f.fileno())
         os.replace(tmp, path)
     except BaseException:
-        os.unlink(tmp)
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(tmp)
         raise
+    _sync_dir(directory)
 
 
 @contextlib.contextmanager

@@ -34,12 +34,12 @@ from ethstaker_deposit.utils.ascii_art import RHINO_0
 from ethstaker_deposit.utils.click import (
     captive_prompt_callback,
     choice_prompt_func,
+    exact_chain_name,
     jit_option,
     prompt_if_none,
     prompt_if_other_is_none,
 )
 from ethstaker_deposit.utils.intl import (
-    closest_match,
     load_text,
 )
 from ethstaker_deposit.utils.symlink import create_output_directory
@@ -75,7 +75,7 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
         ),
         jit_option(
             callback=captive_prompt_callback(
-                lambda x, _: closest_match(x, ALL_CHAIN_KEYS),
+                lambda x, _: exact_chain_name(x),
                 choice_prompt_func(
                     lambda: load_text(['chain', 'prompt'], func='generate_builder_keys_arguments_decorator'),
                     ALL_CHAIN_KEYS

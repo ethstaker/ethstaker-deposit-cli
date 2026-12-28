@@ -89,6 +89,8 @@
     "err_invalid_consolidation_target": "无效的合并目标：应为十六进制的 48 字节 BLS 公钥、none 或 self。",
     "err_list_length": "{option} 有 {count} 个值：请给出一个，或为 {num_keys} 个验证者各给一个。",
     "err_threshold_on_consolidation": "验证者 {index} 要合并进另一个验证者，因此不能有清扫阈值：请给 none。",
+    "err_duplicate_bls_pubkey": "索引 {index} 的 BLS 公钥重复：与索引 {first} 的公钥相同。",
+    "err_chained_consolidation_target": "验证者 {index} 的目标在本次运行中会合并进另一个验证者，因此它永远不会注册，该合并也会被忽略。",
     "err_builder_options": "--sweep_thresholds 和 --consolidation_targets 仅适用于验证者。",
     "msg_consolidation_over_max": "警告：{target} 与合并进它的验证者的有效余额共 {total} ETH，比它在切换时接收的 {limit} ETH（即其清扫阈值）多 {excess} ETH。所有合并的验证者都会在切换时退出，其余额中放不下的部分留在它们那里，并转到它们的提款地址：有效余额 {excess} ETH，加上尚未清扫的奖励共计最多约 {swept} ETH。",
     "msg_consolidation_default_threshold": "{target} 没有清扫阈值，因此保持 {kind} 验证者的默认值 {limit} ETH，切换时不会接收更多。类型根据其 eb 推断：高于 32 ETH 为 0x02，否则为 0x01。为接收合并进它的验证者，请给它设置至少 {required} ETH、至多 {max} 的清扫阈值。",

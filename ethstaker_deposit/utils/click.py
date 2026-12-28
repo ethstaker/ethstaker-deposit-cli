@@ -1,4 +1,5 @@
 import click
+import difflib
 import re
 from typing import Any
 from collections.abc import Callable, Sequence
@@ -15,7 +16,6 @@ from ethstaker_deposit.utils import config
 # To work around an issue with disabling language prompt and CLIRunner() isolation
 from ethstaker_deposit.utils.constants import CONTEXT_REQUIRING_PROMPTS, INTL_LANG_OPTIONS
 from ethstaker_deposit.utils.intl import (
-    closest_match,
     get_first_options,
     load_text,
 )
@@ -101,12 +101,25 @@ def jit_option(*args: Any, **kwargs: Any) -> Callable[[Any], Any]:
     return click.option(*args, *param_decls, cls=JITOption, **kwargs)
 
 
+def exact_chain_name(text: str) -> str:
+    '''
+    The built-in chain named `text`, in any case. A name that is only close to one is refused, with the closest as a
+    suggestion: guessing could select another network than the one meant, such as mainnet for `gnosis-mainnet`.
+    '''
+    name = text.strip().lower()
+    if name in ALL_CHAIN_KEYS:
+        return name
+    close = difflib.get_close_matches(name, ALL_CHAIN_KEYS, n=1, cutoff=0.6)
+    hint = f' Did you mean {close[0]}?' if close else ''
+    raise ValidationError(f'{text} is not a supported chain: choose one of {", ".join(ALL_CHAIN_KEYS)}.{hint}')
+
+
 def chain_arguments_decorator_list(
     func: str = 'generate_keys_arguments_decorator', file_path: str = '',
         chain_text_key: str = 'chain',
         check: Callable[[click.Context, BaseChainSetting], None] | None = None) -> list[Callable[[Any], Any]]:
     chain_prompt_callback = captive_prompt_callback(
-        lambda value, _: get_chain_setting(closest_match(value, ALL_CHAIN_KEYS)),
+        lambda value, _: get_chain_setting(exact_chain_name(value)),
         choice_prompt_func(
             lambda: load_text(['dynamic', chain_text_key, 'prompt'], file_path=file_path, func=func),
             ALL_CHAIN_KEYS,

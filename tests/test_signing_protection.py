@@ -1,12 +1,16 @@
+import errno
 import hashlib
 import json
 import multiprocessing
 import os
+import stat
+import sys
 from pathlib import Path
 
 from jsonschema import validate
 import pytest
 
+from ethstaker_deposit import signing_protection as sp
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.signing_protection import (
     create_signing_protection,
@@ -199,3 +203,42 @@ def test_pop_leaf_is_never_given_to_two_processes(tmp_path: Path) -> None:
     assert sorted(leaves) == list(range(2, 10))
     with open(path, encoding='utf-8') as f:
         assert sorted(int(r['first']) for r in json.load(f)['data'][0]['used_leaf_ranges']) == list(range(2, 10))
+
+
+def test_write_syncs_temp_file_before_replace_and_parent_dir_after(tmp_path: Path, monkeypatch) -> None:
+    events: list[str] = []
+    real_sync_fd = sp._sync_fd
+    real_replace = os.replace
+
+    def traced_sync_fd(fd: int) -> None:
+        status = os.fstat(fd)
+        assert stat.S_ISDIR(status.st_mode) or status.st_size > 0  # flushed before it is synced
+        events.append('sync')
+        real_sync_fd(fd)
+
+    def traced_replace(src: str, dst: str) -> None:
+        events.append('replace')
+        real_replace(src, dst)
+
+    monkeypatch.setattr(sp, '_sync_fd', traced_sync_fd)
+    monkeypatch.setattr(os, 'replace', traced_replace)
+
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    expected = ['sync', 'replace'] if (sys.platform == 'win32' or not hasattr(os, 'O_DIRECTORY')) else [
+        'sync', 'replace', 'sync']
+    assert events == expected
+
+    events.clear()
+    use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, LAST_LEAF)
+    assert events == expected
+
+
+@pytest.mark.skipif(sys.platform == 'win32' or not hasattr(os, 'O_DIRECTORY'),
+                    reason='POSIX directory fsync only')
+def test_sync_dir_ignores_unsupported_filesystem_einval(tmp_path: Path, monkeypatch) -> None:
+    def fail_einval(fd: int) -> None:
+        raise OSError(errno.EINVAL, 'Invalid argument')
+
+    monkeypatch.setattr(sp, '_sync_fd', fail_einval)
+    sp._sync_dir(str(tmp_path))

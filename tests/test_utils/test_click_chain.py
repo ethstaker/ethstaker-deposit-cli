@@ -2,8 +2,10 @@ import json
 import os
 
 import click
+import pytest
 from click.testing import CliRunner
 
+from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import HoodiSetting, MainnetSetting
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.click import chain_arguments_decorator, first_sentence, jit_option
@@ -51,6 +53,29 @@ def test_named_chain_is_normalized_to_chain_setting() -> None:
 
     assert result.exit_code == 0
     assert result.output.strip() == 'hoodi'
+
+
+@pytest.mark.parametrize('name, closest', [
+    ('gnosis-mainnet', 'mainnet'),  # another network than either word names
+    ('gnosis-chiado', 'gnosis'),  # a testnet name that is closest to the real network
+    ('genesis', 'gnosis'),
+    ('chicago', 'chiado'),
+    ('mainet', 'mainnet'),
+])
+def test_chain_name_close_to_a_chain_is_refused(monkeypatch, name: str, closest: str) -> None:
+    monkeypatch.setattr(config, 'non_interactive', True)
+    result = CliRunner().invoke(make_chain_command(), ['--chain', name])
+
+    assert result.exit_code != 0
+    assert isinstance(result.exception, ValidationError)
+    assert f'Did you mean {closest}?' in str(result.exception)
+
+
+def test_chain_name_in_another_case_is_accepted() -> None:
+    result = CliRunner().invoke(make_chain_command(), ['--chain', 'Gnosis'])
+
+    assert result.exit_code == 0
+    assert result.output.strip() == 'gnosis'
 
 
 def test_default_chain_is_normalized_to_mainnet_setting(monkeypatch) -> None:
