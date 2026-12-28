@@ -1,4 +1,5 @@
 from multiprocessing.pool import ThreadPool
+import threading
 
 import pytest
 
@@ -172,3 +173,28 @@ def test_run_key_jobs_one_key_at_a_time(monkeypatch) -> None:
     assert credentials_module.run_key_jobs(job, [{'index': i} for i in range(3)], 'label') == [
         f'keystore-{i}' for i in range(3)]
     assert pools == [1, 1, 1, None] and len(lowered) == 3
+
+
+def test_progress_lines_without_a_terminal(monkeypatch, capsys) -> None:
+    def work(item, device, progress):
+        for _ in range(1000):
+            progress(1)
+        return item
+
+    # A line per percent, as a container's log only shows whole lines
+    assert credentials_module._run_gpu_jobs(work, ['a', 'b'], 1000, 'label', ['gpu']) == ['a', 'b']
+    label, *lines = capsys.readouterr().out.splitlines()
+    assert label == 'label'
+    assert [line.split(']')[1].split()[0] for line in lines] == [f'{percent}%' for percent in range(101)]
+
+    monkeypatch.setattr(credentials_module, '_key_pool', lambda: ThreadPool(1))
+    release = threading.Event()
+    monkeypatch.setattr(credentials_module.time, 'sleep', lambda seconds: release.set())
+    assert credentials_module.run_key_jobs(lambda kwargs: release.wait(10), [{}], 'label', 7200) == [True]
+    label, first, *_, last = capsys.readouterr().out.splitlines()
+    assert label == 'label' and '0%' in first and '2 h 0 min' in first and last.endswith('100%')
+
+    # On a terminal, click's own bar shows it
+    monkeypatch.setattr(credentials_module.sys.stdout, 'isatty', lambda: True)
+    credentials_module._run_gpu_jobs(work, ['a'], 1000, 'label', ['gpu'])
+    assert '%\n' not in capsys.readouterr().out.replace('100%\n', '')
