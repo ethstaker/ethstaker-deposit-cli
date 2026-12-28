@@ -4,6 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["ethstaker_deposit*"]
+
+# The files the CLI reads at run time: without them an installed wheel fails at import
+[tool.setuptools.package-data]
+ethstaker_deposit = [
+    "VERSION",
+    "intl/**/*.json",
+    "key_handling/key_derivation/word_lists/*.txt",
+    "key_handling/key_derivation/gpu_kernel/**/*",
+]
 
 [tool.setuptools.dynamic]
 version = { file = "ethstaker_deposit/VERSION" }
