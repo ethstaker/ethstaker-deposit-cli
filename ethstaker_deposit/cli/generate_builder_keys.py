@@ -6,7 +6,11 @@ from typing import Any
 from collections.abc import Callable
 
 from eth_typing import HexAddress
-from ethstaker_deposit.cli.generate_keys import export_leanxmss_keystores
+from ethstaker_deposit.cli.generate_keys import (
+    export_leanxmss_keystores,
+    max_threads_option,
+    use_gpu_option,
+)
 from ethstaker_deposit.credentials import (
     CredentialList,
 )
@@ -150,12 +154,8 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
             param_decls='--devnet_leanxmss_leaves',
             prompt=False,  # the callback handles the prompt
         ),
-        jit_option(
-            default=False,
-            is_flag=True,
-            param_decls='--use-gpu',
-            help=lambda: load_text(['arg_use_gpu', 'help'], func='generate_builder_keys_arguments_decorator'),
-        ),
+        use_gpu_option(lambda: load_text(['arg_use_gpu', 'help'], func='generate_builder_keys_arguments_decorator')),
+        max_threads_option,
         jit_option(
             callback=validate_devnet_chain_setting,
             default=None,
@@ -177,7 +177,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
                           num_builders: int, folder: str, chain: str, keystore_password: str,
                           withdrawal_address: HexAddress, builder_amount: int, pbkdf2: bool,
                           devnet_chain_setting: BaseChainSetting | None,
-                          devnet_leanxmss_leaves: int | None, use_gpu: bool,
+                          devnet_leanxmss_leaves: int | None, use_gpu: bool, max_threads: int | None,
                           unsafe_create_bls_deposit_late: bool, **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
@@ -206,6 +206,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
         use_pbkdf2=pbkdf2,
         is_builder=True,
         devnet_leanxmss_leaves=devnet_leanxmss_leaves,
+        max_threads=max_threads,
     )
 
     timestamp = time.time()

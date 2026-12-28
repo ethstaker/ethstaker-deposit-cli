@@ -1,6 +1,8 @@
 import hashlib
 import os
+from types import SimpleNamespace
 
+import eth_xmss_vrf
 import pytest
 from Crypto.Hash import keccak  # noqa: S413
 
@@ -19,6 +21,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     pruned_b,
     tree_cache_from_library,
     tree_cache_to_library,
+    vrf_root,
 )
 from ethstaker_deposit.utils.cpu import lower_priority
 
@@ -96,6 +99,24 @@ def test_leanxmss_key_devnet() -> None:
     assert cache is None  # an ERC-8519 tree cache holds a whole level of the full tree
     assert pubkey == leanxmss_key(account_seed, 16)[0]
     assert pubkey != leanxmss_key(account_seed, 32)[0]
+
+
+@pytest.mark.parametrize('max_threads', [None, 1, 3])
+def test_max_threads_reaches_the_library(monkeypatch, max_threads: int | None) -> None:
+    seed, used = bytes(32), []
+
+    def from_seed(*args, threads):
+        used.append(threads)
+        return SimpleNamespace(public_key=bytes(40), cache_to_bytes=lambda: FULL_KEY_LEAVES + bytes(N))
+
+    keys = leanxmss_key(seed, 4096, max_threads)[0], vrf_root(seed, 4096, max_threads)
+    assert keys == (leanxmss_key(seed, 4096)[0], vrf_root(seed, 4096))  # the same keys with any number of threads
+    for name in ('XmssSecretKey', 'VrfSecretKey'):
+        monkeypatch.setattr(eth_xmss_vrf, name, SimpleNamespace(from_seed=from_seed))
+    for leaves in (16, None):
+        leanxmss_key(seed, leaves, max_threads)
+        vrf_root(seed, leaves, max_threads)
+    assert used == [max_threads] * 4
 
 
 @pytest.mark.parametrize('leaves, b', [(1, 0), (2, 1), (16, 4), (2**32, 32)])

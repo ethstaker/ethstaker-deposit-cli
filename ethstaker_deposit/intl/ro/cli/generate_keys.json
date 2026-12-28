@@ -45,7 +45,11 @@
     },
     "arg_use_gpu": {
       "help": "Calculează cheile leanXMSS complete pe GPU, în câteva minute pe cheie în loc de ore: CUDA pe un GPU NVIDIA, Metal pe un Mac, altfel OpenCL. Fiecare pas este verificat încrucișat de eth-xmss-vrf. Cheile devnet limitate sunt generate pe CPU."
-    }
+    },
+    "arg_max_threads": {
+      "help": "Folosește cel mult acest număr de fire de execuție CPU pentru a genera cheile leanXMSS și arborii VRF, ceea ce lasă libere celelalte nuclee, dar durează mai mult. Implicit, sunt folosite toate nucleele, cu cea mai mică prioritate. Nu poate fi folosit cu --use-gpu."
+    },
+    "err_max_threads_use_gpu": "--max-threads limitează CPU-ul: nu poate fi folosit cu --use-gpu."
   },
   "generate_keys": {
     "msg_key_creation": "Se creează cheile.",

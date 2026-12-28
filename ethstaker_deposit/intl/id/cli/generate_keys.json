@@ -45,7 +45,11 @@
     },
     "arg_use_gpu": {
       "help": "Menghitung kunci leanXMSS penuh di GPU, dalam hitungan menit per kunci, bukan jam: CUDA pada GPU NVIDIA, Metal pada Mac, selain itu OpenCL. Setiap langkah diperiksa silang oleh eth-xmss-vrf. Kunci devnet yang dipangkas dibuat di CPU."
-    }
+    },
+    "arg_max_threads": {
+      "help": "Menggunakan paling banyak sejumlah thread CPU ini untuk membuat kunci leanXMSS dan pohon VRF, sehingga inti CPU lainnya tetap bebas, tetapi prosesnya lebih lama. Secara default, semua inti CPU digunakan dengan prioritas terendah. Tidak dapat digunakan bersama --use-gpu."
+    },
+    "err_max_threads_use_gpu": "--max-threads membatasi CPU: tidak dapat digunakan bersama --use-gpu."
   },
   "generate_keys": {
     "msg_key_creation": "Membuat kunci Anda.",

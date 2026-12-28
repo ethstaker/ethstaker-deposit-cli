@@ -204,7 +204,7 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
 def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypatch) -> None:
     # A full leanXMSS key takes hours to build: eth-xmss-vrf is stood in for, to test what is written and checked
     pubkey, cache = bytes(range(40)), bytes([1, 32]) + bytes(20)
-    monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda secret, leaves: (pubkey, cache))
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda *args: (pubkey, cache))
     checked = []
     monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', lambda *args: checked.append(args))
     credential = Credential(

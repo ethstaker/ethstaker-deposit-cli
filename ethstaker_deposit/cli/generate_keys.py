@@ -1,4 +1,5 @@
 import click
+import math
 import os
 import signal
 import sys
@@ -44,6 +45,7 @@ from ethstaker_deposit.utils.constants import (
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
     GB_PER_LEANXMSS_KEY,
     GB_PER_LEANXMSS_KEY_GPU,
+    GB_PER_LEANXMSS_THREAD,
     ETH2GWEI,
     GPU_TEST_TIMEOUT,
     SLOW_GPU_KEY_SECONDS,
@@ -117,6 +119,40 @@ def ask_keystore_password(password: str | None) -> str:
         except ValidationError as e:
             click.echo('\n[Error] ' + str(e))
             password = click.prompt(text('prompt'), hide_input=True)
+
+
+def _limit_threads_or_use_gpu(ctx: click.Context, param: Any, value: Any) -> Any:
+    '''
+    Refuses --max-threads together with --use-gpu. The callback of both, and both are eager: whichever is processed last
+    sees the other, before any question is asked.
+    '''
+    other = 'max_threads' if param.name == 'use_gpu' else 'use_gpu'
+    if value and ctx.params.get(other):
+        raise ValidationError(load_text(['err_max_threads_use_gpu'], func='generate_keys_arguments_decorator'))
+    return value
+
+
+def use_gpu_option(help: Callable[[], str]) -> Callable[[Any], Any]:
+    return jit_option(
+        callback=_limit_threads_or_use_gpu,
+        default=False,
+        help=help,
+        is_eager=True,
+        is_flag=True,
+        param_decls='--use-gpu',
+    )
+
+
+max_threads_option = jit_option(
+    # More threads than CPUs would only take more memory
+    callback=lambda ctx, param, value: _limit_threads_or_use_gpu(
+        ctx, param, value and min(value, os.cpu_count() or value)),
+    default=None,
+    help=lambda: load_text(['arg_max_threads', 'help'], func='generate_keys_arguments_decorator'),
+    is_eager=True,
+    param_decls='--max-threads',
+    type=click.IntRange(min=1),
+)
 
 
 def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[..., Any]:
@@ -198,12 +234,8 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
             param_decls='--devnet_leanxmss_leaves',
             prompt=False,  # the callback handles the prompt
         ),
-        jit_option(
-            default=False,
-            is_flag=True,
-            param_decls='--use-gpu',
-            help=lambda: load_text(['arg_use_gpu', 'help'], func='generate_keys_arguments_decorator'),
-        ),
+        use_gpu_option(lambda: load_text(['arg_use_gpu', 'help'], func='generate_keys_arguments_decorator')),
+        max_threads_option,
         late_bls_deposit_option,
     ]
     for decorator in reversed(decorators):
@@ -380,6 +412,7 @@ def idle_gpus_seconds(num_keys: int) -> float | None:
 def _export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str, timestamp: float,
                                devices: list[Any], gpu_seconds: float) -> list[str]:
     num_keys = len(credentials.credentials)
+    max_threads = credentials.credentials[0].max_threads
     if devices:
         leanxmss_seconds = None
         click.echo(load_text(['msg_gpu_keygen'], func='export_leanxmss_keystores').format(
@@ -390,10 +423,12 @@ def _export_leanxmss_keystores(credentials: CredentialList, password: str, folde
             _echo_cpu_gpu_times(leanxmss_key_seconds() * num_keys, gpu_seconds, use_gpu=True)
     elif credentials.credentials[0].devnet_leanxmss_leaves is None:
         # Measured on this machine, before the warning, so that it gives this machine's time
-        leanxmss_seconds = leanxmss_key_seconds()
+        leanxmss_seconds = leanxmss_key_seconds(max_threads)
         cpu_seconds = leanxmss_seconds * num_keys
+        threads = max_threads or os.cpu_count() or 1
+        gb = max(GB_PER_LEANXMSS_KEY, math.ceil(threads * GB_PER_LEANXMSS_THREAD * 10) / 10)
         click.echo(load_text(['msg_full_keygen'], func='export_leanxmss_keystores').format(
-            num_keys=num_keys, time=format_duration(cpu_seconds), gb=f'{GB_PER_LEANXMSS_KEY:g}'))
+            num_keys=num_keys, time=format_duration(cpu_seconds), gb=f'{gb:g}'))
         idle_seconds = idle_gpus_seconds(num_keys)
         if idle_seconds is not None:
             _echo_cpu_gpu_times(cpu_seconds, idle_seconds, use_gpu=False)
@@ -409,8 +444,8 @@ def _export_leanxmss_keystores(credentials: CredentialList, password: str, folde
 def generate_keys(ctx: click.Context, validator_start_index: int,
                   num_validators: int, folder: str, chain_setting: BaseChainSetting, keystore_password: str,
                   withdrawal_address: HexAddress, compounding: bool, amount: float, pbkdf2: bool,
-                  devnet_leanxmss_leaves: int | None, use_gpu: bool, unsafe_create_bls_deposit_late: bool,
-                  **kwargs: Any) -> None:
+                  devnet_leanxmss_leaves: int | None, use_gpu: bool, max_threads: int | None,
+                  unsafe_create_bls_deposit_late: bool, **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
 
@@ -440,6 +475,7 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
         compounding=compounding,
         use_pbkdf2=pbkdf2,
         devnet_leanxmss_leaves=devnet_leanxmss_leaves,
+        max_threads=max_threads,
     )
 
     timestamp = time.time()

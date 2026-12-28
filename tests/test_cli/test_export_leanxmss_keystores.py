@@ -18,7 +18,8 @@ from ethstaker_deposit.utils.constants import ETH2GWEI
 MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
 
 
-def credential_list(num_keys: int, chain_setting=MainnetSetting, devnet_leanxmss_leaves=None) -> CredentialList:
+def credential_list(num_keys: int, chain_setting=MainnetSetting, devnet_leanxmss_leaves=None,
+                    max_threads=None) -> CredentialList:
     return CredentialList([
         Credential(
             mnemonic=MNEMONIC,
@@ -28,6 +29,7 @@ def credential_list(num_keys: int, chain_setting=MainnetSetting, devnet_leanxmss
             chain_setting=chain_setting,
             hex_withdrawal_address='0x00000000219ab540356cBB839Cbe05303d7705Fa',
             devnet_leanxmss_leaves=devnet_leanxmss_leaves,
+            max_threads=max_threads,
         )
         for index in range(num_keys)
     ])
@@ -49,7 +51,8 @@ def exports(monkeypatch, gpu_test_inline) -> list[bool]:
 
 
 def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 15 * 3600 + 20 * 60)
+    monkeypatch.setattr(generate_keys.os, 'cpu_count', lambda: 16)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 15 * 3600 + 20 * 60)
     generate_keys.export_leanxmss_keystores(credential_list(3), 'password', 'folder', 0)
     output = capsys.readouterr().out
     # One at a time: 3 times the 15 h 20 min this machine measured, in the memory of one
@@ -57,6 +60,18 @@ def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     assert '--devnet_leanxmss_leaves' in output
     assert 'GPU' not in output  # there is none
     assert exports == [True]
+
+
+@pytest.mark.parametrize('cpus, max_threads, gb', [
+    (45, None, '0.5'), (128, None, '1.5'), (128, 64, '0.8'), (128, 4, '0.5'), (None, None, '0.5'),
+])
+def test_full_keygen_is_estimated_for_its_threads(monkeypatch, capsys, exports, cpus, max_threads, gb) -> None:
+    monkeypatch.setattr(generate_keys.os, 'cpu_count', lambda: cpus)
+    timed = []
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda threads: timed.append(threads) or 3600)
+    generate_keys.export_leanxmss_keystores(credential_list(1, max_threads=max_threads), 'password', 'folder', 0)
+    assert f'using up to about {gb} GB of memory' in capsys.readouterr().out
+    assert timed == [max_threads]
 
 
 def _crash(*args) -> None:
@@ -132,7 +147,7 @@ def test_cpu_is_compared_with_idle_gpu(monkeypatch, capsys, exports, gpu_hours, 
     gpu = FakeGpu('gpu', gpu_hours * 3600)
     monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: [gpu])
     monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 4 * 3600)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 4 * 3600)
     monkeypatch.setattr(CredentialList, 'export_keystores',
                         lambda self, **kwargs: exports.append((kwargs['gpu_devices'], gpu.closed)) or [])
     generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
@@ -144,7 +159,7 @@ def test_cpu_is_compared_with_idle_gpu(monkeypatch, capsys, exports, gpu_hours, 
 
 
 def test_cpu_keygen_ignores_a_gpu_in_use_or_broken(monkeypatch, capsys, exports) -> None:
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 4 * 3600)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 4 * 3600)
     monkeypatch.setattr(generate_keys, 'open_devices',
                         lambda limit, waiting: waiting('cuda:0') or pytest.fail('waited for the GPU'))
     generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
@@ -177,7 +192,7 @@ def test_crashing_or_hanging_gpu_driver_gives_a_warning(monkeypatch, capsys, exp
     monkeypatch.setattr(generate_keys, '_time_gpus', failure)
     monkeypatch.setattr(generate_keys, 'GPU_TEST_TIMEOUT', 1 if failure is _hang else 60)
     monkeypatch.setattr(generate_keys, 'open_devices', lambda *args: pytest.fail('opened the GPU after a failure'))
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 4 * 3600)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 4 * 3600)
     if use_gpu:
         with pytest.raises(ValidationError, match=f'{warning}.*without --use-gpu'):
             generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True)
@@ -271,8 +286,8 @@ def test_run_key_jobs_one_key_at_a_time(monkeypatch) -> None:
     monkeypatch.setattr(credentials_module.signal, 'signal', lambda *args: None)  # main thread only
     lowered: list[None] = []
     monkeypatch.setattr(credentials_module, 'lower_priority', lambda: lowered.append(None))
-    monkeypatch.setattr(credentials_module, '_leanxmss_baseline', lambda: 0.001)
-    monkeypatch.setattr(credentials_module, '_vrf_baseline', lambda: 0.002)
+    monkeypatch.setattr(credentials_module, '_leanxmss_baseline', lambda max_threads: 0.001 * (max_threads or 1))
+    monkeypatch.setattr(credentials_module, '_vrf_baseline', lambda max_threads: 0.002 * (max_threads or 1))
 
     def job(kwargs):
         return f"keystore-{kwargs['index']}"
@@ -284,12 +299,15 @@ def test_run_key_jobs_one_key_at_a_time(monkeypatch) -> None:
     # The baseline runs as the builds do, scaled from its 2^22 leaves to 2^32
     assert credentials_module.leanxmss_key_seconds() == pytest.approx(0.001 * 1024)
     assert credentials_module.leanxmss_key_seconds(vrf=True) == pytest.approx(0.002 * 1024)
-    assert pools == [1, 1, 1] and len(lowered) == 3
+    assert credentials_module.leanxmss_key_seconds(3) == pytest.approx(0.003 * 1024)
+    assert credentials_module.leanxmss_key_seconds(3, vrf=True) == pytest.approx(0.006 * 1024)
+    assert pools == [1] * 5 and len(lowered) == 5
 
-    # Without a time per job, a job per CPU
+    # Without a time per job, a job per CPU, or as many as asked for
     assert credentials_module.run_key_jobs(job, [{'index': i} for i in range(3)], 'label') == [
         f'keystore-{i}' for i in range(3)]
-    assert pools == [1, 1, 1, None] and len(lowered) == 3
+    assert credentials_module.run_key_jobs(job, [{'index': 7}], 'label', workers=1) == ['keystore-7']
+    assert pools == [1] * 5 + [None, 1] and len(lowered) == 5
 
 
 def test_progress_lines_without_a_terminal(monkeypatch, capsys) -> None:

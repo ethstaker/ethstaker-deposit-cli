@@ -45,7 +45,11 @@
     },
     "arg_use_gpu": {
       "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时：NVIDIA GPU 使用 CUDA，Mac 使用 Metal，其他情况使用 OpenCL。每一步都由 eth-xmss-vrf 交叉验证。受限的 devnet 密钥在 CPU 上生成。"
-    }
+    },
+    "arg_max_threads": {
+      "help": "生成 leanXMSS 密钥和 VRF 树时最多使用的 CPU 线程数。其他 CPU 核心保持空闲，但耗时更长。默认以最低优先级使用所有 CPU 核心。不能与 --use-gpu 一起使用。"
+    },
+    "err_max_threads_use_gpu": "--max-threads 用于限制 CPU，不能与 --use-gpu 一起使用。"
   },
   "generate_keys": {
     "msg_key_creation": "正在创建您的密钥。",
