@@ -89,6 +89,8 @@
     "err_invalid_consolidation_target": "Invalid consolidation target: expected a 48-byte BLS public key in hex, none or self.",
     "err_list_length": "{option} has {count} values: give one, or one for each of the {num_keys} validators.",
     "err_threshold_on_consolidation": "Validator {index} consolidates into another validator, so it cannot have a sweep threshold: give it none.",
+    "err_duplicate_bls_pubkey": "Duplicate BLS public key at index {index}: the same public key as index {first}.",
+    "err_chained_consolidation_target": "Validator {index} consolidates into a target that consolidates into another validator in this run, so it never registers and the consolidation would be ignored.",
     "err_builder_options": "--sweep_thresholds and --consolidation_targets are for validators only.",
     "msg_consolidation_over_max": "WARNING: {target} and the validators consolidating into it have {total} ETH of effective balance, {excess} ETH more than the {limit} ETH it takes at the switchover, its sweep threshold. Every consolidating validator exits at the switchover, and what of their balance does not fit stays on them and is swept to their withdrawal addresses: {excess} ETH of effective balance, and up to about {swept} ETH in all with unswept rewards.",
     "msg_consolidation_default_threshold": "{target} has no sweep threshold, so it keeps the default of a {kind} validator, {limit} ETH, which is all it takes at the switchover. The type is taken from its eb: above 32 ETH is 0x02, otherwise 0x01. To hold the validators consolidating into it, give it a sweep threshold of at least {required} ETH, at most {max}.",

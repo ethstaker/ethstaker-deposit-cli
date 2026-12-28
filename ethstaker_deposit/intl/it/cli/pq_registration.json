@@ -89,6 +89,8 @@
     "err_invalid_consolidation_target": "Target di consolidamento non valido: attesa una chiave pubblica BLS di 48 byte in esadecimale, none o self.",
     "err_list_length": "{option} ha {count} valori: indicane uno, o uno per ciascuno dei {num_keys} validatori.",
     "err_threshold_on_consolidation": "Il validatore {index} viene consolidato in un altro validatore, quindi non può avere una soglia di sweep: indica none.",
+    "err_duplicate_bls_pubkey": "Chiave pubblica BLS duplicata all'indice {index}: la stessa chiave pubblica dell'indice {first}.",
+    "err_chained_consolidation_target": "Il validatore {index} viene consolidato in un target che a sua volta viene consolidato in un altro validatore in questa esecuzione, quindi non si registra mai e il consolidamento verrebbe ignorato.",
     "err_builder_options": "--sweep_thresholds e --consolidation_targets sono solo per i validatori.",
     "msg_consolidation_over_max": "ATTENZIONE: {target} e i validatori consolidati in esso hanno {total} ETH di saldo effettivo, {excess} ETH in più dei {limit} ETH che riceve al passaggio, la sua soglia di sweep. Tutti i validatori che si consolidano escono al passaggio, e la parte del loro saldo che non ci sta resta loro e viene versata ai loro indirizzi di prelievo: {excess} ETH di saldo effettivo, e fino a circa {swept} ETH in totale con le ricompense non ancora prelevate.",
     "msg_consolidation_default_threshold": "{target} non ha una soglia di sweep, quindi mantiene quella predefinita di un validatore {kind}, {limit} ETH, e al passaggio non riceve di più. Il tipo è ricavato dal suo eb: oltre 32 ETH è 0x02, altrimenti 0x01. Perché riceva i validatori consolidati in esso, dagli una soglia di sweep di almeno {required} ETH, al massimo {max}.",

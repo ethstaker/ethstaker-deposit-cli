@@ -89,6 +89,8 @@
     "err_invalid_consolidation_target": "Alvo de consolidação inválido: esperada uma chave pública BLS de 48 bytes em hex, none ou self.",
     "err_list_length": "{option} tem {count} valores: informe um, ou um para cada um dos {num_keys} validadores.",
     "err_threshold_on_consolidation": "O validador {index} é consolidado em outro validador, então não pode ter limite de varredura: informe none.",
+    "err_duplicate_bls_pubkey": "Chave pública BLS duplicada no índice {index}: a mesma chave pública do índice {first}.",
+    "err_chained_consolidation_target": "O validador {index} é consolidado em um alvo que também é consolidado em outro validador nesta execução, então ele nunca se registra e a consolidação seria ignorada.",
     "err_builder_options": "--sweep_thresholds e --consolidation_targets são apenas para validadores.",
     "msg_consolidation_over_max": "AVISO: {target} e os validadores consolidados nele têm {total} ETH de saldo efetivo, {excess} ETH a mais do que os {limit} ETH que ele recebe na transição, o seu limite de varredura. Todos os validadores que se consolidam saem na transição, e a parte do seu saldo que não cabe fica com eles e é enviada aos seus endereços de saque: {excess} ETH de saldo efetivo, e até cerca de {swept} ETH no total com recompensas ainda não varridas.",
     "msg_consolidation_default_threshold": "{target} não tem limite de varredura, então mantém o padrão de um validador {kind}, {limit} ETH, e não recebe mais do que isso na transição. O tipo é deduzido do seu eb: acima de 32 ETH é 0x02, senão 0x01. Para que ele receba os validadores consolidados nele, dê a ele um limite de varredura de pelo menos {required} ETH, no máximo {max}.",
