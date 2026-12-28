@@ -8,7 +8,7 @@ from ethstaker_deposit import credentials as credentials_module
 from ethstaker_deposit import pq_registration as pq_registration_module
 from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.exceptions import ValidationError
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import derive_xmss_seed, leanxmss_available
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import derive_xmss_seed
 from ethstaker_deposit.pq_registration import (
     BUILDER_CALLDATA_LENGTH,
     POP_DOMAINS,
@@ -252,7 +252,6 @@ def _official_entry(role: str, proof: dict[str, str], devnet: BaseChainSetting) 
     return entry
 
 
-@pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 @pytest.mark.parametrize('role, other_role', [('validator', 'builder'), ('builder', 'validator')])
 def test_official_leanxmss_pop_vector_with_real_backend(role: str, other_role: str) -> None:
     vector = json.loads(VECTOR_FILE.read_text(encoding='utf-8'))
@@ -267,7 +266,6 @@ def test_official_leanxmss_pop_vector_with_real_backend(role: str, other_role: s
     assert verify_pq_registration_entry(_official_entry(role, bad_proof, devnet), devnet) is False
 
 
-@pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 @pytest.mark.parametrize('role', ['validator', 'builder'])
 def test_build_export_and_verify_pruned_roundtrip(role: str, tmp_path: Path) -> None:
     devnet = _make_devnet(chain_id=31337)
@@ -287,7 +285,6 @@ def test_build_export_and_verify_pruned_roundtrip(role: str, tmp_path: Path) -> 
         assert verify_pq_registration_entry({**entry, 'sweep_threshold': 65}, devnet) is False
 
 
-@pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 def test_verify_xmss_signature_refuses_a_wrong_one() -> None:
     from eth_xmss_vrf import XmssSecretKey
 
@@ -298,14 +295,12 @@ def test_verify_xmss_signature_refuses_a_wrong_one() -> None:
     assert verify_xmss_signature(key.public_key, b'\x01' + message[1:], signature) is False
 
 
-@pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 def test_pruned_keystore_with_other_leaf_count_rejected(tmp_path: Path) -> None:
     keystore = _credential('validator', 16).save_signing_keystore('password', str(tmp_path), 0, pq=True)
     with pytest.raises(ValidationError, match='does not match the keystore'):
         pq_registration_entry(_credential('validator', 32), keystore, SAMPLE_BLS_PUBKEY)
 
 
-@pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
     # A full key and VRF tree take hours and minutes: a pruned key stands in, loaded "from the cache"
     from eth_xmss_vrf import XmssSecretKey
@@ -333,7 +328,6 @@ def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
     assert verify_pq_registration_entry(entry, _make_devnet()) is True
 
 
-@pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 def test_pq_registration_entry_uses_precomputed_vrf_and_validates_it(tmp_path: Path, monkeypatch) -> None:
     from eth_xmss_vrf import XmssSecretKey
     from ethstaker_deposit.signing_protection import signing_protection_path

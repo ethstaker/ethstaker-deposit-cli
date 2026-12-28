@@ -486,7 +486,7 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
     Pool terminates its workers on exit, and they ignore SIGINT so that none dies holding the queue lock.
 
     With `key_seconds`, for jobs that take hours, runs one job at a time, on every CPU at the lowest priority, and shows
-    the time remaining, from `key_seconds` per job, corrected after each job: eth-xmss-vrf does not report progress.
+    the time remaining, from `key_seconds` per job, corrected after each job.
     Without, runs a job per CPU and counts the jobs done.
     '''
     if key_seconds is None:
@@ -497,7 +497,7 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
                     results.append(result)
                     bar.update(1)
         return results
-    # shortcut: one key at a time; build several at once if eth-xmss-vrf gains a threads parameter
+    # One key at a time: eth-xmss-vrf uses every CPU for it, so several at once would not be faster
     with _key_pool() as pool:
         async_results = [pool.apply_async(job, (kwargs,)) for kwargs in executor_kwargs]
         num_jobs, jobs_done, next_percent = len(async_results), 0, 0

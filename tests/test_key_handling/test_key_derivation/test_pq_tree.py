@@ -14,7 +14,6 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     derive_master_node,
     derive_vrf_seed,
     derive_xmss_seed,
-    leanxmss_available,
     leanxmss_key_from_cache,
     leanxmss_key,
     pruned_b,
@@ -90,7 +89,6 @@ def test_derive_xmss_seed(account_seed: str, xmss_seed: str) -> None:
     assert derive_xmss_seed(bytes.fromhex(account_seed)).hex() == xmss_seed
 
 
-@pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 def test_leanxmss_key_devnet() -> None:
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
     pubkey, cache = leanxmss_key(account_seed, 16)
@@ -160,7 +158,7 @@ def test_leanxmss_key_full() -> None:
     pubkey, cache = leanxmss_key(account_seed)
     assert pubkey.hex() == 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
     assert cache is not None
-    # eth-xmss-vrf 0.2.0 caches level 10: 2^22 nodes
+    # eth-xmss-vrf caches level 10: 2^22 nodes
     assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + N * 2**22
     # SHA-256 of the binary .treecache file as written, so `sha256sum` on the file gives the same: no text formatting
     assert hashlib.sha256(cache).hexdigest() == '20c760fc9f47220fde99f69c4422012639df049ca4e3a3e67f90efd0a1b3dfa2'
