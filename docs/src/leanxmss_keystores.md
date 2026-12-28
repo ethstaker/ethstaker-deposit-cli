@@ -54,6 +54,6 @@ A devnet with pruned leanXMSS keys:
 
 ```sh
 ./deposit new-mnemonic \
-  --devnet_chain_setting '{"network_name":"<NAME>","genesis_fork_version":"<FORK_VER>","exit_fork_version":"<EXIT_VER>","chain_id":<CHAIN_ID>}' \
+  --devnet_chain_setting '{"network_name":"<NAME>","genesis_fork_version":"<FORK_VER>","exit_fork_version":"<EXIT_VER>","chain_id":<CHAIN_ID>,"genesis_validator_root":"<GENESIS_VALIDATORS_ROOT>"}' \
   --devnet_leanxmss_leaves 16
 ```

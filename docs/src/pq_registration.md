@@ -197,7 +197,7 @@ Generate pruned registration calldata on a devnet:
 ```sh
 ./deposit.sh --non_interactive pq-registration \
   --role validator \
-  --devnet_chain_setting '{"network_name":"hegota-devnet-2","genesis_fork_version":"<FORK_VER>","exit_fork_version":"<EXIT_VER>","chain_id":<CHAIN_ID>}' \
+  --devnet_chain_setting '{"network_name":"hegota-devnet-2","genesis_fork_version":"<FORK_VER>","exit_fork_version":"<EXIT_VER>","chain_id":<CHAIN_ID>,"genesis_validator_root":"<GENESIS_VALIDATORS_ROOT>"}' \
   --mnemonic "<MNEMONIC>" \
   --start_index 0 \
   --num_keys 1 \
