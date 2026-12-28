@@ -18,6 +18,8 @@ The commands skip leanXMSS keystores, with a message saying why, when:
 
 Building the public key of a leanXMSS key means building its whole tree of `2^32` leaves. This takes hours per key, and about 0.5 GB of memory: for example about 4 hours on a Ryzen 7 7700X, whose 8 cores and AVX-512 the leanXMSS library uses. Keys are built one after the other, each on all CPU cores, at the lowest CPU priority so that other programs on the computer, such as a validating node, go first. Before it starts, the command times a small pruned key on this computer, for up to about a minute, and shows its estimate of the time and memory needed. It then shows a progress bar with the estimated time remaining, which it corrects each time a key finishes. A build cannot be paused or resumed: if it is stopped, it starts again from the beginning.
 
+When the output is not a terminal, such as a file or the log of a container without `tty`, the progress is printed as one line per percent instead of a bar. Docker does not show the bar itself in `docker logs`: to watch it there, leave out `tty: true` in Docker Compose and run the tool with [`--non_interactive`](landing.md) and all its options. In a terminal, `docker run -it` and `docker compose run` show the bar.
+
 The BLS keystores and the deposit data file are written before the leanXMSS build starts, so they are not lost if it is stopped. From the [stop date for BLS deposits](new_mnemonic.md#stop-date-for-bls-deposits), a new mnemonic only gets leanXMSS keystores.
 
 ## Output files

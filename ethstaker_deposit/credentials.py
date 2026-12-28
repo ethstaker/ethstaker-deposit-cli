@@ -8,6 +8,7 @@ import concurrent.futures
 import multiprocessing
 import multiprocessing.pool
 import signal
+import sys
 import threading
 from typing import Any, Self
 from collections.abc import Callable, Sequence
@@ -465,6 +466,18 @@ def _show_item(text: str | None) -> str | None:
     return text
 
 
+def _echo_progress(bar: Any, next_percent: int) -> int:
+    '''
+    Prints the state of `bar` as a line of its own once it reaches `next_percent`, when the output is not a terminal,
+    such as a container's log or a file: click then shows only the label, for hours. Returns the next percent to print.
+    '''
+    percent = int(bar.pct * 100)
+    if sys.stdout.isatty() or percent < next_percent:
+        return next_percent
+    click.echo(bar.format_progress_line())
+    return percent + 1
+
+
 def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dict[str, Any]], label: str,
                  key_seconds: float | None = None) -> list[Any]:
     '''
@@ -487,7 +500,7 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
     # shortcut: one key at a time; build several at once if eth-xmss-vrf gains a threads parameter
     with _key_pool() as pool:
         async_results = [pool.apply_async(job, (kwargs,)) for kwargs in executor_kwargs]
-        num_jobs, jobs_done = len(async_results), 0
+        num_jobs, jobs_done, next_percent = len(async_results), 0, 0
         remaining_text, overrun_text = load_text(['msg_time_remaining']), load_text(['msg_time_remaining_overrun'])
         with click.progressbar(length=1000, label=label,
                                show_eta=False, show_percent=True, item_show_func=_show_item,
@@ -505,8 +518,10 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
                     remaining = remaining_text.format(time=format_duration(num_jobs * key_seconds - elapsed))
                 # Never backwards, as when a key took longer than estimated: the time remaining says so
                 bar.update(max(int(min(elapsed / (num_jobs * key_seconds), 0.99) * 1000) - bar.pos, 0), remaining)
+                next_percent = _echo_progress(bar, next_percent)
                 time.sleep(1)
             bar.update(1000 - bar.pos, '')
+            _echo_progress(bar, next_percent)
     return done
 
 
@@ -524,13 +539,15 @@ def _run_gpu_jobs(work: Callable[[Any, Any, Callable[[int], None]], Any], items:
 
     todo = iter(enumerate(items))
     results: list[Any] = [None] * len(items)
-    lock, stop = threading.Lock(), threading.Event()
+    lock, stop, next_percent = threading.Lock(), threading.Event(), 0
     with click.progressbar(length=len(items) * units, label=label, show_eta=True) as bar:
         def progress(steps: int) -> None:
+            nonlocal next_percent
             if stop.is_set():  # another GPU failed, or the user stopped: within a job
                 raise _Stopped
             with lock:
                 bar.update(steps)
+                next_percent = _echo_progress(bar, next_percent)
 
         def build(device: Any) -> None:
             try:
