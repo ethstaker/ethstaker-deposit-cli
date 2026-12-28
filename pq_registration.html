@@ -323,7 +323,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p>Generate pruned registration calldata on a devnet:</p>
 <pre><code class="language-sh">./deposit.sh --non_interactive pq-registration \
   --role validator \
-  --devnet_chain_setting '{"network_name":"hegota-devnet-2","genesis_fork_version":"&lt;FORK_VER&gt;","exit_fork_version":"&lt;EXIT_VER&gt;","chain_id":&lt;CHAIN_ID&gt;}' \
+  --devnet_chain_setting '{"network_name":"hegota-devnet-2","genesis_fork_version":"&lt;FORK_VER&gt;","exit_fork_version":"&lt;EXIT_VER&gt;","chain_id":&lt;CHAIN_ID&gt;,"genesis_validator_root":"&lt;GENESIS_VALIDATORS_ROOT&gt;"}' \
   --mnemonic "&lt;MNEMONIC&gt;" \
   --start_index 0 \
   --num_keys 1 \
