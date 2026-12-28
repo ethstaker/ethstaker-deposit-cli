@@ -48,6 +48,19 @@ jobs:
       - name: Build sdist and wheel
         run: uv build
 
+      - name: Check that the wheel is complete and runs
+        run: |
+          diff <(git ls-files ethstaker_deposit | grep -v '/\.gitattributes$' | LC_ALL=C sort) \
+            <(unzip -Z1 dist/*.whl | grep -v '\.dist-info/' | LC_ALL=C sort)
+          VENV="${RUNNER_TEMP}/wheel"
+          uv venv "${VENV}"
+          uv pip install --python "${VENV}" --require-hashes -r requirements.txt
+          uv pip install --python "${VENV}" --no-deps dist/*.whl
+          cd "$(mktemp -d)"
+          "${VENV}/bin/python" -m ethstaker_deposit --version
+          "${VENV}/bin/python" -m ethstaker_deposit --language english --non_interactive --ignore_connectivity \
+            generate-mnemonic --mnemonic_language english
+
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
