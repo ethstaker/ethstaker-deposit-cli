@@ -2,6 +2,7 @@ import click
 import os
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from typing import Any
 from collections.abc import Callable
 
@@ -38,6 +39,7 @@ from ethstaker_deposit.utils.validation import (
     validate_deposit_amount,
 )
 from ethstaker_deposit.utils.constants import (
+    CLEARLY_SLOWER,
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
     GB_PER_LEANXMSS_KEY,
     GB_PER_LEANXMSS_KEY_GPU,
@@ -280,20 +282,41 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     return filefolders
 
 
-def _compare_slow_gpu_with_cpu(gpu_seconds: float, num_keys: int) -> None:
+def _echo_cpu_gpu_times(cpu_seconds: float, gpu_seconds: float, use_gpu: bool) -> None:
     '''
-    When `num_keys` keys take the GPUs `gpu_seconds`, hours for each key, times the CPU too and shows both times: in a
-    red frame when the CPU is faster, so that the user can stop and run again without --use-gpu.
+    Shows how long the keys take on the CPU and on the GPU, in a red frame when the one not used is clearly faster.
     '''
-    if gpu_seconds / num_keys < SLOW_GPU_KEY_SECONDS:
-        return
-    cpu_seconds = leanxmss_key_seconds() * num_keys
     times = f'CPU: {format_duration(cpu_seconds)}\nGPU: {format_duration(gpu_seconds)}'
-    if cpu_seconds < gpu_seconds:
+    used, other = (gpu_seconds, cpu_seconds) if use_gpu else (cpu_seconds, gpu_seconds)
+    if used > other * CLEARLY_SLOWER:
         frame = '!' * 72
         click.secho(f'\n{frame}\n{times}\n{frame}\n', fg='red', bold=True)
     else:
         click.echo(f'\n{times}\n')
+
+
+def _time_idle_gpus(num_keys: int) -> float:
+    def in_use(name: str) -> None:
+        raise RuntimeError(name)  # not a GpuError, after which open_devices tries the same GPU through OpenCL
+
+    devices = open_devices(num_keys, in_use)
+    try:
+        return gpu_keys_seconds([leanxmss_key_gpu_seconds(device) for device in devices], num_keys)
+    finally:
+        close_devices(devices)
+
+
+def idle_gpus_seconds(num_keys: int) -> float | None:
+    '''
+    The seconds `num_keys` keys take on this machine's GPUs, or None when it has none that works, or another run uses
+    one: a build on the CPU neither waits for a GPU nor fails because of one. Timed in a process of its own, as a GPU
+    driver may crash, and leaves threads behind that make it unsafe to fork the workers that build the keys.
+    '''
+    try:
+        with ProcessPoolExecutor(1) as pool:
+            return pool.submit(_time_idle_gpus, num_keys).result()
+    except Exception:
+        return None
 
 
 def _export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str, timestamp: float,
@@ -310,12 +333,17 @@ def _export_leanxmss_keystores(credentials: CredentialList, password: str, folde
             devices=', '.join(device.name for device in devices), num_keys=num_keys,
             time=format_duration(gpu_seconds),
             gb=f'{GB_PER_LEANXMSS_KEY_GPU * len(devices):g}'))
-        _compare_slow_gpu_with_cpu(gpu_seconds, num_keys)
+        if gpu_seconds / num_keys >= SLOW_GPU_KEY_SECONDS:
+            _echo_cpu_gpu_times(leanxmss_key_seconds() * num_keys, gpu_seconds, use_gpu=True)
     elif credentials.credentials[0].devnet_leanxmss_leaves is None:
         # Measured on this machine, before the warning, so that it gives this machine's time
         leanxmss_seconds = leanxmss_key_seconds()
+        cpu_seconds = leanxmss_seconds * num_keys
         click.echo(load_text(['msg_full_keygen'], func='export_leanxmss_keystores').format(
-            num_keys=num_keys, time=format_duration(leanxmss_seconds * num_keys), gb=f'{GB_PER_LEANXMSS_KEY:g}'))
+            num_keys=num_keys, time=format_duration(cpu_seconds), gb=f'{GB_PER_LEANXMSS_KEY:g}'))
+        idle_seconds = idle_gpus_seconds(num_keys)
+        if idle_seconds is not None:
+            _echo_cpu_gpu_times(cpu_seconds, idle_seconds, use_gpu=False)
     else:
         leanxmss_seconds = None
         click.echo(load_text(['msg_devnet_keygen'], func='export_leanxmss_keystores'))

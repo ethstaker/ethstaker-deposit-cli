@@ -93,3 +93,5 @@ LEANXMSS_BASELINE_LEAVES = 2**22
 LEANXMSS_BASELINE_SECONDS = 60
 # From this time per key on, the CPU may be faster than the GPU: time it too
 SLOW_GPU_KEY_SECONDS = 2 * 3600
+# Warn from 10% longer on: two measurements of the same CPU or GPU differ by a few percent
+CLEARLY_SLOWER = 1.1
