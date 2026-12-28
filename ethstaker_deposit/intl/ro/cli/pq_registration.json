@@ -89,6 +89,8 @@
     "err_invalid_consolidation_target": "Țintă de consolidare invalidă: se așteaptă o cheie publică BLS de 48 de octeți în hex, none sau self.",
     "err_list_length": "{option} are {count} valori: dă una, sau câte una pentru fiecare dintre cei {num_keys} validatori.",
     "err_threshold_on_consolidation": "Validatorul {index} este consolidat în alt validator, deci nu poate avea prag de sweep: dă none.",
+    "err_duplicate_bls_pubkey": "Cheie publică BLS duplicată la indexul {index}: aceeași cheie publică ca la indexul {first}.",
+    "err_chained_consolidation_target": "Validatorul {index} este consolidat într-o țintă care este consolidată în alt validator în această rulare, deci nu se înregistrează niciodată, iar consolidarea ar fi ignorată.",
     "err_builder_options": "--sweep_thresholds și --consolidation_targets sunt doar pentru validatori.",
     "msg_consolidation_over_max": "AVERTISMENT: {target} și validatorii consolidați în el au {total} ETH sold efectiv, cu {excess} ETH mai mult decât cei {limit} ETH pe care îi primește la trecere, pragul său de sweep. Toți validatorii care se consolidează ies la trecere, iar partea din soldul lor care nu încape rămâne la ei și este trimisă la adresele lor de retragere: {excess} ETH sold efectiv și până la aproximativ {swept} ETH în total cu recompensele încă neretrase de sweep.",
     "msg_consolidation_default_threshold": "{target} nu are prag de sweep, deci păstrează pragul implicit al unui validator {kind}, {limit} ETH, și nu primește mai mult la trecere. Tipul este dedus din eb-ul său: peste 32 ETH este 0x02, altfel 0x01. Ca să primească validatorii consolidați în el, dă-i un prag de sweep de cel puțin {required} ETH, cel mult {max}.",

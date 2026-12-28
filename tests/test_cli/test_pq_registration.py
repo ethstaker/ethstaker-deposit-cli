@@ -612,6 +612,50 @@ def test_threshold_and_target_errors(tmp_path: Path, args: list[str], error: str
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
+THIRD_BLS_PUBKEY = '0x' + 'c3' * 48
+
+
+@needs_library
+@pytest.mark.parametrize('args, error', [
+    (['--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SAMPLE_BLS_PUBKEY}'],
+     'Duplicate BLS public key at index 1: the same public key as index 0'),
+    (['--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SAMPLE_BLS_PUBKEY.upper().replace("0X", "0x")}', '--start_index', '5'],
+     'Duplicate BLS public key at index 6: the same public key as index 5'),
+    (['--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SAMPLE_BLS_PUBKEY}',
+      '--consolidation_targets', f'none,{EXTERNAL_TARGET}'],
+     'Duplicate BLS public key at index 1: the same public key as index 0'),
+    (['--role', 'builder', '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SAMPLE_BLS_PUBKEY}'],
+     'Duplicate BLS public key at index 1: the same public key as index 0'),
+    (['--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY},{THIRD_BLS_PUBKEY}',
+      '--consolidation_targets', f'{SECOND_BLS_PUBKEY},{THIRD_BLS_PUBKEY},none'],
+     'Validator 0 consolidates into a target that consolidates into another validator'),
+    (['--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}',
+      '--consolidation_targets', f'{SECOND_BLS_PUBKEY},{SAMPLE_BLS_PUBKEY}'],
+     'Validator 0 consolidates into a target that consolidates into another validator'),
+])
+def test_cli_duplicate_and_chained_target_errors(tmp_path: Path, args: list[str], error: str) -> None:
+    res = _invoke('--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path), *args)
+    assert res.exit_code != 0
+    assert error in str(res.exception) + res.output
+    assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
+
+
+@needs_library
+@pytest.mark.parametrize('num_keys, target_indices', [
+    (3, (1, 2, None)),  # chained: pk0 -> pk1 -> pk2
+    (2, (1, 0)),        # circular: pk0 <-> pk1
+])
+def test_cli_derived_chained_and_circular_targets_rejected(
+        tmp_path: Path, num_keys: int, target_indices: tuple[int | None, ...]) -> None:
+    targets = ','.join('none' if idx is None else _pubkey(idx) for idx in target_indices)
+    res = _invoke('--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
+                  '--num_keys', str(num_keys), '--consolidation_targets', targets)
+    assert res.exit_code != 0
+    assert 'Validator 0 consolidates into a target that consolidates into another validator' in (
+        str(res.exception) + res.output)
+    assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
+
+
 @needs_library
 def test_reuse_with_thresholds(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
@@ -621,9 +665,6 @@ def test_reuse_with_thresholds(tmp_path: Path) -> None:
                   '--pq_registrations_folder', str(regs), '--sweep_thresholds', '32 8191')
     assert res.exit_code == 0, res.output
     assert [entry['sweep_threshold'] for entry in _entries(regs)] == [32, 8191]
-
-
-THIRD_BLS_PUBKEY = '0x' + 'c3' * 48
 
 
 def _json_file(tmp_path: Path, document) -> str:
@@ -1051,6 +1092,10 @@ def test_existing_mnemonic_is_typed_twice(tmp_path: Path, monkeypatch) -> None:
     (['--sweep_thresholds', '64,64,64', '--consolidation_targets', 'none'], '--sweep_thresholds has 3 values'),
     (['--sweep_thresholds', '64,64', '--consolidation_targets', f'none,{SAMPLE_BLS_PUBKEY}'],
      'cannot have a sweep threshold'),
+    (['--sweep_thresholds', 'none', '--consolidation_targets', f'{SECOND_BLS_PUBKEY},{EXTERNAL_TARGET}'],
+     'consolidates into a target that consolidates into another validator'),
+    (['--sweep_thresholds', 'none', '--consolidation_targets', f'{SECOND_BLS_PUBKEY},{SAMPLE_BLS_PUBKEY}'],
+     'consolidates into a target that consolidates into another validator'),
 ])
 def test_input_errors_come_before_the_mnemonic(tmp_path: Path, monkeypatch, args: list[str], error: str) -> None:
     # No input for the mnemonic question: the run must fail before it

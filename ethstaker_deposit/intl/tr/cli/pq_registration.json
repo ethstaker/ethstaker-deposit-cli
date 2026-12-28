@@ -89,6 +89,8 @@
     "err_invalid_consolidation_target": "Geçersiz birleştirme hedefi: onaltılık 48 baytlık BLS açık anahtarı, none veya self bekleniyor.",
     "err_list_length": "{option} {count} değer içeriyor: bir tane, ya da {num_keys} doğrulayıcının her biri için bir tane verin.",
     "err_threshold_on_consolidation": "{index} numaralı doğrulayıcı başka bir doğrulayıcıyla birleştiriliyor, bu yüzden süpürme eşiği olamaz: none verin.",
+    "err_duplicate_bls_pubkey": "{index} dizininde yinelenen BLS açık anahtarı: {first} diziniyle aynı açık anahtar.",
+    "err_chained_consolidation_target": "{index} numaralı doğrulayıcı bu çalıştırmada başka bir doğrulayıcıyla birleştirilen bir hedefle birleştiriliyor, bu yüzden hiç kaydolmaz ve birleştirme yok sayılır.",
     "err_builder_options": "--sweep_thresholds ve --consolidation_targets yalnızca doğrulayıcılar içindir.",
     "msg_consolidation_over_max": "UYARI: {target} ve onunla birleştirilen doğrulayıcıların {total} ETH efektif bakiyesi var; bu, hedefin geçişte aldığı {limit} ETH'den, yani süpürme eşiğinden {excess} ETH fazla. Birleştirilen tüm doğrulayıcılar geçişte çıkar; bakiyelerinin sığmayan kısmı kendilerinde kalır ve çekim adreslerine gönderilir: {excess} ETH efektif bakiye ve süpürülmemiş ödüllerle birlikte toplamda yaklaşık {swept} ETH'ye kadar.",
     "msg_consolidation_default_threshold": "{target} için süpürme eşiği yok, bu yüzden bir {kind} doğrulayıcısının varsayılanını, {limit} ETH'yi korur ve geçişte bundan fazlasını almaz. Tür, eb değerinden çıkarılır: 32 ETH'nin üzeri 0x02, aksi halde 0x01. Onunla birleştirilen doğrulayıcıları alabilmesi için ona en az {required} ETH, en fazla {max} ETH süpürme eşiği verin.",
