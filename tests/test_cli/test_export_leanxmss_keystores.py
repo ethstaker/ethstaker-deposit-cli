@@ -80,6 +80,27 @@ def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     assert all(gpu.closed for gpu in gpus)
 
 
+@pytest.mark.parametrize('gpu_hours, cpu_hours, times, framed', [
+    ([1.99], None, None, False),  # fast enough: the CPU is not timed
+    ([3, 3], None, None, False),  # 2 GPUs build 2 keys in 3 hours, 1.5 hours per key
+    ([2], 1.5, 'CPU: 3 h 0 min\nGPU: 4 h 0 min', True),
+    ([2], 2, 'CPU: 4 h 0 min\nGPU: 4 h 0 min', False),
+    ([2], 5, 'CPU: 10 h 0 min\nGPU: 4 h 0 min', False),
+])
+def test_slow_gpu_is_compared_with_cpu(monkeypatch, capsys, exports, gpu_hours, cpu_hours, times, framed) -> None:
+    gpus = [FakeGpu('gpu', hours * 3600) for hours in gpu_hours]
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', None if cpu_hours is None else lambda: cpu_hours * 3600)
+    generate_keys.export_leanxmss_keystores(credential_list(2), 'password', 'folder', 0, use_gpu=True, devices=gpus)
+    output = capsys.readouterr().out
+    frame = '!' * 72
+    assert ('CPU:' in output) == (times is not None)
+    if times is not None:
+        assert times in output
+    assert (f'{frame}\n{times}\n{frame}' in output) == framed
+    assert exports == [True]  # the GPU builds the keys either way
+
+
 def test_gpu_keygen_without_gpu_stops_before_building(monkeypatch, exports) -> None:
     def no_gpu(limit, waiting):
         raise generate_keys.GpuError('No usable GPU.')

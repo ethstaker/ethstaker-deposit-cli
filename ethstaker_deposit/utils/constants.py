@@ -91,3 +91,5 @@ GB_PER_LEANXMSS_KEY_GPU = 1.25
 # A pruned key of 2^22 of the 2^32 leaves, timed before building full keys to estimate their time: up to about a minute
 LEANXMSS_BASELINE_LEAVES = 2**22
 LEANXMSS_BASELINE_SECONDS = 60
+# From this time per key on, the CPU may be faster than the GPU: time it too
+SLOW_GPU_KEY_SECONDS = 2 * 3600

@@ -41,7 +41,8 @@ from ethstaker_deposit.utils.constants import (
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
     GB_PER_LEANXMSS_KEY,
     GB_PER_LEANXMSS_KEY_GPU,
-    ETH2GWEI
+    ETH2GWEI,
+    SLOW_GPU_KEY_SECONDS,
 )
 from ethstaker_deposit.utils.ascii_art import RHINO_0
 from ethstaker_deposit.utils.click import (
@@ -279,6 +280,22 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     return filefolders
 
 
+def _compare_slow_gpu_with_cpu(gpu_seconds: float, num_keys: int) -> None:
+    '''
+    When `num_keys` keys take the GPUs `gpu_seconds`, hours for each key, times the CPU too and shows both times: in a
+    red frame when the CPU is faster, so that the user can stop and run again without --use-gpu.
+    '''
+    if gpu_seconds / num_keys < SLOW_GPU_KEY_SECONDS:
+        return
+    cpu_seconds = leanxmss_key_seconds() * num_keys
+    times = f'CPU: {format_duration(cpu_seconds)}\nGPU: {format_duration(gpu_seconds)}'
+    if cpu_seconds < gpu_seconds:
+        frame = '!' * 72
+        click.secho(f'\n{frame}\n{times}\n{frame}\n', fg='red', bold=True)
+    else:
+        click.echo(f'\n{times}\n')
+
+
 def _export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str, timestamp: float,
                                devices: list[Any]) -> list[str]:
     num_keys = len(credentials.credentials)
@@ -288,10 +305,12 @@ def _export_leanxmss_keystores(credentials: CredentialList, password: str, folde
         except GpuError as e:
             raise ValidationError(str(e)) from e
         leanxmss_seconds = None
+        gpu_seconds = gpu_keys_seconds(key_seconds, num_keys)
         click.echo(load_text(['msg_gpu_keygen'], func='export_leanxmss_keystores').format(
             devices=', '.join(device.name for device in devices), num_keys=num_keys,
-            time=format_duration(gpu_keys_seconds(key_seconds, num_keys)),
+            time=format_duration(gpu_seconds),
             gb=f'{GB_PER_LEANXMSS_KEY_GPU * len(devices):g}'))
+        _compare_slow_gpu_with_cpu(gpu_seconds, num_keys)
     elif credentials.credentials[0].devnet_leanxmss_leaves is None:
         # Measured on this machine, before the warning, so that it gives this machine's time
         leanxmss_seconds = leanxmss_key_seconds()
