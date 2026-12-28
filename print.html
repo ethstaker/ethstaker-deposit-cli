@@ -1556,7 +1556,7 @@ git push origin v1.0.0
 <li>Check the <em>Set as a pre-release</em> checkbox if and only if the version from step 3/4 carries a pre-release suffix — these must agree, or the ci-pypi workflow will refuse to publish in the next step.</li>
 <li>Click the <em>Publish release</em> button. This triggers:
 <ul>
-<li><a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/pypi.yml">the ci-pypi workflow</a>, which cross-checks the VERSION file's pre-release status against this release's <em>Set as a pre-release</em> flag, then builds and publishes the package to PyPI regardless of pre-release status. This workflow waits for approval against the <code>pypi</code> environment's protection rule — open the workflow run in the Actions tab and approve the pending deployment to let it proceed.</li>
+<li><a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/pypi.yml">the ci-pypi workflow</a>, which cross-checks the VERSION file's pre-release status against this release's <em>Set as a pre-release</em> flag, then builds the package, checks that its wheel is complete and runs once installed, and publishes it to PyPI regardless of pre-release status. This workflow waits for approval against the <code>pypi</code> environment's protection rule — open the workflow run in the Actions tab and approve the pending deployment to let it proceed.</li>
 <li><a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/docker-latest.yml">the docker-latest workflow</a>, which points the <code>latest</code> Docker tag at this release's image — unless it was checked as a pre-release in step 8, in which case <code>latest</code> is left untouched.</li>
 </ul>
 </li>
