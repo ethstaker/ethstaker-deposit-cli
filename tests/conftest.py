@@ -1,6 +1,7 @@
 import os
 import subprocess  # noqa: S404
 from datetime import date
+from unittest.mock import Mock
 
 import pytest
 
@@ -58,3 +59,21 @@ def cli_output_folder(tmp_path) -> str:
     folder.mkdir()
     yield str(folder)
     clean_folder(str(tmp_path), str(folder), ignore_primary=True)
+
+
+class _InlineProcess:
+    def __init__(self, target, args, daemon):
+        self.start = lambda: target(*args)
+
+    def kill(self) -> None:
+        pass
+
+
+@pytest.fixture
+def gpu_test_inline(monkeypatch) -> None:
+    '''
+    Runs the GPU speed test in this process, as its own would not see a test's patches.
+    '''
+    monkeypatch.setattr('ethstaker_deposit.cli.generate_keys.Process', _InlineProcess)
+    # Else this process would ignore Ctrl-C from then on
+    monkeypatch.setattr('ethstaker_deposit.cli.generate_keys.signal', Mock())

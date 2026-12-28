@@ -1,3 +1,8 @@
+from multiprocessing import Process
+import os
+import signal
+import time
+from types import SimpleNamespace
 from multiprocessing.pool import ThreadPool
 import threading
 
@@ -29,12 +34,16 @@ def credential_list(num_keys: int, chain_setting=MainnetSetting, devnet_leanxmss
 
 
 @pytest.fixture
-def exports(monkeypatch) -> list[bool]:
+def exports(monkeypatch, gpu_test_inline) -> list[bool]:
     '''
     Records leanXMSS exports instead of building keys, which takes hours for a full key.
     '''
+    def no_gpu(limit, waiting):
+        raise generate_keys.GpuError('No usable GPU.')
+
     calls: list[bool] = []
     monkeypatch.setattr(generate_keys, 'leanxmss_available', lambda: True)
+    monkeypatch.setattr(generate_keys, 'open_devices', no_gpu)  # whatever this machine has
     monkeypatch.setattr(CredentialList, 'export_keystores', lambda self, **kwargs: calls.append(kwargs['pq']) or [])
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, **kwargs: True)
     return calls
@@ -47,7 +56,17 @@ def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     # One at a time: 3 times the 15 h 20 min this machine measured, in the memory of one
     assert 'about 46 h 0 min for 3 key(s), using up to about 0.5 GB of memory' in output
     assert '--devnet_leanxmss_leaves' in output
+    assert 'GPU' not in output  # there is none
     assert exports == [True]
+
+
+def _crash(*args) -> None:
+    os._exit(1)  # as a crash does, without an exception
+
+
+def _hang(*args) -> None:
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    time.sleep(600)
 
 
 class FakeGpu:
@@ -81,11 +100,109 @@ def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     assert all(gpu.closed for gpu in gpus)
 
 
-def test_gpu_keygen_without_gpu_stops_before_building(monkeypatch, exports) -> None:
-    def no_gpu(limit, waiting):
-        raise generate_keys.GpuError('No usable GPU.')
+@pytest.mark.parametrize('gpu_hours, cpu_hours, times, framed', [
+    ([1.99], None, None, False),  # fast enough: the CPU is not timed
+    ([3, 3], None, None, False),  # 2 GPUs build 2 keys in 3 hours, 1.5 hours per key
+    ([2], 1.5, 'CPU: 3 h 0 min\nGPU: 4 h 0 min', True),
+    ([2.15], 2, 'CPU: 4 h 0 min\nGPU: 4 h 18 min', False),  # neck and neck
+    ([2.25], 2, 'CPU: 4 h 0 min\nGPU: 4 h 30 min', True),
+    ([2], 5, 'CPU: 10 h 0 min\nGPU: 4 h 0 min', False),
+])
+def test_slow_gpu_is_compared_with_cpu(monkeypatch, capsys, exports, gpu_hours, cpu_hours, times, framed) -> None:
+    gpus = [FakeGpu('gpu', hours * 3600) for hours in gpu_hours]
+    monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: gpus)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', None if cpu_hours is None else lambda: cpu_hours * 3600)
+    generate_keys.export_leanxmss_keystores(credential_list(2), 'password', 'folder', 0, use_gpu=True)
+    output = capsys.readouterr().out
+    frame = '!' * 72
+    assert ('CPU:' in output) == (times is not None)
+    if times is not None:
+        assert times in output
+    assert (f'{frame}\n{times}\n{frame}' in output) == framed
+    assert exports == [True]  # the GPU builds the keys either way
 
-    monkeypatch.setattr(generate_keys, 'open_devices', no_gpu)
+
+@pytest.mark.parametrize('gpu_hours, gpu_time, framed', [
+    (1, '1 h 0 min', True),
+    (3.5, '3 h 30 min', True),
+    (3.75, '3 h 45 min', False),  # neck and neck
+    (9, '9 h 0 min', False),
+])
+def test_cpu_is_compared_with_idle_gpu(monkeypatch, capsys, exports, gpu_hours, gpu_time, framed) -> None:
+    gpu = FakeGpu('gpu', gpu_hours * 3600)
+    monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: [gpu])
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 4 * 3600)
+    monkeypatch.setattr(CredentialList, 'export_keystores',
+                        lambda self, **kwargs: exports.append((kwargs['gpu_devices'], gpu.closed)) or [])
+    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
+    output = capsys.readouterr().out
+    times, frame = f'CPU: 4 h 0 min\nGPU: {gpu_time}', '!' * 72
+    assert times in output
+    assert (f'{frame}\n{times}\n{frame}' in output) == framed
+    assert exports == [([], True)]  # built on the CPU, with the GPU free again
+
+
+def test_cpu_keygen_ignores_a_gpu_in_use_or_broken(monkeypatch, capsys, exports) -> None:
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 4 * 3600)
+    monkeypatch.setattr(generate_keys, 'open_devices',
+                        lambda limit, waiting: waiting('cuda:0') or pytest.fail('waited for the GPU'))
+    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
+
+    def broken(device):
+        raise generate_keys.GpuError('hashed a node differently')
+
+    gpu = FakeGpu('gpu', 0)
+    monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: [gpu])
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', broken)
+    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
+    assert 'GPU' not in capsys.readouterr().out
+    assert gpu.closed and exports == [True, True]
+
+
+@pytest.mark.parametrize('use_gpu', [True, False])
+@pytest.mark.parametrize('failure, warning', [
+    (_crash, 'The GPU speed test crashed'),
+    (_hang, 'The GPU speed test did not finish in 1 min'),
+])
+def test_crashing_or_hanging_gpu_driver_gives_a_warning(monkeypatch, capsys, exports, failure, warning,
+                                                        use_gpu) -> None:
+    started = []
+
+    def process(**kwargs):
+        started.append(Process(**kwargs))
+        return started[0]
+
+    monkeypatch.setattr(generate_keys, 'Process', process)
+    monkeypatch.setattr(generate_keys, '_time_gpus', failure)
+    monkeypatch.setattr(generate_keys, 'GPU_TEST_TIMEOUT', 1 if failure is _hang else 60)
+    monkeypatch.setattr(generate_keys, 'open_devices', lambda *args: pytest.fail('opened the GPU after a failure'))
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 4 * 3600)
+    if use_gpu:
+        with pytest.raises(ValidationError, match=f'{warning}.*without --use-gpu'):
+            generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True)
+        assert exports == []
+    else:
+        generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
+        assert f'WARNING: {warning}' in capsys.readouterr().out
+        assert exports == [True]
+    started[0].join(20)
+    assert started[0].exitcode is not None  # not left running
+
+
+def test_gpu_test_time_limit(monkeypatch, capsys, gpu_test_inline) -> None:
+    messages, limits = ['cuda:1', 2, [7.0]], []
+    receiver = SimpleNamespace(poll=lambda limit: limits.append(limit) or True, recv=lambda: messages.pop(0),
+                               close=lambda: None)
+    monkeypatch.setattr(generate_keys, 'Pipe', lambda duplex: (receiver, SimpleNamespace(close=lambda: None)))
+    monkeypatch.setattr(generate_keys, '_time_gpus', lambda *args: None)
+    assert generate_keys.time_gpus(2, [], 'Waiting for {device}') == [7.0]
+    assert limits == [300, None, 600]  # to open them, none while another run uses one, for each of the two
+    assert capsys.readouterr().out == 'Waiting for cuda:1\n'
+
+
+def test_gpu_keygen_without_gpu_stops_before_building(exports) -> None:
     with pytest.raises(ValidationError, match='No usable GPU'):
         generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True)
     assert exports == []
@@ -97,7 +214,8 @@ def test_gpu_keygen_reuses_caller_devices_without_closing(monkeypatch, exports) 
     monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
     monkeypatch.setattr(CredentialList, 'export_keystores',
                         lambda self, **kwargs: exports.append(kwargs['gpu_devices']) or [])
-    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True, devices=gpus)
+    generate_keys.export_leanxmss_keystores(
+        credential_list(1), 'password', 'folder', 0, use_gpu=True, devices=gpus, gpu_seconds=300)
     assert exports == [gpus]
     assert not gpus[0].closed
 

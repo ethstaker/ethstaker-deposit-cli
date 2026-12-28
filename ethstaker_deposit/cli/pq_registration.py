@@ -27,9 +27,8 @@ from ethstaker_deposit.credentials import (
 )
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
-    GpuError,
     close_devices,
-    gpu_keys_seconds,
+    leanxmss_key_gpu_seconds,
     vrf_root_gpu_seconds,
 )
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import HARDENED_OFFSET
@@ -731,13 +730,16 @@ def pq_registration(
         full_keys = devnet_leanxmss_leaves is None
         gpu_devices: list[Any] = []
         if use_gpu and full_keys and (keystore_folder is not None or role == 'validator'):
-            gpu_devices = open_gpu_devices(len(registrants))
+            timers = [*([leanxmss_key_gpu_seconds] if keystore_folder is not None else []),
+                      *([vrf_root_gpu_seconds] if role == 'validator' else [])]
+            gpu_devices, gpu_seconds = open_gpu_devices(len(registrants), *timers)
         vrfs: list[bytes | None] = [None] * len(registrants)
         try:
             if keystore_folder is not None:
                 exported = (
                     export_leanxmss_keystores(
-                        registrant_list, password, keystore_folder, time.time(), use_gpu, False, gpu_devices)
+                        registrant_list, password, keystore_folder, time.time(), use_gpu, False, gpu_devices,
+                        gpu_seconds[0])
                     if gpu_devices
                     else export_leanxmss_keystores(registrant_list, password, keystore_folder, time.time(), use_gpu)
                 )
@@ -746,13 +748,9 @@ def pq_registration(
                 keystore_filefolders = exported
 
             if role == 'validator' and full_keys and gpu_devices:
-                try:
-                    vrf_seconds = [vrf_root_gpu_seconds(device) for device in gpu_devices]
-                except GpuError as e:
-                    raise ValidationError(str(e)) from e
                 click.echo(load_text(['msg_gpu_vrf'], func=FUNC_NAME).format(
                     devices=', '.join(device.name for device in gpu_devices), num_keys=len(registrants),
-                    time=format_duration(gpu_keys_seconds(vrf_seconds, len(registrants)))))
+                    time=format_duration(gpu_seconds[-1])))
                 account_seeds: list[bytes] = []
                 for credential, _, _ in registrants:
                     if credential.pq_seed is None:
