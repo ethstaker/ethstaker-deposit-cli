@@ -245,6 +245,31 @@ def test_builder_non_interactive(chain: str, leanxmss_files: int) -> None:
     clean_builder_folder(my_folder_path)
 
 
+def test_builder_chain_name_close_to_a_chain_is_refused() -> None:
+    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    clean_builder_folder(my_folder_path)
+    if not os.path.exists(my_folder_path):
+        os.mkdir(my_folder_path)
+
+    result = CliRunner().invoke(cli, [
+        '--language', 'english',
+        '--non_interactive',
+        'builder',
+        '--mnemonic', 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+        '--builder_start_index', '0',
+        '--num_builders', '1',
+        '--chain', 'gnosis-mainnet',  # was taken to be mainnet
+        '--keystore_password', 'MyPasswordIs',
+        '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa',
+        '--folder', my_folder_path,
+    ])
+    assert result.exit_code == 1
+    assert 'Did you mean mainnet?' in str(result.exception)
+    assert not os.path.exists(os.path.join(my_folder_path, DEFAULT_BUILDER_KEYS_FOLDER_NAME))
+
+    clean_builder_folder(my_folder_path)
+
+
 def test_builder_amount_below_minimum_rejected() -> None:
     my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
     clean_builder_folder(my_folder_path)
