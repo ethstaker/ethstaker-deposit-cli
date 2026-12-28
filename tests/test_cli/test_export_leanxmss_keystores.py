@@ -1,4 +1,5 @@
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+import os
 from multiprocessing.pool import ThreadPool
 
 import pytest
@@ -57,6 +58,10 @@ def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     assert exports == [True]
 
 
+def _crash(*args) -> None:
+    os._exit(1)  # as a crash does, without an exception
+
+
 class FakeGpu:
     def __init__(self, name: str, seconds: float):
         self.name, self.seconds, self.closed = name, seconds, False
@@ -98,9 +103,10 @@ def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
 ])
 def test_slow_gpu_is_compared_with_cpu(monkeypatch, capsys, exports, gpu_hours, cpu_hours, times, framed) -> None:
     gpus = [FakeGpu('gpu', hours * 3600) for hours in gpu_hours]
+    monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: gpus)
     monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', None if cpu_hours is None else lambda: cpu_hours * 3600)
-    generate_keys.export_leanxmss_keystores(credential_list(2), 'password', 'folder', 0, use_gpu=True, devices=gpus)
+    generate_keys.export_leanxmss_keystores(credential_list(2), 'password', 'folder', 0, use_gpu=True)
     output = capsys.readouterr().out
     frame = '!' * 72
     assert ('CPU:' in output) == (times is not None)
@@ -148,6 +154,22 @@ def test_cpu_keygen_ignores_a_gpu_in_use_or_broken(monkeypatch, capsys, exports)
     assert gpu.closed and exports == [True, True]
 
 
+@pytest.mark.parametrize('use_gpu', [True, False])
+def test_crashing_gpu_driver_gives_a_warning(monkeypatch, capsys, exports, use_gpu) -> None:
+    monkeypatch.setattr(generate_keys, 'ProcessPoolExecutor', ProcessPoolExecutor)
+    monkeypatch.setattr(generate_keys, '_time_gpus', _crash)
+    monkeypatch.setattr(generate_keys, 'open_devices', lambda *args: pytest.fail('opened the GPU after a crash'))
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 4 * 3600)
+    if use_gpu:
+        with pytest.raises(ValidationError, match='GPU speed test crashed.*without --use-gpu'):
+            generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True)
+        assert exports == []
+    else:
+        generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
+        assert 'WARNING: The GPU speed test crashed' in capsys.readouterr().out
+        assert exports == [True]
+
+
 def test_gpu_keygen_without_gpu_stops_before_building(exports) -> None:
     with pytest.raises(ValidationError, match='No usable GPU'):
         generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True)
@@ -160,7 +182,8 @@ def test_gpu_keygen_reuses_caller_devices_without_closing(monkeypatch, exports) 
     monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
     monkeypatch.setattr(CredentialList, 'export_keystores',
                         lambda self, **kwargs: exports.append(kwargs['gpu_devices']) or [])
-    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True, devices=gpus)
+    generate_keys.export_leanxmss_keystores(
+        credential_list(1), 'password', 'folder', 0, use_gpu=True, devices=gpus, gpu_seconds=300)
     assert exports == [gpus]
     assert not gpus[0].closed
 
