@@ -1,5 +1,8 @@
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from multiprocessing import Process
 import os
+import signal
+import time
+from types import SimpleNamespace
 from multiprocessing.pool import ThreadPool
 
 import pytest
@@ -30,7 +33,7 @@ def credential_list(num_keys: int, chain_setting=MainnetSetting, devnet_leanxmss
 
 
 @pytest.fixture
-def exports(monkeypatch) -> list[bool]:
+def exports(monkeypatch, gpu_test_inline) -> list[bool]:
     '''
     Records leanXMSS exports instead of building keys, which takes hours for a full key.
     '''
@@ -40,8 +43,6 @@ def exports(monkeypatch) -> list[bool]:
     calls: list[bool] = []
     monkeypatch.setattr(generate_keys, 'leanxmss_available', lambda: True)
     monkeypatch.setattr(generate_keys, 'open_devices', no_gpu)  # whatever this machine has
-    # A thread stands in for the process, which would not see these patches
-    monkeypatch.setattr(generate_keys, 'ProcessPoolExecutor', ThreadPoolExecutor)
     monkeypatch.setattr(CredentialList, 'export_keystores', lambda self, **kwargs: calls.append(kwargs['pq']) or [])
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, **kwargs: True)
     return calls
@@ -60,6 +61,11 @@ def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
 
 def _crash(*args) -> None:
     os._exit(1)  # as a crash does, without an exception
+
+
+def _hang(*args) -> None:
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    time.sleep(600)
 
 
 class FakeGpu:
@@ -155,19 +161,44 @@ def test_cpu_keygen_ignores_a_gpu_in_use_or_broken(monkeypatch, capsys, exports)
 
 
 @pytest.mark.parametrize('use_gpu', [True, False])
-def test_crashing_gpu_driver_gives_a_warning(monkeypatch, capsys, exports, use_gpu) -> None:
-    monkeypatch.setattr(generate_keys, 'ProcessPoolExecutor', ProcessPoolExecutor)
-    monkeypatch.setattr(generate_keys, '_time_gpus', _crash)
-    monkeypatch.setattr(generate_keys, 'open_devices', lambda *args: pytest.fail('opened the GPU after a crash'))
+@pytest.mark.parametrize('failure, warning', [
+    (_crash, 'The GPU speed test crashed'),
+    (_hang, 'The GPU speed test did not finish in 1 min'),
+])
+def test_crashing_or_hanging_gpu_driver_gives_a_warning(monkeypatch, capsys, exports, failure, warning,
+                                                        use_gpu) -> None:
+    started = []
+
+    def process(**kwargs):
+        started.append(Process(**kwargs))
+        return started[0]
+
+    monkeypatch.setattr(generate_keys, 'Process', process)
+    monkeypatch.setattr(generate_keys, '_time_gpus', failure)
+    monkeypatch.setattr(generate_keys, 'GPU_TEST_TIMEOUT', 1 if failure is _hang else 60)
+    monkeypatch.setattr(generate_keys, 'open_devices', lambda *args: pytest.fail('opened the GPU after a failure'))
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda: 4 * 3600)
     if use_gpu:
-        with pytest.raises(ValidationError, match='GPU speed test crashed.*without --use-gpu'):
+        with pytest.raises(ValidationError, match=f'{warning}.*without --use-gpu'):
             generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True)
         assert exports == []
     else:
         generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
-        assert 'WARNING: The GPU speed test crashed' in capsys.readouterr().out
+        assert f'WARNING: {warning}' in capsys.readouterr().out
         assert exports == [True]
+    started[0].join(20)
+    assert started[0].exitcode is not None  # not left running
+
+
+def test_gpu_test_time_limit(monkeypatch, capsys, gpu_test_inline) -> None:
+    messages, limits = ['cuda:1', 2, [7.0]], []
+    receiver = SimpleNamespace(poll=lambda limit: limits.append(limit) or True, recv=lambda: messages.pop(0),
+                               close=lambda: None)
+    monkeypatch.setattr(generate_keys, 'Pipe', lambda duplex: (receiver, SimpleNamespace(close=lambda: None)))
+    monkeypatch.setattr(generate_keys, '_time_gpus', lambda *args: None)
+    assert generate_keys.time_gpus(2, [], 'Waiting for {device}') == [7.0]
+    assert limits == [300, None, 600]  # to open them, none while another run uses one, for each of the two
+    assert capsys.readouterr().out == 'Waiting for cuda:1\n'
 
 
 def test_gpu_keygen_without_gpu_stops_before_building(exports) -> None:

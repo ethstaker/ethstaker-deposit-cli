@@ -91,6 +91,8 @@ GB_PER_LEANXMSS_KEY_GPU = 1.25
 # A pruned key of 2^22 of the 2^32 leaves, timed before building full keys to estimate their time: up to about a minute
 LEANXMSS_BASELINE_LEAVES = 2**22
 LEANXMSS_BASELINE_SECONDS = 60
+# Seconds for the speed test of each GPU, after which its driver counts as hung. About 2 minutes for 17 hours per key
+GPU_TEST_TIMEOUT = 300
 # From this time per key on, the CPU may be faster than the GPU: time it too
 SLOW_GPU_KEY_SECONDS = 2 * 3600
 # Warn from 10% longer on: two measurements of the same CPU or GPU differ by a few percent

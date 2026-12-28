@@ -1,9 +1,9 @@
 import click
 import os
+import signal
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
-from concurrent.futures.process import BrokenProcessPool
+from multiprocessing import Pipe, Process
 from typing import Any
 from collections.abc import Callable, Sequence
 
@@ -45,6 +45,7 @@ from ethstaker_deposit.utils.constants import (
     GB_PER_LEANXMSS_KEY,
     GB_PER_LEANXMSS_KEY_GPU,
     ETH2GWEI,
+    GPU_TEST_TIMEOUT,
     SLOW_GPU_KEY_SECONDS,
 )
 from ethstaker_deposit.utils.ascii_art import RHINO_0
@@ -229,47 +230,78 @@ def get_default_amount() -> str:
     return str(chain_setting.MIN_ACTIVATION_AMOUNT)
 
 
-class GpuTestCrashed(Exception):
+class GpuTestFailed(Exception):
     pass
 
 
-def _time_gpus(num_keys: int, timers: Sequence[Callable[[Any], float]], waiting_text: str | None) -> list[float]:
-    def waiting(name: str) -> None:
-        if waiting_text is None:  # not a GpuError, after which open_devices tries the same GPU through OpenCL
-            raise RuntimeError(f'{name} is in use')
-        click.echo(waiting_text.format(device=name))
+def _time_gpus(sender: Any, num_keys: int, timers: Sequence[Callable[[Any], float]], wait: bool) -> None:
+    '''
+    The process of time_gpus. Sends the name of each GPU it waits for, the number of GPUs once they are open, and then
+    the times, or the exception that stopped it.
+    '''
+    signal.signal(signal.SIGINT, signal.SIG_IGN)  # on Ctrl-C, time_gpus kills this process
 
-    devices = open_devices(num_keys, waiting)
+    def waiting(name: str) -> None:
+        if not wait:  # not a GpuError, after which open_devices tries the same GPU through OpenCL
+            raise RuntimeError(f'{name} is in use')
+        sender.send(name)
+
+    result: list[float] | Exception
     try:
-        return [gpu_keys_seconds([timer(device) for device in devices], num_keys) for timer in timers]
-    finally:
-        close_devices(devices)
+        devices = open_devices(num_keys, waiting)
+        try:
+            sender.send(len(devices))
+            result = [gpu_keys_seconds([timer(device) for device in devices], num_keys) for timer in timers]
+        finally:
+            close_devices(devices)
+    except Exception as e:
+        result = e
+    sender.send(result)
 
 
 def time_gpus(num_keys: int, timers: Sequence[Callable[[Any], float]], waiting_text: str | None) -> list[float]:
     '''
     The seconds `num_keys` keys take on up to `num_keys` GPUs by each of `timers`. Waits for another run that holds a
-    GPU, showing `waiting_text`, or raises without one. Raises GpuTestCrashed if the GPU driver crashes: it runs in a
-    process of its own. That also keeps the driver's threads, unsafe to fork from, out of this process.
+    GPU, showing `waiting_text`, or raises without one. Raises GpuTestFailed if the GPU driver crashes or hangs: it runs
+    in a process of its own. That also keeps the driver's threads, unsafe to fork from, out of this process.
     '''
+    receiver, sender = Pipe(duplex=False)
+    process = Process(target=_time_gpus, args=(sender, num_keys, timers, waiting_text is not None), daemon=True)
+    process.start()
+    sender.close()  # the process has its own: when that one closes, it has ended
+    timeout: int | None = GPU_TEST_TIMEOUT
     try:
-        with ProcessPoolExecutor(1) as pool:
-            return pool.submit(_time_gpus, num_keys, timers, waiting_text).result()
-    except (BrokenProcessPool, OSError) as e:  # OSError: an access violation on Windows
-        raise GpuTestCrashed('The GPU speed test crashed: this GPU or its driver cannot be used to build keys.') from e
+        while receiver.poll(timeout):
+            message = receiver.recv()
+            if isinstance(message, str):
+                click.echo(str(waiting_text).format(device=message))
+                timeout = None  # the other run may take hours
+            elif isinstance(message, int):
+                timeout = GPU_TEST_TIMEOUT * message
+            elif isinstance(message, Exception):
+                raise message
+            else:
+                return message
+    except (EOFError, OSError) as e:  # OSError: on Windows, an access violation or the pipe of an ended process
+        raise GpuTestFailed('The GPU speed test crashed: this GPU or its driver cannot be used to build keys.') from e
+    finally:
+        process.kill()
+        receiver.close()
+    raise GpuTestFailed(f'The GPU speed test did not finish in {format_duration(timeout or 0)}: this GPU is too slow, '
+                        'or its driver hangs.')
 
 
 def open_gpu_devices(num_keys: int, *timers: Callable[[Any], float]) -> tuple[list[Any], list[float]]:
     '''
     Opens up to `num_keys` GPUs, waiting for any other run that holds one, once `timers` have run on them without a
-    crash. Returns them and the seconds of time_gpus. Turns GpuError into ValidationError.
+    crash or hang. Returns them and the seconds of time_gpus. Turns GpuError into ValidationError.
     '''
     waiting_text = load_text(['msg_gpu_waiting'], func='export_leanxmss_keystores')
     try:  # each GPU is locked until its devices are closed
         seconds = time_gpus(num_keys, timers, waiting_text)
         return open_devices(num_keys, lambda name: click.echo(waiting_text.format(device=name))), seconds
-    except GpuTestCrashed as e:
-        raise ValidationError(f'{e} Run the command without --use-gpu to build them on the CPU.') from e
+    except GpuTestFailed as e:
+        raise ValidationError(f'{e} Run the command without --use-gpu to build the keys on the CPU.') from e
     except GpuError as e:
         raise ValidationError(str(e)) from e
 
@@ -338,7 +370,7 @@ def idle_gpus_seconds(num_keys: int) -> float | None:
     '''
     try:
         return time_gpus(num_keys, [leanxmss_key_gpu_seconds], None)[0]
-    except GpuTestCrashed as e:
+    except GpuTestFailed as e:
         click.echo(f'\nWARNING: {e} The keys are built on the CPU.')
     except Exception:  # noqa: S110
         pass

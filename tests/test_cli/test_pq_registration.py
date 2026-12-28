@@ -1,4 +1,3 @@
-from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -465,7 +464,8 @@ def test_use_gpu_mixed_registration_and_consolidation(tmp_path: Path, monkeypatc
 
 
 @needs_library
-def test_use_gpu_vrf_timing_error_closes_devices_and_skips_signing(tmp_path: Path, monkeypatch) -> None:
+def test_use_gpu_vrf_timing_error_closes_devices_and_skips_signing(
+        tmp_path: Path, monkeypatch, gpu_test_inline) -> None:
     from ethstaker_deposit.cli import generate_keys, pq_registration as command
     from ethstaker_deposit.credentials import CredentialList
 
@@ -474,8 +474,6 @@ def test_use_gpu_vrf_timing_error_closes_devices_and_skips_signing(tmp_path: Pat
     keystores_dir.mkdir()
     monkeypatch.setattr(command, '_find_pq_keystores', lambda folder, creds: ['ks0'])
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, *args, **kwargs: True)
-    # A thread stands in for the process, which would not see these patches
-    monkeypatch.setattr(generate_keys, 'ProcessPoolExecutor', ThreadPoolExecutor)
     monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: gpus)
     monkeypatch.setattr(command, 'vrf_root_gpu_seconds',
                         lambda device: (_ for _ in ()).throw(generate_keys.GpuError('timing failed')))
