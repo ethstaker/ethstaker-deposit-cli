@@ -3,6 +3,7 @@ import hashlib
 import json
 import multiprocessing
 import os
+import stat
 import sys
 from pathlib import Path
 
@@ -210,6 +211,8 @@ def test_write_syncs_temp_file_before_replace_and_parent_dir_after(tmp_path: Pat
     real_replace = os.replace
 
     def traced_sync_fd(fd: int) -> None:
+        status = os.fstat(fd)
+        assert stat.S_ISDIR(status.st_mode) or status.st_size > 0  # flushed before it is synced
         events.append('sync')
         real_sync_fd(fd)
 
