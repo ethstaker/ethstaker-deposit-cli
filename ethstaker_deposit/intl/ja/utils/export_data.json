@@ -1,0 +1,6 @@
+{
+  "delete_unless_verified": {
+    "msg_deleted": "検証に成功しなかったため削除しました: {path}",
+    "msg_not_deleted": "警告: このファイルは検証に成功せず、削除もできませんでした。使用せず、ご自身で削除してください: {path}"
+  }
+}

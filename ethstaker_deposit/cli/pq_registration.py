@@ -69,7 +69,7 @@ from ethstaker_deposit.utils.constants import (
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
     MNEMONIC_LANG_OPTIONS,
 )
-from ethstaker_deposit.utils.export_data import export_pq_registration_data_json
+from ethstaker_deposit.utils.export_data import delete_unless_verified, export_pq_registration_data_json
 from ethstaker_deposit.utils.intl import fuzzy_reverse_dict_lookup, load_text
 from ethstaker_deposit.utils.symlink import create_output_directory, warn_if_output_directory_symlink
 from ethstaker_deposit.utils.terminal import clear_terminal
@@ -811,8 +811,9 @@ def pq_registration(
     entries = registrations + consolidations
 
     reg_file = export_pq_registration_data_json(out_folder, time.time(), entries)
-    if not verify_pq_registration_data_json(reg_file, entries, chain_setting):
-        raise ValidationError(load_text(['err_verify_registration'], func=FUNC_NAME))
+    with delete_unless_verified(reg_file):
+        if not verify_pq_registration_data_json(reg_file, entries, chain_setting):
+            raise ValidationError(load_text(['err_verify_registration'], func=FUNC_NAME))
 
     if registrants and keystore_folder is not None:
         click.echo(load_text(['msg_keystores_success'], func=FUNC_NAME) + keystore_folder)

@@ -32,6 +32,7 @@ from ethstaker_deposit.utils.click import (
 )
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.utils.symlink import create_output_directory
+from ethstaker_deposit.utils.export_data import delete_unless_verified
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.terminal import clear_terminal
@@ -168,15 +169,16 @@ def generate_bls_to_execution_change(
 
     btec_file = credentials.export_bls_to_execution_change_json(bls_to_execution_changes_folder, validator_indices)
 
-    json_file_validation_result = verify_bls_to_execution_change_json(
-        btec_file,
-        credentials.credentials,
-        input_validator_indices=validator_indices,
-        input_withdrawal_address=withdrawal_address,
-        chain_setting=chain_setting,
-    )
-    if not json_file_validation_result:
-        raise ValidationError(load_text(['err_verify_btec']))
+    with delete_unless_verified(btec_file):
+        json_file_validation_result = verify_bls_to_execution_change_json(
+            btec_file,
+            credentials.credentials,
+            input_validator_indices=validator_indices,
+            input_withdrawal_address=withdrawal_address,
+            chain_setting=chain_setting,
+        )
+        if not json_file_validation_result:
+            raise ValidationError(load_text(['err_verify_btec']))
 
     clear_terminal()
     click.echo(OWL_0)

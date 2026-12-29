@@ -1,0 +1,6 @@
+{
+  "delete_unless_verified": {
+    "msg_deleted": "검증에 성공하지 못해 삭제했습니다: {path}",
+    "msg_not_deleted": "경고: 이 파일은 검증에 성공하지 못했고 삭제할 수도 없었습니다. 사용하지 말고 직접 삭제하십시오: {path}"
+  }
+}

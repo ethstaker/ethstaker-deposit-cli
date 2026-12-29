@@ -19,6 +19,7 @@ from ethstaker_deposit.utils.click import (
 )
 from ethstaker_deposit.utils.constants import DEFAULT_EXIT_TRANSACTION_FOLDER_NAME
 from ethstaker_deposit.utils.symlink import create_output_directory
+from ethstaker_deposit.utils.export_data import delete_unless_verified
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils.validation import (
     validate_int_range,
@@ -142,22 +143,23 @@ def exit_transaction_mnemonic(
                 transaction_filefolders.append(filefolder)
                 bar.update(1)
 
-    with click.progressbar(length=num_keys,
-                           label=load_text(['msg_verify_exit_transaction']),
-                           show_percent=False, show_pos=True) as bar:
+    with delete_unless_verified(*transaction_filefolders):
+        with click.progressbar(length=num_keys,
+                               label=load_text(['msg_verify_exit_transaction']),
+                               show_percent=False, show_pos=True) as bar:
 
-        executor_kwargs = [{
-            'file_folder': file,
-            'credential': credential,
-            'validator_index': validator_index,
-            'epoch': epoch,
-        } for file, credential, validator_index in zip(transaction_filefolders, credentials, validator_indices)]
+            executor_kwargs = [{
+                'file_folder': file,
+                'credential': credential,
+                'validator_index': validator_index,
+                'epoch': epoch,
+            } for file, credential, validator_index in zip(transaction_filefolders, credentials, validator_indices)]
 
-        with concurrent.futures.ProcessPoolExecutor() as executor:
-            for valid_exit in executor.map(_exit_verifier, executor_kwargs):
-                bar.update(1)
-                if not valid_exit:
-                    raise ValidationError(load_text(['err_verify_exit_transactions']))
+            with concurrent.futures.ProcessPoolExecutor() as executor:
+                for valid_exit in executor.map(_exit_verifier, executor_kwargs):
+                    bar.update(1)
+                    if not valid_exit:
+                        raise ValidationError(load_text(['err_verify_exit_transactions']))
 
     click.echo(load_text(['msg_creation_success']) + folder)
     if not config.non_interactive:

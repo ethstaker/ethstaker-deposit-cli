@@ -1,0 +1,6 @@
+{
+  "delete_unless_verified": {
+    "msg_deleted": "Dihapus, karena verifikasinya tidak berhasil: {path}",
+    "msg_not_deleted": "PERINGATAN: Verifikasi berkas ini tidak berhasil, dan berkas ini tidak dapat dihapus. Jangan gunakan, hapus sendiri: {path}"
+  }
+}

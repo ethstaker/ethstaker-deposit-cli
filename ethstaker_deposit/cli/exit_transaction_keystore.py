@@ -19,6 +19,7 @@ from ethstaker_deposit.utils.click import (
 )
 from ethstaker_deposit.utils.constants import DEFAULT_EXIT_TRANSACTION_FOLDER_NAME
 from ethstaker_deposit.utils.symlink import create_output_directory
+from ethstaker_deposit.utils.export_data import delete_unless_verified
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils.validation import (
     validate_int_range,
@@ -112,9 +113,10 @@ def exit_transaction_keystore(
     saved_folder = export_exit_transaction_json(folder=folder, signed_exit=signed_exit, timestamp=time.time())
 
     click.echo(load_text(['msg_verify_exit_transaction']))
-    if not verify_signed_exit_json(saved_folder, keystore.pubkey, chain_setting,
-                                   validator_index=validator_index, epoch=epoch):
-        raise ValidationError(load_text(['err_verify_exit_transaction']))
+    with delete_unless_verified(saved_folder):
+        if not verify_signed_exit_json(saved_folder, keystore.pubkey, chain_setting,
+                                       validator_index=validator_index, epoch=epoch):
+            raise ValidationError(load_text(['err_verify_exit_transaction']))
 
     click.echo(load_text(['msg_creation_success']) + saved_folder)
     if not config.non_interactive:

@@ -1,0 +1,6 @@
+{
+  "delete_unless_verified": {
+    "msg_deleted": "Șters, deoarece verificarea nu a reușit: {path}",
+    "msg_not_deleted": "AVERTISMENT: Verificarea acestui fișier nu a reușit și fișierul nu a putut fi șters. Nu îl folosi, șterge-l manual: {path}"
+  }
+}
