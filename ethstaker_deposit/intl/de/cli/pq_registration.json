@@ -31,7 +31,7 @@
       "help": "Durch Kommas oder Leerzeichen getrennte Liste von 48-Byte-BLS-Public-Keys, an die die PQ-Registrierung(en) gebunden werden."
     },
     "arg_start_index": {
-      "help": "ERC-8517-Start-Kontoindex (sowie entsprechender ERC-2334-Validator-/Builder-Index bei gemeinsamer Mnemonik).",
+      "help": "ERC-8517-Start-Kontoindex (sowie entsprechender ERC-2334-Validator-/Builder-Index bei gemeinsamer Mnemonik). Mit --bls_pubkeys oder --from_json muss ein späterer Lauf für andere Validatoren oder Builder beim nächsten unbenutzten Index fortfahren: Dieselbe Mnemonik und derselbe Index ergeben immer denselben PQ-Schlüssel.",
       "prompt": "Geben Sie den Start-Kontoindex ein"
     },
     "arg_num_keys": {
@@ -82,6 +82,7 @@
     "msg_leaf_used_warning": "WICHTIG: Jede Registrierung wird mit einem unbenutzten Blatt ihres leanXMSS-Schlüssels signiert.\nDieses Blatt ist damit verbraucht. Lassen Sie niemals einen Validator-Client oder\neinen anderen Signierer erneut mit einem verbrauchten Blatt dieser Schlüssel\nsignieren: Zweimal mit einem Blatt zu signieren\nerlaubt anderen, mit diesem Blatt Signaturen zu fälschen, für Nachrichten,\ndie Sie nie signiert haben.\n\nDie verbrauchten Blätter sind in der EIP-8559-Signaturschutzdatei jedes Schlüssels vermerkt:\n{files}\nImportieren Sie diese Datei in ihrem jetzigen Stand zusammen mit ihrem Schlüssel\nin Ihren Validator-Client oder Signierer: Einer früheren Kopie fehlen diese\nBlätter. Signieren Sie nach dem Import nie wieder mit diesem Werkzeug mit diesen\nSchlüsseln. Nichts anderes schützt diese Schlüssel davor, zweimal mit demselben\nBlatt zu signieren.",
     "err_pq_keystore_missing": "Kein leanXMSS-Keystore gefunden: {path}",
     "err_pq_keystore_ambiguous": "Mehr als ein leanXMSS-Keystore gefunden, behalte nur einen: {path}",
+    "err_pq_keystore_exists": "Für den Kontoindex {index} gibt es bereits einen leanXMSS-Keystore: {path}\nDieselbe Mnemonik und derselbe Index ergeben immer denselben PQ-Schlüssel, und die Konsensschicht ignoriert die Registrierung eines PQ-Schlüssels, den ein anderer Validator oder Builder registriert hat.\n- Verwenden Sie für einen anderen Validator oder Builder einen noch unbenutzten Index, mit --start_index oder in der --from_json-Datei.\n- Um erneut mit diesem Schlüssel zu signieren, verwenden Sie --pq_keystores_folder, aber nur, wenn der Schlüssel noch nicht in einen Validator-Client oder Signierer importiert ist.\n- Verwenden Sie für eine andere Mnemonik einen anderen --folder.",
     "err_verify_keystores": "Die leanXMSS-Keystores konnten nicht verifiziert werden: falsches --keystore_password, sie gehören nicht zu dieser Mnemonik, oder ein Tree-Cache passt nicht.",
     "msg_consolidation_reordered": "\nDie Ausgabedatei führt alle Registrierungen vor den Konsolidierungen auf und folgt daher nicht der Reihenfolge Ihrer Eingabe: Eine Konsolidierung wird ignoriert, wenn ihr Ziel noch nicht registriert ist, und ihr Quell-Validator wird dann stattdessen beendet.",
     "msg_consolidation_order": "\nReichen Sie die Registrierungen vor den Konsolidierungen ein und warten Sie, bis sie aufgenommen sind: Eine Konsolidierung wird ignoriert, wenn ihr Ziel bei der Verarbeitung nicht aktiv und bereits registriert ist, und ihr Quell-Validator wird dann stattdessen beendet.",

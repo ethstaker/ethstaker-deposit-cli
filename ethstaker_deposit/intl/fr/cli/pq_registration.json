@@ -31,7 +31,7 @@
       "help": "Liste séparée par des virgules ou des espaces de clés publiques BLS de 48 octets auxquelles lier le ou les enregistrements PQ."
     },
     "arg_start_index": {
-      "help": "Indice de compte de départ ERC-8517 (et indice de validateur/constructeur ERC-2334 correspondant en cas de réutilisation d'une phrase mnémonique partagée).",
+      "help": "Indice de compte de départ ERC-8517 (et indice de validateur/constructeur ERC-2334 correspondant en cas de réutilisation d'une phrase mnémonique partagée). Avec --bls_pubkeys ou --from_json, une exécution ultérieure pour d'autres validateurs ou constructeurs doit continuer au prochain indice inutilisé : la même phrase mnémonique et le même indice donnent toujours la même clé PQ.",
       "prompt": "Saisissez l'indice de compte de départ"
     },
     "arg_num_keys": {
@@ -82,6 +82,7 @@
     "msg_leaf_used_warning": "IMPORTANT : chaque enregistrement est signé avec une feuille inutilisée de sa clé leanXMSS.\nCette feuille est désormais utilisée. Ne laissez jamais un client validateur ou\nun autre signataire signer à nouveau avec une feuille utilisée de ces clés :\nsigner deux fois avec une même feuille permet\nà d'autres de falsifier des signatures avec cette feuille, sur des messages\nque vous n'avez jamais signés.\n\nLes feuilles utilisées sont enregistrées dans le fichier de protection de signature EIP-8559 de chaque clé :\n{files}\nImportez ce fichier, tel qu'il est maintenant, dans votre client validateur ou\nsignataire avec sa clé : une copie antérieure n'a pas ces feuilles. Une fois les\nclés importées, ne signez plus jamais avec cet outil pour ces clés. Rien d'autre\nne protège ces clés contre une double signature avec la même feuille.",
     "err_pq_keystore_missing": "Aucun keystore leanXMSS trouvé : {path}",
     "err_pq_keystore_ambiguous": "Plusieurs keystores leanXMSS trouvés, n'en gardez qu'un : {path}",
+    "err_pq_keystore_exists": "Il existe déjà un keystore leanXMSS pour l'indice de compte {index} : {path}\nLa même phrase mnémonique et le même indice donnent toujours la même clé PQ, et la couche de consensus ignore l'enregistrement d'une clé PQ qu'un autre validateur ou constructeur a enregistrée.\n- Pour un autre validateur ou constructeur, utilisez un indice encore inutilisé, avec --start_index ou dans le fichier --from_json.\n- Pour signer à nouveau avec cette clé, utilisez --pq_keystores_folder, mais seulement si la clé n'est pas encore importée dans un client validateur ou un signataire.\n- Pour une autre phrase mnémonique, utilisez un autre --folder.",
     "err_verify_keystores": "Échec de la vérification des keystores leanXMSS : --keystore_password incorrect, ils ne proviennent pas de cette phrase mnémonique, ou un cache d'arbre ne correspond pas.",
     "msg_consolidation_reordered": "\nLe fichier de sortie liste tous les enregistrements avant les consolidations : il ne suit donc pas l'ordre de votre saisie. Une consolidation est ignorée si sa cible n'est pas encore enregistrée, et son validateur source est alors sorti à la place.",
     "msg_consolidation_order": "\nSoumettez les enregistrements avant les consolidations, et attendez qu'ils soient inclus : une consolidation est ignorée si sa cible n'est pas active et déjà enregistrée lors de son traitement, et son validateur source est alors sorti à la place.",
