@@ -1074,6 +1074,15 @@ def test_new_mnemonic_seeds_the_pq_keys(tmp_path: Path, monkeypatch, pubkeys: li
                               ['m/5326/3600/31337/0/0'])
 
 
+def test_new_mnemonic_refuses_a_mnemonic_password(tmp_path: Path, monkeypatch) -> None:
+    res = _invoke_prompted(tmp_path, monkeypatch, [
+        '--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--sweep_thresholds', 'none', '--consolidation_targets', 'none',
+        '--mnemonic_password', 'TREZOR'], ['new'])
+    assert res.exit_code == 1
+    assert 'not allowed when generating a new mnemonic' in str(res.exception)
+    assert 'This is your new mnemonic' not in res.output
+
+
 @pytest.mark.parametrize('pubkeys', [False, True])
 def test_mnemonic_source_asked_only_when_pubkeys_given(tmp_path: Path, monkeypatch, pubkeys: bool) -> None:
     args = ['--sweep_thresholds', 'none', '--consolidation_targets', 'none']

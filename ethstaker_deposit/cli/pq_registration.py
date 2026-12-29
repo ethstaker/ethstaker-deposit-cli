@@ -675,6 +675,10 @@ def pq_registration(
                 default='existing',
             )
             if source == 'new':
+                if mnemonic_password:  # it would be ignored: the new mnemonic gets none
+                    raise ValidationError(load_text(
+                        ['err_mnemonic_password_not_allowed'], os.path.join('ethstaker_deposit', 'cli', 'builder.py'),
+                        'builder'))
                 return _new_pq_mnemonic(mnemonic_language), ''  # no passphrase, as new-mnemonic
         elif pq_keystores_folder is None:
             click.echo(load_text(['msg_new_mnemonic_hint'], func=FUNC_NAME))
