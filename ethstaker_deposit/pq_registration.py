@@ -193,6 +193,7 @@ _BUILTIN_CHAIN_NAMES_BY_ID: dict[int, str] = {
 def _builtin_chain_name(chain_setting: BaseChainSetting) -> str | None:
     """
     The built-in chain name matching `chain_setting` by network name or EIP-155 chain ID, or None for custom devnets.
+    Ephemery's chain ID changes with each reset, so it is matched by name only.
     """
     if chain_setting.NETWORK_NAME in ALL_CHAINS:
         return chain_setting.NETWORK_NAME

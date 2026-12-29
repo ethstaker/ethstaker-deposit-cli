@@ -221,13 +221,9 @@ def test_verify_pruned_entry_rejected_for_renamed_builtin_chain_id() -> None:
         if chain_setting.CHAIN_ID is None:
             continue
         renamed = chain_setting._replace(NETWORK_NAME=f'custom-{name}')
-        entry = {
-            'role': 'validator',
-            'chain_id': renamed.CHAIN_ID,
-            'network_name': renamed.NETWORK_NAME,
-            'pruned_range': {'first': 0, 'last': 15},
-        }
-        assert verify_pq_registration_entry(entry, renamed) is False
+        entry = pq_consolidation_entry(SAMPLE_BLS_PUBKEY, b'\x22' * 48, renamed)
+        assert verify_pq_registration_entry(entry, renamed) is True
+        assert verify_pq_registration_entry({**entry, 'pruned_range': {'first': 0, 'last': 15}}, renamed) is False
 
 
 @pytest.mark.parametrize('chain_id', [None, 0, 2**31])
