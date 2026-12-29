@@ -74,6 +74,8 @@ from ethstaker_deposit.settings import (
 ALL_FORK_VERSIONS: dict[bytes, str] = {
     settings.GENESIS_FORK_VERSION: network_name
     for network_name, settings in ALL_CHAINS.items()
+    # Ephemery's root changes with each reset: exits need a devnet setting that gives the current one
+    if settings.GENESIS_VALIDATORS_ROOT is not None
 }
 
 
