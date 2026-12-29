@@ -263,6 +263,7 @@ def captive_prompt_callback(
     default: Callable[[], str | None] | str | None = None,
     prompt_if: Callable[[click.Context, Any, str], bool] | None = None,
     prompt_marker: str = '',
+    confirm_option: bool = True,
 ) -> Callable[[click.Context, str, str], Any]:
     '''
     Traps the user in a prompt until the value chosen is acceptable
@@ -277,6 +278,7 @@ def captive_prompt_callback(
     :param prompt_if: the optional callable, prompt if the source of the parameter is from the default value and this
     call returns true
     :param prompt_marker: the optional marker to indicate the type of prompt, for example "amount"
+    :param confirm_option: whether a value given as an option must be confirmed too, and not only one that was typed
     '''
     def callback(ctx: click.Context, param: Any, user_input: str) -> Any:
         # the callback is called twice, once for the option prompt and once to verify the input
@@ -284,11 +286,13 @@ def captive_prompt_callback(
         # the callback
         # See https://github.com/pallets/click/discussions/2673
         default_value = _value_of(default) if default is not None else param.default
+        confirm = confirm_option
         if (not config.non_interactive
                 and prompt_if is not None
                 and ctx.get_parameter_source(param.name) == click.ParameterSource.DEFAULT
                 and prompt_if(ctx, param, user_input)):
             user_input = click.prompt(prompt(), hide_input=hide_input, default=default_value)
+            confirm = True
         if config.non_interactive:
             return process_with_optional_context(ctx, processing_func, user_input, prompt_marker)
         while True:
@@ -296,7 +300,7 @@ def captive_prompt_callback(
                 processed_input = process_with_optional_context(ctx, processing_func, user_input,
                                                                 prompt_marker)
                 # Logic for confirming user input:
-                if confirmation_prompt is not None and processed_input not in ('', None):
+                if confirm and confirmation_prompt is not None and processed_input not in ('', None):
                     confirmation_input = click.prompt(confirmation_prompt(), hide_input=hide_input)
                     processed_value = process_with_optional_context(ctx, processing_func, confirmation_input,
                                                                     prompt_marker)
@@ -306,6 +310,7 @@ def captive_prompt_callback(
             except ValidationError as e:
                 click.echo('\n[Error] ' + str(e))
                 user_input = click.prompt(prompt(), hide_input=hide_input, default=_value_of(default))
+                confirm = True
     return callback
 
 
