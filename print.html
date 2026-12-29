@@ -1235,9 +1235,9 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p>Assume you have generated keys from index 0 with the <strong><a href="new_mnemonic.html">new-mnemonic</a></strong> command, and these are in <code>./validator_keys</code>.</p>
 <p>Generate one key, from the same index, using the  <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> command, and write the generated files into a separate directory. Then compare the <code>pubkey</code>. If it matches, you correctly recorded the mnemonic.</p>
 <pre><code class="language-sh">mkdir -p ./verification_key
-./deposit --language english --non_interactive existing-mnemonic --withdrawal_address 0x0000000000000000000000000000000000000000 --chain mainnet --keystore_password WeWontUseThis --compounding --amount 2048 --num_validators 1 --validator_start_index 0 --folder ./verification_key
+./deposit --language english existing-mnemonic --withdrawal_address 0x0000000000000000000000000000000000000000 --chain mainnet --keystore_password WeWontUseThis --compounding --amount 2048 --num_validators 1 --validator_start_index 0 --folder ./verification_key
 </code></pre>
-<p>This creates one validator key as <code>keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json</code> in the <code>./verification_key</code> directory. The command will prompt you for the mnemonic. The <code>bls_deposit_data</code> file won't be used, so we can safely specify a dummy withdrawal address and amount.</p>
+<p>This creates one validator key as <code>keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json</code> in the <code>./verification_key</code> directory. The command prompts you for the mnemonic, and to repeat some of the values. The <code>bls_deposit_data</code> file won't be used, so we can safely specify a dummy withdrawal address and amount.</p>
 <p>Either just look at the two generated files, or use <code>jq</code> (install it first) to generate the pubkey from each:</p>
 <pre><code class="language-sh">jq .pubkey ./validator_keys/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
