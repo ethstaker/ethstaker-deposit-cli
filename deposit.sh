@@ -49,16 +49,16 @@ if [[ "${1:-}" == "install" ]]; then
         exit 2
     fi
 
-    if ! "$PYTHON" -m pip --version >/dev/null 2>&1; then
+    if ! "$PYTHON" -P -m pip --version >/dev/null 2>&1; then
         printf 'pip is missing from %s; bootstrapping it with ensurepip...\n' "$PYTHON"
-        if ! "$PYTHON" -m ensurepip --upgrade; then
+        if ! "$PYTHON" -P -m ensurepip --upgrade; then
             printf 'Unable to find or bootstrap pip for %s.\n' "$PYTHON" >&2
             exit 1
         fi
     fi
 
     printf 'Installing dependencies with %s...\n' "$PYTHON"
-    exec "$PYTHON" -m pip install --require-hashes -r "$SCRIPT_DIR/requirements.txt"
+    exec "$PYTHON" -P -m pip install --require-hashes -r "$SCRIPT_DIR/requirements.txt"
 fi
 
 export PYTHONPATH="$SCRIPT_DIR${PYTHONPATH:+:$PYTHONPATH}"
