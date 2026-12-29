@@ -761,7 +761,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--validator_start_index</code></strong>: The index position for the keys to start generating withdrawal credentials for.</p>
 </li>
 <li>
-<p><strong><code>--validator_indices</code></strong>: A list of the chosen validator index number(s) as identified on the beacon chain. Split multiple items with whitespaces or commas.</p>
+<p><strong><code>--validator_indices</code></strong>: A list of the chosen validator index number(s) as identified on the beacon chain. Split multiple items with whitespaces or commas. Give them in the order of your keys: first the one of the key at <code>--validator_start_index</code>, then the one of the next key. The command cannot check this offline, so it ends with a list of the indices and public keys to compare on a beacon chain explorer.</p>
 </li>
 <li>
 <p><strong><code>--bls_withdrawal_credentials_list</code></strong>: A list of the old BLS withdrawal credentials of the given validator(s). It is for confirming you are using the correct keys. Split multiple items with whitespaces or commas.</p>
@@ -873,7 +873,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--validator_start_index</code></strong>: The index position for the keys to start generating keystores in <a href="https://eips.ethereum.org/EIPS/eip-2334#eth2-specific-parameters">ERC-2334 format</a> format.</p>
 </li>
 <li>
-<p><strong><code>--validator_indices</code></strong>: A list of the chosen validator index number(s) as identified on the beacon chain. Split multiple items with whitespaces or commas.</p>
+<p><strong><code>--validator_indices</code></strong>: A list of the chosen validator index number(s) as identified on the beacon chain. Split multiple items with whitespaces or commas. Give them in the order of your keys: first the one of the key at <code>--validator_start_index</code>, then the one of the next key. The command cannot check this offline, so it ends with a list of the indices and public keys to compare on a beacon chain explorer.</p>
 </li>
 <li>
 <p><strong><code>--epoch</code></strong>: The epoch of when the exit transaction will be valid. The transaction will always be valid by default.</p>
