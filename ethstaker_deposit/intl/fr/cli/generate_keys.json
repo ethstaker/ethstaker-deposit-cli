@@ -49,7 +49,16 @@
     "arg_max_threads": {
       "help": "Utilise au plus ce nombre de threads du processeur pour générer les clés leanXMSS et les arbres VRF, ce qui laisse les autres cœurs libres mais prend plus de temps. Par défaut, tous les cœurs sont utilisés, avec la priorité la plus basse. Incompatible avec --use-gpu."
     },
+    "arg_build_twice": {
+      "help": "Génère chaque clé deux fois et compare les deux résultats, pour se prémunir contre une défaillance matérielle, comme une RAM défectueuse ou des composants en surchauffe. Cela prend deux fois plus de temps. Si les résultats diffèrent, tous les fichiers créés par cette exécution sont supprimés."
+    },
     "err_max_threads_use_gpu": "--max-threads limite le processeur : cette option est incompatible avec --use-gpu."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "Vos clés seront générées deux fois et comparées, pour se prémunir contre une défaillance matérielle. Cela prend deux fois plus de temps. N'utilisez aucun des fichiers avant la fin de la commande : si les deux résultats diffèrent, ils sont supprimés."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\nLes deux générations de vos clés ont donné les mêmes clés publiques : aucun signe de défaillance matérielle."
   },
   "generate_keys": {
     "msg_key_creation": "Création de vos clés.",

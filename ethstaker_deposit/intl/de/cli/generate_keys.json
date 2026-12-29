@@ -49,7 +49,16 @@
     "arg_max_threads": {
       "help": "Verwendet höchstens so viele CPU-Threads zum Erzeugen von leanXMSS-Schlüsseln und VRF-Bäumen. Die übrigen CPU-Kerne bleiben frei, aber es dauert länger. Standardmäßig werden alle CPU-Kerne mit niedrigster Priorität verwendet. Nicht zusammen mit --use-gpu verwendbar."
     },
+    "arg_build_twice": {
+      "help": "Erzeugt jeden Schlüssel zweimal und vergleicht die beiden, zum Schutz vor Hardwarefehlern wie defektem RAM oder überhitzten Komponenten. Das dauert doppelt so lange. Bei Abweichungen werden alle in diesem Durchlauf erstellten Dateien gelöscht."
+    },
     "err_max_threads_use_gpu": "--max-threads begrenzt die CPU und kann nicht zusammen mit --use-gpu verwendet werden."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "Ihre Schlüssel werden zweimal erzeugt und verglichen, zum Schutz vor Hardwarefehlern. Das dauert doppelt so lange. Verwenden Sie keine der Dateien, bevor der Befehl beendet ist: Weichen die beiden Ergebnisse voneinander ab, werden sie gelöscht."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\nBeide Durchläufe haben dieselben öffentlichen Schlüssel ergeben: kein Anzeichen für einen Hardwarefehler."
   },
   "generate_keys": {
     "msg_key_creation": "Ihre Schlüssel werden erstellt.",

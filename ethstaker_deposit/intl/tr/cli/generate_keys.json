@@ -49,7 +49,16 @@
     "arg_max_threads": {
       "help": "leanXMSS anahtarlarını ve VRF ağaçlarını oluşturmak için en fazla bu kadar CPU iş parçacığı kullanır; diğer CPU çekirdekleri boş kalır, ancak işlem daha uzun sürer. Varsayılan olarak tüm çekirdekler en düşük öncelikle kullanılır. --use-gpu ile birlikte kullanılamaz."
     },
+    "arg_build_twice": {
+      "help": "Bozuk RAM veya aşırı ısınan bileşenler gibi donanım arızalarına karşı korunmak için her anahtarı iki kez oluşturur ve sonuçları karşılaştırır. İki kat daha uzun sürer. Sonuçlar farklıysa bu çalıştırmada oluşturulan tüm dosyalar silinir."
+    },
     "err_max_threads_use_gpu": "--max-threads CPU'yu sınırlar: --use-gpu ile birlikte kullanılamaz."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "Donanım arızalarına karşı korunmak için anahtarlarınız iki kez oluşturulup karşılaştırılacak. Bu işlem iki kat daha uzun sürer. Komut tamamlanmadan dosyaların hiçbirini kullanmayın: iki sonuç farklıysa dosyalar silinir."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\nAnahtarlarınızın iki kez oluşturulması aynı genel anahtarları verdi: donanım arızası belirtisi yok."
   },
   "generate_keys": {
     "msg_key_creation": "Anahtarlarınız oluşturuluyor.",

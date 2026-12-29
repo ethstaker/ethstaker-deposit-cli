@@ -7,6 +7,9 @@ from collections.abc import Callable
 
 from eth_typing import HexAddress
 from ethstaker_deposit.cli.generate_keys import (
+    build_twice_option,
+    confirm_build_twice,
+    explain_build_twice,
     export_leanxmss_keystores,
     max_threads_option,
     use_gpu_option,
@@ -157,6 +160,7 @@ def generate_builder_keys_arguments_decorator(function: Callable[..., Any]) -> C
         ),
         use_gpu_option(lambda: load_text(['arg_use_gpu', 'help'], func='generate_builder_keys_arguments_decorator')),
         max_threads_option,
+        build_twice_option,
         jit_option(
             callback=validate_devnet_chain_setting,
             default=None,
@@ -179,6 +183,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
                           withdrawal_address: HexAddress, builder_amount: int, pbkdf2: bool,
                           devnet_chain_setting: BaseChainSetting | None,
                           devnet_leanxmss_leaves: int | None, use_gpu: bool, max_threads: int | None,
+                          build_twice: bool,
                           unsafe_create_bls_deposit_late: bool, **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
@@ -195,6 +200,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
     clear_terminal()
     click.echo(RHINO_0)
     explain_bls_deposit_stop(chain_setting, unsafe_create_bls_deposit_late, pq_only)
+    explain_build_twice(build_twice)
     click.echo(load_text(['msg_key_creation']))
     credentials = CredentialList.from_mnemonic(
         mnemonic=mnemonic,
@@ -208,9 +214,11 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
         is_builder=True,
         devnet_leanxmss_leaves=devnet_leanxmss_leaves,
         max_threads=max_threads,
+        build_twice=build_twice,
     )
 
     timestamp = time.time()
+    run_files: list[str] = []
 
     if not pq_only:
         keystore_filefolders = credentials.export_keystores(
@@ -223,10 +231,12 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
             if deposits_file is not None and not verify_builder_deposit_data_json(
                     deposits_file, credentials.credentials):
                 raise ValidationError(load_text(['err_verify_deposit']))
+        run_files = [*keystore_filefolders, *([] if deposits_file is None else [deposits_file])]
     leanxmss_keystores = export_leanxmss_keystores(
-        credentials, keystore_password, folder, timestamp, use_gpu, bls_written=not stopped)
+        credentials, keystore_password, folder, timestamp, use_gpu, bls_written=not stopped, run_files=run_files)
     if pq_only and leanxmss_keystores is None:
         sys.exit(1)  # nothing was created, and the reason is printed already
+    confirm_build_twice(build_twice)
     click.echo(load_text(['msg_creation_success']) + folder)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

@@ -49,7 +49,16 @@
     "arg_max_threads": {
       "help": "leanXMSS 키와 VRF 트리를 생성할 때 사용할 최대 CPU 스레드 수입니다. 나머지 CPU 코어는 비워 두지만 시간이 더 오래 걸립니다. 기본적으로 모든 CPU 코어를 가장 낮은 우선순위로 사용합니다. --use-gpu와 함께 사용할 수 없습니다."
     },
+    "arg_build_twice": {
+      "help": "RAM 불량이나 부품 과열 같은 하드웨어 고장에 대비해 각 키를 두 번 생성하고 결과를 비교합니다. 시간이 두 배로 걸립니다. 결과가 다르면 이번 실행에서 생성된 모든 파일이 삭제됩니다."
+    },
     "err_max_threads_use_gpu": "--max-threads는 CPU를 제한하므로 --use-gpu와 함께 사용할 수 없습니다."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "하드웨어 고장에 대비해 키를 두 번 생성하여 비교합니다. 시간이 두 배로 걸립니다. 명령이 끝나기 전에는 어떤 파일도 사용하지 마세요. 두 결과가 다르면 파일이 삭제됩니다."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\n키를 두 번 생성한 결과 공개 키가 서로 일치합니다. 하드웨어 고장의 징후가 없습니다."
   },
   "generate_keys": {
     "msg_key_creation": "키 생성 중입니다.",

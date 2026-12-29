@@ -49,7 +49,16 @@
     "arg_max_threads": {
       "help": "Usa al massimo questo numero di thread della CPU per generare le chiavi leanXMSS e gli alberi VRF: gli altri core restano liberi, ma serve più tempo. Per impostazione predefinita vengono usati tutti i core, con la priorità più bassa. Non utilizzabile con --use-gpu."
     },
+    "arg_build_twice": {
+      "help": "Genera ogni chiave due volte e confronta i due risultati, per proteggersi da guasti hardware come RAM difettosa o componenti surriscaldati. Richiede il doppio del tempo. Se i risultati differiscono, tutti i file creati da questa esecuzione vengono eliminati."
+    },
     "err_max_threads_use_gpu": "--max-threads limita la CPU: non può essere usato con --use-gpu."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "Le tue chiavi verranno generate due volte e confrontate, per proteggerti da guasti hardware. Richiede il doppio del tempo. Non usare nessuno dei file prima che il comando sia terminato: se i due risultati differiscono, vengono eliminati."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\nLe due generazioni delle tue chiavi hanno dato le stesse chiavi pubbliche: nessun segno di guasto hardware."
   },
   "generate_keys": {
     "msg_key_creation": "Creazione delle tue chiavi.",

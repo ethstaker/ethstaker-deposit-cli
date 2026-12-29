@@ -9,6 +9,8 @@ import threading
 
 import pytest
 
+from ethstaker_deposit import credentials as credentials_module
+from ethstaker_deposit.exceptions import KeysDifferError
 from ethstaker_deposit.key_handling.key_derivation import pq_gpu
 from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     KERNEL_DIR,
@@ -383,23 +385,29 @@ def _unsampled_vrf_node(nodes: bytes) -> int:
 
 
 @pytest.mark.parametrize('bad_pass', [0, 1])
-def test_vrf_root_gpu_refuses_a_random_fault_in_an_unsampled_node(host_device: HostDevice, monkeypatch,
-                                                                  bad_pass: int) -> None:
+def test_only_build_twice_catches_a_random_fault_in_an_unsampled_vrf_node(host_device: HostDevice, monkeypatch,
+                                                                          bad_pass: int) -> None:
     monkeypatch.setattr(pq_gpu, 'VRF_JOB_NODES', 6)
     pre = vrf_pre(VRF_SEED)
-    device = FlakyDevice(host_device, _unsampled_vrf_node(host_device.vrf_nodes(pre, 0, 6)), bad_pass)
-    with pytest.raises(GpuError, match='VRF job of nodes 0 on differently the second time'):
-        pq_gpu.vrf_root_gpu(ACCOUNT_SEED, device)  # type: ignore[arg-type]
-    assert len(device.jobs) == 2
-    # The samples alone let the faulty job through
-    _vrf_cross_check(host_device, VRF_SEED, pre, 0, device.jobs[bad_pass], 6)
+    bad = _unsampled_vrf_node(host_device.vrf_nodes(pre, 0, 6))
+
+    def build(twice: bool) -> FlakyDevice:
+        device = FlakyDevice(host_device, bad, bad_pass)
+        credentials_module.vrf_roots_on_gpu([VRF_SEED], 'label', [device], twice)
+        return device
+
+    monkeypatch.setattr(pq_gpu, 'vrf_root_gpu', lambda seed, device, progress: pq_gpu._vrf_job(device, seed, pre, 0))
+
+    assert len(build(twice=False).jobs) == 1  # hashed once, and the samples alone let a fault through
+    with pytest.raises(KeysDifferError):
+        build(twice=True)
 
 
-def test_vrf_root_gpu_seconds_times_both_passes(host_device: HostDevice, monkeypatch) -> None:
+def test_vrf_root_gpu_seconds_times_one_pass(host_device: HostDevice, monkeypatch) -> None:
     monkeypatch.setattr(pq_gpu, 'VRF_JOB_NODES', 4)
     device = FlakyDevice(host_device)
     assert pq_gpu.vrf_root_gpu_seconds(device) > 0  # type: ignore[arg-type]
-    assert len(device.jobs) == 2 and device.jobs[0] == device.jobs[1]
+    assert len(device.jobs) == 1
 
 
 def test_vrf_cross_check_refuses_wrong_length() -> None:

@@ -12,8 +12,12 @@ from eth_utils import decode_hex
 from ethstaker_deposit.cli.existing_mnemonic import validate_mnemonic
 from ethstaker_deposit.cli.generate_keys import (
     ask_keystore_password,
+    build_twice_option,
+    confirm_build_twice,
+    explain_build_twice,
     export_leanxmss_keystores,
     late_keystore_password_option,
+    leanxmss_files,
     max_threads_option,
     open_gpu_devices,
     use_gpu_option,
@@ -23,11 +27,12 @@ from ethstaker_deposit.credentials import (
     Credential,
     CredentialList,
     format_duration,
+    keys_differ_error,
     leanxmss_key_seconds,
     run_key_jobs,
     vrf_roots_on_gpu,
 )
-from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.exceptions import KeysDifferError, ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     close_devices,
     leanxmss_key_gpu_seconds,
@@ -563,6 +568,7 @@ def _refuse_existing_accounts(folder: str, chain_id: int | None, role: str, indi
 )
 @use_gpu_option(lambda: load_text(['arg_use_gpu', 'help'], func=FUNC_NAME))
 @max_threads_option
+@build_twice_option
 @late_keystore_password_option
 @click.pass_context
 def pq_registration(
@@ -585,6 +591,7 @@ def pq_registration(
     keystore_password: str | None,
     use_gpu: bool,
     max_threads: int | None,
+    build_twice: bool,
     **kwargs: Any,
 ) -> None:
     _require_library()
@@ -694,6 +701,7 @@ def pq_registration(
             resolve_keystore_password()
         resolved_mnemonic, resolved_password = resolve_mnemonic()
         show_banner()
+        explain_build_twice(build_twice)
         return CredentialList.from_mnemonic(
             mnemonic=resolved_mnemonic,
             mnemonic_password=resolved_password,
@@ -705,6 +713,7 @@ def pq_registration(
             is_builder=role == 'builder',
             devnet_leanxmss_leaves=devnet_leanxmss_leaves,
             max_threads=max_threads,
+            build_twice=build_twice,
             indices=indices,
         ).credentials
 
@@ -782,6 +791,8 @@ def pq_registration(
     registrations: list[dict[str, Any]] = []
     if registrants:
         full_keys = devnet_leanxmss_leaves is None
+        builds = 2 if build_twice else 1
+        built_files: list[str] = []  # not those of existing keystores
         gpu_devices: list[Any] = []
         if use_gpu and full_keys and (keystore_folder is not None or role == 'validator'):
             timers = [*([leanxmss_key_gpu_seconds] if keystore_folder is not None else []),
@@ -800,36 +811,42 @@ def pq_registration(
                 if exported is None:  # it has said why
                     raise ValidationError("No leanXMSS keystores were created.")
                 keystore_filefolders = exported
+                built_files = leanxmss_files(exported)
 
             if role == 'validator' and full_keys and gpu_devices:
                 click.echo(load_text(['msg_gpu_vrf'], func=FUNC_NAME).format(
                     devices=', '.join(device.name for device in gpu_devices), num_keys=len(registrants),
-                    time=format_duration(gpu_seconds[-1])))
+                    time=format_duration(gpu_seconds[-1] * builds)))
                 account_seeds: list[bytes] = []
                 for credential, _, _ in registrants:
                     if credential.pq_seed is None:
                         raise ValidationError("No ERC-8517 seed: chain id or index out of its range.")
                     account_seeds.append(credential.pq_seed)
                 vrfs = list(vrf_roots_on_gpu(account_seeds, load_text(['msg_vrf_creation'], func=FUNC_NAME),
-                                             gpu_devices))
+                                             gpu_devices, build_twice))
+        except KeysDifferError as e:
+            raise keys_differ_error(built_files) from e
         finally:
             close_devices(gpu_devices)
 
         # A full validator's VRF tree takes minutes on the CPU: time it as a leanXMSS key is, and run one at a time
         key_seconds = None
         if role == 'validator' and full_keys and not gpu_devices:
-            key_seconds = leanxmss_key_seconds(max_threads, vrf=True)
-        registrations = run_key_jobs(_pq_registration_builder, [{
-            'credential': credential,
-            'keystore_filefolder': keystore_filefolder,
-            'bls_pubkey': pubkey,
-            'sweep_threshold': threshold,
-            **({'vrf': vrf} if vrf is not None else {}),
-        } for (credential, pubkey, threshold), keystore_filefolder, vrf
-            in zip(registrants, keystore_filefolders, vrfs)],
-            load_text(['msg_registration_creation'], func=FUNC_NAME), key_seconds,
-            # A full key takes GB_PER_LEANXMSS_KEY of memory, and a pruned one uses max_threads itself
-            workers=1 if full_keys or max_threads else None)
+            key_seconds = leanxmss_key_seconds(max_threads, vrf=True) * builds
+        try:
+            registrations = run_key_jobs(_pq_registration_builder, [{
+                'credential': credential,
+                'keystore_filefolder': keystore_filefolder,
+                'bls_pubkey': pubkey,
+                'sweep_threshold': threshold,
+                **({'vrf': vrf} if vrf is not None else {}),
+            } for (credential, pubkey, threshold), keystore_filefolder, vrf
+                in zip(registrants, keystore_filefolders, vrfs)],
+                load_text(['msg_registration_creation'], func=FUNC_NAME), key_seconds,
+                # A full key takes GB_PER_LEANXMSS_KEY of memory, and a pruned one uses max_threads itself
+                workers=1 if full_keys or max_threads else None)
+        except KeysDifferError as e:
+            raise keys_differ_error(built_files) from e
     # Consolidations carry no PQ material: nothing to build or sign
     consolidations = [pq_consolidation_entry(pubkey, target, chain_setting) for pubkey, target in consolidation_pairs]
     # Registrations first: the consensus layer ignores a consolidation into a target not yet registered
@@ -840,6 +857,8 @@ def pq_registration(
         if not verify_pq_registration_data_json(reg_file, entries, chain_setting):
             raise ValidationError(load_text(['err_verify_registration'], func=FUNC_NAME))
 
+    # Without these, no key was derived: only consolidations of the BLS pubkeys given
+    confirm_build_twice(build_twice and bool(registrants or (from_json is None and bls_pubkeys is None)))
     if registrants and keystore_folder is not None:
         click.echo(load_text(['msg_keystores_success'], func=FUNC_NAME) + keystore_folder)
     click.echo(load_text(['msg_creation_success'], func=FUNC_NAME) + out_folder)

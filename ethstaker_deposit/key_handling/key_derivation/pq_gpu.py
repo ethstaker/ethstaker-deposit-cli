@@ -1099,13 +1099,11 @@ def _vrf_cross_check(device: Device, vrf_seed: bytes, pre: bytes, first: int, no
 
 def _vrf_job(device: Device, vrf_seed: bytes, pre: bytes, first: int) -> bytes:
     '''
-    The VRF nodes of the job of nodes `first` on, hashed twice by `device`: a random fault in any node makes the two
-    differ. A fault that repeats is left to the eth-xmss-vrf samples (_vrf_cross_check).
+    The VRF nodes of the job of nodes `first` on, hashed by `device` and sampled against eth-xmss-vrf
+    (_vrf_cross_check). A random fault in another node is left to --build-twice.
     '''
     nodes = device.vrf_nodes(pre, first, VRF_JOB_NODES)
     _vrf_cross_check(device, vrf_seed, pre, first, nodes, VRF_JOB_NODES)
-    if device.vrf_nodes(pre, first, VRF_JOB_NODES) != nodes:
-        raise GpuError(f'{device.name} hashed the VRF job of nodes {first} on differently the second time')
     return nodes
 
 
@@ -1150,9 +1148,9 @@ def vrf_root_gpu(account_seed: bytes, device: Device,
                  progress: Callable[[int], None] | None = None) -> bytes:
     '''
     The 40-byte VRF root of an ERC-8517 account seed, as vrf_root gives it, with the 2^18 nodes of level 14 hashed on
-    `device`. Each job is hashed twice, and every dispatched part of it is sampled and cross-checked against the library
-    (_vrf_job); at the end the library loads the VRF key from its level-16 cache, checking the root and cache boundary
-    nodes against the seed.
+    `device`. Every dispatched part of each job is sampled and cross-checked against the library (_vrf_job); at
+    the end the library loads the VRF key from its level-16 cache, checking the root and cache boundary nodes against
+    the seed.
     `progress` is called with the number of nodes as jobs complete, holding the final increment until verification ends.
     '''
     from eth_xmss_vrf import VrfSecretKey  # not available on every platform

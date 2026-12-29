@@ -43,7 +43,7 @@ def test_limits_leanxmss_keys_only(
         tmp_path: Path, monkeypatch, command: str, module, options: list[str], expected: int | None) -> None:
     runs = []
 
-    def run_key_jobs(job, executor_kwargs, label, key_seconds, workers):
+    def run_key_jobs(job, executor_kwargs, label, key_seconds, workers, build_twice):
         runs.append((executor_kwargs[0]['pq'], executor_kwargs[0]['credential'].max_threads, workers))
         return ['file']
 

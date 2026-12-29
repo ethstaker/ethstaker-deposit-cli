@@ -49,7 +49,16 @@
     "arg_max_threads": {
       "help": "Folosește cel mult acest număr de fire de execuție CPU pentru a genera cheile leanXMSS și arborii VRF, ceea ce lasă libere celelalte nuclee, dar durează mai mult. Implicit, sunt folosite toate nucleele, cu cea mai mică prioritate. Nu poate fi folosit cu --use-gpu."
     },
+    "arg_build_twice": {
+      "help": "Generează fiecare cheie de două ori și compară cele două rezultate, pentru protecție împotriva defecțiunilor hardware, cum ar fi memoria RAM defectă sau componentele supraîncălzite. Durează de două ori mai mult. Dacă rezultatele diferă, toate fișierele create de această rulare sunt șterse."
+    },
     "err_max_threads_use_gpu": "--max-threads limitează CPU-ul: nu poate fi folosit cu --use-gpu."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "Cheile tale vor fi generate de două ori și comparate, pentru protecție împotriva defecțiunilor hardware. Durează de două ori mai mult. Nu folosi niciunul dintre fișiere înainte de terminarea comenzii: dacă cele două rezultate diferă, fișierele sunt șterse."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\nCele două generări ale cheilor tale au dat aceleași chei publice: niciun semn de defecțiune hardware."
   },
   "generate_keys": {
     "msg_key_creation": "Se creează cheile.",

@@ -399,7 +399,7 @@ def test_full_keys_use_gpu_for_xmss_and_validator_vrf(tmp_path: Path, monkeypatc
         lambda credentials, pwd, folder, ts, use_gpu, bls_written=False, devices=None, gpu_seconds=0: (
             exported.append((len(credentials.credentials), use_gpu, devices, gpu_seconds)) or ['a', 'b']))
     monkeypatch.setattr(command, 'vrf_roots_on_gpu',
-                        lambda seeds, label, devices: vrf_calls.append((len(seeds), devices)) or fake_vrfs)
+                        lambda seeds, label, devices, build_twice: vrf_calls.append((len(seeds), devices)) or fake_vrfs)
     monkeypatch.setattr(command, 'leanxmss_key_seconds',
                         lambda *args, **kwargs: pytest.fail('CPU timing should not run with --use-gpu'))
 
@@ -446,7 +446,7 @@ def test_reuse_mode_use_gpu_hashes_validator_vrf_only(tmp_path: Path, monkeypatc
     monkeypatch.setattr(command, 'open_gpu_devices', lambda limit, *timers: (
         opened.append((limit, len(timers))) or gpus, [60.0, 120.0][-len(timers):]))
     monkeypatch.setattr(command, 'vrf_roots_on_gpu',
-                        lambda seeds, label, devices: vrf_calls.append((len(seeds), devices)) or fake_vrfs)
+                        lambda seeds, label, devices, build_twice: vrf_calls.append((len(seeds), devices)) or fake_vrfs)
     monkeypatch.setattr(command, 'leanxmss_key_seconds',
                         lambda *args, **kwargs: pytest.fail('CPU timing should not run with --use-gpu'))
 
@@ -495,7 +495,7 @@ def test_use_gpu_mixed_registration_and_consolidation(tmp_path: Path, monkeypatc
     monkeypatch.setattr(command, 'open_gpu_devices', lambda limit, *timers: (
         (gpus, [60.0, 60.0]) if limit == 1 else pytest.fail('wrong limit')))
     monkeypatch.setattr(command, 'export_leanxmss_keystores', lambda credentials, *args: ['ks0'])
-    monkeypatch.setattr(command, 'vrf_roots_on_gpu', lambda seeds, label, devices: [fake_vrf])
+    monkeypatch.setattr(command, 'vrf_roots_on_gpu', lambda seeds, label, devices, build_twice: [fake_vrf])
     monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, seconds, workers: (
         runs.append([(k['bls_pubkey'], k.get('vrf')) for k in kwargs]) or [{'role': 'validator', 'reg': True}]))
     monkeypatch.setattr(command, 'export_pq_registration_data_json',

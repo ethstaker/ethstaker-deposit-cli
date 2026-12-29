@@ -24,6 +24,14 @@ When the output is not a terminal, such as a file or the log of a container with
 
 The BLS keystores and the deposit data file are written before the leanXMSS build starts, so they are not lost if it is stopped. From the [stop date for BLS deposits](new_mnemonic.md#stop-date-for-bls-deposits), a new mnemonic only gets leanXMSS keystores.
 
+## Building keys twice
+
+Bad RAM or an overheating CPU or GPU can give a wrong public key or VRF tree that still passes every check, as a tree cache is only checked against the root hashed from it. `--build-twice` builds each leanXMSS key twice, on the CPU or with `--use-gpu` on the GPU, and compares the public key and the tree cache before it writes the keystore. [`pq-registration`](pq_registration.md) also builds each VRF tree twice. The BLS keys and the ERC-8517 account seeds are derived from the mnemonic twice, which takes seconds. The time shown is for both builds. Pruned devnet keys are built twice too. If all keys are the same both times, the command says so at the end.
+
+If the two differ, the command stops and deletes all files it created, including the BLS keystores and the deposit data file, so do not use any of them before the command has finished. The hardware of this computer is faulty: do not trust it for key generation. After `new-mnemonic`, run [`existing-mnemonic`](existing_mnemonic.md) on another computer, with the mnemonic you wrote down.
+
+This catches random faults. It does not catch hardware that gives the same wrong result both times: for that, build the keys on another computer as well, or once with and once without `--use-gpu`, and compare the `pubkey` of the keystores.
+
 ## Output files
 
 Each leanXMSS keystore, `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json`, is written into the same folder as the BLS keystores. `<role>` is `0` for a validator and `1` for a builder. Its format is described in [leanXMSS keystore file](keystore_file.md#leanxmss-keystore-file).
@@ -46,7 +54,7 @@ The command also helps to choose between CPU and GPU. Without `--use-gpu`, it ti
 
 The GPU builds level 10 of the tree, the tree cache, in jobs of 4096 nodes. Three nodes of each job are cross-checked: the GPU hashes each again on its own, and hashes the node at the same place in the tree of a throwaway key, which must match the one eth-xmss-vrf hashes on the CPU. The throwaway key is random, made once per run, and used for nothing else: no leaf of your keys is used for the check. The CPU hashes the levels above. eth-xmss-vrf then loads the key from its tree cache, which checks the cache against the public key, before the keystore is written. The keystores, tree caches and signing protection files are the same as those built on the CPU.
 
-In [`pq-registration`](pq_registration.md), `--use-gpu` also hashes full validator VRF trees on the GPU (in both build and reuse modes), in seconds per tree instead of minutes. The GPU hashes level 14 of each VRF tree in 16 jobs of 16,384 nodes. It hashes each job twice and compares every node, which catches a random fault, and at least one node from every dispatched part of each job is cross-checked against eth-xmss-vrf, which catches a GPU that hashes wrongly every time. The CPU hashes the levels above, and eth-xmss-vrf checks that the root matches the level-16 cache before signing. If a check fails, the command stops and signs nothing.
+In [`pq-registration`](pq_registration.md), `--use-gpu` also hashes full validator VRF trees on the GPU (in both build and reuse modes), in seconds per tree instead of minutes. The GPU hashes level 14 of each VRF tree in 16 jobs of 16,384 nodes. At least one node from every dispatched part of each job is cross-checked against eth-xmss-vrf, which catches a GPU that hashes wrongly every time. A random fault in another node is only caught by [`--build-twice`](#building-keys-twice). The CPU hashes the levels above, and eth-xmss-vrf checks that the root matches the level-16 cache before signing. If a check fails, the command stops and signs nothing.
 
 On WSL2, the Windows NVIDIA driver gives the GPU to Linux: do not install an NVIDIA driver inside WSL. `nvidia-smi` in WSL shows the GPU when it works.
 

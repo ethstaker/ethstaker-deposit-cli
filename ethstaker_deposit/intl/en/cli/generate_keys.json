@@ -49,7 +49,16 @@
     "arg_max_threads": {
       "help": "Use at most this many CPU threads to build leanXMSS keys and VRF trees, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with --use-gpu."
     },
+    "arg_build_twice": {
+      "help": "Build each key twice and compare the two, to safeguard against hardware failure such as bad RAM or overheating components. This takes twice as long. If the two differ, all files this run created are deleted."
+    },
     "err_max_threads_use_gpu": "--max-threads limits the CPU: it cannot be used with --use-gpu."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "Your keys will be built twice and compared, to safeguard against hardware failure. This takes twice as long. Do not use any of the files before the command has finished: if the two results differ, they are deleted."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\nBoth builds of your keys gave the same public keys: no sign of a hardware failure."
   },
   "generate_keys": {
     "msg_key_creation": "Creating your keys.",

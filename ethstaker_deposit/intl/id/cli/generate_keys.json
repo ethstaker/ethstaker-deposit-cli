@@ -49,7 +49,16 @@
     "arg_max_threads": {
       "help": "Menggunakan paling banyak sejumlah thread CPU ini untuk membuat kunci leanXMSS dan pohon VRF, sehingga inti CPU lainnya tetap bebas, tetapi prosesnya lebih lama. Secara default, semua inti CPU digunakan dengan prioritas terendah. Tidak dapat digunakan bersama --use-gpu."
     },
+    "arg_build_twice": {
+      "help": "Membuat setiap kunci dua kali dan membandingkan keduanya, untuk melindungi dari kegagalan perangkat keras seperti RAM yang rusak atau komponen yang terlalu panas. Prosesnya dua kali lebih lama. Jika hasilnya berbeda, semua file yang dibuat oleh proses ini dihapus."
+    },
     "err_max_threads_use_gpu": "--max-threads membatasi CPU: tidak dapat digunakan bersama --use-gpu."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "Kunci Anda akan dibuat dua kali dan dibandingkan, untuk melindungi dari kegagalan perangkat keras. Prosesnya dua kali lebih lama. Jangan gunakan file apa pun sebelum perintah selesai: jika kedua hasilnya berbeda, file-file tersebut dihapus."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\nDua kali pembuatan kunci Anda memberikan kunci publik yang sama: tidak ada tanda kegagalan perangkat keras."
   },
   "generate_keys": {
     "msg_key_creation": "Membuat kunci Anda.",
