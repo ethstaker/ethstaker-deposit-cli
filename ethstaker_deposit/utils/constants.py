@@ -86,6 +86,9 @@ UNICODE_CONTROL_CHARS = list(range(0x00, 0x20)) + list(range(0x7F, 0xA0))
 
 # Peak memory of loading a full key's tree with eth-xmss-vrf 0.2.0 (441 MiB, Python included), rounded up
 GB_PER_LEANXMSS_KEY = 0.5
+# Peak memory of building one with eth-xmss-vrf 0.3.0, by thread: 1267 MiB with 128 threads, rounded up. Above
+# GB_PER_LEANXMSS_KEY from 46 threads
+GB_PER_LEANXMSS_THREAD = 0.011
 # Peak memory of a full key hashed on a GPU with eth-xmss-vrf 0.2.0 (942 MiB, Python included), with some room
 GB_PER_LEANXMSS_KEY_GPU = 1.25
 # A pruned key of 2^22 of the 2^32 leaves, timed before building full keys to estimate their time: up to about a minute

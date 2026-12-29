@@ -14,7 +14,9 @@ from ethstaker_deposit.cli.generate_keys import (
     ask_keystore_password,
     export_leanxmss_keystores,
     late_keystore_password_option,
+    max_threads_option,
     open_gpu_devices,
+    use_gpu_option,
 )
 from ethstaker_deposit.cli.new_mnemonic import languages, present_new_mnemonic
 from ethstaker_deposit.credentials import (
@@ -538,12 +540,8 @@ def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
     param_decls='--pq_keystores_folder',
     type=click.Path(exists=True, file_okay=False, dir_okay=True),
 )
-@jit_option(
-    default=False,
-    is_flag=True,
-    help=lambda: load_text(['arg_use_gpu', 'help'], func=FUNC_NAME),
-    param_decls='--use-gpu',
-)
+@use_gpu_option(lambda: load_text(['arg_use_gpu', 'help'], func=FUNC_NAME))
+@max_threads_option
 @late_keystore_password_option
 @click.pass_context
 def pq_registration(
@@ -565,6 +563,7 @@ def pq_registration(
     pq_keystores_folder: str | None,
     keystore_password: str | None,
     use_gpu: bool,
+    max_threads: int | None,
     **kwargs: Any,
 ) -> None:
     _require_library()
@@ -681,6 +680,7 @@ def pq_registration(
             hex_withdrawal_address=None,
             is_builder=role == 'builder',
             devnet_leanxmss_leaves=devnet_leanxmss_leaves,
+            max_threads=max_threads,
             indices=indices,
         ).credentials
 
@@ -794,7 +794,7 @@ def pq_registration(
         # A full validator's VRF tree takes minutes on the CPU: time it as a leanXMSS key is, and run one at a time
         key_seconds = None
         if role == 'validator' and full_keys and not gpu_devices:
-            key_seconds = leanxmss_key_seconds(vrf=True)
+            key_seconds = leanxmss_key_seconds(max_threads, vrf=True)
         registrations = run_key_jobs(_pq_registration_builder, [{
             'credential': credential,
             'keystore_filefolder': keystore_filefolder,
@@ -803,7 +803,8 @@ def pq_registration(
             **({'vrf': vrf} if vrf is not None else {}),
         } for (credential, pubkey, threshold), keystore_filefolder, vrf
             in zip(registrants, keystore_filefolders, vrfs)],
-            load_text(['msg_registration_creation'], func=FUNC_NAME), key_seconds)
+            load_text(['msg_registration_creation'], func=FUNC_NAME), key_seconds,
+            workers=1 if max_threads else None)  # a key uses max_threads itself
     # Consolidations carry no PQ material: nothing to build or sign
     consolidations = [pq_consolidation_entry(pubkey, target, chain_setting) for pubkey, target in consolidation_pairs]
     # Registrations first: the consensus layer ignores a consolidation into a target not yet registered

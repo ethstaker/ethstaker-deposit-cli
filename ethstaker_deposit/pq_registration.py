@@ -226,7 +226,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
     xmss_pubkey = bytes.fromhex(LeanXmssKeystore.from_file(keystore_filefolder).pubkey)
     if devnet_leanxmss_leaves is not None:
         xmss_key = exv.XmssSecretKey.from_seed(
-            derive_xmss_seed(credential.pq_seed), pruned_b(devnet_leanxmss_leaves))
+            derive_xmss_seed(credential.pq_seed), pruned_b(devnet_leanxmss_leaves), threads=credential.max_threads)
         if bytes(xmss_key.public_key) != xmss_pubkey:
             raise ValidationError(
                 f"--devnet_leanxmss_leaves {devnet_leanxmss_leaves} does not match the keystore {keystore_filefolder}."
@@ -242,7 +242,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
             if not isinstance(vrf, bytes) or len(vrf) != VRF_ROOT_LENGTH:
                 raise ValueError(f"Validator registration requires a {VRF_ROOT_LENGTH}-byte `vrf_root`.")
         else:
-            vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves)
+            vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves, credential.max_threads)
     elif vrf is not None:
         raise ValueError("Builder registration does not accept a `vrf_root`.")
 

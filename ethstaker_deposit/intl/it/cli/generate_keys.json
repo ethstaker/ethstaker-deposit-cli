@@ -45,7 +45,11 @@
     },
     "arg_use_gpu": {
       "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore: CUDA su una GPU NVIDIA, Metal su un Mac, altrimenti OpenCL. Ogni passaggio è verificato in modo incrociato da eth-xmss-vrf. Le chiavi devnet ridotte vengono generate sulla CPU."
-    }
+    },
+    "arg_max_threads": {
+      "help": "Usa al massimo questo numero di thread della CPU per generare le chiavi leanXMSS e gli alberi VRF: gli altri core restano liberi, ma serve più tempo. Per impostazione predefinita vengono usati tutti i core, con la priorità più bassa. Non utilizzabile con --use-gpu."
+    },
+    "err_max_threads_use_gpu": "--max-threads limita la CPU: non può essere usato con --use-gpu."
   },
   "generate_keys": {
     "msg_key_creation": "Creazione delle tue chiavi.",

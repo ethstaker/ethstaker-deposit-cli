@@ -45,7 +45,11 @@
     },
     "arg_use_gpu": {
       "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by eth-xmss-vrf. Pruned devnet keys are built on the CPU."
-    }
+    },
+    "arg_max_threads": {
+      "help": "Use at most this many CPU threads to build leanXMSS keys and VRF trees, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with --use-gpu."
+    },
+    "err_max_threads_use_gpu": "--max-threads limits the CPU: it cannot be used with --use-gpu."
   },
   "generate_keys": {
     "msg_key_creation": "Creating your keys.",

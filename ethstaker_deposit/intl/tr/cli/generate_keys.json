@@ -45,7 +45,11 @@
     },
     "arg_use_gpu": {
       "help": "Tam leanXMSS anahtarlarını GPU üzerinde, anahtar başına saatler yerine dakikalar içinde hesaplar: NVIDIA GPU'da CUDA, Mac'te Metal, aksi halde OpenCL. Her adım eth-xmss-vrf tarafından çapraz kontrol edilir. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
-    }
+    },
+    "arg_max_threads": {
+      "help": "leanXMSS anahtarlarını ve VRF ağaçlarını oluşturmak için en fazla bu kadar CPU iş parçacığı kullanır; diğer CPU çekirdekleri boş kalır, ancak işlem daha uzun sürer. Varsayılan olarak tüm çekirdekler en düşük öncelikle kullanılır. --use-gpu ile birlikte kullanılamaz."
+    },
+    "err_max_threads_use_gpu": "--max-threads CPU'yu sınırlar: --use-gpu ile birlikte kullanılamaz."
   },
   "generate_keys": {
     "msg_key_creation": "Anahtarlarınız oluşturuluyor.",

@@ -45,7 +45,11 @@
     },
     "arg_use_gpu": {
       "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です: NVIDIA GPU では CUDA、Mac では Metal、それ以外では OpenCL を使用します。各ステップは eth-xmss-vrf でクロスチェックされます。限定された devnet 鍵は CPU で生成されます。"
-    }
+    },
+    "arg_max_threads": {
+      "help": "leanXMSS 鍵と VRF ツリーの生成に使用する CPU スレッド数の上限です。他の CPU コアは空いたままになりますが、時間が長くかかります。デフォルトでは、すべての CPU コアを最低の優先度で使用します。--use-gpu とは併用できません。"
+    },
+    "err_max_threads_use_gpu": "--max-threads は CPU を制限するオプションのため、--use-gpu とは併用できません。"
   },
   "generate_keys": {
     "msg_key_creation": "キーを作成しています。",

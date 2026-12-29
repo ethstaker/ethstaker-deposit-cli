@@ -94,7 +94,8 @@ class Credential:
                  compounding: bool | None = False,
                  use_pbkdf2: bool | None = False,
                  is_builder: bool | None = False,
-                 devnet_leanxmss_leaves: int | None = None):
+                 devnet_leanxmss_leaves: int | None = None,
+                 max_threads: int | None = None):
         # Set path as EIP-2334 format
         # https://eips.ethereum.org/EIPS/eip-2334
         # Builders reuse this same derivation path
@@ -126,6 +127,7 @@ class Credential:
         self.use_pbkdf2 = use_pbkdf2
         self.is_builder = is_builder
         self.devnet_leanxmss_leaves = devnet_leanxmss_leaves
+        self.max_threads = max_threads  # that build its leanXMSS key and VRF tree; None for every CPU
 
     @property
     def signing_pk(self) -> bytes:
@@ -286,7 +288,7 @@ class Credential:
         pubkey, cache, description = None, None, ''
         if pq:
             # One key build gives both: a full leanXMSS key takes hours
-            pubkey_bytes, cache = leanxmss or leanxmss_key(secret, self.devnet_leanxmss_leaves)
+            pubkey_bytes, cache = leanxmss or leanxmss_key(secret, self.devnet_leanxmss_leaves, self.max_threads)
             pubkey = pubkey_bytes.hex()
             if self.devnet_leanxmss_leaves is not None:
                 description = (f'DEVNET ONLY: leanXMSS key pruned to leaves 0 to {self.devnet_leanxmss_leaves - 1}. '
@@ -413,15 +415,15 @@ def _init_key_worker() -> None:
     lower_priority()
 
 
-def _leanxmss_baseline() -> float:
+def _leanxmss_baseline(max_threads: int | None) -> float:
     start = time.monotonic()
-    leanxmss_key(bytes(32), LEANXMSS_BASELINE_LEAVES)
+    leanxmss_key(bytes(32), LEANXMSS_BASELINE_LEAVES, max_threads)
     return time.monotonic() - start
 
 
-def _vrf_baseline() -> float:
+def _vrf_baseline(max_threads: int | None) -> float:
     start = time.monotonic()
-    vrf_root(bytes(32), LEANXMSS_BASELINE_LEAVES)
+    vrf_root(bytes(32), LEANXMSS_BASELINE_LEAVES, max_threads)
     return time.monotonic() - start
 
 
@@ -437,19 +439,19 @@ def format_duration(seconds: float) -> str:
 
 def _key_pool() -> multiprocessing.pool.Pool:
     '''
-    A Pool of one worker, at the lowest priority: eth-xmss-vrf uses every CPU for one key. Ctrl-C must stop leanXMSS
+    A Pool of one worker, at the lowest priority: eth-xmss-vrf uses many threads for one key. Ctrl-C must stop leanXMSS
     key builds, which a signal cannot interrupt: a Pool terminates its worker on exit, and it ignores SIGINT.
     '''
     return multiprocessing.Pool(1, initializer=_init_key_worker)
 
 
-def leanxmss_key_seconds(vrf: bool = False) -> float:
+def leanxmss_key_seconds(max_threads: int | None = None, vrf: bool = False) -> float:
     '''
     The seconds one full leanXMSS key, or with `vrf` one full VRF tree, takes on this machine: a pruned one timed, with
-    a progress bar, on every CPU as run_key_jobs builds them, and scaled to all 2**32 leaves.
+    a progress bar, on every CPU or up to `max_threads` threads, and scaled to all 2**32 leaves.
     '''
     with _key_pool() as pool:
-        baseline = pool.apply_async(_vrf_baseline if vrf else _leanxmss_baseline)
+        baseline = pool.apply_async(_vrf_baseline if vrf else _leanxmss_baseline, (max_threads,))
         # update_min_steps=0: redraw every second, though a step of a full key's bar takes about a minute
         with click.progressbar(length=1000, label=load_text(['msg_leanxmss_baseline']), show_eta=False,
                                update_min_steps=0) as bar:
@@ -479,25 +481,25 @@ def _echo_progress(bar: Any, next_percent: int) -> int:
 
 
 def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dict[str, Any]], label: str,
-                 key_seconds: float | None = None) -> list[Any]:
+                 key_seconds: float | None = None, workers: int | None = None) -> list[Any]:
     '''
     Runs `job` on each of `executor_kwargs` in worker processes, with a progress bar labelled `label`, and returns the
     results in order. Ctrl-C must stop leanXMSS key builds, which take hours and which a signal cannot interrupt: a
     Pool terminates its workers on exit, and they ignore SIGINT so that none dies holding the queue lock.
 
-    With `key_seconds`, for jobs that take hours, runs one job at a time, on every CPU at the lowest priority, and shows
-    the time remaining, from `key_seconds` per job, corrected after each job.
-    Without, runs a job per CPU and counts the jobs done.
+    With `key_seconds`, for jobs that take hours, runs one job at a time, at the lowest priority, and shows the time
+    remaining, from `key_seconds` per job, corrected after each job.
+    Without, runs `workers` jobs at a time, by default one per CPU, and counts the jobs done.
     '''
     if key_seconds is None:
         results: list[Any] = []
         with click.progressbar(length=len(executor_kwargs), label=label, show_percent=False, show_pos=True) as bar:
-            with multiprocessing.Pool(initializer=signal.signal, initargs=(signal.SIGINT, signal.SIG_IGN)) as pool:
+            with multiprocessing.Pool(workers, signal.signal, (signal.SIGINT, signal.SIG_IGN)) as pool:
                 for result in pool.imap(job, executor_kwargs):
                     results.append(result)
                     bar.update(1)
         return results
-    # One key at a time: eth-xmss-vrf uses every CPU for it, so several at once would not be faster
+    # One key at a time: eth-xmss-vrf uses every CPU it may for it, so several at once would not be faster
     with _key_pool() as pool:
         async_results = [pool.apply_async(job, (kwargs,)) for kwargs in executor_kwargs]
         num_jobs, jobs_done, next_percent = len(async_results), 0, 0
@@ -654,6 +656,7 @@ class CredentialList:
                       use_pbkdf2: bool | None = False,
                       is_builder: bool | None = False,
                       devnet_leanxmss_leaves: int | None = None,
+                      max_threads: int | None = None,
                       indices: Sequence[int] | None = None) -> Self:
         '''
         Credentials for `num_keys` consecutive indices from `start_index`, or for `indices`, in order, when given.
@@ -684,6 +687,7 @@ class CredentialList:
                 'use_pbkdf2': use_pbkdf2,
                 'is_builder': is_builder,
                 'devnet_leanxmss_leaves': devnet_leanxmss_leaves,
+                'max_threads': max_threads,
             } for index, amount in zip(key_indices, amounts)]
 
             with concurrent.futures.ProcessPoolExecutor() as executor:
@@ -722,10 +726,11 @@ class CredentialList:
         } for credential in self.credentials]
         if gpu_devices and pq and self.credentials[0].devnet_leanxmss_leaves is None:
             return _export_keystores_on_gpu(executor_kwargs, load_text(['msg_keystore_creation']), gpu_devices)
-        key_seconds = None
+        key_seconds, max_threads = None, self.credentials[0].max_threads
         if pq and self.credentials[0].devnet_leanxmss_leaves is None:
-            key_seconds = leanxmss_key_seconds() if leanxmss_seconds is None else leanxmss_seconds
-        return run_key_jobs(_keystore_exporter, executor_kwargs, load_text(['msg_keystore_creation']), key_seconds)
+            key_seconds = leanxmss_key_seconds(max_threads) if leanxmss_seconds is None else leanxmss_seconds
+        return run_key_jobs(_keystore_exporter, executor_kwargs, load_text(['msg_keystore_creation']), key_seconds,
+                            workers=1 if pq and max_threads else None)  # a key uses max_threads itself
 
     def export_deposit_data_json(self, folder: str, timestamp: float) -> str:
         deposit_data = []
