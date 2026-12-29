@@ -669,6 +669,54 @@ def test_validate_keystore_file_rejects_expensive_kdf(tmp_path, vector, params, 
             validate_keystore_file(str(keystore_file))
 
 
+def test_validate_keystore_file_dispatches_v4_and_v5(tmp_path) -> None:
+    from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore, LeanXmssPbkdf2Keystore
+
+    secret = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
+    pubkey = 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
+    v5_path = tmp_path / 'v5.json'
+    LeanXmssPbkdf2Keystore.encrypt(
+        secret=secret,
+        password='test-password',
+        path='m/5326/3600/1/0/0',
+        pubkey=pubkey,
+    ).save(str(v5_path))
+
+    # Default BLS-only validation still rejects v5 keystores (protects exit/BTEC/partial-deposit commands)
+    with pytest.raises(ValidationError, match='4 was expected'):
+        validate_keystore_file(str(v5_path))
+
+    # Tuple dispatch accepts both v4 and v5 and returns the matching Keystore subclass
+    loaded_v5 = validate_keystore_file(str(v5_path), (Keystore, LeanXmssKeystore))
+    assert isinstance(loaded_v5, LeanXmssKeystore)
+    loaded_v4 = validate_keystore_file(
+        'tests/test_key_handling/keystore_test_vectors/test0.json',
+        (Keystore, LeanXmssKeystore),
+    )
+    assert type(loaded_v4) is Keystore
+
+    # Expensive KDF check still applies to v5 keystores
+    expensive_v5 = json.loads(v5_path.read_text(encoding='utf-8'))
+    expensive_v5['crypto']['kdf']['params']['c'] = 2**40
+    expensive_path = tmp_path / 'v5_expensive.json'
+    expensive_path.write_text(json.dumps(expensive_v5), encoding='utf-8')
+    with pytest.raises(ValidationError, match='more memory or computing time'):
+        validate_keystore_file(str(expensive_path), (Keystore, LeanXmssKeystore))
+
+    # Malformed v5 (missing scheme) reports v5 schema error, and unhashable version reports schema error
+    bad_v5 = json.loads(v5_path.read_text(encoding='utf-8'))
+    del bad_v5['scheme']
+    bad_v5_path = tmp_path / 'v5_bad.json'
+    bad_v5_path.write_text(json.dumps(bad_v5), encoding='utf-8')
+    with pytest.raises(ValidationError, match="'scheme' is a required property"):
+        validate_keystore_file(str(bad_v5_path), (Keystore, LeanXmssKeystore))
+
+    unhashable_ver_path = tmp_path / 'bad_ver.json'
+    unhashable_ver_path.write_text(json.dumps({'version': []}), encoding='utf-8')
+    with pytest.raises(ValidationError, match='not the correct keystore file format'):
+        validate_keystore_file(str(unhashable_ver_path), (Keystore, LeanXmssKeystore))
+
+
 @pytest.mark.parametrize('signed_index, signed_address, valid', [
     (5, '0x00000000219ab540356cBB839Cbe05303d7705Fa', True),
     (5, '0xcd60A5f152724480c3a95E4Ff4dacEEf4074854d', False),  # another address
