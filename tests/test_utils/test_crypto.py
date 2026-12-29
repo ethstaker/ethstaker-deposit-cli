@@ -1,3 +1,5 @@
+import hashlib
+
 import pytest
 
 from ethstaker_deposit.utils.crypto import (
@@ -37,6 +39,16 @@ def test_scrypt_invalid_params(n, r, valid):
                 p=1,
                 dklen=32,
             )
+
+
+@pytest.mark.parametrize('n, r, p', [
+    (2**14, 64, 1),
+    (2**10, 1024, 1),
+    (2**15, 1, 32),  # the largest n for r = 1
+])
+def test_scrypt_accepts_every_valid_n(n: int, r: int, p: int) -> None:
+    assert scrypt(password=b'password', salt=b'salt', n=n, r=r, p=p, dklen=32) == hashlib.scrypt(
+        b'password', salt=b'salt', n=n, r=r, p=p, dklen=32, maxmem=2**29)
 
 
 @pytest.mark.parametrize(

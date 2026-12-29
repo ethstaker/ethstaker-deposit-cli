@@ -76,6 +76,8 @@ class KeystoreCrypto(BytesDataclass):
     @classmethod
     def from_json(cls, json_dict: dict[Any, Any]) -> Self:
         kdf = KeystoreModule(**json_dict['kdf'])
+        # JSON Schema counts 262144.0 as an integer, which the KDFs do not take
+        kdf.params = {key: int(value) if isinstance(value, float) else value for key, value in kdf.params.items()}
         checksum = KeystoreModule(**json_dict['checksum'])
         cipher = KeystoreModule(**json_dict['cipher'])
         return cls(kdf=kdf, checksum=checksum, cipher=cipher)

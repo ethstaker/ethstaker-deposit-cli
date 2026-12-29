@@ -60,6 +60,15 @@ def test_encrypt_decrypt_scrypt_random_iv() -> None:
     assert generated_keystore.decrypt(test_vector_password) == test_vector_secret
 
 
+@pytest.mark.parametrize('test_vector_file', test_vector_files)
+def test_decrypt_with_kdf_parameters_written_as_floats(test_vector_file: str) -> None:
+    with open(os.path.join(test_vector_folder, test_vector_file), encoding='utf-8') as f:
+        keystore = json.load(f)
+    params = keystore['crypto']['kdf']['params']
+    params.update({key: float(value) for key, value in params.items() if isinstance(value, int)})
+    assert Keystore.from_json(keystore).decrypt(test_vector_password) == test_vector_secret
+
+
 def test_encrypt_decrypt_incorrect_password() -> None:
     generated_keystore = ScryptKeystore.encrypt(secret=test_vector_secret, password=test_vector_password)
     incorrect_password = test_vector_password + 'incorrect'
