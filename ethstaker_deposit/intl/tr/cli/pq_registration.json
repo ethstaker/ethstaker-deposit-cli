@@ -125,9 +125,9 @@
       "bad_eb": "{min} ile {max} arasında bir tam sayı bekleniyor: doğrulayıcının tam ETH cinsinden efektif bakiyesi. {assumed} ETH varsaymak için anahtarı çıkarın."
     },
     "arg_use_gpu": {
-      "help": "Tam leanXMSS anahtarlarını ve doğrulayıcı VRF ağaçlarını CPU yerine GPU üzerinde hesaplar: NVIDIA GPU'da CUDA, Mac'te Metal, aksi halde OpenCL. Her adım eth-xmss-vrf tarafından çapraz kontrol edilir. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
+      "help": "Tam leanXMSS anahtarlarını ve doğrulayıcı VRF ağaçlarını CPU yerine GPU üzerinde hesaplar: NVIDIA GPU'da CUDA, Mac'te Metal, aksi halde OpenCL. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
     },
-    "msg_gpu_vrf": "\n{devices} üzerinde her doğrulayıcının VRF ağacını oluşturmak, {num_keys} anahtar için yaklaşık {time} sürer; her GPU'da aynı anda bir ağaç işlenir. Her adım eth-xmss-vrf tarafından çapraz kontrol edilir.",
+    "msg_gpu_vrf": "\n{devices} üzerinde her doğrulayıcının VRF ağacını oluşturmak, {num_keys} anahtar için yaklaşık {time} sürer; her GPU'da aynı anda bir ağaç işlenir. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar.",
     "msg_vrf_creation": "VRF ağaçlarınız oluşturuluyor:\t"
   }
 }

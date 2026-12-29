@@ -44,7 +44,7 @@
       "prompt": "Bitte geben Sie die Anzahl der leanXMSS-Blätter für Devnet-Schlüssel ein"
     },
     "arg_use_gpu": {
-      "help": "Berechnet vollständige leanXMSS-Schlüssel auf der GPU, in Minuten pro Schlüssel statt Stunden: CUDA auf einer NVIDIA-GPU, Metal auf einem Mac, sonst OpenCL. Jeder Schritt wird von eth-xmss-vrf gegengeprüft. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
+      "help": "Berechnet vollständige leanXMSS-Schlüssel auf der GPU, in Minuten pro Schlüssel statt Stunden: CUDA auf einer NVIDIA-GPU, Metal auf einem Mac, sonst OpenCL. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
     },
     "arg_max_threads": {
       "help": "Verwendet höchstens so viele CPU-Threads zum Erzeugen von leanXMSS-Schlüsseln und VRF-Bäumen. Die übrigen CPU-Kerne bleiben frei, aber es dauert länger. Standardmäßig werden alle CPU-Kerne mit niedrigster Priorität verwendet. Nicht zusammen mit --use-gpu verwendbar."
@@ -74,7 +74,7 @@
     "msg_devnet_keygen": "\nWARNUNG: Es werden leanXMSS-Keystores NUR FÜR DEVNETS erstellt. Ihre Schlüssel sind beschränkt, und ihre öffentlichen Schlüssel entsprechen nicht der Spezifikation.",
     "err_verify_keystores": "Die leanXMSS-Keystores konnten nicht überprüft werden.",
     "msg_bls_written": "\nIhre BLS-Keystores und Deposit-Daten wurden oben bereits geschrieben.",
-    "msg_gpu_keygen": "\nDas Erzeugen des öffentlichen leanXMSS-Schlüssels jedes Keystores auf {devices} dauert etwa {time} für {num_keys} Schlüssel, jeweils ein Schlüssel pro GPU, mit bis zu etwa {gb} GB Arbeitsspeicher (RAM). Der Vorgang kann weder angehalten noch fortgesetzt werden. Jeder Schritt wird von eth-xmss-vrf gegengeprüft.",
+    "msg_gpu_keygen": "\nDas Erzeugen des öffentlichen leanXMSS-Schlüssels jedes Keystores auf {devices} dauert etwa {time} für {num_keys} Schlüssel, jeweils ein Schlüssel pro GPU, mit bis zu etwa {gb} GB Arbeitsspeicher (RAM). Der Vorgang kann weder angehalten noch fortgesetzt werden. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest.",
     "msg_gpu_waiting": "\nWarten auf das Ende eines anderen Laufs, der {device} verwendet."
   }
 }

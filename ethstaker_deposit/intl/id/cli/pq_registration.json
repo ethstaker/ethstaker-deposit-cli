@@ -125,9 +125,9 @@
       "bad_eb": "diharapkan bilangan bulat dari {min} sampai {max}: saldo efektif validator dalam ETH bulat. Hilangkan kunci ini untuk menganggap {assumed} ETH."
     },
     "arg_use_gpu": {
-      "help": "Menghitung kunci leanXMSS penuh dan pohon VRF validator di GPU, bukan di CPU: CUDA pada GPU NVIDIA, Metal pada Mac, selain itu OpenCL. Setiap langkah diperiksa silang oleh eth-xmss-vrf. Kunci devnet yang dipangkas dibuat di CPU."
+      "help": "Menghitung kunci leanXMSS penuh dan pohon VRF validator di GPU, bukan di CPU: CUDA pada GPU NVIDIA, Metal pada Mac, selain itu OpenCL. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya. Kunci devnet yang dipangkas dibuat di CPU."
     },
-    "msg_gpu_vrf": "\nMembuat pohon VRF untuk setiap validator di {devices} memakan waktu sekitar {time} untuk {num_keys} kunci, satu pohon sekaligus di setiap GPU. Setiap langkah diperiksa silang oleh eth-xmss-vrf.",
+    "msg_gpu_vrf": "\nMembuat pohon VRF untuk setiap validator di {devices} memakan waktu sekitar {time} untuk {num_keys} kunci, satu pohon sekaligus di setiap GPU. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya.",
     "msg_vrf_creation": "Membuat pohon VRF Anda:\t"
   }
 }

@@ -44,7 +44,7 @@
       "prompt": "Inserisci il numero di foglie leanXMSS per le chiavi devnet"
     },
     "arg_use_gpu": {
-      "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore: CUDA su una GPU NVIDIA, Metal su un Mac, altrimenti OpenCL. Ogni passaggio è verificato in modo incrociato da eth-xmss-vrf. Le chiavi devnet ridotte vengono generate sulla CPU."
+      "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore: CUDA su una GPU NVIDIA, Metal su un Mac, altrimenti OpenCL. Solo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build-twice rileva anche gli errori casuali nel resto. Le chiavi devnet ridotte vengono generate sulla CPU."
     },
     "arg_max_threads": {
       "help": "Usa al massimo questo numero di thread della CPU per generare le chiavi leanXMSS e gli alberi VRF: gli altri core restano liberi, ma serve più tempo. Per impostazione predefinita vengono usati tutti i core, con la priorità più bassa. Non utilizzabile con --use-gpu."
@@ -74,7 +74,7 @@
     "msg_devnet_keygen": "\nATTENZIONE: Creazione di archivi chiavi leanXMSS SOLO PER DEVNET. Le loro chiavi sono ridotte e le loro chiavi pubbliche non sono quelle della specifica.",
     "err_verify_keystores": "Verifica degli archivi chiavi leanXMSS non riuscita.",
     "msg_bls_written": "\nI tuoi archivi chiavi BLS e i dati di deposito sono già stati scritti sopra.",
-    "msg_gpu_keygen": "\nLa generazione della chiave pubblica leanXMSS di ogni archivio chiavi su {devices} richiede circa {time} per {num_keys} chiave/i, una chiave alla volta su ogni GPU, usando fino a circa {gb} GB di RAM. Non può essere messa in pausa né ripresa. Ogni passaggio è verificato in modo incrociato da eth-xmss-vrf.",
+    "msg_gpu_keygen": "\nLa generazione della chiave pubblica leanXMSS di ogni archivio chiavi su {devices} richiede circa {time} per {num_keys} chiave/i, una chiave alla volta su ogni GPU, usando fino a circa {gb} GB di RAM. Non può essere messa in pausa né ripresa. Solo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build-twice rileva anche gli errori casuali nel resto.",
     "msg_gpu_waiting": "\nIn attesa che termini un'altra esecuzione che usa {device}."
   }
 }
