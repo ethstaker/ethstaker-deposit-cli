@@ -129,3 +129,9 @@ def test_get_mnemonic_rejects_corrupt_word_list(tmp_path, corrupt: str) -> None:
     (tmp_path / 'english.txt').write_text('\n'.join(words) + '\n', encoding='utf-8')
     with pytest.raises(ValidationError):
         get_mnemonic(language='english', words_path=str(tmp_path))
+
+
+@pytest.mark.parametrize('separator, ending', [('  ', ''), (' ', ' '), (' ', '\n'), ('\t', ''), ('\u3000', '')])
+def test_any_whitespace_separates_words(separator: str, ending: str) -> None:
+    mnemonic = 'abandon ' * 11 + 'about'
+    assert reconstruct_mnemonic(mnemonic.replace(' ', separator) + ending, WORD_LISTS_PATH) == mnemonic
