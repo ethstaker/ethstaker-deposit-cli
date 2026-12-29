@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -291,6 +292,7 @@ def test_later_run_must_use_another_account(tmp_path: Path, role: str, folder: s
         assert 'already a leanXMSS keystore for account index 0' in str(res.exception)
     assert sorted(tmp_path.rglob('*')) == before
 
+    time.sleep(1)  # file names have the time in seconds
     assert run(SECOND_BLS_PUBKEY, '--start_index', '1').exit_code == 0
     pubkeys = {json.loads(f.read_text())['pubkey'] for f in (tmp_path / folder).glob('keystore-*.json')}
     assert len(pubkeys) == 2
@@ -307,6 +309,7 @@ def test_mnemonics_own_validator_must_use_another_account(tmp_path: Path, first_
     assert res.exit_code == 1
     assert 'already a leanXMSS keystore for account index 0' in str(res.exception)
     assert sorted(tmp_path.rglob('*')) == before
+    time.sleep(1)  # file names have the time in seconds
     # A validator that consolidates builds no key, so its account does not matter
     assert _invoke(*args, '--num_keys', '2', '--consolidation_targets', f'{EXTERNAL_TARGET},none').exit_code == 0
 
