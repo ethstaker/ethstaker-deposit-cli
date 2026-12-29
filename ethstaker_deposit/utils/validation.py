@@ -16,7 +16,13 @@ from eth_typing import (
     BLSSignature,
     HexAddress,
 )
-from eth_utils import is_hex_address, is_checksum_address, to_normalized_address, decode_hex
+from eth_utils import (
+    ValidationError as EthUtilsValidationError,
+    is_hex_address,
+    is_checksum_address,
+    to_normalized_address,
+    decode_hex,
+)
 from py_ecc.bls import G2ProofOfPossession as bls
 
 from ethstaker_deposit.exceptions import ValidationError
@@ -663,6 +669,19 @@ def validate_bls_to_execution_change_keystore(validator_index: str,
 
     signing_root = compute_signing_root(message, domain)
     return bls.Verify(bls_pubkey, signing_root, bls_signature)
+
+
+def validate_keystore_pubkey(keystore: Keystore, secret: bytes) -> None:
+    '''
+    Raises unless `secret`, decrypted from `keystore`, is the key of its pubkey, which the EIP-2335 checksum does not
+    cover.
+    '''
+    try:
+        matches = keystore._pubkey(secret) == keystore.pubkey.lower()
+    except EthUtilsValidationError:  # not a private key
+        matches = False
+    if not matches:
+        raise ValidationError('\n' + load_text(['err_keystore_pubkey'], func='validate_keystore_file') + '\n')
 
 
 #

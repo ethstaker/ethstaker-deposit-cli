@@ -17,6 +17,7 @@ from ethstaker_deposit.utils.validation import (
     validate_withdrawal_address,
     validate_int_range,
     validate_keystore_file,
+    validate_keystore_pubkey,
     verify_bls_to_execution_change_keystore_json,
     validate_genesis_validators_root,
 )
@@ -114,6 +115,7 @@ def generate_bls_to_execution_change_keystore(
     except ValueError:
         click.echo(load_text(['arg_bls_to_execution_changes_keystore_keystore_password', 'mismatch']), err=True)
         sys.exit(1)
+    validate_keystore_pubkey(keystore, secret_bytes)
 
     signing_key = int.from_bytes(secret_bytes, 'big')
 

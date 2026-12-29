@@ -25,6 +25,7 @@ from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils.validation import (
     validate_int_range,
     validate_keystore_file,
+    validate_keystore_pubkey,
     verify_signed_exit_json,
     validate_genesis_validators_root,
 )
@@ -99,6 +100,7 @@ def exit_transaction_keystore(
     except ValueError:
         click.echo(load_text(['arg_exit_transaction_keystore_keystore_password', 'mismatch']), err=True)
         sys.exit(1)
+    validate_keystore_pubkey(keystore, secret_bytes)
 
     signing_key = int.from_bytes(secret_bytes, 'big')
 

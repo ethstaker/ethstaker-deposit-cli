@@ -43,6 +43,7 @@ from ethstaker_deposit.utils.ssz import (
 from ethstaker_deposit.utils.validation import (
     validate_deposit,
     validate_keystore_file,
+    validate_keystore_pubkey,
     validate_deposit_amount,
     validate_withdrawal_address,
     validate_yesno,
@@ -145,6 +146,7 @@ def partial_deposit(
     except ValueError:
         click.echo(load_text(['arg_partial_deposit_keystore_password', 'mismatch']), err=True)
         sys.exit(1)
+    validate_keystore_pubkey(keystore, secret_bytes)
 
     signing_key = int.from_bytes(secret_bytes, 'big')
 

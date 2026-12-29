@@ -1,5 +1,6 @@
 import concurrent.futures
 import importlib
+import json
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -69,3 +70,27 @@ def test_unverified_output_is_deleted(tmp_path: Path, monkeypatch, module: str, 
     files = [path.name for path in output.rglob('*') if path.is_file()]
     assert len(files) == kept, files
     assert all(name.startswith('keystore-m_12381_') for name in files)  # keystores are never deleted
+
+
+@pytest.mark.parametrize('folder_option, args', [
+    ('--output_folder', ['partial-deposit', '--amount', '1', '--withdrawal_address', ADDRESS, '--chain', 'hoodi']),
+    ('--output_folder', ['exit-transaction-keystore', '--validator_index', '5', '--epoch', '0', '--chain', 'hoodi']),
+    ('--output_folder', ['generate-bls-to-execution-change-keystore', '--validator_index', '5',
+                         '--withdrawal_address', ADDRESS, '--chain', 'hoodi']),
+    (None, ['test-keystore']),
+])
+def test_keystore_with_another_pubkey_is_refused(tmp_path: Path, folder_option: str | None, args: list[str]) -> None:
+    credentials = [Credential(mnemonic=MNEMONIC, mnemonic_password='', index=index, amount=0,
+                              chain_setting=get_chain_setting('hoodi'), hex_withdrawal_address=None)
+                   for index in range(2)]
+    keystore = Path(credentials[0].save_signing_keystore(PASSWORD, str(tmp_path), 1))
+    keystore.chmod(0o600)
+    keystore.write_text(json.dumps({**json.loads(keystore.read_text()), 'pubkey': credentials[1].signing_pk.hex()}))
+
+    result = CliRunner().invoke(cli, ['--language', 'english', '--non_interactive', *args,
+                                      '--keystore', str(keystore), '--keystore_password', PASSWORD,
+                                      *([folder_option, str(tmp_path)] if folder_option else [])])
+
+    assert result.exit_code == 1
+    assert 'public key in this keystore file is not the one of its private key' in str(result.exception)
+    assert [path for path in tmp_path.rglob('*') if path.is_file()] == [keystore]

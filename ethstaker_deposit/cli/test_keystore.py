@@ -13,7 +13,7 @@ from ethstaker_deposit.utils.click import (
 from ethstaker_deposit.utils.intl import (
     load_text,
 )
-from ethstaker_deposit.utils.validation import validate_keystore_file
+from ethstaker_deposit.utils.validation import validate_keystore_file, validate_keystore_pubkey
 
 
 FUNC_NAME = 'test_keystore'
@@ -55,10 +55,12 @@ def test_keystore(
     click.echo(load_text(['msg_verify_keystore_file']))
 
     try:
-        keystore.decrypt(keystore_password)
+        secret_bytes = keystore.decrypt(keystore_password)
     except ValueError:
         click.echo(load_text(['arg_test_keystore_keystore_password', 'mismatch']), err=True)
         sys.exit(1)
+    if not isinstance(keystore, LeanXmssKeystore):  # its checksum covers its pubkey
+        validate_keystore_pubkey(keystore, secret_bytes)
 
     click.echo(load_text(['msg_verification_success']))
     if not config.non_interactive:
