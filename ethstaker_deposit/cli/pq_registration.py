@@ -34,6 +34,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     vrf_root_gpu_seconds,
 )
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import HARDENED_OFFSET
+from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
 from ethstaker_deposit.pq_registration import (
     ASSUMED_EFFECTIVE_BALANCE,
     BLS_PUBKEY_LENGTH,
@@ -78,6 +79,7 @@ from ethstaker_deposit.utils.validation import (
     normalize_input_list,
     validate_devnet_leanxmss_leaves,
     validate_int_range,
+    validate_keystore_file,
 )
 
 FUNC_NAME = 'pq_registration'
@@ -222,7 +224,7 @@ def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int] | None
     try:
         with open(path, encoding='utf-8') as f:
             document = json.load(f, object_pairs_hook=_object_without_duplicates, parse_constant=_reject_constant)
-    except (OSError, ValueError) as exc:  # ValueError: also bad JSON and bad UTF-8
+    except (OSError, RecursionError, ValueError) as exc:  # ValueError: also bad JSON and bad UTF-8
         raise ValidationError(load_text(['err_from_json_unreadable'], func=FUNC_NAME).format(
             path=path, error=exc)) from exc
     _check_keys(document, ('role', 'chain_id', 'data'), ('role', 'chain_id', 'data'), '$')
@@ -392,7 +394,12 @@ def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
         if len(matches) > 1:
             raise ValidationError(load_text(['err_pq_keystore_ambiguous'], func=FUNC_NAME).format(
                 path=os.path.join(folder, pattern)))
-        filefolders.append(os.path.join(folder, matches[0]))
+        filefolder = os.path.join(folder, matches[0])
+        try:
+            validate_keystore_file(filefolder, LeanXmssKeystore)
+        except ValidationError as exc:
+            raise ValidationError(f'{filefolder}: {exc}') from exc
+        filefolders.append(filefolder)
     return filefolders
 
 

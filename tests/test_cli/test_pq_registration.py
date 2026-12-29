@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -7,6 +8,7 @@ import pytest
 
 from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.deposit import cli
+from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.pq_registration import (
     BUILDER_CALLDATA_LENGTH,
     CONSOLIDATION_CALLDATA_LENGTH,
@@ -231,6 +233,32 @@ def test_reuse_refuses_another_chains_signing_protection(tmp_path: Path) -> None
                   '--pq_registrations_folder', str(tmp_path))
     assert res.exit_code != 0
     assert 'not the EIP-8559 signing protection file of this key' in str(res.exception) + res.output
+
+
+@pytest.mark.parametrize('position', [0, 1])
+@pytest.mark.parametrize('change, error', [
+    (lambda keystore: json.dumps({**keystore, 'version': 4}), 'not the correct keystore file format'),
+    (lambda keystore: '{', 'unexpected error trying to parse'),
+])
+def test_reuse_refuses_a_malformed_keystore(tmp_path: Path, position: int, change, error: str) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    keystore = sorted(keystores.glob('keystore-*.json'))[position]
+    keystore.chmod(0o600)
+    keystore.write_text(change(json.loads(keystore.read_text(encoding='utf-8'))), encoding='utf-8')
+    res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(tmp_path / 'regs'))
+    assert isinstance(res.exception, ValidationError)
+    assert str(keystore) in str(res.exception)
+    assert error in str(res.exception)
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason='Python 3.11 crashes, as py_ecc raises the recursion limit')
+def test_from_json_refuses_deeply_nested_json(tmp_path: Path) -> None:
+    path = tmp_path / 'nested.json'
+    path.write_text('[' * 100_000, encoding='utf-8')
+    res = _invoke('--from_json', str(path))
+    assert isinstance(res.exception, ValidationError)
+    assert 'Cannot read the --from_json file' in str(res.exception)
 
 
 def test_devnet_without_genesis_validators_root_is_refused(tmp_path: Path) -> None:
