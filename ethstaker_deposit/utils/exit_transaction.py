@@ -12,7 +12,7 @@ from ethstaker_deposit.utils.ssz import (
     compute_voluntary_exit_domain,
 )
 from ethstaker_deposit.utils.file_handling import (
-    sensitive_opener,
+    open_sensitive,
 )
 
 
@@ -60,6 +60,6 @@ def export_exit_transaction_json(folder: str, signed_exit: SignedVoluntaryExit, 
         f'signed_exit_transaction-{signed_exit.message.validator_index}-{int(timestamp)}.json'  # type: ignore[attr-defined]
     )
 
-    with open(filefolder, 'w', encoding='utf-8', opener=sensitive_opener) as f:
+    with open_sensitive(filefolder) as f:
         json.dump(signed_exit_json, f)
     return filefolder

@@ -7,7 +7,7 @@ from typing import Any
 import click
 
 from ethstaker_deposit.utils.file_handling import (
-    sensitive_opener,
+    open_sensitive,
 )
 from ethstaker_deposit.utils.intl import load_text
 
@@ -44,7 +44,7 @@ def delete_unless_verified(*paths: str | None) -> Generator[None, None, None]:
 
 def _export_json(folder: str, timestamp: float, prefix: str, data: list[dict[str, Any]]) -> str:
     file_folder = os.path.join(folder, f'{prefix}-{int(timestamp)}.json')
-    with open(file_folder, 'w', encoding='utf-8', opener=sensitive_opener) as f:
+    with open_sensitive(file_folder) as f:
         json.dump(data, f, default=lambda x: x.hex())
     return file_folder
 
