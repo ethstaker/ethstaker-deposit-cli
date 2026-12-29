@@ -73,7 +73,7 @@ from ethstaker_deposit.signing_protection import (
     signing_protection_path,
 )
 from ethstaker_deposit.utils.file_handling import (
-    sensitive_opener,
+    open_sensitive,
 )
 
 
@@ -329,7 +329,7 @@ class Credential:
         filefolder = self.keystore_path(folder, timestamp, pq)
         keystore.save(filefolder)
         if cache is not None:
-            with open(LeanXmssKeystore.cache_path(filefolder), 'wb', opener=sensitive_opener) as f:
+            with open_sensitive(LeanXmssKeystore.cache_path(filefolder), 'wb') as f:
                 f.write(cache)
         if pq:
             create_signing_protection(signing_protection_path(filefolder),
@@ -909,6 +909,6 @@ class CredentialList:
                     bar.update(1)
 
         filefolder = os.path.join(folder, f'bls_to_execution_change-{int(time.time())}.json')
-        with open(filefolder, 'w', encoding='utf-8', opener=sensitive_opener) as f:
+        with open_sensitive(filefolder) as f:
             json.dump(bls_to_execution_changes, f)
         return filefolder

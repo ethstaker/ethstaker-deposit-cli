@@ -1,7 +1,9 @@
 import errno
 import os
 import sys
-from typing import Any
+from collections.abc import Generator
+from contextlib import contextmanager, suppress
+from typing import IO, Any
 
 
 def resource_path(relative_path: str) -> str:
@@ -16,6 +18,23 @@ def resource_path(relative_path: str) -> str:
         # The directory that contains the ethstaker_deposit package, not the working directory
         base_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     return os.path.join(base_path, relative_path)
+
+
+@contextmanager
+def open_sensitive(path: str, mode: str = 'w') -> Generator[IO[Any]]:
+    """
+    Create the sensitive file at `path` to write to it. Deletes it if the write fails, as on a full disk, so that no
+    truncated file stays under its final name.
+    """
+    f = open(path, mode, encoding=None if 'b' in mode else 'utf-8', opener=sensitive_opener)
+    try:
+        with f:
+            yield f
+    except BaseException:
+        with suppress(OSError):
+            os.chmod(path, 0o600)  # Windows does not delete a read-only file
+            os.remove(path)
+        raise
 
 
 def sensitive_opener(path: str | bytes | os.PathLike[Any], flags: int) -> int:

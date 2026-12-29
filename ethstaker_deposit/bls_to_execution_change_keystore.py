@@ -14,7 +14,7 @@ from ethstaker_deposit.utils.ssz import (
     compute_bls_to_execution_change_keystore_domain,
 )
 from ethstaker_deposit.utils.file_handling import (
-    sensitive_opener,
+    open_sensitive,
 )
 
 
@@ -67,6 +67,6 @@ def export_bls_to_execution_change_keystore_json(folder: str,
         f'bls_to_execution_change_keystore_signature-{index}-{int(timestamp)}.json'
     )
 
-    with open(filefolder, 'w', encoding='utf-8', opener=sensitive_opener) as f:
+    with open_sensitive(filefolder) as f:
         json.dump(signed_bls_to_execution_change_keystore_json, f)
     return filefolder

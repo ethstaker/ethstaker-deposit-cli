@@ -26,7 +26,7 @@ from ethstaker_deposit.utils.intl import (
     get_first_options,
 )
 from ethstaker_deposit.utils.file_handling import (
-    sensitive_opener,
+    open_sensitive,
 )
 from ethstaker_deposit.utils.symlink import warn_if_output_directory_symlink
 
@@ -72,7 +72,7 @@ def generate_mnemonic(ctx: click.Context, mnemonic_language: str, **kwargs: Any)
             sys.exit(1)
         warn_if_output_directory_symlink(folder)
         try:
-            with open(filepath, 'w', encoding='utf-8', opener=sensitive_opener) as f:
+            with open_sensitive(filepath) as f:
                 f.write(mnemonic)
             if not config.non_interactive:
                 click.echo(f'\n{load_text(["msg_mnemonic_file_written"])} {os.path.realpath(filepath)}\n')

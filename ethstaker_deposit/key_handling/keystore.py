@@ -26,7 +26,7 @@ from ethstaker_deposit.utils.constants import (
     UNICODE_CONTROL_CHARS,
 )
 from ethstaker_deposit.utils.file_handling import (
-    sensitive_opener,
+    open_sensitive,
 )
 from ethstaker_deposit.schema.keystore import KEYSTORE_JSON_SCHEMA, LEANXMSS_KEYSTORE_JSON_SCHEMA
 
@@ -107,7 +107,7 @@ class Keystore(BytesDataclass):
         """
         Save self as a JSON keystore.
         """
-        with open(filefolder, 'w', encoding='utf-8', opener=sensitive_opener) as f:
+        with open_sensitive(filefolder) as f:
             f.write(self.as_json())
 
     @classmethod
