@@ -736,7 +736,8 @@ def validate_devnet_chain_setting_json(json_value: str) -> bool:
             raise ValidationError(load_text(['err_devnet_chain_setting_missing_keys']) + '\n')
 
         network_name = devnet_chain_setting_dict['network_name']
-        if not isinstance(network_name, str) or not network_name.strip():
+        # It is shown in the terminal, where control characters could hide or replace the values shown with it
+        if not isinstance(network_name, str) or not network_name.strip() or not network_name.isprintable():
             raise ValidationError(
                 load_text(['err_devnet_chain_setting_invalid_network_name'],
                           func='validate_devnet_chain_setting_json') + '\n'
@@ -750,16 +751,20 @@ def validate_devnet_chain_setting_json(json_value: str) -> bool:
             known_network = ALL_FORK_VERSIONS[genesis_fork_version]
             raise ValidationError(load_text(['err_devnet_known_genesis_fork_version']) + f' ({known_network})' + '\n')
 
-        _decode_fixed_hex(
+        exit_fork_version = _decode_fixed_hex(
             devnet_chain_setting_dict['exit_fork_version'], 4,
             'invalid_exit_fork_version',
         )
 
         if 'genesis_validator_root' in devnet_chain_setting_dict:
-            _decode_fixed_hex(
+            genesis_validators_root = _decode_fixed_hex(
                 devnet_chain_setting_dict['genesis_validator_root'], 32,
                 'invalid_genesis_validator_root',
             )
+            for name, setting in ALL_CHAINS.items():  # the two make the domain of an exit
+                if (exit_fork_version, genesis_validators_root) == (
+                        setting.EXIT_FORK_VERSION, setting.GENESIS_VALIDATORS_ROOT):
+                    raise ValidationError(load_text(['err_devnet_known_exit_fork_version']) + f' ({name})' + '\n')
 
         if 'multiplier' in devnet_chain_setting_dict:
             _validate_positive_integer(devnet_chain_setting_dict['multiplier'], 'multiplier')

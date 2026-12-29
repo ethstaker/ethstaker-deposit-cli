@@ -60,10 +60,11 @@
     "err_devnet_chain_setting_not_object": "String JSON inválida para devnet_chain_setting. A string JSON não contém um objeto na raiz.",
     "err_devnet_chain_setting_missing_keys": "String JSON inválida para devnet_chain_setting. Faltam uma ou mais destas chaves no objeto raiz: network_name, genesis_fork_version ou exit_fork_version.",
     "err_devnet_known_genesis_fork_version": "A configuração de cadeia devnet usa uma versão de fork de gênese conhecida de uma rede existente.",
+    "err_devnet_known_exit_fork_version": "A configuração de cadeia devnet usa a versão de fork de saída e a raiz de validadores gênese de uma rede existente, portanto suas saídas seriam válidas nessa rede.",
     "err_devnet_chain_setting_invalid_json": "String JSON inválida para devnet_chain_setting. Não foi possível decodificar a string JSON. Certifique-se de fornecer uma string JSON válida.",
     "err_devnet_chain_setting_unknown_keys": "A configuração de cadeia devnet contém chaves não reconhecidas.",
     "err_devnet_chain_setting_too_large": "String JSON inválida para devnet_chain_setting. Ela excede o tamanho máximo.",
-    "err_devnet_chain_setting_invalid_network_name": "network_name inválido na configuração da cadeia devnet. Deve ser uma string não vazia.",
+    "err_devnet_chain_setting_invalid_network_name": "network_name inválido na configuração da cadeia devnet. Deve ser uma string não vazia de caracteres imprimíveis.",
     "err_devnet_chain_setting_invalid_number": "Valor numérico inválido na configuração da cadeia devnet. multiplier deve ser um inteiro JSON, e min_activation_amount e min_deposit_amount números JSON, sem aspas.",
     "err_devnet_chain_setting_positive_number": "Os valores numéricos na configuração da cadeia devnet devem ser positivos.",
     "dynamic": {

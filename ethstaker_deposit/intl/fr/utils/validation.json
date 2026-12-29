@@ -60,10 +60,11 @@
     "err_devnet_chain_setting_not_object": "Chaîne JSON invalide pour devnet_chain_setting. La chaîne JSON ne contient pas d'objet à la racine.",
     "err_devnet_chain_setting_missing_keys": "Chaîne JSON invalide pour devnet_chain_setting. Une ou plusieurs des clés suivantes manquent dans l'objet racine : network_name, genesis_fork_version ou exit_fork_version.",
     "err_devnet_known_genesis_fork_version": "Le paramètre de chaîne devnet utilise une version de fork de genèse connue provenant d'un réseau existant.",
+    "err_devnet_known_exit_fork_version": "Le paramètre de chaîne devnet utilise la version de fork de sortie et la racine des validateurs de genèse d'un réseau existant : ses sorties y seraient donc valides.",
     "err_devnet_chain_setting_invalid_json": "Chaîne JSON invalide pour devnet_chain_setting. Le décodage de la chaîne JSON est impossible. Veillez à fournir une chaîne JSON valide.",
     "err_devnet_chain_setting_unknown_keys": "Le paramètre de chaîne devnet contient des clés non reconnues.",
     "err_devnet_chain_setting_too_large": "Chaîne JSON invalide pour devnet_chain_setting. Elle dépasse la taille maximale.",
-    "err_devnet_chain_setting_invalid_network_name": "network_name invalide dans le paramètre de chaîne devnet. Il doit s'agir d'une chaîne non vide.",
+    "err_devnet_chain_setting_invalid_network_name": "network_name invalide dans le paramètre de chaîne devnet. Il doit s'agir d'une chaîne non vide de caractères imprimables.",
     "err_devnet_chain_setting_invalid_number": "Valeur numérique invalide dans le paramètre de chaîne devnet. multiplier doit être un entier JSON, et min_activation_amount et min_deposit_amount des nombres JSON, sans guillemets.",
     "err_devnet_chain_setting_positive_number": "Les valeurs numériques du paramètre de chaîne devnet doivent être positives.",
     "dynamic": {
