@@ -32,9 +32,8 @@ def scrypt(*, password: str, salt: str, n: int, r: int, p: int, dklen: int) -> b
         raise ValueError("The Scrypt parameters chosen are not secure.")
     if n * r * p > SCRYPT_MAX_COST:
         raise ValueError("The Scrypt parameters chosen are too expensive.")
-    if n >= 2**(128 * r / 8):
-        raise ValueError("The given `n` should be less than `2**(128 * r / 8)`."
-                         f"\tGot `n={n}`, r={r}, 2**(128 * r / 8)={2**(128 * r / 8)}")
+    if n.bit_length() > 128 * r // 8:
+        raise ValueError(f"The given `n` should be less than `2**(128 * r / 8)`.\tGot `n={n}`, r={r}")
     res = _scrypt(password=password, salt=salt, key_len=dklen, N=n, r=r, p=p)
     return res if isinstance(res, bytes) else res[0]  # PyCryptodome can return Tuple[bytes]
 
