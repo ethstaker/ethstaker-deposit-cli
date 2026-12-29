@@ -27,3 +27,15 @@ def sensitive_opener(path: str | bytes | os.PathLike[Any], flags: int) -> int:
     if os.path.lexists(path):
         raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), path)
     return os.open(path, flags | os.O_EXCL, 0o400)
+
+
+def object_without_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """
+    An `object_pairs_hook` for json.load, which would silently keep only the last of duplicate keys.
+    """
+    value: dict[str, Any] = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError(f'duplicate key {key!r}')
+        value[key] = item
+    return value
