@@ -455,6 +455,22 @@ source .venv/bin/activate
 <pre><code class="language-sh">docker run -it --rm -v $(pwd)/validator_keys:/app/validator_keys ghcr.io/ethstaker/ethstaker-deposit-cli:latest new-mnemonic --num_validators=1 --mnemonic_language=english --chain=hoodi
 </code></pre>
 </li>
+<li>
+<p><strong>Mount the output folder of every other command</strong></p>
+<p><code>--rm</code> deletes the container after the run, with all files outside a mounted folder. The commands above mount <code>validator_keys</code>. For another command, mount the folder it writes to instead, in the same way:</p>
+<div class="table-wrapper"><table><thead><tr><th>Command</th><th>Folder in the container</th></tr></thead><tbody>
+<tr><td><code>builder</code></td><td><code>/app/builder_keys</code></td></tr>
+<tr><td><code>partial-deposit</code></td><td><code>/app/partial_deposits</code></td></tr>
+<tr><td><code>exit-transaction-keystore</code>, <code>exit-transaction-mnemonic</code></td><td><code>/app/exit_transactions</code></td></tr>
+<tr><td><code>generate-bls-to-execution-change</code></td><td><code>/app/bls_to_execution_changes</code></td></tr>
+<tr><td><code>generate-bls-to-execution-change-keystore</code></td><td><code>/app/bls_to_execution_changes_keystore</code></td></tr>
+<tr><td><code>pq-registration</code></td><td><code>/app/pq_registrations</code>, and <code>/app/validator_keys</code> or, with <code>--role builder</code>, <code>/app/builder_keys</code></td></tr>
+</tbody></table>
+</div>
+<p>For example:</p>
+<pre><code class="language-sh">docker run -it --rm -v $(pwd)/pq_registrations:/app/pq_registrations -v $(pwd)/validator_keys:/app/validator_keys ghcr.io/ethstaker/ethstaker-deposit-cli:latest pq-registration
+</code></pre>
+</li>
 </ol>
 <h3 id="option-4-use-local-docker-image"><a class="header" href="#option-4-use-local-docker-image">Option 4. Use local docker image</a></h3>
 <ol>
@@ -475,6 +491,7 @@ source .venv/bin/activate
 <p>Example for 1 validator on the <a href="https://hoodi.launchpad.ethereum.org/">Hoodi testnet</a> using english:</p>
 <pre><code class="language-sh">docker run -it --rm -v $(pwd)/validator_keys:/app/validator_keys ethstaker/ethstaker-deposit-cli new-mnemonic --num_validators=1 --mnemonic_language=english --chain=hoodi
 </code></pre>
+<p>For any other command, mount its output folder, as step 3 of Option 3 shows.</p>
 </li>
 </ol>
 <hr />
