@@ -11,6 +11,7 @@ from ethstaker_deposit.key_handling.key_derivation.mnemonic import (
 )
 from ethstaker_deposit.utils.bls_deposit_stop import bls_deposits_stopped
 from ethstaker_deposit.utils.click import (
+    JITCommand,
     captive_prompt_callback,
     choice_prompt_func,
     jit_option,
@@ -73,7 +74,8 @@ def present_new_mnemonic(mnemonic_language: str, presentation: str | None = None
 
 
 @click.command(
-    help=load_text(['arg_new_mnemonic', 'help'], func='new_mnemonic'),
+    cls=JITCommand,
+    help=lambda: load_text(['arg_new_mnemonic', 'help'], func='new_mnemonic'),
 )
 @click.pass_context
 @jit_option(

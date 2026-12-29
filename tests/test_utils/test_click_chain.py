@@ -225,6 +225,10 @@ def test_first_sentence_stops_at_the_first_sentence() -> None:
     ) == 'Generate a new random mnemonic.'
 
 
+def test_first_sentence_stops_at_a_cjk_full_stop() -> None:
+    assert first_sentence('生成新的助记词。如果还需要密钥。') == '生成新的助记词。'
+
+
 def test_first_sentence_keeps_text_without_a_sentence_end() -> None:
     assert first_sentence('Generate a new mnemonic and keys') == 'Generate a new mnemonic and keys'
 

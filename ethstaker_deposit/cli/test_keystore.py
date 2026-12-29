@@ -5,6 +5,7 @@ from typing import Any
 from ethstaker_deposit.key_handling.keystore import Keystore
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.click import (
+    JITCommand,
     captive_prompt_callback,
     jit_option,
     prompt_if_none,
@@ -19,7 +20,8 @@ FUNC_NAME = 'test_keystore'
 
 
 @click.command(
-    help=load_text(['arg_test_keystore', 'help'], func=FUNC_NAME),
+    cls=JITCommand,
+    help=lambda: load_text(['arg_test_keystore', 'help'], func=FUNC_NAME),
 )
 @jit_option(
     callback=captive_prompt_callback(

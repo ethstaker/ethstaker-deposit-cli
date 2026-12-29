@@ -1,3 +1,4 @@
+import json
 import os
 import signal
 import socket
@@ -11,6 +12,9 @@ from click.testing import CliRunner
 
 from ethstaker_deposit.deposit import check_connectivity, cli, commands, run
 from ethstaker_deposit.utils import config
+from ethstaker_deposit.utils.click import first_sentence
+from ethstaker_deposit.utils.constants import INTL_LANG_OPTIONS
+from ethstaker_deposit.utils.file_handling import resource_path
 from tests.test_cli.helpers import clean_key_folder
 
 
@@ -379,3 +383,51 @@ def test_help_lists_every_command() -> None:
     for command in commands:
         assert command.name is not None
         assert command.name in commands_section
+
+
+def _without_spaces(text: str) -> str:
+    return ''.join(text.split())  # the help is wrapped, in some languages within a word
+
+
+@pytest.mark.parametrize('language', INTL_LANG_OPTIONS)
+def test_help_is_in_the_chosen_language(monkeypatch, language: str) -> None:
+    helps = {}
+    for command in commands:
+        name = command.name.replace('-', '_')
+        with open(resource_path(f'ethstaker_deposit/intl/{language}/cli/{name}.json'), encoding='utf-8') as f:
+            texts = json.load(f)[name]
+        helps[command.name] = texts.get(f'arg_{name}', texts.get('arg_generate_bls_to_execution_change'))['help']
+    for arguments in (['--language', language, '--help'], ['--help', '--language', language]):
+        monkeypatch.setattr(config, 'language', 'en')
+        result = CliRunner().invoke(cli, arguments)
+        assert result.exit_code == 0
+        for text in helps.values():
+            assert _without_spaces(first_sentence(text)) in _without_spaces(result.output)
+    for name, text in helps.items():
+        monkeypatch.setattr(config, 'language', 'en')
+        result = CliRunner().invoke(cli, ['--language', language, '--non_interactive', name, '--help'])
+        assert result.exit_code == 0
+        assert _without_spaces(text) in _without_spaces(result.output)
+
+
+def test_command_help_follows_the_language(monkeypatch) -> None:
+    new_mnemonic = commands[0]
+    monkeypatch.setattr(config, 'language', 'en')
+    assert new_mnemonic.help == 'Generate a new mnemonic and keys'
+    monkeypatch.setattr(config, 'language', 'de')
+    assert new_mnemonic.help == 'Eine neue Mnemonik und Schlüssel erzeugen'
+
+
+def test_help_does_not_ask_for_a_language(monkeypatch) -> None:
+    monkeypatch.setattr(config, 'language', 'en')
+    result = CliRunner().invoke(cli, ['--help'])
+    assert result.exit_code == 0
+    assert 'Please choose your language' not in result.output
+    assert 'Generate a new mnemonic and keys' in result.output
+
+
+def test_help_with_an_unknown_language_is_in_english(monkeypatch) -> None:
+    monkeypatch.setattr(config, 'language', 'en')
+    result = CliRunner().invoke(cli, ['--language', 'xyzxyz', '--help'])
+    assert result.exit_code == 0
+    assert 'Generate a new mnemonic and keys' in result.output

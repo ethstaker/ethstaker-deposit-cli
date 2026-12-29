@@ -11,6 +11,7 @@ from ethstaker_deposit.key_handling.key_derivation.mnemonic import (
 )
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.click import (
+    JITCommand,
     captive_prompt_callback,
     choice_prompt_func,
     jit_option,
@@ -34,7 +35,8 @@ languages = get_first_options(MNEMONIC_LANG_OPTIONS)
 
 
 @click.command(
-    help=load_text(['arg_generate_mnemonic', 'help'], func='generate_mnemonic'),
+    cls=JITCommand,
+    help=lambda: load_text(['arg_generate_mnemonic', 'help'], func='generate_mnemonic'),
 )
 @click.pass_context
 @jit_option(
