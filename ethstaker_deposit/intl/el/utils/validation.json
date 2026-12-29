@@ -59,10 +59,11 @@
     "err_devnet_chain_setting_not_object": "Μη έγκυρη συμβολοσειρά JSON για το devnet_chain_setting. Η συμβολοσειρά JSON δεν περιέχει αντικείμενο στη ρίζα.",
     "err_devnet_chain_setting_missing_keys": "Μη έγκυρη συμβολοσειρά JSON για το devnet_chain_setting. Από το αντικείμενο ρίζας λείπει ένα ή περισσότερα από τα ακόλουθα κλειδιά: network_name, genesis_fork_version ή exit_fork_version.",
     "err_devnet_known_genesis_fork_version": "Η ρύθμιση αλυσίδας devnet χρησιμοποιεί γνωστή έκδοση fork γένεσης από υπάρχον δίκτυο.",
+    "err_devnet_known_exit_fork_version": "Η ρύθμιση αλυσίδας devnet χρησιμοποιεί την έκδοση fork εξόδου και το genesis validators root ενός υπάρχοντος δικτύου, οπότε οι έξοδοί της θα ίσχυαν εκεί.",
     "err_devnet_chain_setting_invalid_json": "Μη έγκυρη συμβολοσειρά JSON για το devnet_chain_setting. Δεν ήταν δυνατή η αποκωδικοποίηση της συμβολοσειράς JSON. Βεβαιωθείτε ότι δώσατε έγκυρη συμβολοσειρά JSON.",
     "err_devnet_chain_setting_unknown_keys": "Η ρύθμιση αλυσίδας devnet περιέχει μη αναγνωρισμένα κλειδιά.",
     "err_devnet_chain_setting_too_large": "Μη έγκυρη συμβολοσειρά JSON για devnet_chain_setting. Υπερβαίνει το μέγιστο μέγεθος.",
-    "err_devnet_chain_setting_invalid_network_name": "Μη έγκυρο network_name στη ρύθμιση αλυσίδας devnet. Πρέπει να είναι μη κενή συμβολοσειρά.",
+    "err_devnet_chain_setting_invalid_network_name": "Μη έγκυρο network_name στη ρύθμιση αλυσίδας devnet. Πρέπει να είναι μη κενή συμβολοσειρά από εκτυπώσιμους χαρακτήρες.",
     "err_devnet_chain_setting_invalid_number": "Μη έγκυρη αριθμητική τιμή στη ρύθμιση αλυσίδας devnet. Το multiplier πρέπει να είναι ακέραιος JSON, και τα min_activation_amount και min_deposit_amount αριθμοί JSON, χωρίς εισαγωγικά.",
     "err_devnet_chain_setting_positive_number": "Οι αριθμητικές τιμές στη ρύθμιση αλυσίδας devnet πρέπει να είναι θετικές.",
     "dynamic": {

@@ -59,10 +59,11 @@
     "err_devnet_chain_setting_not_object": "Ungültiger JSON-String für devnet_chain_setting. Der JSON-String enthält an der Wurzel kein Objekt.",
     "err_devnet_chain_setting_missing_keys": "Ungültiger JSON-String für devnet_chain_setting. Im Wurzelobjekt fehlt mindestens einer dieser Schlüssel: network_name, genesis_fork_version oder exit_fork_version.",
     "err_devnet_known_genesis_fork_version": "Die Devnet-Chain-Einstellung verwendet eine bekannte Genesis-Fork-Version eines bestehenden Netzwerks.",
+    "err_devnet_known_exit_fork_version": "Die Devnet-Chain-Einstellung verwendet die Exit-Fork-Version und die Genesis Validators Root eines bestehenden Netzwerks, daher wären ihre Exits dort gültig.",
     "err_devnet_chain_setting_invalid_json": "Ungültiger JSON-String für devnet_chain_setting. Der JSON-String konnte nicht decodiert werden. Stellen Sie sicher, dass Sie einen gültigen JSON-String übergeben.",
     "err_devnet_chain_setting_unknown_keys": "Die Devnet-Chain-Einstellung enthält nicht erkannte Schlüssel.",
     "err_devnet_chain_setting_too_large": "Ungültige JSON-Zeichenfolge für devnet_chain_setting. Sie überschreitet die maximale Größe.",
-    "err_devnet_chain_setting_invalid_network_name": "Ungültiger network_name in der Devnet-Chain-Einstellung. Er muss eine nicht leere Zeichenfolge sein.",
+    "err_devnet_chain_setting_invalid_network_name": "Ungültiger network_name in der Devnet-Chain-Einstellung. Er muss eine nicht leere Zeichenfolge aus druckbaren Zeichen sein.",
     "err_devnet_chain_setting_invalid_number": "Ungültiger numerischer Wert in der Devnet-Chain-Einstellung. multiplier muss eine JSON-Ganzzahl sein, min_activation_amount und min_deposit_amount JSON-Zahlen, jeweils ohne Anführungszeichen.",
     "err_devnet_chain_setting_positive_number": "Numerische Werte in der Devnet-Chain-Einstellung müssen positiv sein.",
     "dynamic": {

@@ -405,6 +405,21 @@ def test_validate_signed_exit(
     assert validate_signed_exit(validator_index, epoch, signature, pubkey, chain_setting) == result
 
 
+@pytest.mark.parametrize('changes, error', [
+    ({'exit_fork_version': '03000000',
+      'genesis_validator_root': '4b363db94e286120d76eb905340fdd4e54bfe9f06bf33ff6cf5ad27f511bfe95'}, '(mainnet)'),
+    ({'network_name': 'devnet\x1b[2K\x1b[1A'}, 'Invalid network_name'),
+    ({'network_name': 'devnet\nNetwork hoodi'}, 'Invalid network_name'),
+])
+def test_devnet_chain_setting_cannot_pass_for_another_network(changes: dict[str, str], error: str) -> None:
+    devnet = {'network_name': 'devnet', 'genesis_fork_version': '20000910', 'exit_fork_version': '03000000',
+              'genesis_validator_root': '21' * 32}
+    assert validate_devnet_chain_setting_json(json.dumps(devnet))  # neither value alone is refused
+    with pytest.raises(ValidationError) as e:
+        validate_devnet_chain_setting_json(json.dumps({**devnet, **changes}))
+    assert error in str(e.value)
+
+
 def test_validate_devnet_chain_setting_json() -> None:
     # Correct devnet chain value
     corret_devnet_chain = {

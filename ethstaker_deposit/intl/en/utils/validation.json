@@ -67,10 +67,11 @@
     "err_devnet_chain_setting_not_object": "Invalid JSON string for devnet_chain_setting. The JSON string does not contain an object at root.",
     "err_devnet_chain_setting_missing_keys": "Invalid JSON string for devnet_chain_setting. It is missing one or more of these key in the root object: network_name, genesis_fork_version or exit_fork_version.",
     "err_devnet_known_genesis_fork_version": "The devnet chain setting is using a known genesis fork version from an existing network.",
+    "err_devnet_known_exit_fork_version": "The devnet chain setting is using the exit fork version and genesis validators root of an existing network, so its exits would be valid there.",
     "err_devnet_chain_setting_invalid_json": "Invalid JSON string for devnet_chain_setting. Decoding the JSON string was impossible. Make sure to pass a valid JSON string.",
     "err_devnet_chain_setting_unknown_keys": "The devnet chain setting contains unrecognized keys.",
     "err_devnet_chain_setting_too_large": "Invalid JSON string for devnet_chain_setting. It exceeds the maximum size.",
-    "err_devnet_chain_setting_invalid_network_name": "Invalid network_name in devnet chain setting. It must be a non-empty string.",
+    "err_devnet_chain_setting_invalid_network_name": "Invalid network_name in devnet chain setting. It must be a non-empty string of printable characters.",
     "err_devnet_chain_setting_invalid_number": "Invalid numeric value in devnet chain setting. multiplier must be a JSON integer, and min_activation_amount and min_deposit_amount JSON numbers, without quotes.",
     "err_devnet_chain_setting_positive_number": "Numeric values in devnet chain setting must be positive.",
     "dynamic": {
