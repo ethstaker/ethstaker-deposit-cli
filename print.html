@@ -591,6 +591,9 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by eth-xmss-vrf. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
 <li>
+<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</p>
+</li>
+<li>
 <p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
 </li>
 </ul>
@@ -667,6 +670,9 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </li>
 <li>
 <p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by eth-xmss-vrf. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
+</li>
+<li>
+<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</p>
 </li>
 <li>
 <p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
@@ -976,6 +982,9 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by eth-xmss-vrf. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
 <li>
+<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</p>
+</li>
+<li>
 <p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
 </li>
 </ul>
@@ -1015,6 +1024,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <li><code>--consolidation_targets</code> (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. <code>none</code>, <code>self</code> (any case) or the validator's own public key means the validator registers its PQ key. A target that itself consolidates into another validator in this run is refused, as it never registers and the consolidation would be ignored. A single value applies to every validator: with <code>--num_keys 10 --consolidation_targets &lt;pubkey of index 0&gt;</code>, index <code>0</code> registers and indices <code>1</code> to <code>9</code> consolidate into it; give index <code>0</code> a sweep threshold of at least <code>320</code> to hold them, see <a href="pq_registration.html#consolidation-capacity">Consolidation capacity</a>.</li>
 <li><code>--devnet_leanxmss_leaves</code>: devnet-only option (requires <code>--devnet_chain_setting</code>, rejected on built-in chains) that builds pruned XMSS and VRF trees over leaves <code>0</code> to <code>N - 1</code>, with <code>N</code> a power of two, in seconds instead of hours.</li>
 <li><code>--use-gpu</code>: hashes full leanXMSS keys (in build mode, in minutes per key instead of hours) and full validator VRF trees (in both build and reuse modes, in seconds per tree instead of minutes) on the GPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</li>
+<li><code>--max-threads</code>: uses at most this many CPU threads to build leanXMSS keys and VRF trees. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</li>
 <li><code>--keystore_password</code>: password of the keystores. In build mode it encrypts the new keystores; in reuse mode it decrypts the existing ones. It is asked for only when a validator or builder registers: a run of consolidations writes no keystore and needs neither it nor <code>--mnemonic</code>.</li>
 <li><code>--folder</code>: parent directory where <code>validator_keys/</code> (or <code>builder_keys/</code>) is created for the keystores and tree caches, in build mode.</li>
 <li><code>--pq_registrations_folder</code>: parent directory where <code>pq_registrations/</code> is created. Defaults to <code>--folder</code>.</li>
@@ -1212,7 +1222,8 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 <li>a key index is <code>2^31</code> or above.</li>
 </ul>
 <h2 id="time-and-memory"><a class="header" href="#time-and-memory">Time and memory</a></h2>
-<p>Building the public key of a leanXMSS key means building its whole tree of <code>2^32</code> leaves. This takes hours per key, and about 0.5 GB of memory: for example about 4 hours on a Ryzen 7 7700X, whose 8 cores and AVX-512 the leanXMSS library uses. Keys are built one after the other, each on all CPU cores, at the lowest CPU priority so that other programs on the computer, such as a validating node, go first. Before it starts, the command times a small pruned key on this computer, for up to about a minute, and shows its estimate of the time and memory needed. It then shows a progress bar with the estimated time remaining, which it corrects each time a key finishes. A build cannot be paused or resumed: if it is stopped, it starts again from the beginning.</p>
+<p>Building the public key of a leanXMSS key means building its whole tree of <code>2^32</code> leaves. This takes hours per key, and about 0.5 GB of memory, or more with over 45 CPU threads: for example about 4 hours on a Ryzen 7 7700X, whose 8 cores and AVX-512 the leanXMSS library uses. Keys are built one after the other, each on all CPU cores, at the lowest CPU priority so that other programs on the computer, such as a validating node, go first. Before it starts, the command times a small pruned key on this computer, for up to about a minute, or longer with few threads, and shows its estimate of the time and memory needed. It then shows a progress bar with the estimated time remaining, which it corrects each time a key finishes. A build cannot be paused or resumed: if it is stopped, it starts again from the beginning.</p>
+<p><code>--max-threads N</code> builds each key with at most <code>N</code> CPU threads, to keep CPU cores free for other programs. The keys are the same, but take longer: on the Ryzen 7 7700X, about 5 hours with 8 of its 16 threads, 8.5 hours with 4 and 30 hours with 1. The time shown is measured with the same limit. BLS keystores, which take seconds, are not limited. <code>--max-threads</code> cannot be used with <code>--use-gpu</code>.</p>
 <p>When the output is not a terminal, such as a file or the log of a container without <code>tty</code>, the progress is printed as one line per percent instead of a bar. Docker does not show the bar itself in <code>docker logs</code>: to watch it there, leave out <code>tty: true</code> in Docker Compose and run the tool with <a href="landing.html"><code>--non_interactive</code></a> and all its options. In a terminal, <code>docker run -it</code> and <code>docker compose run</code> show the bar.</p>
 <p>The BLS keystores and the deposit data file are written before the leanXMSS build starts, so they are not lost if it is stopped. From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, a new mnemonic only gets leanXMSS keystores.</p>
 <h2 id="output-files-8"><a class="header" href="#output-files-8">Output files</a></h2>

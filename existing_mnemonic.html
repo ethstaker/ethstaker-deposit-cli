@@ -227,6 +227,9 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Every step is cross-checked by eth-xmss-vrf. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
 <li>
+<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</p>
+</li>
+<li>
 <p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
 </li>
 </ul>
