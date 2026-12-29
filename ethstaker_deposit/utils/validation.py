@@ -553,9 +553,24 @@ def validate_bls_withdrawal_credentials_matching(bls_withdrawal_credentials: byt
 #
 
 
-def validate_keystore_file(file_path: str, keystore_class: type[Keystore] = Keystore) -> Keystore:
+def validate_keystore_file(
+    file_path: str,
+    keystore_class: type[Keystore] | tuple[type[Keystore], ...] = Keystore,
+) -> Keystore:
     try:
-        saved_keystore = keystore_class.from_file(file_path)
+        if isinstance(keystore_class, tuple):
+            with open(file_path, encoding='utf-8') as f:
+                data = json.load(f)
+            by_version = {cls.version: cls for cls in keystore_class}
+            version = data.get('version') if isinstance(data, dict) else None
+            target_class = (
+                by_version[version]
+                if isinstance(version, int) and not isinstance(version, bool) and version in by_version
+                else keystore_class[0]
+            )
+            saved_keystore = target_class.from_json(data)
+        else:
+            saved_keystore = keystore_class.from_file(file_path)
     except FileNotFoundError:
         # Required as captive_prompt_callback does not utilize click type argument for validation
         raise ValidationError(load_text(['err_file_not_found']) + '\n')

@@ -2,7 +2,7 @@ import click
 import sys
 from typing import Any
 
-from ethstaker_deposit.key_handling.keystore import Keystore
+from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.click import (
     JITCommand,
@@ -25,7 +25,7 @@ FUNC_NAME = 'test_keystore'
 )
 @jit_option(
     callback=captive_prompt_callback(
-        lambda file, _: validate_keystore_file(file),
+        lambda file, _: validate_keystore_file(file, (Keystore, LeanXmssKeystore)),
         lambda: load_text(['arg_test_keystore_keystore', 'prompt'], func=FUNC_NAME),
         prompt_if=prompt_if_none,
     ),

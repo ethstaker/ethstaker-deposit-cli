@@ -1,10 +1,13 @@
+import json
 import os
 import time
 
+import pytest
 from click.testing import CliRunner
 
 from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.deposit import cli
+from ethstaker_deposit.key_handling.keystore import LeanXmssPbkdf2Keystore, LeanXmssScryptKeystore
 from ethstaker_deposit.settings import get_chain_setting
 from ethstaker_deposit.utils.constants import DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
 from tests.test_cli.helpers import clean_key_folder
@@ -63,3 +66,54 @@ def test_exit_transaction_keystore() -> None:
     assert result.exit_code == 0
 
     clean_key_folder(my_folder_path)
+
+
+@pytest.mark.parametrize('keystore_cls', [LeanXmssScryptKeystore, LeanXmssPbkdf2Keystore])
+def test_test_keystore_leanxmss_v5(tmp_path, keystore_cls) -> None:
+    keystore_password = 'solo-stakers'
+    secret = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
+    pubkey = 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
+    keystore = keystore_cls.encrypt(
+        secret=secret,
+        password=keystore_password,
+        path='m/5326/3600/1/0/0',
+        pubkey=pubkey,
+    )
+    keystore_path = tmp_path / 'keystore-leanxmss.json'
+    keystore.save(str(keystore_path))
+
+    runner = CliRunner()
+
+    # Correct password succeeds
+    res_ok = runner.invoke(cli, [
+        '--language', 'english',
+        '--non_interactive',
+        'test-keystore',
+        '--keystore', str(keystore_path),
+        '--keystore_password', keystore_password,
+    ])
+    assert res_ok.exit_code == 0
+
+    # Wrong password fails
+    res_wrong = runner.invoke(cli, [
+        '--language', 'english',
+        '--non_interactive',
+        'test-keystore',
+        '--keystore', str(keystore_path),
+        '--keystore_password', 'very_wrong_password',
+    ])
+    assert res_wrong.exit_code == 1
+
+    # Tampered pubkey with correct password fails (ERC-8519 checksum covers pubkey)
+    tampered = json.loads(keystore_path.read_text(encoding='utf-8'))
+    tampered['pubkey'] = ('00' if pubkey[:2] != '00' else 'ff') + pubkey[2:]
+    tampered_path = tmp_path / 'keystore-leanxmss-tampered.json'
+    tampered_path.write_text(json.dumps(tampered), encoding='utf-8')
+    res_tampered = runner.invoke(cli, [
+        '--language', 'english',
+        '--non_interactive',
+        'test-keystore',
+        '--keystore', str(tampered_path),
+        '--keystore_password', keystore_password,
+    ])
+    assert res_tampered.exit_code == 1
