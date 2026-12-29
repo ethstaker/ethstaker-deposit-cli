@@ -43,7 +43,8 @@
     "err_incorrect_hex_form": "Verilen girdi onaltılık kodlanmış biçimde değil."
   },
   "normalize_input_list": {
-    "err_incorrect_list": "Verilen girdi, doğrulayıcılarınızın eski BLS para çekme kimlik bilgilerinin listesi olmalıdır. Birden fazla öğeyi boşluk veya virgülle ayırın."
+    "err_incorrect_list": "Verilen girdi, doğrulayıcılarınızın eski BLS para çekme kimlik bilgilerinin listesi olmalıdır. Birden fazla öğeyi boşluk veya virgülle ayırın.",
+    "err_repeated_index": "{index} doğrulayıcı dizini listede birden fazla kez geçiyor."
   },
   "validate_keystore_file": {
     "err_file_not_found": "Dosya bulunamadı. Lütfen sağlanan yolu doğrulayın ve tekrar deneyin.",

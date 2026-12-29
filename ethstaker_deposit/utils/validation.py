@@ -5,6 +5,7 @@ import re
 import sys
 import concurrent.futures
 from typing import Any
+from collections import Counter
 from collections.abc import Sequence
 from jsonschema.exceptions import ValidationError as JSValidationError
 
@@ -546,7 +547,11 @@ def validate_bls_withdrawal_credentials_list(input_bls_withdrawal_credentials_li
 
 def validate_validator_indices(input_validator_indices: str) -> Sequence[int]:
     normalized_list = normalize_input_list(input_validator_indices)
-    return [validate_int_range(index, 0, 2**32) for index in normalized_list]
+    indices = [validate_int_range(index, 0, 2**32) for index in normalized_list]
+    for index, count in Counter(indices).items():
+        if count > 1:
+            raise ValidationError(load_text(['err_repeated_index'], func='normalize_input_list').format(index=index))
+    return indices
 
 
 def validate_bls_withdrawal_credentials_matching(bls_withdrawal_credentials: bytes, credential: Credential) -> None:

@@ -31,6 +31,7 @@ from ethstaker_deposit.utils.validation import (
     verify_signed_exit_json,
     validate_devnet_chain_setting,
     validate_devnet_chain_setting_json,
+    validate_validator_indices,
     validate_keystore_file,
     verify_bls_to_execution_change_json,
     validate_bls_to_execution_change_keystore,
@@ -780,3 +781,9 @@ def test_verify_signed_exit_json_binds_request(tmp_path, signed_index, signed_ep
                                 exit_json['signature'], pubkey, chain_setting)
 
     assert verify_signed_exit_json(exit_file, pubkey, chain_setting, validator_index=5, epoch=100) == valid
+
+
+def test_repeated_validator_index_is_refused() -> None:
+    assert validate_validator_indices('5, 6 7') == [5, 6, 7]
+    with pytest.raises(ValidationError, match='Validator index 5 is in the list more than once'):
+        validate_validator_indices('5,6,05')

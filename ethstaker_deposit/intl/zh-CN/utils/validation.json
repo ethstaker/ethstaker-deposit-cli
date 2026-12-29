@@ -43,7 +43,8 @@
     "err_incorrect_hex_form": "给定的输入不是十六进制编码格式。"
   },
   "normalize_input_list": {
-    "err_incorrect_list": "给定的输入应为您的验证者的旧 BLS 提取凭证列表。多个项目请使用空格或逗号分隔。"
+    "err_incorrect_list": "给定的输入应为您的验证者的旧 BLS 提取凭证列表。多个项目请使用空格或逗号分隔。",
+    "err_repeated_index": "验证者索引 {index} 在列表中出现了不止一次。"
   },
   "validate_keystore_file": {
     "err_file_not_found": "未找到文件。请检查提供的路径后重试。",

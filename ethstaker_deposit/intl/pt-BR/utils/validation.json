@@ -43,7 +43,8 @@
     "err_incorrect_hex_form": "A entrada informada não está codificada em formato hexadecimal."
   },
   "normalize_input_list": {
-    "err_incorrect_list": "A entrada informada deve ser uma lista das credenciais de saque BLS antigas dos seus validadores. Separe vários itens com espaços em branco ou vírgulas."
+    "err_incorrect_list": "A entrada informada deve ser uma lista das credenciais de saque BLS antigas dos seus validadores. Separe vários itens com espaços em branco ou vírgulas.",
+    "err_repeated_index": "O índice de validador {index} aparece mais de uma vez na lista."
   },
   "validate_keystore_file": {
     "err_file_not_found": "Nenhum arquivo foi encontrado. Verifique o caminho fornecido e tente novamente.",

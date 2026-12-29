@@ -43,7 +43,8 @@
     "err_incorrect_hex_form": "L'input fornito non è in formato esadecimale."
   },
   "normalize_input_list": {
-    "err_incorrect_list": "L'input fornito deve essere un elenco delle vecchie withdrawal credential BLS dei tuoi validatori. Separa più elementi con spazi o virgole."
+    "err_incorrect_list": "L'input fornito deve essere un elenco delle vecchie withdrawal credential BLS dei tuoi validatori. Separa più elementi con spazi o virgole.",
+    "err_repeated_index": "L'indice del validatore {index} compare più di una volta nell'elenco."
   },
   "validate_keystore_file": {
     "err_file_not_found": "Nessun file trovato. Verifica il percorso fornito e riprova.",
