@@ -97,6 +97,17 @@ MESSAGE, OTHER_MESSAGE = b'\x11' * 40, b'\x22' * 40
 LAST_LEAF = 2**32 - 1
 
 
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_pop_leaf_is_recorded_in_the_file_a_link_points_to(tmp_path: Path) -> None:
+    (tmp_path / 'real').mkdir()
+    real, link = tmp_path / 'real' / 'sp.json', tmp_path / 'sp.json'
+    create_signing_protection(str(real), GVR, PUBKEY)
+    link.symlink_to(real)
+    leaf = use_pop_leaf(str(link), GVR, PUBKEY, MESSAGE, LAST_LEAF)
+    assert link.is_symlink()
+    assert _read(real)['data'][0]['used_leaf_ranges'] == [{'first': str(leaf), 'last': str(leaf)}]
+
+
 def _in_pop_region(leaf: int) -> bool:
     return 0 <= leaf < POP_LEAF_REGION
 

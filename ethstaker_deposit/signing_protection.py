@@ -138,6 +138,7 @@ def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_m
     other records are kept. Call it before signing at that leaf. Another process calling it for the same file waits, so
     that no two get the same leaf.
     '''
+    path = os.path.realpath(path)  # _write would replace a link, and the file it points to would lack the leaf
     with _locked(path):
         return _use_pop_leaf(path, genesis_validators_root, pubkey, pop_message, last_leaf)
 
