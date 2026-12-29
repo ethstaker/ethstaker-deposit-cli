@@ -209,6 +209,21 @@ def test_pruned_leaves_forbidden_on_all_builtin_chains() -> None:
         validate_pq_registration_setting(chain_setting, None)
         with pytest.raises(ValidationError, match='forbidden'):
             validate_pq_registration_setting(chain_setting, 16)
+        # A custom devnet name reusing a built-in chain ID is still that built-in chain
+        renamed = chain_setting._replace(NETWORK_NAME=f'custom-{name}')
+        validate_pq_registration_setting(renamed, None)
+        with pytest.raises(ValidationError, match='forbidden'):
+            validate_pq_registration_setting(renamed, 16)
+
+
+def test_verify_pruned_entry_rejected_for_renamed_builtin_chain_id() -> None:
+    for name, chain_setting in ALL_CHAINS.items():
+        if chain_setting.CHAIN_ID is None:
+            continue
+        renamed = chain_setting._replace(NETWORK_NAME=f'custom-{name}')
+        entry = pq_consolidation_entry(SAMPLE_BLS_PUBKEY, b'\x22' * 48, renamed)
+        assert verify_pq_registration_entry(entry, renamed) is True
+        assert verify_pq_registration_entry({**entry, 'pruned_range': {'first': 0, 'last': 15}}, renamed) is False
 
 
 @pytest.mark.parametrize('chain_id', [None, 0, 2**31])
