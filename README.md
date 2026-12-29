@@ -56,7 +56,7 @@ Ethstaker will confirm the canonical Ethereum Post-Quantum deposit contract addr
 
 Ethstaker will confirm the canonical Ethereum Post-Quantum pre-registration contract addresses once they are final. They are to be used before the Izar hardfork, with an expected cutoff ~4 days before Izar.
 
-The addresses below are **not final**. They are proposed in [EIPs#13058](https://github.com/ethereum/EIPs/pull/13058) for the contracts of [sys-asm#64](https://github.com/ethereum/sys-asm/pull/64), and neither is merged yet: until then, [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) lists earlier ones. They change whenever the contracts do.
+The addresses below are **tentative-final, pending audits**. They are the ones in [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483), for the contracts in [sys-asm](https://github.com/ethereum/sys-asm/tree/6eedcea154707b6e8405cd4eb0863e3fe9f7f1ba). New, final addresses are expected once the audits are complete, so check here again before you pre-register.
 
 Before you send a pre-registration, check that the contract is [deployed](https://deposit-cli.ethstaker.cc/pq_registration.html) on your network. A transaction to an address without code succeeds, but registers nothing.
 
