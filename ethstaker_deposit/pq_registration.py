@@ -183,6 +183,24 @@ def verify_xmss_signature(public_key: bytes, message: bytes, signature: bytes) -
         return False
 
 
+_BUILTIN_CHAIN_NAMES_BY_ID: dict[int, str] = {
+    setting.CHAIN_ID: name
+    for name, setting in ALL_CHAINS.items()
+    if setting.CHAIN_ID is not None
+}
+
+
+def _builtin_chain_name(chain_setting: BaseChainSetting) -> str | None:
+    """
+    The built-in chain name matching `chain_setting` by network name or EIP-155 chain ID, or None for custom devnets.
+    """
+    if chain_setting.NETWORK_NAME in ALL_CHAINS:
+        return chain_setting.NETWORK_NAME
+    if chain_setting.CHAIN_ID is not None:
+        return _BUILTIN_CHAIN_NAMES_BY_ID.get(chain_setting.CHAIN_ID)
+    return None
+
+
 def validate_pq_registration_setting(chain_setting: BaseChainSetting, devnet_leanxmss_leaves: int | None) -> int:
     """
     The chain id of `chain_setting`. Raise ValidationError unless ERC-8517 can derive keys for this chain, and pruned
@@ -194,9 +212,10 @@ def validate_pq_registration_setting(chain_setting: BaseChainSetting, devnet_lea
             f"ERC-8517 requires a chain_id between 1 and {HARDENED_OFFSET - 1}. Got {chain_id!r}."
         )
     if devnet_leanxmss_leaves is not None:
-        if chain_setting.NETWORK_NAME in ALL_CHAINS:
+        builtin_name = _builtin_chain_name(chain_setting)
+        if builtin_name is not None:
             raise ValidationError(
-                f"--devnet_leanxmss_leaves is forbidden on built-in chain '{chain_setting.NETWORK_NAME}'."
+                f"--devnet_leanxmss_leaves is forbidden on built-in chain '{builtin_name}'."
             )
         try:
             pruned_b(devnet_leanxmss_leaves)
@@ -311,7 +330,7 @@ def verify_pq_registration_entry(entry: dict[str, Any], chain_setting: BaseChain
             return False
         if entry['network_name'] != chain_setting.NETWORK_NAME:
             return False
-        if 'pruned_range' in entry and chain_setting.NETWORK_NAME in ALL_CHAINS:
+        if 'pruned_range' in entry and _builtin_chain_name(chain_setting) is not None:
             return False
 
         bls_pubkey = decode_hex(entry['bls_pubkey'])

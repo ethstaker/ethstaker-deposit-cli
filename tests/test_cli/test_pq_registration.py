@@ -1198,3 +1198,28 @@ def test_folder_warning_comes_before_a_new_mnemonic(tmp_path: Path, monkeypatch)
     assert res.exit_code == 1
     assert 'WARNING: Output directory contains a symbolic link' in res.stderr
     assert 'generate a new one' not in res.output
+
+
+@pytest.mark.parametrize('chain_id, builtin_name', [(1, 'mainnet'), (100, 'gnosis'), (560048, 'hoodi')])
+def test_devnet_setting_with_builtin_chain_id_rejects_pruned_leaves(
+    tmp_path: Path, chain_id: int, builtin_name: str
+) -> None:
+    custom_setting = json.dumps({
+        'network_name': f'custom-{builtin_name}',
+        'genesis_fork_version': '10000138',
+        'exit_fork_version': '40000138',
+        'genesis_validator_root': '11' * 32,
+        'chain_id': chain_id,
+    })
+    res = CliRunner().invoke(cli, [
+        '--language', 'english', '--non_interactive', 'pq-registration',
+        '--devnet_chain_setting', custom_setting,
+        '--mnemonic', MNEMONIC_24,
+        '--keystore_password', PASSWORD,
+        '--num_keys', '1',
+        '--devnet_leanxmss_leaves', '16',
+        '--folder', str(tmp_path),
+    ])
+    assert res.exit_code == 1
+    assert f"forbidden on built-in chain '{builtin_name}'" in str(res.exception)
+    assert not list(tmp_path.iterdir())
