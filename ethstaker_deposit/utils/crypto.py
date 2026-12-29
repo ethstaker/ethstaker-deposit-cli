@@ -15,7 +15,9 @@ from Crypto.Cipher import (  # noqa: S413
 )
 
 
+SCRYPT_MIN_COST = 2**20  # 128 MiB of memory
 SCRYPT_MAX_COST = 2**24  # 8x the default 2**18 * 8 * 1; at most 2 GiB of memory
+PBKDF2_MIN_COUNT = 2**18
 PBKDF2_MAX_COUNT = 2**22  # 16x the default 2**18, a few seconds
 
 
@@ -28,7 +30,7 @@ def keccak256(x: bytes) -> bytes:
 
 
 def scrypt(*, password: str, salt: str, n: int, r: int, p: int, dklen: int) -> bytes:
-    if n * r * p < 2**20:  # 128 MB memory usage
+    if n * r * p < SCRYPT_MIN_COST:
         raise ValueError("The Scrypt parameters chosen are not secure.")
     if n * r * p > SCRYPT_MAX_COST:
         raise ValueError("The Scrypt parameters chosen are too expensive.")
@@ -41,7 +43,7 @@ def scrypt(*, password: str, salt: str, n: int, r: int, p: int, dklen: int) -> b
 def PBKDF2(*, password: bytes, salt: bytes, dklen: int, c: int, prf: str) -> bytes:
     if 'sha' not in prf:
         raise ValueError(f"String 'sha' is not in `prf`({prf})")
-    if 'sha256' in prf and c < 2**18:
+    if 'sha256' in prf and c < PBKDF2_MIN_COUNT:
         '''
         Verify the number of rounds of SHA256-PBKDF2. SHA512 not checked as use in BIP39
         does not require, and therefore doesn't use, safe parameters (c=2048).

@@ -669,6 +669,17 @@ def test_validate_keystore_file_rejects_expensive_kdf(tmp_path, vector, params, 
             validate_keystore_file(str(keystore_file))
 
 
+@pytest.mark.parametrize('vector, params', [('test0.json', {'c': 2**17}), ('test1.json', {'n': 2**14})])
+def test_validate_keystore_file_names_a_weak_kdf(tmp_path, vector, params) -> None:
+    with open(f'tests/test_key_handling/keystore_test_vectors/{vector}', encoding='utf-8') as f:
+        keystore = json.load(f)
+    keystore['crypto']['kdf']['params'].update(params)
+    keystore_file = tmp_path / vector
+    keystore_file.write_text(json.dumps(keystore), encoding='utf-8')
+    with pytest.raises(ValidationError, match='too weakly'):
+        validate_keystore_file(str(keystore_file))
+
+
 def test_validate_keystore_file_dispatches_v4_and_v5(tmp_path) -> None:
     from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore, LeanXmssPbkdf2Keystore
 

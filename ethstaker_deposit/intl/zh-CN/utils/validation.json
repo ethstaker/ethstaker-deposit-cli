@@ -47,6 +47,7 @@
   },
   "validate_keystore_file": {
     "err_file_not_found": "未找到文件。请检查提供的路径后重试。",
+    "err_keystore_kdf_too_weak": "该密钥库对其密钥的保护对本工具来说太弱（scrypt n*r*p 低于 2**20，或 PBKDF2 c 低于 2**18）。这并不表示密码错误。请用其助记词，或用创建它的工具以更强的设置重新创建密钥库。",
     "err_invalid_keystore_file": "找到的文件不是正确的密钥库文件格式。请确认提供的路径指向密钥库文件后重试。",
     "err_unknown_keystore_file": "解析或加载密钥库文件时发生意外错误。请确认提供的路径指向密钥库文件后重试。",
     "err_keystore_kdf_too_expensive": "该密钥库需要的内存或计算时间超过本工具允许的上限（scrypt n*r*p 超过 2**24，或 PBKDF2 c 超过 2**22）。请确认提供的路径指向密钥库文件后重试。"

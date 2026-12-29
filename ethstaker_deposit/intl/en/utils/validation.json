@@ -55,6 +55,7 @@
   },
   "validate_keystore_file": {
     "err_file_not_found": "No file was found. Please verify the provided path and try again.",
+    "err_keystore_kdf_too_weak": "The keystore protects its key too weakly for this tool (scrypt n*r*p below 2**20, or PBKDF2 c below 2**18). This says nothing about the password. Create the keystore again from its mnemonic, or with the tool that made it and stronger settings.",
     "err_invalid_keystore_file": "The discovered file is not the correct keystore file format. Please verify the provided path is to a keystore file and try again.",
     "err_unknown_keystore_file": "There was an unexpected error trying to parse or load the keystore file. Please verify the provided path is to a keystore file and try again.",
     "err_keystore_kdf_too_expensive": "The keystore asks for more memory or computing time than this tool allows (scrypt n*r*p above 2**24, or PBKDF2 c above 2**22). Please verify the provided path is to a keystore file and try again."
