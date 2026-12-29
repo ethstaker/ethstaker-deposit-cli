@@ -134,5 +134,8 @@ def fuzzy_reverse_dict_lookup(text: str, options: Mapping[str, Sequence[str]]) -
                     and values a list of the options to be matched against
     '''
     reverse_lookup_dict = {value: key for key, values in options.items() for value in values}
+    for option, key in reverse_lookup_dict.items():  # language tags ignore case, and zh-cn is closest to zh-tw
+        if option.casefold() == text.strip().casefold():
+            return key
     match = closest_match(text, reverse_lookup_dict.keys())
     return reverse_lookup_dict[match]

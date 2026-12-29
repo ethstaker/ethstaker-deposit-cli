@@ -99,6 +99,9 @@ def test_get_first_options(options, first_options):
         ('한국어', 'korean', MNEMONIC_LANG_OPTIONS),
         ('Deutsch', 'de', INTL_LANG_OPTIONS),
         ('Roman', 'ro', INTL_LANG_OPTIONS),
+        ('zh-cn', 'chinese_simplified', MNEMONIC_LANG_OPTIONS),
+        ('ZH-TW', 'chinese_traditional', MNEMONIC_LANG_OPTIONS),
+        ('EN', 'english', MNEMONIC_LANG_OPTIONS),
     ]
 )
 def test_fuzzy_reverse_dict_lookup(test, match, options):
