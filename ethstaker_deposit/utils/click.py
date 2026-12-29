@@ -2,7 +2,7 @@ import click
 import difflib
 import re
 from typing import Any
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import (
@@ -20,6 +20,8 @@ from ethstaker_deposit.utils.intl import (
     load_text,
 )
 from ethstaker_deposit.utils.validation import validate_devnet_chain_setting
+
+WAITING_AMOUNT = f'{__name__}.waiting_amount'
 
 
 def _value_of(f: Callable[[], Any] | Any) -> Any:
@@ -82,6 +84,19 @@ class JITOption(click.Option):
             chain_setting = ctx.params.get('chain_setting') or MainnetSetting
             self.default = chain_setting.MIN_ACTIVATION_AMOUNT
         return super().get_default(ctx, call)
+
+    def handle_parse_result(self, ctx: click.Context, opts: Mapping[str, Any],
+                            args: list[str]) -> tuple[Any, list[str]]:
+        # Click processes typed options in the order they are typed. The limits of --amount depend on the chain, so
+        # when typed first it waits for the chain, which can also come from a prompt
+        if (self.name == 'amount' and 'chain_setting' not in ctx.params
+                and any(param.name == 'chain_setting' for param in ctx.command.params)):
+            ctx.meta[WAITING_AMOUNT] = self
+            return None, args
+        value, args = super().handle_parse_result(ctx, opts, args)
+        if self.name == 'chain_setting' and WAITING_AMOUNT in ctx.meta:
+            ctx.meta.pop(WAITING_AMOUNT).handle_parse_result(ctx, opts, args)
+        return value, args
 
 
 def jit_option(*args: Any, **kwargs: Any) -> Callable[[Any], Any]:

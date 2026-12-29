@@ -213,7 +213,7 @@ def test_validate_withdrawal_address_rejects_invalid(address: str) -> None:
 )
 def test_validate_deposit_amount(amount: str, valid: bool, chain: str) -> None:
     if chain == 'devnet':
-        kwargs = {'params': {'devnet_chain_setting': get_devnet_chain_setting(
+        kwargs = {'params': {'chain_setting': get_devnet_chain_setting(
         "devnet",
         "01017000",
         "04017000",
@@ -223,7 +223,7 @@ def test_validate_deposit_amount(amount: str, valid: bool, chain: str) -> None:
         2,
     )}}
     else:
-        kwargs = {'params': {'chain': chain}}
+        kwargs = {'params': {'chain_setting': get_chain_setting(chain)}}
     if valid:
         validate_deposit_amount(amount, **kwargs)
     else:

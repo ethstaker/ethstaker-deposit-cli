@@ -53,7 +53,7 @@ from ethstaker_deposit.utils.constants import (
 from ethstaker_deposit.utils.crypto import PBKDF2_MAX_COUNT, SCRYPT_MAX_COST, SHA256
 from ethstaker_deposit.settings import (
     BaseChainSetting,
-    get_chain_setting,
+    MainnetSetting,
     get_devnet_chain_setting,
     ALL_CHAINS
 )
@@ -349,11 +349,7 @@ def validate_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> int:
         amount_gwei = decimal_ether * Decimal(ETH2GWEI)
 
         params = kwargs.get('params', {})
-        chain_setting = params.get('chain_setting')
-        if chain_setting is None:
-            chain = params.get('chain', 'mainnet')
-            devnet_chain_setting = params.get('devnet_chain_setting', None)
-            chain_setting = devnet_chain_setting or get_chain_setting(chain)
+        chain_setting = params.get('chain_setting') or MainnetSetting
         min_amount = chain_setting.MIN_DEPOSIT_AMOUNT
 
         if amount_gwei % 1 != 0:

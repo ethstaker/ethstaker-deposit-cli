@@ -8,7 +8,13 @@ from click.testing import CliRunner
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import HoodiSetting, MainnetSetting
 from ethstaker_deposit.utils import config
-from ethstaker_deposit.utils.click import chain_arguments_decorator, first_sentence, jit_option
+from ethstaker_deposit.utils.click import (
+    captive_prompt_callback,
+    chain_arguments_decorator,
+    first_sentence,
+    jit_option,
+)
+from ethstaker_deposit.utils.validation import validate_deposit_amount
 
 
 CHAIN_SOURCE_FILE = os.path.join(
@@ -150,6 +156,60 @@ def test_amount_default_uses_custom_devnet_chain_setting() -> None:
 
     assert result.exit_code == 0
     assert result.output.splitlines()[-1] == '1'
+
+
+def make_validated_amount_command():
+    @click.command()
+    @chain_arguments_decorator('generate_keys_arguments_decorator', CHAIN_SOURCE_FILE)
+    @jit_option(
+        callback=captive_prompt_callback(validate_deposit_amount, lambda: 'Amount', prompt_marker='amount'),
+        param_decls='--amount', prompt=False)
+    @click.pass_context
+    def command(ctx: click.Context, chain_setting, amount, **kwargs) -> None:
+        click.echo(f'{chain_setting.NETWORK_NAME} {amount}')
+
+    return command
+
+
+LOW_MINIMUM_CHAIN = json.dumps({
+    'network_name': 'custom',
+    'genesis_fork_version': '20000910',
+    'exit_fork_version': '04017000',
+    'genesis_validator_root': '212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f',
+    'multiplier': 32,
+    'min_activation_amount': 1,
+    'min_deposit_amount': 0.03125,
+})
+
+
+@pytest.mark.parametrize('chain', [['--chain', 'gnosis'], ['--devnet_chain_setting', LOW_MINIMUM_CHAIN]])
+@pytest.mark.parametrize('amount, error', [
+    ('0.5', None),  # below the minimum of mainnet
+    ('100', 'The max deposit amount is'),  # below the maximum of mainnet
+])
+@pytest.mark.parametrize('amount_first', [True, False])
+def test_amount_is_checked_against_the_chain_in_any_order(monkeypatch, chain: list[str], amount: str,
+                                                          error: str | None, amount_first: bool) -> None:
+    monkeypatch.setattr(config, 'non_interactive', True)
+    options = ['--amount', amount]
+    result = CliRunner().invoke(make_validated_amount_command(), options + chain if amount_first else chain + options)
+
+    if error is None:
+        assert result.exit_code == 0, result.exception
+        assert result.output.split()[-1] == '500000000'
+    else:
+        assert isinstance(result.exception, ValidationError)
+        assert error in str(result.exception)
+
+
+def test_amount_waits_for_the_chain_prompt(monkeypatch) -> None:
+    monkeypatch.setattr(config, 'non_interactive', False)
+    # Asked for again once, as the maximum of Gnosis is 64
+    result = CliRunner().invoke(make_validated_amount_command(), ['--amount', '100'], input='gnosis\n0.5\n')
+
+    assert result.exit_code == 0, result.exception
+    assert result.output.count('The max deposit amount is') == 1
+    assert result.output.splitlines()[-1] == 'gnosis 500000000'
 
 
 def test_amount_default_falls_back_to_mainnet_without_chain_setting() -> None:
