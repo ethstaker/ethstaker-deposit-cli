@@ -309,6 +309,22 @@ def test_validate_builder_deposit_amount_returns_gwei(amount: str, expected: int
     assert validate_builder_deposit_amount(amount) == expected
 
 
+@pytest.mark.parametrize('validate', [validate_deposit_amount, validate_builder_deposit_amount])
+@pytest.mark.parametrize('amount, error', [
+    ('32.00000000000000000000000000000001', 'precision beyond 1 gwei'),
+    ('1e999999', 'Invalid amount provided'),
+    ('-1e999999', 'Invalid amount provided'),
+])
+def test_validate_amounts_refuses_what_it_cannot_represent(validate: Any, amount: str, error: str) -> None:
+    with pytest.raises(ValidationError, match=error):
+        validate(amount)
+
+
+@pytest.mark.parametrize('validate', [validate_deposit_amount, validate_builder_deposit_amount])
+def test_validate_amounts_accepts_any_number_of_trailing_zeros(validate: Any) -> None:
+    assert validate('32.' + '0' * 60) == 32 * ETH2GWEI
+
+
 @pytest.mark.parametrize('num', [0, 1, 2**32 - 1, '0', '4294967295'])
 def test_validate_int_range_accepts_lower_inclusive_upper_exclusive(num: Any) -> None:
     assert validate_int_range(num, 0, 2**32) == int(num)
