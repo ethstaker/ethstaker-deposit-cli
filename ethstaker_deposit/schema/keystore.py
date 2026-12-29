@@ -140,8 +140,9 @@ KEYSTORE_JSON_SCHEMA: dict[str, Any] = {
         },
         "path": {
           "type": "string",
-          "pattern": "^m/[0-9]+(/[0-9]+)+(/[0-9]+)?$",
-          "description": "BIP-32 style derivation path: m/purpose/coin_type/account/change/index (indices"
+          "pattern": "^(m/[0-9]+(/[0-9]+)+(/[0-9]+)?)?$",
+          "description": "Empty when not known (EIP-2335), or BIP-32 style derivation path:"
+                         " m/purpose/coin_type/account/change/index (indices"
                          " are non-negative integers; supports Ethereum test vectors with coin type 60 and others)"
         },
         "uuid": {
