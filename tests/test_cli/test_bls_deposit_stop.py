@@ -48,8 +48,8 @@ def test_only_mainnet_has_a_stop_date() -> None:
 
 
 @pytest.mark.parametrize('today, create_late, stopped', [
-    (date(2027, 3, 22), False, False),
-    (date(2027, 3, 23), False, True),
+    (date(2027, 1, 6), False, False),
+    (date(2027, 1, 7), False, True),
     (date(2028, 1, 1), False, True),
     (date(2028, 1, 1), True, False),
 ])
@@ -123,7 +123,7 @@ def test_no_mnemonic_is_shown_when_nothing_can_be_created(tmp_path, monkeypatch,
 
 @pytest.mark.parametrize('late', [True, False])
 def test_partial_deposit_on_mainnet(tmp_path, monkeypatch, late: bool) -> None:
-    monkeypatch.setattr(bls_deposit_stop, '_today', lambda: date(2027, 3, 23))
+    monkeypatch.setattr(bls_deposit_stop, '_today', lambda: date(2027, 1, 7))
     keystore = tmp_path / 'keystore.json'
     Pbkdf2Keystore.encrypt(secret=(1).to_bytes(32, 'big'), password=PASSWORD, path='m/12381/3600/0/0/0').save(
         str(keystore))
@@ -135,7 +135,7 @@ def test_partial_deposit_on_mainnet(tmp_path, monkeypatch, late: bool) -> None:
     assert _kinds(tmp_path)[2] == late
     if late:
         assert result.exit_code == 0, result.output
-        assert 'WARNING: You are creating a BLS deposit for mainnet after 2027-03-23' in result.output
+        assert 'WARNING: You are creating a BLS deposit for mainnet after 2027-01-07' in result.output
     else:
         assert result.exit_code == 1
         assert 'No deposit data file can be created for mainnet.' in str(result.exception)
