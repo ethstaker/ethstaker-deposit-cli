@@ -562,7 +562,8 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
     With `key_seconds`, for jobs that take hours, runs one job at a time, at the lowest priority, and shows how much
     of the keys is built and the time remaining: from `key_seconds` per job, and after a minute from the speed so far.
     Without, runs `workers` jobs at a time, by default one per CPU, and counts the jobs done.
-    `build_twice` says that the jobs build leanXMSS keys twice: shows SECOND_BUILD_TEXT as each second build starts.
+    `build_twice` says that the jobs build leanXMSS keys twice: shows SECOND_BUILD_TEXT once, as the second build of the
+    first key starts.
     '''
     if key_seconds is None:
         results: list[Any] = []
@@ -581,13 +582,13 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
         with click.progressbar(length=1000, label=label,
                                show_eta=False, show_percent=True, item_show_func=_show_item,
                                update_min_steps=0) as bar:
-            start, second_builds = time.monotonic(), 0
+            start = time.monotonic()
             # get() raises
             while len(done := [result.get() for result in async_results if result.ready()]) < num_jobs:
                 built, elapsed = keys_built.value, time.monotonic() - start
-                if build_twice and built >= second_builds + 0.5:  # once for each key
+                if build_twice and built >= 0.5:
                     click.echo('\n' + SECOND_BUILD_TEXT)
-                    second_builds = int(built + 0.5)
+                    build_twice = False  # once in a run
                 if built and elapsed >= 60:
                     key_seconds = elapsed / built
                 remaining = remaining_text.format(time=format_duration((num_jobs - built) * key_seconds))
@@ -673,7 +674,8 @@ def _export_keystores_on_gpu(executor_kwargs: list[dict[str, Any]], label: str, 
         seed = credential._keystore_target(pq=True)[1]
         leanxmss = leanxmss_key_gpu(seed, device, progress)
         if credential.build_twice:
-            click.echo('\n' + SECOND_BUILD_TEXT)
+            if kwargs is executor_kwargs[0]:  # once in a run
+                click.echo('\n' + SECOND_BUILD_TEXT)
             if leanxmss_key_gpu(seed, device, progress) != leanxmss:
                 raise KeysDifferError
         return _keystore_exporter({**kwargs, 'leanxmss': leanxmss})

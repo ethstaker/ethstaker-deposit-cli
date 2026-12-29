@@ -216,7 +216,7 @@ def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, flipped: 
     assert builds == [credential.pq_seed for credential in credentials.credentials for _ in range(2)]
     output = capsys.readouterr().out
     assert 'takes about 1 h 0 min for 2 key(s)' in output  # 30 minutes if built once
-    assert output.count(SECOND_BUILD_TEXT) == 2  # once for each key
+    assert output.count(SECOND_BUILD_TEXT) == 1  # for the first key only
 
 
 def test_different_keys_on_one_gpu_go_before_the_error_of_another() -> None:
@@ -289,8 +289,8 @@ def test_both_builds_are_shown_as_one_key(monkeypatch, capsys, threads) -> None:
     assert credentials_module.run_key_jobs(job, [0, 1], 'label', 3600, build_twice=True) == [0, 1]
     half = [0, 0.125, 0.25, 0.375, 0.5]
     assert shown == [key + built + second for key in (0, 1) for second in (0, 0.5) for built in half]
-    # The text is once for each key, when its second build starts
+    # The text is shown once, when the second build of the first key starts
     percents = [[int(percent) for percent in re.findall(r'(\d+)%', part)]
                 for part in capsys.readouterr().out.split(SECOND_BUILD_TEXT)]
-    assert len(percents) == 3
-    assert max(percents[0]) < 25 <= min(percents[1]) and max(percents[1]) < 75 <= min(percents[2])
+    assert len(percents) == 2
+    assert max(percents[0]) < 25 <= min(percents[1])
