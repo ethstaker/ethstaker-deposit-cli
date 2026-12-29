@@ -44,12 +44,21 @@
       "prompt": "devnet 키에 사용할 leanXMSS 리프 수를 입력하세요"
     },
     "arg_use_gpu": {
-      "help": "전체 leanXMSS 키를 GPU에서 계산하며, 키당 몇 시간이 아니라 몇 분이 걸립니다: NVIDIA GPU에서는 CUDA, Mac에서는 Metal, 그 외에는 OpenCL을 사용합니다. 모든 단계는 eth-xmss-vrf으로 교차 검증됩니다. 제한된 devnet 키는 CPU에서 생성됩니다."
+      "help": "전체 leanXMSS 키를 GPU에서 계산하며, 키당 몇 시간이 아니라 몇 분이 걸립니다: NVIDIA GPU에서는 CUDA, Mac에서는 Metal, 그 외에는 OpenCL을 사용합니다. GPU 계산 결과 중 일부 샘플만 eth-xmss-vrf와 교차 검증됩니다. --build-twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다. 제한된 devnet 키는 CPU에서 생성됩니다."
     },
     "arg_max_threads": {
       "help": "leanXMSS 키와 VRF 트리를 생성할 때 사용할 최대 CPU 스레드 수입니다. 나머지 CPU 코어는 비워 두지만 시간이 더 오래 걸립니다. 기본적으로 모든 CPU 코어를 가장 낮은 우선순위로 사용합니다. --use-gpu와 함께 사용할 수 없습니다."
     },
+    "arg_build_twice": {
+      "help": "RAM 불량이나 부품 과열 같은 하드웨어 고장에 대비해 각 키를 두 번 생성하고 결과를 비교합니다. 시간이 두 배로 걸립니다. 결과가 다르면 이번 실행에서 생성된 모든 파일이 삭제됩니다."
+    },
     "err_max_threads_use_gpu": "--max-threads는 CPU를 제한하므로 --use-gpu와 함께 사용할 수 없습니다."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "하드웨어 고장에 대비해 키를 두 번 생성하여 비교합니다. 시간이 두 배로 걸립니다. 명령이 끝나기 전에는 어떤 파일도 사용하지 마세요. 두 결과가 다르면 파일이 삭제됩니다."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\n키를 두 번 생성한 결과 공개 키가 서로 일치합니다. 하드웨어 고장의 징후가 없습니다."
   },
   "generate_keys": {
     "msg_key_creation": "키 생성 중입니다.",
@@ -65,7 +74,7 @@
     "msg_devnet_keygen": "\n경고: DEVNET 전용 leanXMSS 키스토어를 생성합니다. 이 키는 제한되어 있으며, 공개 키는 사양의 공개 키가 아닙니다.",
     "err_verify_keystores": "leanXMSS 키스토어를 검증하지 못했습니다.",
     "msg_bls_written": "\nBLS 키스토어와 예치금 데이터는 위에서 이미 작성되었습니다.",
-    "msg_gpu_keygen": "\n{devices}에서 각 키스토어의 leanXMSS 공개 키를 생성하는 데 키 {num_keys}개에 약 {time}이 걸립니다. 각 GPU에서 한 번에 키 하나씩 처리하며, RAM을 최대 약 {gb}GB 사용합니다. 일시 중지하거나 재개할 수 없습니다. 모든 단계는 eth-xmss-vrf으로 교차 검증됩니다.",
+    "msg_gpu_keygen": "\n{devices}에서 각 키스토어의 leanXMSS 공개 키를 생성하는 데 키 {num_keys}개에 약 {time}이 걸립니다. 각 GPU에서 한 번에 키 하나씩 처리하며, RAM을 최대 약 {gb}GB 사용합니다. 일시 중지하거나 재개할 수 없습니다. GPU 계산 결과 중 일부 샘플만 eth-xmss-vrf와 교차 검증됩니다. --build-twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다.",
     "msg_gpu_waiting": "\n{device}을(를) 사용 중인 다른 실행이 끝나기를 기다리는 중입니다."
   }
 }

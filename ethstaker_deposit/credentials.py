@@ -10,14 +10,14 @@ import multiprocessing.pool
 import signal
 import sys
 import threading
-from typing import Any, Self
-from collections.abc import Callable, Sequence
+from typing import Any, Self, TypeVar
+from collections.abc import Callable, Iterable, Sequence
 
 from eth_typing import Address, HexAddress
 from eth_utils import to_canonical_address
 from py_ecc.bls import G2ProofOfPossession as bls
 
-from ethstaker_deposit.exceptions import KeystoreCheckError, ValidationError
+from ethstaker_deposit.exceptions import KeysDifferError, KeystoreCheckError, ValidationError
 from ethstaker_deposit.utils.exit_transaction import exit_transaction_generation, export_exit_transaction_json
 from ethstaker_deposit.key_handling.key_derivation.path import (
     mnemonic_and_path_to_key,
@@ -52,6 +52,7 @@ from ethstaker_deposit.utils.constants import (
 )
 from ethstaker_deposit.utils.cpu import lower_priority
 from ethstaker_deposit.utils.export_data import (
+    delete_files,
     export_builder_deposit_data_json as export_builder_deposit_data_json_util,
     export_deposit_data_json as export_deposit_data_json_util,
 )
@@ -94,7 +95,8 @@ class Credential:
                  use_pbkdf2: bool | None = False,
                  is_builder: bool | None = False,
                  devnet_leanxmss_leaves: int | None = None,
-                 max_threads: int | None = None):
+                 max_threads: int | None = None,
+                 build_twice: bool = False):
         # Set path as EIP-2334 format
         # https://eips.ethereum.org/EIPS/eip-2334
         # Builders reuse this same derivation path
@@ -127,6 +129,7 @@ class Credential:
         self.is_builder = is_builder
         self.devnet_leanxmss_leaves = devnet_leanxmss_leaves
         self.max_threads = max_threads  # that build its leanXMSS key and VRF tree; None for every CPU
+        self.build_twice = build_twice  # its leanXMSS key and VRF tree, to compare the two
 
     @property
     def signing_pk(self) -> bytes:
@@ -287,8 +290,9 @@ class Credential:
         pubkey, cache, description = None, None, ''
         if pq:
             # One key build gives both: a full leanXMSS key takes hours
-            pubkey_bytes, cache = leanxmss or leanxmss_key(
-                secret, self.devnet_leanxmss_leaves, self.max_threads, report_progress)
+            pubkey_bytes, cache = leanxmss or build_and_compare(
+                lambda on_progress: leanxmss_key(secret, self.devnet_leanxmss_leaves, self.max_threads, on_progress),
+                self.build_twice)
             pubkey = pubkey_bytes.hex()
             if self.devnet_leanxmss_leaves is not None:
                 description = (f'DEVNET ONLY: leanXMSS key pruned to leaves 0 to {self.devnet_leanxmss_leaves - 1}. '
@@ -303,12 +307,16 @@ class Credential:
             description=description)
         return signing_keystore, cache
 
+    def keystore_path(self, folder: str, timestamp: float, pq: bool = False) -> str:
+        path = self._keystore_target(pq)[2].replace('/', '_')
+        return os.path.join(folder, f'keystore-{path}-{int(timestamp)}.json')
+
     def save_signing_keystore(self, password: str, folder: str, timestamp: float,
                               kdf_salt: bytes | None = None,
                               decryption_key: bytes | None = None, pq: bool = False,
                               leanxmss: tuple[bytes, bytes | None] | None = None) -> str:
         keystore, cache = self.signing_keystore(password, kdf_salt, decryption_key, pq, leanxmss)
-        filefolder = os.path.join(folder, f'keystore-{keystore.path.replace("/", "_")}-{int(timestamp)}.json')
+        filefolder = self.keystore_path(folder, timestamp, pq)
         keystore.save(filefolder)
         if cache is not None:
             with open(LeanXmssKeystore.cache_path(filefolder), 'wb', opener=sensitive_opener) as f:
@@ -402,7 +410,13 @@ class Credential:
 
 
 def _credential_builder(kwargs: dict[str, Any]) -> Credential:
-    return Credential(**kwargs)
+    credential = Credential(**kwargs)
+    if credential.build_twice:
+        again = Credential(**kwargs)
+        if (vars(again) != vars(credential) or again.signing_pk != credential.signing_pk
+                or again.withdrawal_pk != credential.withdrawal_pk):
+            raise KeysDifferError
+    return credential
 
 
 def _keystore_exporter(kwargs: dict[str, Any]) -> str:
@@ -441,6 +455,38 @@ def report_progress(done: int, total: int) -> None:
     '''
     if _keys_built is not None:
         _keys_built.value = int(_keys_built.value) + done / total
+
+
+T = TypeVar('T')
+
+
+def build_and_compare(build: Callable[[Callable[[int, int], None]], T], twice: bool) -> T:
+    '''
+    The result of `build`, a key or VRF tree build that is given its `on_progress`. With `twice`, builds it again, each
+    build being half of the progress, and raises KeysDifferError if the results differ.
+    '''
+    if not twice:
+        return build(report_progress)
+    built = build(lambda done, total: report_progress(done, 2 * total))
+    if build(lambda done, total: report_progress(total + done, 2 * total)) != built:
+        raise KeysDifferError
+    return built
+
+
+# Shown when the second build of a leanXMSS key starts. Not translated
+SECOND_BUILD_TEXT = '''
+Oh, build twice
+'Cause it's another day
+For you and me in paradise
+'''
+
+
+def keys_differ_error(run_files: Iterable[str] = ()) -> ValidationError:
+    '''
+    Deletes `run_files`, all that this run wrote, and returns the error that explains a KeysDifferError to the user.
+    '''
+    delete_files(run_files)
+    return ValidationError(load_text(['err_keys_differ']))
 
 
 def _leanxmss_baseline(max_threads: int | None) -> float:
@@ -507,7 +553,7 @@ def _echo_progress(bar: Any, next_percent: int) -> int:
 
 
 def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dict[str, Any]], label: str,
-                 key_seconds: float | None = None, workers: int | None = None) -> list[Any]:
+                 key_seconds: float | None = None, workers: int | None = None, build_twice: bool = False) -> list[Any]:
     '''
     Runs `job` on each of `executor_kwargs` in worker processes, with a progress bar labelled `label`, and returns the
     results in order. Ctrl-C must stop leanXMSS key builds, which take hours: a Pool terminates its workers on exit, and
@@ -516,6 +562,7 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
     With `key_seconds`, for jobs that take hours, runs one job at a time, at the lowest priority, and shows how much
     of the keys is built and the time remaining: from `key_seconds` per job, and after a minute from the speed so far.
     Without, runs `workers` jobs at a time, by default one per CPU, and counts the jobs done.
+    `build_twice` says that the jobs build leanXMSS keys twice: shows SECOND_BUILD_TEXT as each second build starts.
     '''
     if key_seconds is None:
         results: list[Any] = []
@@ -534,10 +581,13 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
         with click.progressbar(length=1000, label=label,
                                show_eta=False, show_percent=True, item_show_func=_show_item,
                                update_min_steps=0) as bar:
-            start = time.monotonic()
+            start, second_builds = time.monotonic(), 0
             # get() raises
             while len(done := [result.get() for result in async_results if result.ready()]) < num_jobs:
                 built, elapsed = keys_built.value, time.monotonic() - start
+                if build_twice and built >= second_builds + 0.5:  # once for each key
+                    click.echo('\n' + SECOND_BUILD_TEXT)
+                    second_builds = int(built + 0.5)
                 if built and elapsed >= 60:
                     key_seconds = elapsed / built
                 remaining = remaining_text.format(time=format_duration((num_jobs - built) * key_seconds))
@@ -598,6 +648,9 @@ def _run_gpu_jobs(work: Callable[[Any, Any, Callable[[int], None]], Any], items:
             pool.shutdown()
     errors = [f.exception() for f in futures if f.exception() is not None and not isinstance(f.exception(), _Stopped)]
     if errors:
+        for error in errors:
+            if isinstance(error, KeysDifferError):  # the caller deletes the output of the run
+                raise error
         if isinstance(errors[0], GpuError):
             raise ValidationError(str(errors[0])) from errors[0]
         raise errors[0]  # type: ignore[misc]
@@ -616,23 +669,37 @@ def _export_keystores_on_gpu(executor_kwargs: list[dict[str, Any]], label: str, 
     )
 
     def build(kwargs: dict[str, Any], device: Any, progress: Callable[[int], None]) -> str:
-        leanxmss = leanxmss_key_gpu(kwargs['credential']._keystore_target(pq=True)[1], device, progress)
+        credential: Credential = kwargs['credential']
+        seed = credential._keystore_target(pq=True)[1]
+        leanxmss = leanxmss_key_gpu(seed, device, progress)
+        if credential.build_twice:
+            click.echo('\n' + SECOND_BUILD_TEXT)
+            if leanxmss_key_gpu(seed, device, progress) != leanxmss:
+                raise KeysDifferError
         return _keystore_exporter({**kwargs, 'leanxmss': leanxmss})
 
-    return _run_gpu_jobs(build, executor_kwargs, LAYER_NODES, label, devices)
+    units = LAYER_NODES * (2 if executor_kwargs[0]['credential'].build_twice else 1)
+    return _run_gpu_jobs(build, executor_kwargs, units, label, devices)
 
 
-def vrf_roots_on_gpu(account_seeds: Sequence[bytes], label: str, devices: Sequence[Any]) -> list[bytes]:
+def vrf_roots_on_gpu(account_seeds: Sequence[bytes], label: str, devices: Sequence[Any],
+                     build_twice: bool = False) -> list[bytes]:
     '''
     Computes the full 40-byte VRF roots of `account_seeds` on `devices`, opened by pq_gpu.open_devices: a thread for
-    each GPU, one tree at a time on each GPU.
+    each GPU, one tree at a time on each GPU. With `build_twice`, raises KeysDifferError if two builds of a tree differ.
     '''
     from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (  # loads no GPU library unless asked to
         VRF_LAYER_NODES,
         vrf_root_gpu,
     )
 
-    return _run_gpu_jobs(vrf_root_gpu, account_seeds, VRF_LAYER_NODES, label, devices)
+    def build(account_seed: bytes, device: Any, progress: Callable[[int], None]) -> bytes:
+        root = vrf_root_gpu(account_seed, device, progress)
+        if build_twice and vrf_root_gpu(account_seed, device, progress) != root:
+            raise KeysDifferError
+        return root
+
+    return _run_gpu_jobs(build, account_seeds, VRF_LAYER_NODES * (2 if build_twice else 1), label, devices)
 
 
 def _deposit_data_builder(credential: Credential) -> dict[str, bytes]:
@@ -678,9 +745,11 @@ class CredentialList:
                       is_builder: bool | None = False,
                       devnet_leanxmss_leaves: int | None = None,
                       max_threads: int | None = None,
+                      build_twice: bool = False,
                       indices: Sequence[int] | None = None) -> Self:
         '''
         Credentials for `num_keys` consecutive indices from `start_index`, or for `indices`, in order, when given.
+        With `build_twice`, each is derived twice, and raises ValidationError if the two differ.
         '''
         # Pruned leanXMSS keys are not the specification's: keep them off Ethereum mainnet
         if devnet_leanxmss_leaves is not None and chain_setting.CHAIN_ID == MainnetSetting.CHAIN_ID:
@@ -709,20 +778,24 @@ class CredentialList:
                 'is_builder': is_builder,
                 'devnet_leanxmss_leaves': devnet_leanxmss_leaves,
                 'max_threads': max_threads,
+                'build_twice': build_twice,
             } for index, amount in zip(key_indices, amounts)]
 
-            with concurrent.futures.ProcessPoolExecutor() as executor:
-                for credential in executor.map(_credential_builder, executor_kwargs):
-                    credentials.append(credential)
-                    bar.update(1)
+            try:
+                with concurrent.futures.ProcessPoolExecutor() as executor:
+                    for credential in executor.map(_credential_builder, executor_kwargs):
+                        credentials.append(credential)
+                        bar.update(1)
+            except KeysDifferError as e:
+                raise keys_differ_error() from e
         return cls(credentials)
 
     def export_keystores(self, password: str, folder: str, timestamp: float, pq: bool = False,
                          leanxmss_seconds: float | None = None, gpu_devices: Sequence[Any] = ()) -> list[str]:
         '''
         Exports the BLS keystores, or with `pq` the leanXMSS ones, and checks those too. Full leanXMSS keys take
-        `leanxmss_seconds` each for the time remaining, which is measured first when not given. With `gpu_devices`,
-        full leanXMSS keys are hashed on those GPUs instead, one key at a time on each.
+        `leanxmss_seconds` for each build, for the time remaining, which is measured first when not given. With
+        `gpu_devices`, full leanXMSS keys are hashed on those GPUs instead, one key at a time on each.
         '''
         # Re-use same decryption key and salt
         if len(self.credentials) < 1:
@@ -750,8 +823,11 @@ class CredentialList:
         key_seconds, max_threads = None, self.credentials[0].max_threads
         if pq and self.credentials[0].devnet_leanxmss_leaves is None:
             key_seconds = leanxmss_key_seconds(max_threads) if leanxmss_seconds is None else leanxmss_seconds
+            if self.credentials[0].build_twice:
+                key_seconds *= 2
         return run_key_jobs(_keystore_exporter, executor_kwargs, load_text(['msg_keystore_creation']), key_seconds,
-                            workers=1 if pq and max_threads else None)  # a key uses max_threads itself
+                            workers=1 if pq and max_threads else None,  # a key uses max_threads itself
+                            build_twice=pq and self.credentials[0].build_twice)
 
     def export_deposit_data_json(self, folder: str, timestamp: float) -> str:
         deposit_data = []

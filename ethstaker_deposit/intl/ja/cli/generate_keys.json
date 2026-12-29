@@ -44,12 +44,21 @@
       "prompt": "devnet 鍵の leanXMSS リーフ数を入力してください"
     },
     "arg_use_gpu": {
-      "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です: NVIDIA GPU では CUDA、Mac では Metal、それ以外では OpenCL を使用します。各ステップは eth-xmss-vrf でクロスチェックされます。限定された devnet 鍵は CPU で生成されます。"
+      "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です: NVIDIA GPU では CUDA、Mac では Metal、それ以外では OpenCL を使用します。GPU の計算結果のうち、eth-xmss-vrf とクロスチェックされるのは一部のサンプルのみです。--build-twice を使うと、残りの部分のランダムなエラーも検出できます。限定された devnet 鍵は CPU で生成されます。"
     },
     "arg_max_threads": {
       "help": "leanXMSS 鍵と VRF ツリーの生成に使用する CPU スレッド数の上限です。他の CPU コアは空いたままになりますが、時間が長くかかります。デフォルトでは、すべての CPU コアを最低の優先度で使用します。--use-gpu とは併用できません。"
     },
+    "arg_build_twice": {
+      "help": "各鍵を 2 回生成して結果を比較し、RAM の不良や部品の過熱などのハードウェア障害から保護します。時間は 2 倍かかります。結果が異なる場合、この実行で作成されたすべてのファイルが削除されます。"
+    },
     "err_max_threads_use_gpu": "--max-threads は CPU を制限するオプションのため、--use-gpu とは併用できません。"
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "ハードウェア障害から保護するため、鍵を 2 回生成して比較します。時間は 2 倍かかります。コマンドが完了するまで、どのファイルも使用しないでください。2 つの結果が異なる場合、ファイルは削除されます。"
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\n鍵を 2 回生成した結果、公開鍵は一致しました。ハードウェア障害の兆候はありません。"
   },
   "generate_keys": {
     "msg_key_creation": "キーを作成しています。",
@@ -65,7 +74,7 @@
     "msg_devnet_keygen": "\n警告: DEVNET 専用の leanXMSS キーストアを作成しています。その鍵は限定されており、公開鍵は仕様のものではありません。",
     "err_verify_keystores": "leanXMSS キーストアの確認に失敗しました。",
     "msg_bls_written": "\nBLS キーストアと入金データは上記ですでに書き込まれています。",
-    "msg_gpu_keygen": "\n{devices} での各キーストアの leanXMSS 公開鍵の生成には、{num_keys} 個の鍵で約 {time} かかります。各 GPU で一度に 1 鍵ずつ処理し、RAM は最大で約 {gb} GB 使用します。一時停止や再開はできません。各ステップは eth-xmss-vrf でクロスチェックされます。",
+    "msg_gpu_keygen": "\n{devices} での各キーストアの leanXMSS 公開鍵の生成には、{num_keys} 個の鍵で約 {time} かかります。各 GPU で一度に 1 鍵ずつ処理し、RAM は最大で約 {gb} GB 使用します。一時停止や再開はできません。GPU の計算結果のうち、eth-xmss-vrf とクロスチェックされるのは一部のサンプルのみです。--build-twice を使うと、残りの部分のランダムなエラーも検出できます。",
     "msg_gpu_waiting": "\n{device} を使用している別の実行が終了するのを待っています。"
   }
 }

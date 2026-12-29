@@ -1,4 +1,4 @@
-from collections.abc import Generator
+from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 import json
 import os
@@ -12,6 +12,22 @@ from ethstaker_deposit.utils.file_handling import (
 from ethstaker_deposit.utils.intl import load_text
 
 
+def delete_files(paths: Iterable[str]) -> None:
+    '''
+    Deletes the output files at `paths`, whose check failed, and says so for each. Those that do not exist are skipped.
+    '''
+    for path in paths:
+        if not os.path.lexists(path):
+            continue
+        try:
+            os.chmod(path, 0o600)  # Windows does not delete a read-only file
+            os.remove(path)
+            message = load_text(['msg_deleted'], func='delete_unless_verified')
+        except OSError:
+            message = load_text(['msg_not_deleted'], func='delete_unless_verified')
+        click.echo('\n' + message.format(path=path), err=True)
+
+
 @contextmanager
 def delete_unless_verified(*paths: str | None) -> Generator[None, None, None]:
     '''
@@ -22,16 +38,7 @@ def delete_unless_verified(*paths: str | None) -> Generator[None, None, None]:
     try:
         yield
     except BaseException:
-        for path in paths:
-            if path is None:
-                continue
-            try:
-                os.chmod(path, 0o600)  # Windows does not delete a read-only file
-                os.remove(path)
-                message = load_text(['msg_deleted'], func='delete_unless_verified')
-            except OSError:
-                message = load_text(['msg_not_deleted'], func='delete_unless_verified')
-            click.echo('\n' + message.format(path=path), err=True)
+        delete_files(path for path in paths if path is not None)
         raise
 
 

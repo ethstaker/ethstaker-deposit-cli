@@ -44,12 +44,21 @@
       "prompt": "Masukkan jumlah daun leanXMSS untuk kunci devnet"
     },
     "arg_use_gpu": {
-      "help": "Menghitung kunci leanXMSS penuh di GPU, dalam hitungan menit per kunci, bukan jam: CUDA pada GPU NVIDIA, Metal pada Mac, selain itu OpenCL. Setiap langkah diperiksa silang oleh eth-xmss-vrf. Kunci devnet yang dipangkas dibuat di CPU."
+      "help": "Menghitung kunci leanXMSS penuh di GPU, dalam hitungan menit per kunci, bukan jam: CUDA pada GPU NVIDIA, Metal pada Mac, selain itu OpenCL. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya. Kunci devnet yang dipangkas dibuat di CPU."
     },
     "arg_max_threads": {
       "help": "Menggunakan paling banyak sejumlah thread CPU ini untuk membuat kunci leanXMSS dan pohon VRF, sehingga inti CPU lainnya tetap bebas, tetapi prosesnya lebih lama. Secara default, semua inti CPU digunakan dengan prioritas terendah. Tidak dapat digunakan bersama --use-gpu."
     },
+    "arg_build_twice": {
+      "help": "Membuat setiap kunci dua kali dan membandingkan keduanya, untuk melindungi dari kegagalan perangkat keras seperti RAM yang rusak atau komponen yang terlalu panas. Prosesnya dua kali lebih lama. Jika hasilnya berbeda, semua file yang dibuat oleh proses ini dihapus."
+    },
     "err_max_threads_use_gpu": "--max-threads membatasi CPU: tidak dapat digunakan bersama --use-gpu."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "Kunci Anda akan dibuat dua kali dan dibandingkan, untuk melindungi dari kegagalan perangkat keras. Prosesnya dua kali lebih lama. Jangan gunakan file apa pun sebelum perintah selesai: jika kedua hasilnya berbeda, file-file tersebut dihapus."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\nDua kali pembuatan kunci Anda memberikan kunci publik yang sama: tidak ada tanda kegagalan perangkat keras."
   },
   "generate_keys": {
     "msg_key_creation": "Membuat kunci Anda.",
@@ -65,7 +74,7 @@
     "msg_devnet_keygen": "\nPERINGATAN: Membuat keystore leanXMSS KHUSUS DEVNET. Kuncinya dipangkas dan kunci publiknya tidak sesuai spesifikasi.",
     "err_verify_keystores": "Gagal memverifikasi keystore leanXMSS.",
     "msg_bls_written": "\nKeystore BLS dan data setoran Anda sudah ditulis di atas.",
-    "msg_gpu_keygen": "\nMembuat kunci publik leanXMSS untuk setiap keystore di {devices} memakan waktu sekitar {time} untuk {num_keys} kunci, satu kunci sekaligus di setiap GPU, dengan RAM hingga sekitar {gb} GB. Proses ini tidak dapat dijeda atau dilanjutkan. Setiap langkah diperiksa silang oleh eth-xmss-vrf.",
+    "msg_gpu_keygen": "\nMembuat kunci publik leanXMSS untuk setiap keystore di {devices} memakan waktu sekitar {time} untuk {num_keys} kunci, satu kunci sekaligus di setiap GPU, dengan RAM hingga sekitar {gb} GB. Proses ini tidak dapat dijeda atau dilanjutkan. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya.",
     "msg_gpu_waiting": "\nMenunggu proses lain yang menggunakan {device} selesai."
   }
 }

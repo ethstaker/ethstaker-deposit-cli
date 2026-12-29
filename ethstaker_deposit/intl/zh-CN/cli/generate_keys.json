@@ -44,12 +44,21 @@
       "prompt": "请输入 devnet 密钥的 leanXMSS 叶子数量"
     },
     "arg_use_gpu": {
-      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时：NVIDIA GPU 使用 CUDA，Mac 使用 Metal，其他情况使用 OpenCL。每一步都由 eth-xmss-vrf 交叉验证。受限的 devnet 密钥在 CPU 上生成。"
+      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时：NVIDIA GPU 使用 CUDA，Mac 使用 Metal，其他情况使用 OpenCL。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build-twice 还能发现其余部分的随机错误。受限的 devnet 密钥在 CPU 上生成。"
     },
     "arg_max_threads": {
       "help": "生成 leanXMSS 密钥和 VRF 树时最多使用的 CPU 线程数。其他 CPU 核心保持空闲，但耗时更长。默认以最低优先级使用所有 CPU 核心。不能与 --use-gpu 一起使用。"
     },
+    "arg_build_twice": {
+      "help": "将每个密钥生成两次并比较结果，以防范内存（RAM）损坏或部件过热等硬件故障。耗时加倍。如果两次结果不同，本次运行创建的所有文件都会被删除。"
+    },
     "err_max_threads_use_gpu": "--max-threads 用于限制 CPU，不能与 --use-gpu 一起使用。"
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "您的密钥将生成两次并进行比较，以防范硬件故障。耗时加倍。在命令完成之前，请勿使用任何文件：如果两次结果不同，这些文件将被删除。"
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\n两次生成的公钥相同：未发现硬件故障的迹象。"
   },
   "generate_keys": {
     "msg_key_creation": "正在创建您的密钥。",
@@ -65,7 +74,7 @@
     "msg_devnet_keygen": "\n警告：正在创建仅限 DEVNET 的 leanXMSS 密钥库。其密钥是受限的，公钥也不是规范中的公钥。",
     "err_verify_keystores": "无法验证 leanXMSS 密钥库。",
     "msg_bls_written": "\n您的 BLS 密钥库和存款数据已在上方写入。",
-    "msg_gpu_keygen": "\n在 {devices} 上生成每个密钥库的 leanXMSS 公钥：{num_keys} 个密钥约需 {time}，每个 GPU 一次处理一个密钥，最多占用约 {gb} GB 内存（RAM）。此过程无法暂停或恢复。每一步都由 eth-xmss-vrf 交叉验证。",
+    "msg_gpu_keygen": "\n在 {devices} 上生成每个密钥库的 leanXMSS 公钥：{num_keys} 个密钥约需 {time}，每个 GPU 一次处理一个密钥，最多占用约 {gb} GB 内存（RAM）。此过程无法暂停或恢复。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build-twice 还能发现其余部分的随机错误。",
     "msg_gpu_waiting": "\n正在等待另一个使用 {device} 的运行结束。"
   }
 }

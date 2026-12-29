@@ -6,15 +6,16 @@ import sys
 import time
 from multiprocessing import Pipe, Process
 from typing import Any
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 from eth_typing import HexAddress
 from ethstaker_deposit.credentials import (
     CredentialList,
     format_duration,
+    keys_differ_error,
     leanxmss_key_seconds,
 )
-from ethstaker_deposit.exceptions import KeystoreCheckError, ValidationError
+from ethstaker_deposit.exceptions import KeysDifferError, KeystoreCheckError, ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     GpuError,
     close_devices,
@@ -23,7 +24,8 @@ from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     open_devices,
 )
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
-from ethstaker_deposit.signing_protection import require_genesis_validators_root
+from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
+from ethstaker_deposit.signing_protection import require_genesis_validators_root, signing_protection_path
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.bls_deposit_stop import (
     bls_deposits_stopped,
@@ -156,6 +158,28 @@ max_threads_option = jit_option(
 )
 
 
+build_twice_option = jit_option(
+    default=False,
+    help=lambda: load_text(['arg_build_twice', 'help'], func='generate_keys_arguments_decorator'),
+    is_flag=True,
+    param_decls='--build-twice',
+)
+
+# Not translated
+PARANOID_QUOTE = '''"Just that you're paranoid, doesn't mean that THEY are not out to get you"
+                                                    (definitely not Joseph Heller)'''
+
+
+def explain_build_twice(build_twice: bool) -> None:
+    if build_twice:
+        click.echo(f"\n{load_text(['msg_build_twice'])}\n{PARANOID_QUOTE}\n")
+
+
+def confirm_build_twice(build_twice: bool) -> None:
+    if build_twice:
+        click.echo(load_text(['msg_same_keys']))
+
+
 def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[..., Any]:
     '''
     This is a decorator that, when applied to a parent-command, implements the
@@ -237,6 +261,7 @@ def generate_keys_arguments_decorator(function: Callable[..., Any]) -> Callable[
         ),
         use_gpu_option(lambda: load_text(['arg_use_gpu', 'help'], func='generate_keys_arguments_decorator')),
         max_threads_option,
+        build_twice_option,
         late_bls_deposit_option,
     ]
     for decorator in reversed(decorators):
@@ -348,16 +373,30 @@ def leanxmss_unavailable() -> str | None:
     return None
 
 
+def leanxmss_files(keystore_paths: Iterable[str]) -> list[str]:
+    '''
+    The files a run writes for the leanXMSS keystores at `keystore_paths`, those included.
+    '''
+    files = []
+    for path in keystore_paths:
+        protection = signing_protection_path(path)
+        files += [path, LeanXmssKeystore.cache_path(path), protection, protection + '.lock']
+    return files
+
+
 def export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str,
                               timestamp: float, use_gpu: bool = False, bls_written: bool = False,
-                              devices: list[Any] | None = None, gpu_seconds: float = 0) -> list[str] | None:
+                              devices: list[Any] | None = None, gpu_seconds: float = 0,
+                              run_files: Sequence[str] = ()) -> list[str] | None:
     '''
     Writes and checks the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours, or minutes
     each on a GPU with `use_gpu`, one key at a time on each GPU. Returns their paths, or None when this machine or
     chain cannot have them.
     `bls_written` says the BLS keystores and deposit data are written already, which the user is told.
     When `devices` is given, those already-opened GPUs are used and left open for the caller to close, and
-    `gpu_seconds` is the time all keys take on them.
+    `gpu_seconds` is the time all keys take on them, built once.
+    `run_files` are the files this run has written so far: they are deleted, with the leanXMSS ones, if two builds of a
+    key differ.
     '''
     unavailable = leanxmss_unavailable()
     if unavailable is not None:
@@ -378,6 +417,9 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
         filefolders = _export_leanxmss_keystores(credentials, password, folder, timestamp, active_devices, gpu_seconds)
     except KeystoreCheckError as e:
         raise ValidationError(f"{load_text(['err_verify_keystores'])}\n{e}") from e
+    except KeysDifferError as e:
+        keystores = [credential.keystore_path(folder, timestamp, pq=True) for credential in credentials.credentials]
+        raise keys_differ_error([*run_files, *leanxmss_files(keystores)]) from e
     finally:
         close_devices(opened_devices)
     return filefolders
@@ -413,26 +455,28 @@ def idle_gpus_seconds(num_keys: int) -> float | None:
 def _export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str, timestamp: float,
                                devices: list[Any], gpu_seconds: float) -> list[str]:
     num_keys = len(credentials.credentials)
+    num_builds = num_keys * (2 if credentials.credentials[0].build_twice else 1)
     max_threads = credentials.credentials[0].max_threads
     if devices:
+        gpu_seconds *= num_builds / num_keys
         leanxmss_seconds = None
         click.echo(load_text(['msg_gpu_keygen'], func='export_leanxmss_keystores').format(
             devices=', '.join(device.name for device in devices), num_keys=num_keys,
             time=format_duration(gpu_seconds),
             gb=f'{GB_PER_LEANXMSS_KEY_GPU * len(devices):g}'))
-        if gpu_seconds / num_keys >= SLOW_GPU_KEY_SECONDS:
-            _echo_cpu_gpu_times(leanxmss_key_seconds() * num_keys, gpu_seconds, use_gpu=True)
+        if gpu_seconds / num_builds >= SLOW_GPU_KEY_SECONDS:
+            _echo_cpu_gpu_times(leanxmss_key_seconds() * num_builds, gpu_seconds, use_gpu=True)
     elif credentials.credentials[0].devnet_leanxmss_leaves is None:
         # Measured on this machine, before the warning, so that it gives this machine's time
         leanxmss_seconds = leanxmss_key_seconds(max_threads)
-        cpu_seconds = leanxmss_seconds * num_keys
+        cpu_seconds = leanxmss_seconds * num_builds
         threads = max_threads or os.cpu_count() or 1
         gb = max(GB_PER_LEANXMSS_KEY, math.ceil(threads * GB_PER_LEANXMSS_THREAD * 10) / 10)
         click.echo(load_text(['msg_full_keygen'], func='export_leanxmss_keystores').format(
             num_keys=num_keys, time=format_duration(cpu_seconds), gb=f'{gb:g}'))
         idle_seconds = idle_gpus_seconds(num_keys)
         if idle_seconds is not None:
-            _echo_cpu_gpu_times(cpu_seconds, idle_seconds, use_gpu=False)
+            _echo_cpu_gpu_times(cpu_seconds, idle_seconds * num_builds / num_keys, use_gpu=False)
     else:
         leanxmss_seconds = None
         click.echo(load_text(['msg_devnet_keygen'], func='export_leanxmss_keystores'))
@@ -446,6 +490,7 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
                   num_validators: int, folder: str, chain_setting: BaseChainSetting, keystore_password: str,
                   withdrawal_address: HexAddress, compounding: bool, amount: float, pbkdf2: bool,
                   devnet_leanxmss_leaves: int | None, use_gpu: bool, max_threads: int | None,
+                  build_twice: bool,
                   unsafe_create_bls_deposit_late: bool, **kwargs: Any) -> None:
     mnemonic = ctx.obj['mnemonic']
     mnemonic_password = ctx.obj['mnemonic_password']
@@ -464,6 +509,7 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
     clear_terminal()
     click.echo(RHINO_0)
     explain_bls_deposit_stop(chain_setting, unsafe_create_bls_deposit_late, pq_only)
+    explain_build_twice(build_twice)
     click.echo(load_text(['msg_key_creation']))
     credentials = CredentialList.from_mnemonic(
         mnemonic=mnemonic,
@@ -477,9 +523,11 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
         use_pbkdf2=pbkdf2,
         devnet_leanxmss_leaves=devnet_leanxmss_leaves,
         max_threads=max_threads,
+        build_twice=build_twice,
     )
 
     timestamp = time.time()
+    run_files: list[str] = []
 
     if not pq_only:
         keystore_filefolders = credentials.export_keystores(
@@ -492,10 +540,12 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
             if deposits_file is not None and not verify_deposit_data_json(
                     deposits_file, credentials.credentials, chain_setting):
                 raise ValidationError(load_text(['err_verify_deposit']))
+        run_files = [*keystore_filefolders, *([] if deposits_file is None else [deposits_file])]
     leanxmss_keystores = export_leanxmss_keystores(
-        credentials, keystore_password, folder, timestamp, use_gpu, bls_written=not stopped)
+        credentials, keystore_password, folder, timestamp, use_gpu, bls_written=not stopped, run_files=run_files)
     if pq_only and leanxmss_keystores is None:
         sys.exit(1)  # nothing was created, and the reason is printed already
+    confirm_build_twice(build_twice)
     click.echo(load_text(['msg_creation_success']) + folder)
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

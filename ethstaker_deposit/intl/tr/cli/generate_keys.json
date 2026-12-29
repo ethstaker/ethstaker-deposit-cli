@@ -44,12 +44,21 @@
       "prompt": "Lütfen devnet anahtarları için leanXMSS yaprak sayısını girin"
     },
     "arg_use_gpu": {
-      "help": "Tam leanXMSS anahtarlarını GPU üzerinde, anahtar başına saatler yerine dakikalar içinde hesaplar: NVIDIA GPU'da CUDA, Mac'te Metal, aksi halde OpenCL. Her adım eth-xmss-vrf tarafından çapraz kontrol edilir. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
+      "help": "Tam leanXMSS anahtarlarını GPU üzerinde, anahtar başına saatler yerine dakikalar içinde hesaplar: NVIDIA GPU'da CUDA, Mac'te Metal, aksi halde OpenCL. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
     },
     "arg_max_threads": {
       "help": "leanXMSS anahtarlarını ve VRF ağaçlarını oluşturmak için en fazla bu kadar CPU iş parçacığı kullanır; diğer CPU çekirdekleri boş kalır, ancak işlem daha uzun sürer. Varsayılan olarak tüm çekirdekler en düşük öncelikle kullanılır. --use-gpu ile birlikte kullanılamaz."
     },
+    "arg_build_twice": {
+      "help": "Bozuk RAM veya aşırı ısınan bileşenler gibi donanım arızalarına karşı korunmak için her anahtarı iki kez oluşturur ve sonuçları karşılaştırır. İki kat daha uzun sürer. Sonuçlar farklıysa bu çalıştırmada oluşturulan tüm dosyalar silinir."
+    },
     "err_max_threads_use_gpu": "--max-threads CPU'yu sınırlar: --use-gpu ile birlikte kullanılamaz."
+  },
+  "explain_build_twice": {
+    "msg_build_twice": "Donanım arızalarına karşı korunmak için anahtarlarınız iki kez oluşturulup karşılaştırılacak. Bu işlem iki kat daha uzun sürer. Komut tamamlanmadan dosyaların hiçbirini kullanmayın: iki sonuç farklıysa dosyalar silinir."
+  },
+  "confirm_build_twice": {
+    "msg_same_keys": "\nAnahtarlarınızın iki kez oluşturulması aynı genel anahtarları verdi: donanım arızası belirtisi yok."
   },
   "generate_keys": {
     "msg_key_creation": "Anahtarlarınız oluşturuluyor.",
@@ -65,7 +74,7 @@
     "msg_devnet_keygen": "\nUYARI: YALNIZCA DEVNET için leanXMSS anahtar depoları oluşturuluyor. Anahtarları sınırlıdır ve genel anahtarları spesifikasyondakiler değildir.",
     "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı.",
     "msg_bls_written": "\nBLS anahtar depolarınız ve depozito verileriniz yukarıda zaten yazıldı.",
-    "msg_gpu_keygen": "\n{devices} üzerinde her anahtar deposunun leanXMSS genel anahtarını oluşturmak, {num_keys} anahtar için yaklaşık {time} sürer; her GPU'da aynı anda bir anahtar işlenir ve en fazla yaklaşık {gb} GB RAM kullanılır. İşlem duraklatılamaz veya devam ettirilemez. Her adım eth-xmss-vrf tarafından çapraz kontrol edilir.",
+    "msg_gpu_keygen": "\n{devices} üzerinde her anahtar deposunun leanXMSS genel anahtarını oluşturmak, {num_keys} anahtar için yaklaşık {time} sürer; her GPU'da aynı anda bir anahtar işlenir ve en fazla yaklaşık {gb} GB RAM kullanılır. İşlem duraklatılamaz veya devam ettirilemez. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar.",
     "msg_gpu_waiting": "\n{device} kullanan başka bir çalıştırmanın bitmesi bekleniyor."
   }
 }

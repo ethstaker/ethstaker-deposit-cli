@@ -8,6 +8,12 @@ class KeystoreCheckError(Exception):
     '''
 
 
+class KeysDifferError(Exception):
+    '''
+    Two builds of the same key gave different results: a hardware fault.
+    '''
+
+
 class MultiLanguageError(Exception):
     def __init__(self, languages: list[str]):
         self.languages = languages
