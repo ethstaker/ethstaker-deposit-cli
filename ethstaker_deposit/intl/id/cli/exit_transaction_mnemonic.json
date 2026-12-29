@@ -8,8 +8,8 @@
       "prompt": "Masukkan indeks (nomor kunci) yang Anda gunakan saat membuat kunci. Nilai defaultnya adalah 0."
     },
     "arg_exit_transaction_mnemonic_indices": {
-      "help": "Daftar nomor indeks validator tertentu",
-      "prompt": "Silakan masukkan daftar nomor indeks validator Anda seperti yang teridentifikasi di beacon chain. Pisahkan beberapa item dengan spasi atau koma."
+      "help": "Daftar nomor indeks validator tertentu. Berikan sesuai urutan kunci Anda: pertama milik kunci pada indeks awal, lalu milik kunci berikutnya.",
+      "prompt": "Silakan masukkan daftar nomor indeks validator Anda seperti yang teridentifikasi di beacon chain. Pisahkan beberapa item dengan spasi atau koma. Berikan sesuai urutan kunci Anda: pertama milik kunci pada indeks awal, lalu milik kunci berikutnya."
     },
     "arg_exit_transaction_mnemonic_epoch": {
       "help": "Epoch saat transaksi keluar akan berlaku. Secara default, transaksi akan selalu berlaku."
@@ -22,6 +22,7 @@
     "msg_verify_exit_transaction": "Memverifikasi transaksi keluar Anda:\t",
     "err_verify_exit_transactions": "\nTerjadi masalah saat memverifikasi transaksi keluar Anda.\nSilakan coba lagi",
     "msg_creation_success": "\nBerhasil!\nFile transaksi keluar Anda dapat ditemukan di: ",
+    "msg_check_indices": "\nPeriksa di penjelajah beacon chain bahwa setiap indeks validator adalah milik kunci publik di sebelahnya:",
     "msg_pause": "\n\nTekan tombol apa saja.",
     "dynamic": {
       "arg_exit_transaction_mnemonic_chain": {

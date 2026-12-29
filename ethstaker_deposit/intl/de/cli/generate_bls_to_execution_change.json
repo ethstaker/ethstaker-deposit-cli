@@ -10,8 +10,8 @@
       "mismatch": "Fehler: Die beiden eingegebenen Werte stimmen nicht überein. Bitte geben Sie sie erneut ein."
     },
     "arg_validator_indices": {
-      "help": "Eine Liste der Validator-Indexnummer(n) der betreffenden Validator(en)",
-      "prompt": "Bitte geben Sie eine Liste der Validator-Indexnummer(n) Ihres bzw. Ihrer Validators(en) ein, wie er bzw. sie auf der Beacon Chain identifiziert wird bzw. werden. Trennen Sie mehrere Einträge durch Leerzeichen oder Kommas."
+      "help": "Eine Liste der Validator-Indexnummer(n) der betreffenden Validator(en). Geben Sie sie in der Reihenfolge Ihrer Schlüssel an: zuerst den des Schlüssels am Startindex, dann den des nächsten Schlüssels.",
+      "prompt": "Bitte geben Sie eine Liste der Validator-Indexnummer(n) Ihres bzw. Ihrer Validators(en) ein, wie er bzw. sie auf der Beacon Chain identifiziert wird bzw. werden. Trennen Sie mehrere Einträge durch Leerzeichen oder Kommas. Geben Sie sie in der Reihenfolge Ihrer Schlüssel an: zuerst den des Schlüssels am Startindex, dann den des nächsten Schlüssels."
     },
     "arg_bls_withdrawal_credentials_list": {
       "help": "Eine Liste der alten BLS-Auszahlungs-Credentials der betreffenden Validator(en) mit 32 Byte",
@@ -26,6 +26,7 @@
     },
     "msg_credentials_verification": "Ihre Withdrawal-Credentials werden überprüft.",
     "msg_creation_success": "\nErfolg!\nIhre SignedBLSToExecutionChange-JSON-Datei befindet sich unter: ",
+    "msg_check_indices": "\nÜberprüfen Sie in einem Beacon-Chain-Explorer, dass jeder Validator-Index zu dem öffentlichen Schlüssel daneben gehört:",
     "msg_pause": "\n\nDrücken Sie eine beliebige Taste.",
     "err_verify_btec": "Die bls_to_execution_change-JSON-Dateien konnten nicht überprüft werden.",
     "dynamic": {

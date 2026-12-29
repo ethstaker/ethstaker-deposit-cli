@@ -10,8 +10,8 @@
       "mismatch": "Error: the two entered values do not match. Please type again."
     },
     "arg_validator_indices": {
-      "help": "A list of the validator index number(s) of the certain validator(s)",
-      "prompt": "Please enter a list of the validator index number(s) of your validator(s) as identified on the beacon chain. Split multiple items with whitespaces or commas."
+      "help": "A list of the validator index number(s) of the certain validator(s). Give them in the order of your keys: first the one of the key at the start index, then the one of the next key.",
+      "prompt": "Please enter a list of the validator index number(s) of your validator(s) as identified on the beacon chain. Split multiple items with whitespaces or commas. Give them in the order of your keys: first the one of the key at the start index, then the one of the next key."
     },
     "arg_bls_withdrawal_credentials_list": {
       "help": "A list of 32-byte old BLS withdrawal credentials of the certain validator(s)",
@@ -26,6 +26,7 @@
     },
     "msg_credentials_verification": "Verifying your withdrawal credentials.",
     "msg_creation_success": "\nSuccess!\nYour SignedBLSToExecutionChange JSON file can be found at: ",
+    "msg_check_indices": "\nCheck on a beacon chain explorer that each validator index is the one of the public key next to it:",
     "msg_pause": "\n\nPress any key.",
     "err_verify_btec": "Failed to verify the bls_to_execution_change JSON files.",
     "dynamic": {

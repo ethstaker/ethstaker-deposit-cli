@@ -185,6 +185,10 @@ def generate_bls_to_execution_change(
     clear_terminal()
     click.echo(OWL_0)
     click.echo(load_text(['msg_creation_success']) + str(bls_to_execution_changes_folder))
+    # A signature by another validator's key verifies here, but not on the beacon chain
+    click.echo(load_text(['msg_check_indices']))
+    for credential, validator_index in zip(credentials.credentials, validator_indices):
+        click.echo(f'{validator_index}: 0x{credential.signing_pk.hex()}')
 
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

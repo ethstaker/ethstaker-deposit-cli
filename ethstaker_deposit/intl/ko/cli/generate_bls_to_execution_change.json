@@ -10,8 +10,8 @@
       "mismatch": "오류: 입력한 두 값이 일치하지 않습니다. 다시 입력하세요."
     },
     "arg_validator_indices": {
-      "help": "특정 검증자의 검증자 인덱스 번호 목록입니다.",
-      "prompt": "Beacon Chain에서 확인되는 검증자의 인덱스 번호 목록을 입력하세요. 여러 항목은 공백 또는 쉼표로 구분하세요."
+      "help": "특정 검증자의 검증자 인덱스 번호 목록입니다. 키 순서대로 입력하세요. 먼저 시작 인덱스에 있는 키의 것, 그다음에 다음 키의 것을 입력합니다.",
+      "prompt": "Beacon Chain에서 확인되는 검증자의 인덱스 번호 목록을 입력하세요. 여러 항목은 공백 또는 쉼표로 구분하세요. 키 순서대로 입력하세요. 먼저 시작 인덱스에 있는 키의 것, 그다음에 다음 키의 것을 입력합니다."
     },
     "arg_bls_withdrawal_credentials_list": {
       "help": "특정 검증자의 32바이트 기존 BLS 출금 자격 증명 목록입니다.",
@@ -26,6 +26,7 @@
     },
     "msg_credentials_verification": "출금 자격 증명 검증 중입니다.",
     "msg_creation_success": "\n성공!\nSignedBLSToExecutionChange JSON 파일을 찾을 수 있는 위치: ",
+    "msg_check_indices": "\n각 검증자 인덱스가 옆에 있는 공개 키의 것인지 비콘 체인 탐색기에서 확인하세요:",
     "msg_pause": "\n\n아무 키나 누르세요.",
     "err_verify_btec": "bls_to_execution_change JSON 파일을 검증하지 못했습니다.",
     "dynamic": {

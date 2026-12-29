@@ -9,6 +9,7 @@ import pytest
 from ethstaker_deposit.credentials import Credential, CredentialList
 from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.settings import get_chain_setting
+from ethstaker_deposit.utils.crypto import SHA256
 
 MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
 PASSWORD = 'MyPasswordIs'
@@ -22,6 +23,20 @@ BUILDER = ['builder', '--mnemonic', MNEMONIC, '--builder_start_index', '0', '--n
 
 def _reject(*args, **kwargs) -> bool:
     return False
+
+
+@pytest.mark.parametrize('command', ['exit-transaction-mnemonic', 'generate-bls-to-execution-change'])
+def test_each_key_is_shown_with_its_validator_index(tmp_path: Path, command: str) -> None:
+    keys = [Credential(mnemonic=MNEMONIC, mnemonic_password='', index=index, amount=0,
+                       chain_setting=get_chain_setting('hoodi'), hex_withdrawal_address=None) for index in (0, 1)]
+    options = ['--epoch', '0', '--output_folder', str(tmp_path)] if command.startswith('exit') else [
+        '--withdrawal_address', ADDRESS, '--bls_to_execution_changes_folder', str(tmp_path),
+        '--bls_withdrawal_credentials_list', ','.join('00' + SHA256(key.withdrawal_pk).hex()[2:] for key in keys)]
+    result = CliRunner().invoke(cli, [
+        '--language', 'english', '--non_interactive', command, '--chain', 'hoodi', '--mnemonic', MNEMONIC,
+        '--validator_start_index', '0', '--validator_indices', '7,5', *options])
+    assert result.exit_code == 0, result.output
+    assert f'7: 0x{keys[0].signing_pk.hex()}\n5: 0x{keys[1].signing_pk.hex()}\n' in result.output
 
 
 @pytest.mark.parametrize('module, verifier, folder_option, args, kept', [

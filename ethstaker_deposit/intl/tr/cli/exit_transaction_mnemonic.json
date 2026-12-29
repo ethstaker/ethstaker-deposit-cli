@@ -8,8 +8,8 @@
       "prompt": "Anahtarlarınızı oluştururken kullandığınız dizini (anahtar numarasını) girin. Varsayılan değer 0dır."
     },
     "arg_exit_transaction_mnemonic_indices": {
-      "help": "Belirli doğrulayıcıların doğrulayıcı dizin numaralarının listesi",
-      "prompt": "Lütfen beacon chain üzerinde tanımlanan doğrulayıcılarınızın dizin numaralarının listesini girin. Birden fazla öğeyi boşluk veya virgülle ayırın."
+      "help": "Belirli doğrulayıcıların doğrulayıcı dizin numaralarının listesi. Bunları anahtarlarınızın sırasıyla girin: önce başlangıç dizinindeki anahtarınki, ardından bir sonraki anahtarınki.",
+      "prompt": "Lütfen beacon chain üzerinde tanımlanan doğrulayıcılarınızın dizin numaralarının listesini girin. Birden fazla öğeyi boşluk veya virgülle ayırın. Bunları anahtarlarınızın sırasıyla girin: önce başlangıç dizinindeki anahtarınki, ardından bir sonraki anahtarınki."
     },
     "arg_exit_transaction_mnemonic_epoch": {
       "help": "Çıkış işleminin geçerli olacağı epoch. Varsayılan olarak işlem her zaman geçerli olacaktır."
@@ -22,6 +22,7 @@
     "msg_verify_exit_transaction": "Çıkış işlemleriniz doğrulanıyor:\t",
     "err_verify_exit_transactions": "\nÇıkış işlemleriniz doğrulanırken bir sorun oluştu.\nLütfen tekrar deneyin",
     "msg_creation_success": "\nBaşarılı!\nÇıkış işlemi dosyalarınızın bulunduğu yer: ",
+    "msg_check_indices": "\nHer doğrulayıcı dizininin yanındaki açık anahtara ait olduğunu bir beacon chain gezgininde kontrol edin:",
     "msg_pause": "\n\nDevam etmek için bir tuşa basın.",
     "dynamic": {
       "arg_exit_transaction_mnemonic_chain": {

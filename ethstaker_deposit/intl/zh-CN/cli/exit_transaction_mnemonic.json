@@ -8,8 +8,8 @@
       "prompt": "请输入您创建密钥时使用的索引（密钥编号）。默认值为 0。"
     },
     "arg_exit_transaction_mnemonic_indices": {
-      "help": "指定验证者的验证者索引编号列表",
-      "prompt": "请输入 beacon chain 上标识的验证者索引编号列表。多个项目请使用空格或逗号分隔。"
+      "help": "指定验证者的验证者索引编号列表。请按密钥的顺序提供：首先是起始索引处密钥的索引，然后是下一个密钥的索引。",
+      "prompt": "请输入 beacon chain 上标识的验证者索引编号列表。多个项目请使用空格或逗号分隔。请按密钥的顺序提供：首先是起始索引处密钥的索引，然后是下一个密钥的索引。"
     },
     "arg_exit_transaction_mnemonic_epoch": {
       "help": "退出交易生效的 epoch。默认情况下交易始终有效。"
@@ -22,6 +22,7 @@
     "msg_verify_exit_transaction": "正在验证您的退出交易：\t",
     "err_verify_exit_transactions": "\n验证您的退出交易时出现问题。\n请重试",
     "msg_creation_success": "\n成功！\n您的退出交易文件位于：",
+    "msg_check_indices": "\n请在信标链浏览器上确认每个验证者索引与其旁边的公钥对应：",
     "msg_pause": "\n\n请按任意键。",
     "dynamic": {
       "arg_exit_transaction_mnemonic_chain": {

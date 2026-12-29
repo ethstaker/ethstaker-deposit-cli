@@ -164,5 +164,9 @@ def exit_transaction_mnemonic(
                         raise ValidationError(load_text(['err_verify_exit_transactions']))
 
     click.echo(load_text(['msg_creation_success']) + folder)
+    # A signature by another validator's key verifies here, but not on the beacon chain
+    click.echo(load_text(['msg_check_indices']))
+    for credential, validator_index in zip(credentials, validator_indices):
+        click.echo(f'{validator_index}: 0x{credential.signing_pk.hex()}')
     if not config.non_interactive:
         click.pause(load_text(['msg_pause']))

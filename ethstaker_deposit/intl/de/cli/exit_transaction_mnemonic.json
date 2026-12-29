@@ -8,8 +8,8 @@
       "prompt": "Geben Sie den Index (die Schlüsselnummer) ein, den Sie bei der Erstellung Ihrer Schlüssel verwendet haben. Der Standardwert ist 0."
     },
     "arg_exit_transaction_mnemonic_indices": {
-      "help": "Eine Liste der Validator-Indexnummer(n) der betreffenden Validator(en)",
-      "prompt": "Bitte geben Sie eine Liste der Validator-Indexnummer(n) Ihres bzw. Ihrer Validators(en) ein, wie er bzw. sie auf der Beacon Chain identifiziert wird bzw. werden. Trennen Sie mehrere Einträge durch Leerzeichen oder Kommas."
+      "help": "Eine Liste der Validator-Indexnummer(n) der betreffenden Validator(en). Geben Sie sie in der Reihenfolge Ihrer Schlüssel an: zuerst den des Schlüssels am Startindex, dann den des nächsten Schlüssels.",
+      "prompt": "Bitte geben Sie eine Liste der Validator-Indexnummer(n) Ihres bzw. Ihrer Validators(en) ein, wie er bzw. sie auf der Beacon Chain identifiziert wird bzw. werden. Trennen Sie mehrere Einträge durch Leerzeichen oder Kommas. Geben Sie sie in der Reihenfolge Ihrer Schlüssel an: zuerst den des Schlüssels am Startindex, dann den des nächsten Schlüssels."
     },
     "arg_exit_transaction_mnemonic_epoch": {
       "help": "Die Epoche, ab der die Exit-Transaktion gültig ist. Die Transaktion ist standardmäßig immer gültig."
@@ -22,6 +22,7 @@
     "msg_verify_exit_transaction": "Ihre Exit-Transaktionen werden überprüft:\t",
     "err_verify_exit_transactions": "\nBei der Überprüfung Ihrer Exit-Transaktionen ist ein Problem aufgetreten.\nBitte versuchen Sie es erneut",
     "msg_creation_success": "\nErfolg!\nIhre Exit-Transaktionsdateien befinden sich unter: ",
+    "msg_check_indices": "\nÜberprüfen Sie in einem Beacon-Chain-Explorer, dass jeder Validator-Index zu dem öffentlichen Schlüssel daneben gehört:",
     "msg_pause": "\n\nDrücken Sie eine beliebige Taste.",
     "dynamic": {
       "arg_exit_transaction_mnemonic_chain": {

@@ -10,8 +10,8 @@
       "mismatch": "エラー：入力された2つの値が一致しません。もう一度入力してください。"
     },
     "arg_validator_indices": {
-      "help": "対象バリデーターのバリデーターインデックス番号の一覧",
-      "prompt": "Beacon Chain 上で識別されるバリデーターのインデックス番号の一覧を入力してください。複数の項目は空白またはカンマで区切ってください。"
+      "help": "対象バリデーターのバリデーターインデックス番号の一覧。鍵の順に指定してください。最初は開始インデックスの鍵のもの、次はその次の鍵のものです。",
+      "prompt": "Beacon Chain 上で識別されるバリデーターのインデックス番号の一覧を入力してください。複数の項目は空白またはカンマで区切ってください。鍵の順に指定してください。最初は開始インデックスの鍵のもの、次はその次の鍵のものです。"
     },
     "arg_bls_withdrawal_credentials_list": {
       "help": "対象バリデーターの32バイトの古い BLS 払い戻し認証情報の一覧",
@@ -26,6 +26,7 @@
     },
     "msg_credentials_verification": "払い戻し認証情報を確認しています。",
     "msg_creation_success": "\n成功しました！\nSignedBLSToExecutionChange JSON ファイルは次の場所にあります： ",
+    "msg_check_indices": "\n各バリデーターインデックスが隣の公開鍵のものであることを、ビーコンチェーンのエクスプローラーで確認してください:",
     "msg_pause": "\n\n任意のキーを押してください。",
     "err_verify_btec": "bls_to_execution_change JSON ファイルの確認に失敗しました。",
     "dynamic": {

@@ -10,8 +10,8 @@
       "mismatch": "Hata: girilen iki değer eşleşmiyor. Lütfen tekrar yazın."
     },
     "arg_validator_indices": {
-      "help": "Belirli doğrulayıcıların doğrulayıcı dizin numaralarının listesi",
-      "prompt": "Lütfen beacon chain üzerinde tanımlanan doğrulayıcılarınızın dizin numaralarının listesini girin. Birden fazla öğeyi boşluk veya virgülle ayırın."
+      "help": "Belirli doğrulayıcıların doğrulayıcı dizin numaralarının listesi. Bunları anahtarlarınızın sırasıyla girin: önce başlangıç dizinindeki anahtarınki, ardından bir sonraki anahtarınki.",
+      "prompt": "Lütfen beacon chain üzerinde tanımlanan doğrulayıcılarınızın dizin numaralarının listesini girin. Birden fazla öğeyi boşluk veya virgülle ayırın. Bunları anahtarlarınızın sırasıyla girin: önce başlangıç dizinindeki anahtarınki, ardından bir sonraki anahtarınki."
     },
     "arg_bls_withdrawal_credentials_list": {
       "help": "Belirli doğrulayıcıların 32 baytlık eski BLS para çekme kimlik bilgilerinin listesi",
@@ -26,6 +26,7 @@
     },
     "msg_credentials_verification": "Para çekme kimlik bilgileriniz doğrulanıyor.",
     "msg_creation_success": "\nBaşarılı!\nSignedBLSToExecutionChange JSON dosyanızın bulunduğu yer: ",
+    "msg_check_indices": "\nHer doğrulayıcı dizininin yanındaki açık anahtara ait olduğunu bir beacon chain gezgininde kontrol edin:",
     "msg_pause": "\n\nDevam etmek için bir tuşa basın.",
     "err_verify_btec": "bls_to_execution_change JSON dosyaları doğrulanamadı.",
     "dynamic": {

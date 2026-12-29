@@ -8,8 +8,8 @@
       "prompt": "Digite o índice (número da chave) usado quando você criou suas chaves. O valor padrão é 0."
     },
     "arg_exit_transaction_mnemonic_indices": {
-      "help": "Uma lista dos números de índice dos validadores em questão",
-      "prompt": "Digite uma lista dos números de índice dos seus validadores, conforme identificados na beacon chain. Separe vários itens com espaços em branco ou vírgulas."
+      "help": "Uma lista dos números de índice dos validadores em questão. Informe-os na ordem das suas chaves: primeiro o da chave no índice inicial, depois o da chave seguinte.",
+      "prompt": "Digite uma lista dos números de índice dos seus validadores, conforme identificados na beacon chain. Separe vários itens com espaços em branco ou vírgulas. Informe-os na ordem das suas chaves: primeiro o da chave no índice inicial, depois o da chave seguinte."
     },
     "arg_exit_transaction_mnemonic_epoch": {
       "help": "O epoch a partir do qual a transação de saída será válida. Por padrão, a transação será sempre válida."
@@ -22,6 +22,7 @@
     "msg_verify_exit_transaction": "Verificando suas transações de saída:\t",
     "err_verify_exit_transactions": "\nHouve um problema ao verificar suas transações de saída.\nTente novamente",
     "msg_creation_success": "\nSucesso!\nOs arquivos das suas transações de saída podem ser encontrados em: ",
+    "msg_check_indices": "\nVerifique em um explorador da beacon chain se cada índice de validador é o da chave pública ao lado:",
     "msg_pause": "\n\nPressione qualquer tecla.",
     "dynamic": {
       "arg_exit_transaction_mnemonic_chain": {

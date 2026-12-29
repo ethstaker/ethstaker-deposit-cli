@@ -8,8 +8,8 @@
       "prompt": "Saisissez l'index (numéro de clé) utilisé lors de la création de vos clés. La valeur par défaut est 0."
     },
     "arg_exit_transaction_mnemonic_indices": {
-      "help": "Une liste des numéros d'index des validateurs concernés",
-      "prompt": "Veuillez saisir une liste des numéros d'index de vos validateurs tels qu'ils sont identifiés sur la chaîne Beacon. Séparez les éléments multiples par des espaces ou des virgules."
+      "help": "Une liste des numéros d'index des validateurs concernés. Donnez-les dans l'ordre de vos clés : d'abord celui de la clé à l'indice de départ, puis celui de la clé suivante.",
+      "prompt": "Veuillez saisir une liste des numéros d'index de vos validateurs tels qu'ils sont identifiés sur la chaîne Beacon. Séparez les éléments multiples par des espaces ou des virgules. Donnez-les dans l'ordre de vos clés : d'abord celui de la clé à l'indice de départ, puis celui de la clé suivante."
     },
     "arg_exit_transaction_mnemonic_epoch": {
       "help": "L'époque à partir de laquelle la transaction de sortie sera valide. Par défaut, la transaction sera toujours valide."
@@ -22,6 +22,7 @@
     "msg_verify_exit_transaction": "Vérification de vos transactions de sortie :\t",
     "err_verify_exit_transactions": "\nUn problème est survenu lors de la vérification de vos transactions de sortie.\nVeuillez réessayer",
     "msg_creation_success": "\nOpération réussie !\nVos fichiers de transactions de sortie se trouvent à l'emplacement suivant : ",
+    "msg_check_indices": "\nVérifiez sur un explorateur de la beacon chain que chaque indice de validateur est bien celui de la clé publique à côté :",
     "msg_pause": "\n\nAppuyez sur une touche.",
     "dynamic": {
       "arg_exit_transaction_mnemonic_chain": {
