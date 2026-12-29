@@ -1,5 +1,6 @@
 import json
 import os
+import time
 
 from click.testing import CliRunner
 
@@ -645,11 +646,13 @@ def test_existing_mnemonic_is_typed_twice(tmp_path) -> None:
     assert result.output.count('Repeat your mnemonic for confirmation') == 2
     assert 'The two mnemonics you entered do not match' in result.output
 
+    time.sleep(1)  # file names have the time in seconds
     # Given as an option: not asked for at all
     result = CliRunner().invoke(cli, [*arguments, '--mnemonic', mnemonic], input='\n'.join([*confirmations, '']))
     assert result.exit_code == 0, result.output
     assert 'Repeat your mnemonic' not in result.output
 
+    time.sleep(1)  # file names have the time in seconds
     # Typed after an invalid option: twice
     result = CliRunner().invoke(cli, [*arguments, '--mnemonic', 'abandon ' * 12], input='\n'.join(
         [*confirmations, mnemonic, mnemonic, '']))

@@ -1,6 +1,5 @@
-from collections import defaultdict
 import os
-from unicodedata import normalize
+from unicodedata import combining, normalize
 from secrets import randbits
 from collections.abc import Sequence
 
@@ -80,28 +79,14 @@ def get_seed(*, mnemonic: str, password: str) -> bytes:
 def determine_mnemonic_language(mnemonic: str, words_path: str) -> Sequence[str]:
     """
     Given a `mnemonic` determine what language[s] it is written in.
-    First create a map of every word in all supported languages and what languages those words belong to.
-    Then go through each word in the provided mnemonic and determine its potential languages.
-    Return a list of all potential languages.
+    Return a list of all languages that have at least one of its words.
     """
-    languages = MNEMONIC_LANG_OPTIONS.keys()
-    word_language_map = defaultdict(list)
-    for lang, word in ((lang, word) for lang in languages for word in _get_word_list(lang, words_path)):
-        word_language_map[word].append(lang)
-
-    try:
-        mnemonic_list = [normalize('NFKC', word)[:4] for word in mnemonic.lower().split()]
-        word_languages = [
-            [
-                lang for word, langs in word_language_map.items()
-                for lang in langs
-                if normalize('NFKC', word)[:4] == abbrev
-            ]
-            for abbrev in mnemonic_list
-        ]
-        return list(set(sum(word_languages, [])))
-    except KeyError:
-        raise ValueError('Word not found in mnemonic word lists for any language.')
+    words = mnemonic.lower().split()
+    return [
+        language for language in MNEMONIC_LANG_OPTIONS
+        if not set(abbreviate_words(words, language)).isdisjoint(
+            abbreviate_words(_get_word_list(language, words_path), language))
+    ]
 
 
 def _validate_entropy_length(entropy: bytes) -> None:
@@ -119,10 +104,13 @@ def _get_checksum(entropy: bytes) -> int:
     return int.from_bytes(SHA256(entropy), 'big') >> (256 - checksum_length)
 
 
-def abbreviate_words(words: Sequence[str]) -> list[str]:
+def abbreviate_words(words: Sequence[str], language: str = '') -> list[str]:
     """
-    Given a series of word strings, return the 4-letter version of each word (which is unique according to BIP39)
+    Given a series of word strings, return the 4-letter version of each word (which is unique according to BIP39).
+    French and Spanish words lose their accents, so that they can be typed without: they are still unique.
     """
+    if language in ('french', 'spanish'):
+        words = [''.join(char for char in normalize('NFKD', word) if not combining(char)) for word in words]
     return [normalize('NFKC', word)[:4] for word in words]
 
 
@@ -139,8 +127,8 @@ def reconstruct_mnemonic(mnemonic: str, words_path: str, language: str | None = 
     reconstructed_mnemonic = None
     for language in languages:
         try:
-            abbrev_word_list = abbreviate_words(_get_word_list(language, words_path))
-            abbrev_mnemonic_list = abbreviate_words(mnemonic.lower().split())
+            abbrev_word_list = abbreviate_words(_get_word_list(language, words_path), language)
+            abbrev_mnemonic_list = abbreviate_words(mnemonic.lower().split(), language)
             if len(abbrev_mnemonic_list) not in range(12, 25, 3):
                 return None
             word_indices = [_word_to_index(abbrev_word_list, word) for word in abbrev_mnemonic_list]
