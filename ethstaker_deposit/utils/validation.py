@@ -1,4 +1,4 @@
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, Inexact, InvalidOperation, Overflow, localcontext
 import click
 import json
 import re
@@ -336,6 +336,15 @@ def validate_yesno(ctx: click.Context | None, param: Any, value: str) -> bool:
         raise ValidationError(load_text(['err_invalid_bool_value']))
 
 
+def _ether_to_gwei(amount: str) -> Decimal:
+    '''
+    `amount` in gwei. Raises Inexact instead of rounding it, or its subclass Overflow if it is too large.
+    '''
+    with localcontext() as context:
+        context.traps[Inexact] = True
+        return Decimal(amount) * ETH2GWEI
+
+
 def validate_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> int:
     '''
     Verifies that `amount` is a valid gwei denomination and 1 ether <= amount <= MAX_DEPOSIT_AMOUNT gwei
@@ -345,8 +354,7 @@ def validate_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> int:
     default chain settings.
     '''
     try:
-        decimal_ether = Decimal(amount)
-        amount_gwei = decimal_ether * Decimal(ETH2GWEI)
+        amount_gwei = _ether_to_gwei(amount)
 
         params = kwargs.get('params', {})
         chain_setting = params.get('chain_setting')
@@ -369,8 +377,10 @@ def validate_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> int:
             raise ValidationError(load_text(['err_max_deposit']))
 
         return int(amount_gwei)
-    except InvalidOperation:
+    except (InvalidOperation, Overflow):
         raise ValidationError(load_text(['err_invalid_amount']))
+    except Inexact:
+        raise ValidationError(load_text(['err_not_gwei_denomination']))
 
 
 def validate_builder_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> int:
@@ -380,8 +390,7 @@ def validate_builder_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> in
     represented as an int. There is no upper bound for builders
     '''
     try:
-        decimal_ether = Decimal(amount)
-        amount_gwei = decimal_ether * Decimal(ETH2GWEI)
+        amount_gwei = _ether_to_gwei(amount)
 
         if amount_gwei % 1 != 0:
             raise ValidationError(load_text(['err_not_gwei_denomination']))
@@ -390,8 +399,10 @@ def validate_builder_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> in
             raise ValidationError(load_text(['err_min_deposit']))
 
         return int(amount_gwei)
-    except InvalidOperation:
+    except (InvalidOperation, Overflow):
         raise ValidationError(load_text(['err_invalid_amount']))
+    except Inexact:
+        raise ValidationError(load_text(['err_not_gwei_denomination']))
 
 
 #
