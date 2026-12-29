@@ -135,6 +135,25 @@
     docker run -it --rm -v $(pwd)/validator_keys:/app/validator_keys ghcr.io/ethstaker/ethstaker-deposit-cli:latest new-mnemonic --num_validators=1 --mnemonic_language=english --chain=hoodi
     ```
 
+3. **Mount the output folder of every other command**
+
+    `--rm` deletes the container after the run, with all files outside a mounted folder. The commands above mount `validator_keys`. For another command, mount the folder it writes to instead, in the same way:
+
+    | Command | Folder in the container |
+    |---|---|
+    | `builder` | `/app/builder_keys` |
+    | `partial-deposit` | `/app/partial_deposits` |
+    | `exit-transaction-keystore`, `exit-transaction-mnemonic` | `/app/exit_transactions` |
+    | `generate-bls-to-execution-change` | `/app/bls_to_execution_changes` |
+    | `generate-bls-to-execution-change-keystore` | `/app/bls_to_execution_changes_keystore` |
+    | `pq-registration` | `/app/pq_registrations`, and `/app/validator_keys` or, with `--role builder`, `/app/builder_keys` |
+
+    For example:
+
+    ```sh
+    docker run -it --rm -v $(pwd)/pq_registrations:/app/pq_registrations -v $(pwd)/validator_keys:/app/validator_keys ghcr.io/ethstaker/ethstaker-deposit-cli:latest pq-registration
+    ```
+
 ### Option 4. Use local docker image
 
 1. **Build the docker image**
@@ -164,6 +183,8 @@
     ```sh
     docker run -it --rm -v $(pwd)/validator_keys:/app/validator_keys ethstaker/ethstaker-deposit-cli new-mnemonic --num_validators=1 --mnemonic_language=english --chain=hoodi
     ```
+
+    For any other command, mount its output folder, as step 3 of Option 3 shows.
 
 ----
 
