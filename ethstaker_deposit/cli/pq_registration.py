@@ -410,8 +410,9 @@ def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
 
 def _refuse_existing_accounts(folder: str, chain_id: int | None, role: str, indices: list[int]) -> None:
     '''
-    Raises if `folder` holds a leanXMSS keystore of one of these accounts. With BLS pubkeys given, a second run that
-    starts at the same index would bind the same PQ key to another BLS pubkey, which the consensus layer ignores.
+    Raises if `folder` holds a leanXMSS keystore of one of these accounts. A second run with the same index can bind
+    the same PQ key to another BLS pubkey, which the consensus layer ignores, and would sign with a key whose used
+    leaves it does not know.
     '''
     for index in indices:
         pattern = f'keystore-m_5326_3600_{chain_id}_{1 if role == "builder" else 0}_{index}-*.json'
@@ -691,12 +692,13 @@ def pq_registration(
         return (_prompt_until_valid(load_text(['arg_mnemonic', 'prompt'], func=FUNC_NAME), confirmed_mnemonic),
                 mnemonic_password)
 
-    def credentials_for(indices: list[int], registering: bool) -> list[Credential]:
+    def credentials_for(indices: list[int], registering: list[int]) -> list[Credential]:
+        # `registering` are those of `indices` sure to register
         if not indices:  # a run of consolidations only needs no mnemonic
             return []
         # Before the questions, so that nobody writes down a new mnemonic for nothing
-        if keystore_folder is not None and (bls_pubkeys is not None or from_json is not None):
-            _refuse_existing_accounts(keystore_folder, chain_setting.CHAIN_ID, role, indices)
+        if keystore_folder is not None:
+            _refuse_existing_accounts(keystore_folder, chain_setting.CHAIN_ID, role, registering)
         if registering:  # asked before the mnemonic, as it always was
             resolve_keystore_password()
         resolved_mnemonic, resolved_password = resolve_mnemonic()
@@ -725,7 +727,8 @@ def pq_registration(
         targets = _per_validator(consolidation_targets, num_keys, None, '--consolidation_targets')
         # Without --bls_pubkeys, the pubkeys are the mnemonic's own: it is needed to know them. A validator with no
         # target registers for sure
-        derived = credentials_for(indices, None in targets) if bls_pubkeys is None else None
+        derived = credentials_for(indices, [index for index, target in zip(indices, targets) if target is None]
+                                  ) if bls_pubkeys is None else None
         pubkeys = [credential.signing_pk for credential in derived] if derived is not None else bls_pubkeys or []
         # A validator registers when it has no target, or targets itself; otherwise it consolidates into its target
         registering = [target is None or target == pubkey for pubkey, target in zip(pubkeys, targets)]
@@ -747,8 +750,11 @@ def pq_registration(
                 raise ValidationError(load_text(['err_threshold_on_consolidation'], func=FUNC_NAME).format(
                     index=start_index + index))
         positions = [position for position, registers in enumerate(registering) if registers]
+        accounts = [indices[position] for position in positions]
+        if derived is not None and keystore_folder is not None:  # also those that target themselves
+            _refuse_existing_accounts(keystore_folder, chain_setting.CHAIN_ID, role, accounts)
         credentials = ([derived[position] for position in positions] if derived is not None
-                       else credentials_for([indices[position] for position in positions], True))
+                       else credentials_for(accounts, accounts))
         registrants = [(credential, pubkeys[position], thresholds[position])
                        for credential, position in zip(credentials, positions)]
         consolidation_pairs = [(pubkey, target) for pubkey, target, registers in zip(pubkeys, targets, registering)
@@ -760,7 +766,7 @@ def pq_registration(
         indices = [start_index + position if entry.account_index is None else entry.account_index
                    for position, entry in registering_entries]
         registrants = [(credential, entry.pubkey, entry.sweep_threshold)
-                       for credential, (_, entry) in zip(credentials_for(indices, True), registering_entries)]
+                       for credential, (_, entry) in zip(credentials_for(indices, indices), registering_entries)]
         consolidation_pairs = [(entry.pubkey, entry.consolidation_target) for entry in json_entries
                                if entry.consolidation_target is not None]
         registering = [entry.consolidation_target is None for entry in json_entries]
