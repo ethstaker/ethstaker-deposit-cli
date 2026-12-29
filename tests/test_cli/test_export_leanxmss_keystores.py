@@ -2,6 +2,7 @@ import concurrent.futures
 from multiprocessing import Process
 import os
 import signal
+import sys
 import time
 from types import SimpleNamespace
 from multiprocessing.pool import ThreadPool
@@ -413,3 +414,14 @@ def test_progress_lines_without_a_terminal(monkeypatch, capsys) -> None:
     monkeypatch.setattr(credentials_module.sys.stdout, 'isatty', lambda: True)
     credentials_module._run_gpu_jobs(work, ['a'], 1000, 'label', ['gpu'])
     assert '%\n' not in capsys.readouterr().out.replace('100%\n', '')
+
+
+def _die(_: object) -> None:
+    os.kill(os.getpid(), signal.SIGKILL)
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='no SIGKILL')
+@pytest.mark.parametrize('key_seconds', [None, 3600])
+def test_killed_worker_ends_the_run(key_seconds) -> None:
+    with pytest.raises(ValidationError, match='ran out of memory'):
+        credentials_module.run_key_jobs(_die, [{}], 'label', key_seconds, workers=1)
