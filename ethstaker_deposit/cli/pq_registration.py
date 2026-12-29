@@ -58,6 +58,7 @@ from ethstaker_deposit.signing_protection import signing_protection_path
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.ascii_art import RHINO_0
 from ethstaker_deposit.utils.click import (
+    JITCommand,
     captive_prompt_callback,
     chain_arguments_decorator,
     choice_prompt_func,
@@ -397,7 +398,8 @@ def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
 
 @click.command(
     name='pq-registration',
-    help=load_text(['arg_pq_registration', 'help'], func=FUNC_NAME),
+    cls=JITCommand,
+    help=lambda: load_text(['arg_pq_registration', 'help'], func=FUNC_NAME),
 )
 @chain_arguments_decorator(FUNC_NAME, __file__, 'arg_chain')
 @jit_option(

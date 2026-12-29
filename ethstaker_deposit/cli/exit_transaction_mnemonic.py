@@ -13,6 +13,7 @@ from ethstaker_deposit.settings import (
 )
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.click import (
+    JITCommand,
     chain_arguments_decorator,
     captive_prompt_callback,
     jit_option,
@@ -49,7 +50,8 @@ FUNC_NAME = 'exit_transaction_mnemonic'
 
 
 @click.command(
-    help=load_text(['arg_exit_transaction_mnemonic', 'help'], func=FUNC_NAME),
+    cls=JITCommand,
+    help=lambda: load_text(['arg_exit_transaction_mnemonic', 'help'], func=FUNC_NAME),
 )
 @chain_arguments_decorator(FUNC_NAME, __file__, 'arg_exit_transaction_mnemonic_chain')
 @load_mnemonic_arguments_decorator

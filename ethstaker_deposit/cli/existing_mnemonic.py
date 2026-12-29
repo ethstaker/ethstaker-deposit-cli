@@ -15,6 +15,7 @@ from ethstaker_deposit.utils.constants import (
     WORD_LISTS_PATH,
 )
 from ethstaker_deposit.utils.click import (
+    JITCommand,
     captive_prompt_callback,
     choice_prompt_func,
     jit_option,
@@ -104,7 +105,8 @@ def validate_mnemonic_language(ctx: click.Context, param: Any, language: str) ->
 
 
 @click.command(
-    help=load_text(['arg_existing_mnemonic', 'help'], func='existing_mnemonic'),
+    cls=JITCommand,
+    help=lambda: load_text(['arg_existing_mnemonic', 'help'], func='existing_mnemonic'),
 )
 @functools.partial(load_mnemonic_arguments_decorator, confirm_mnemonic=True)
 @jit_option(

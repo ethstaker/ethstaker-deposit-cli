@@ -1,3 +1,4 @@
+import contextlib
 import click
 import signal
 import socket
@@ -67,6 +68,14 @@ commands = [
 
 
 class SortedGroup(click.Group):
+
+    def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
+        # --help is processed before --language, and exits: set the language of the command list first
+        language = self.make_parser(ctx).parse_args(args=list(args))[0].get('language')
+        if language is not None:
+            with contextlib.suppress(ValidationError):  # refused later, when --language is processed
+                config.language = fuzzy_reverse_dict_lookup(language, INTL_LANG_OPTIONS)
+        return super().parse_args(ctx, args)
 
     def list_commands(self, ctx: click.Context) -> list[str]:
         return [x.name for x in commands if x.name is not None]

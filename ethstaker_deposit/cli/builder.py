@@ -14,6 +14,7 @@ from ethstaker_deposit.settings import get_chain_setting
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.bls_deposit_stop import bls_deposits_stopped
 from ethstaker_deposit.utils.click import (
+    JITCommand,
     captive_prompt_callback,
     choice_prompt_func,
     jit_option,
@@ -87,7 +88,8 @@ def _resolve_mnemonic_password(ctx: click.Context, param: Any, mnemonic_password
 
 
 @click.command(
-    help=load_text(['arg_builder', 'help'], func='builder'),
+    cls=JITCommand,
+    help=lambda: load_text(['arg_builder', 'help'], func='builder'),
 )
 @click.pass_context
 @jit_option(

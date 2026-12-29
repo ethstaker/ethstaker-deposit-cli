@@ -25,6 +25,7 @@ from ethstaker_deposit.utils.constants import (
     ETH2GWEI
 )
 from ethstaker_deposit.utils.click import (
+    JITCommand,
     chain_arguments_decorator,
     captive_prompt_callback,
     jit_option,
@@ -58,7 +59,8 @@ FUNC_NAME = 'generate_bls_to_execution_change'
 
 
 @click.command(
-    help=load_text(['arg_generate_bls_to_execution_change', 'help'], func=FUNC_NAME),
+    cls=JITCommand,
+    help=lambda: load_text(['arg_generate_bls_to_execution_change', 'help'], func=FUNC_NAME),
 )
 @jit_option(
     default=os.getcwd(),

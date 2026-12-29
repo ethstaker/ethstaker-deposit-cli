@@ -35,8 +35,22 @@ def first_sentence(text: str) -> str:
     '''
     paragraph = text.split('\n\n')[0]
     collapsed = ' '.join(paragraph.split())
-    match = re.search(r'\.(?=\s|$)', collapsed)
+    match = re.search(r'\.(?=\s|$)|。', collapsed)
     return collapsed[:match.end()] if match else collapsed
+
+
+class JITCommand(click.Command):
+    '''
+    A click.Command whose `help` can be a function, called whenever the help is shown: on import, the language is not
+    chosen yet.
+    '''
+    @property
+    def help(self) -> str | None:
+        return _value_of(self.callable_help)
+
+    @help.setter
+    def help(self, value: Callable[[], str] | str | None) -> None:
+        self.callable_help = value
 
 
 class JITOption(click.Option):
