@@ -24,6 +24,22 @@ def test_json_serialization() -> None:
             assert json.loads(keystore.as_json()) == json.load(f)
 
 
+@pytest.mark.parametrize('test_vector_file', test_vector_files)
+@pytest.mark.parametrize('module, field', [
+    ('kdf', 'salt'),
+    ('checksum', 'message'),
+    ('cipher', 'iv'),
+    ('cipher', 'message'),
+])
+def test_decrypt_uppercase_hex(test_vector_file: str, module: str, field: str) -> None:
+    with open(os.path.join(test_vector_folder, test_vector_file), encoding='utf-8') as f:
+        keystore = json.load(f)
+    values = keystore['crypto'][module] if field == 'message' else keystore['crypto'][module]['params']
+    assert values[field] != values[field].upper()
+    values[field] = values[field].upper()
+    assert Keystore.from_json(keystore).decrypt(test_vector_password) == test_vector_secret
+
+
 def test_encrypt_decrypt_test_vectors() -> None:
     for tv in test_vector_keystores:
         aes_iv = tv.crypto.cipher.params['iv']
