@@ -1,3 +1,4 @@
+import concurrent.futures
 from multiprocessing import Process
 import os
 import signal
@@ -11,8 +12,8 @@ import pytest
 from ethstaker_deposit import credentials as credentials_module
 from ethstaker_deposit.cli import generate_keys
 from ethstaker_deposit.credentials import Credential, CredentialList
-from ethstaker_deposit.exceptions import ValidationError
-from ethstaker_deposit.settings import EphemerySetting, MainnetSetting
+from ethstaker_deposit.exceptions import KeystoreCheckError, ValidationError
+from ethstaker_deposit.settings import EphemerySetting, HoodiSetting, MainnetSetting
 from ethstaker_deposit.utils.constants import ETH2GWEI
 
 MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -46,7 +47,6 @@ def exports(monkeypatch, gpu_test_inline) -> list[bool]:
     calls: list[bool] = []
     monkeypatch.setattr(generate_keys, 'open_devices', no_gpu)  # whatever this machine has
     monkeypatch.setattr(CredentialList, 'export_keystores', lambda self, **kwargs: calls.append(kwargs['pq']) or [])
-    monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, **kwargs: True)
     return calls
 
 
@@ -56,14 +56,14 @@ def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     generate_keys.export_leanxmss_keystores(credential_list(3), 'password', 'folder', 0)
     output = capsys.readouterr().out
     # One at a time: 3 times the 15 h 20 min this machine measured, in the memory of one
-    assert 'about 46 h 0 min for 3 key(s), using up to about 0.5 GB of memory' in output
+    assert 'about 46 h 0 min for 3 key(s), using up to about 0.6 GB of memory' in output
     assert '--devnet_leanxmss_leaves' in output
     assert 'GPU' not in output  # there is none
     assert exports == [True]
 
 
 @pytest.mark.parametrize('cpus, max_threads, gb', [
-    (45, None, '0.5'), (128, None, '1.5'), (128, 64, '0.8'), (128, 4, '0.5'), (None, None, '0.5'),
+    (54, None, '0.6'), (128, None, '1.5'), (128, 64, '0.8'), (128, 4, '0.6'), (None, None, '0.6'),
 ])
 def test_full_keygen_is_estimated_for_its_threads(monkeypatch, capsys, exports, cpus, max_threads, gb) -> None:
     monkeypatch.setattr(generate_keys.os, 'cpu_count', lambda: cpus)
@@ -262,8 +262,11 @@ def test_unavailable_library_skips(monkeypatch, capsys, exports) -> None:
 
 
 def test_failed_verification_raises(monkeypatch, exports) -> None:
-    monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, **kwargs: False)
-    with pytest.raises(ValidationError):
+    def export_keystores(self, **kwargs):
+        raise KeystoreCheckError('folder/keystore.json')
+
+    monkeypatch.setattr(CredentialList, 'export_keystores', export_keystores)
+    with pytest.raises(ValidationError, match='Failed to verify the leanXMSS keystores.\nfolder/keystore.json'):
         generate_keys.export_leanxmss_keystores(credential_list(1, devnet_leanxmss_leaves=16), 'password', 'f', 0)
 
 
@@ -277,6 +280,7 @@ def test_format_duration_rounds_up(seconds, expected) -> None:
 
 def test_run_key_jobs_one_key_at_a_time(monkeypatch) -> None:
     # Threads stand in for the worker processes, which would not see these patches
+    monkeypatch.setattr(credentials_module, '_keys_built', None)  # restores it: _init_key_worker sets it here
     pools = []
 
     def pool(workers=None, initializer=None, initargs=()):
@@ -310,6 +314,89 @@ def test_run_key_jobs_one_key_at_a_time(monkeypatch) -> None:
     assert pools == [1] * 5 + [None, 1] and len(lowered) == 5
 
 
+def test_run_key_jobs_shows_what_is_built(monkeypatch, capsys) -> None:
+    # Two keys estimated at 2 hours each take 1 hour each: the progress at each time in seconds
+    steps = [(0, 0, 0), (59, 0, 1), (900, 0, 25), (1800, 0, 50), (3600, 0, 100), (4500, 1, 25), (7199, 1, 99),
+             (7200, 1, 100)]
+    clock, step, shown = [0], [threading.Event() for _ in steps], [threading.Event() for _ in steps]
+    current = []
+
+    def job(index):
+        for number, (_, key, percent) in enumerate(steps):
+            if key == index:
+                step[number].wait(10)
+                credentials_module.report_progress(percent, 100)
+                shown[number].set()
+        return index
+
+    def sleep(seconds):
+        number = len(current)
+        if number < len(steps):
+            current.append(number)
+            step[number].set()
+            assert shown[number].wait(10)
+            clock[0] = steps[number][0]
+        else:
+            real_sleep(0.01)
+
+    real_sleep = time.sleep
+    monkeypatch.setattr(credentials_module, '_init_key_worker',
+                        lambda built: monkeypatch.setattr(credentials_module, '_keys_built', built))
+    monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', ThreadPool)
+    monkeypatch.setattr(credentials_module, 'time', SimpleNamespace(sleep=sleep, monotonic=lambda: clock[0]))
+    assert credentials_module.run_key_jobs(job, [0, 1], 'label', 7200) == [0, 1]
+    label, *lines = capsys.readouterr().out.splitlines()
+    assert label == 'label'
+    assert [line.split(']')[1].split(maxsplit=1) for line in lines] == [
+        ['0%', 'est time remaining: 4 h 0 min'],  # the estimate, as at 59 seconds, still at 0%
+        ['12%', 'est time remaining: 1 h 45 min'],  # from the speed so far
+        ['25%', 'est time remaining: 1 h 30 min'],
+        ['50%', 'est time remaining: 1 h 0 min'],
+        ['62%', 'est time remaining: 45 min'],
+        ['99%', 'est time remaining: 1 min'],
+        ['100%'],
+    ]
+
+
+def test_benchmark_shows_what_is_built(monkeypatch, capsys) -> None:
+    updates = []
+
+    def baseline(max_threads):
+        for done in (1, 2, 4):
+            credentials_module.report_progress(done, 4)
+            updates.append(credentials_module._keys_built.value)
+        return 1.0
+
+    monkeypatch.setattr(credentials_module, '_init_key_worker',
+                        lambda built: monkeypatch.setattr(credentials_module, '_keys_built', built))
+    monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', ThreadPool)
+    monkeypatch.setattr(credentials_module, '_leanxmss_baseline', baseline)
+    assert credentials_module.leanxmss_key_seconds() == 1024
+    assert updates == [0.25, 0.5, 1]
+
+
+def test_report_progress_outside_a_key_worker() -> None:
+    credentials_module.report_progress(1, 2)
+    assert credentials_module._keys_built is None
+
+
+@pytest.mark.parametrize('leaves, workers', [(None, 1), (16, None)])
+def test_full_keys_are_checked_one_at_a_time(monkeypatch, leaves, workers) -> None:
+    pools = []
+
+    def pool(max_workers=None):
+        pools.append(max_workers)
+        return concurrent.futures.ThreadPoolExecutor(1)
+
+    monkeypatch.setattr(credentials_module.concurrent.futures, 'ProcessPoolExecutor', pool)
+    monkeypatch.setattr(credentials_module, '_keystore_verifier', lambda kwargs: True)
+    monkeypatch.setattr(Credential, '_get_keystore_key', lambda self, *args: (b'', b''))
+    credentials = credential_list(2, HoodiSetting, leaves)
+    assert credentials.verify_keystores(['a', 'b'], 'password', pq=True)
+    assert credentials.verify_keystores(['a', 'b'], 'password')
+    assert pools == [workers, None]  # BLS keystores take little memory
+
+
 def test_progress_lines_without_a_terminal(monkeypatch, capsys) -> None:
     def work(item, device, progress):
         for _ in range(1000):
@@ -321,13 +408,6 @@ def test_progress_lines_without_a_terminal(monkeypatch, capsys) -> None:
     label, *lines = capsys.readouterr().out.splitlines()
     assert label == 'label'
     assert [line.split(']')[1].split()[0] for line in lines] == [f'{percent}%' for percent in range(101)]
-
-    monkeypatch.setattr(credentials_module, '_key_pool', lambda: ThreadPool(1))
-    release = threading.Event()
-    monkeypatch.setattr(credentials_module.time, 'sleep', lambda seconds: release.set())
-    assert credentials_module.run_key_jobs(lambda kwargs: release.wait(10), [{}], 'label', 7200) == [True]
-    label, first, *_, last = capsys.readouterr().out.splitlines()
-    assert label == 'label' and '0%' in first and '2 h 0 min' in first and last.endswith('100%')
 
     # On a terminal, click's own bar shows it
     monkeypatch.setattr(credentials_module.sys.stdout, 'isatty', lambda: True)

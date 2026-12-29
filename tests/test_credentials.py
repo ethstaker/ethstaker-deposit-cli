@@ -9,7 +9,14 @@ from jsonschema.exceptions import ValidationError as JSValidationError
 from py_ecc.bls import G2ProofOfPossession as bls
 
 from ethstaker_deposit import credentials as credentials_module
-from ethstaker_deposit.credentials import Credential, CredentialList, WithdrawalType, _keystore_verifier
+from ethstaker_deposit.credentials import (
+    Credential,
+    CredentialList,
+    WithdrawalType,
+    _keystore_exporter,
+    _keystore_verifier,
+)
+from ethstaker_deposit.exceptions import KeystoreCheckError
 from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
 from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
@@ -228,6 +235,54 @@ def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypat
     os.remove(cache_path)
     assert not _keystore_verifier({'credential': credential, 'keystore_filefolder': filepath,
                                    'password': 'password', 'pq': True})
+
+
+@pytest.mark.parametrize('failing, seen', [
+    (None, ['build 0', 'check 0', 'build 1', 'check 1', 'build 2', 'check 2']),
+    (1, ['build 0', 'check 0', 'build 1', 'check 1']),  # does not go on to build the next key for hours
+])
+def test_full_leanxmss_keys_are_checked_before_the_next(tmp_path, monkeypatch, failing, seen) -> None:
+    from ethstaker_deposit.key_handling.key_derivation import pq_gpu
+
+    credentials, events = gpu_credentials(3), []
+    seeds = [credential.pq_seed for credential in credentials.credentials]
+
+    def leanxmss_key_gpu(account_seed, device, progress):
+        events.append(f'build {seeds.index(account_seed)}')
+        return account_seed[:20] * 2, bytes([1, 32]) + bytes(20)
+
+    def leanxmss_key_from_cache(account_seed, pubkey, cache):
+        # What is on the disk
+        assert (pubkey, cache) == (account_seed[:20] * 2, bytes([1, 32]) + bytes(20))
+        events.append(f'check {seeds.index(account_seed)}')
+        if seeds.index(account_seed) == failing:
+            raise ValueError('Not the tree cache of this key')
+
+    monkeypatch.setattr(pq_gpu, 'leanxmss_key_gpu', leanxmss_key_gpu)
+    monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', leanxmss_key_from_cache)
+    if failing is None:
+        assert len(credentials.export_keystores('password', str(tmp_path), 123, pq=True, gpu_devices=['gpu'])) == 3
+    else:
+        with pytest.raises(KeystoreCheckError, match='keystore-m_5326_3600_1_0_1-123.json'):
+            credentials.export_keystores('password', str(tmp_path), 123, pq=True, gpu_devices=['gpu'])
+    assert events == seen
+
+
+@pytest.mark.parametrize('leaves, derived', [(None, True), (16, False)])
+def test_leanxmss_keystore_is_checked_with_its_password(tmp_path, monkeypatch, leaves, derived) -> None:
+    # A full key from the password alone, as its signer will; pruned keys share the key derived once
+    credential = Credential(
+        mnemonic=MNEMONIC, mnemonic_password='', index=0, amount=32 * ETH2GWEI, chain_setting=HoodiSetting,
+        hex_withdrawal_address=WITHDRAWAL_ADDRESS, devnet_leanxmss_leaves=leaves)
+    checks = []
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda *args: (bytes(40), None))
+    monkeypatch.setattr(credentials_module, '_keystore_verifier', lambda kwargs: checks.append(kwargs) or True)
+    path = _keystore_exporter({
+        'credential': credential, 'password': 'password', 'folder': str(tmp_path), 'timestamp': 1, 'pq': True,
+        'kdf_salt': bytes(32), 'decryption_key': bytes(64)})
+    assert checks == [{
+        'credential': credential, 'keystore_filefolder': path, 'password': 'password', 'pq': True,
+        **({} if derived else {'kdf_salt': bytes(32), 'decryption_key': bytes(64)})}]
 
 
 def gpu_credentials(num_keys: int) -> CredentialList:

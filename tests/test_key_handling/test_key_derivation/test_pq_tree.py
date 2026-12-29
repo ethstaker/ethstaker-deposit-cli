@@ -105,7 +105,8 @@ def test_leanxmss_key_devnet() -> None:
 def test_max_threads_reaches_the_library(monkeypatch, max_threads: int | None) -> None:
     seed, used = bytes(32), []
 
-    def from_seed(*args, threads):
+    def from_seed(*args, threads, on_progress):
+        assert on_progress is None
         used.append(threads)
         return SimpleNamespace(public_key=bytes(40), cache_to_bytes=lambda: FULL_KEY_LEAVES + bytes(N))
 
@@ -117,6 +118,15 @@ def test_max_threads_reaches_the_library(monkeypatch, max_threads: int | None) -
         leanxmss_key(seed, leaves, max_threads)
         vrf_root(seed, leaves, max_threads)
     assert used == [max_threads] * 4
+
+
+@pytest.mark.parametrize('build', [leanxmss_key, vrf_root])
+def test_library_reports_progress(build) -> None:
+    calls: list[tuple[int, int]] = []
+    assert build(bytes(32), 2**16, None, lambda *args: calls.append(args)) == build(bytes(32), 2**16)
+    total = calls[-1][1]
+    assert calls[-1] == (total, total)  # only the last call is of all the work, which run_key_jobs counts on
+    assert [done for done, _ in calls] == sorted({done for done, _ in calls}) and {t for _, t in calls} == {total}
 
 
 @pytest.mark.parametrize('leaves, b', [(1, 0), (2, 1), (16, 4), (2**32, 32)])

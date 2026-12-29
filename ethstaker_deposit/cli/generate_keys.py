@@ -14,7 +14,7 @@ from ethstaker_deposit.credentials import (
     format_duration,
     leanxmss_key_seconds,
 )
-from ethstaker_deposit.exceptions import ValidationError
+from ethstaker_deposit.exceptions import KeystoreCheckError, ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
     GpuError,
     close_devices,
@@ -351,7 +351,7 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
                               timestamp: float, use_gpu: bool = False, bls_written: bool = False,
                               devices: list[Any] | None = None, gpu_seconds: float = 0) -> list[str] | None:
     '''
-    Writes and verifies the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours, or minutes
+    Writes and checks the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours, or minutes
     each on a GPU with `use_gpu`, one key at a time on each GPU. Returns their paths, or None when this machine or
     chain cannot have them.
     `bls_written` says the BLS keystores and deposit data are written already, which the user is told.
@@ -375,10 +375,10 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     active_devices = (opened_devices if devices is None else devices) if full_keys else []
     try:
         filefolders = _export_leanxmss_keystores(credentials, password, folder, timestamp, active_devices, gpu_seconds)
+    except KeystoreCheckError as e:
+        raise ValidationError(f"{load_text(['err_verify_keystores'])}\n{e}") from e
     finally:
         close_devices(opened_devices)
-    if not credentials.verify_keystores(keystore_filefolders=filefolders, password=password, pq=True):
-        raise ValidationError(load_text(['err_verify_keystores']))
     return filefolders
 
 

@@ -311,8 +311,8 @@ def test_full_keys_time_vrf_jobs(
     assert res.exit_code == 0, res.output
     assert exported == [2]
     assert timed == ([(max_threads, True)] if role == 'validator' else [])
-    # With a limit, one key at a time: each uses the threads itself
-    assert runs == [([('a', max_threads), ('b', max_threads)], key_seconds, 1 if max_threads else None)]
+    # One key at a time, for its memory
+    assert runs == [([('a', max_threads), ('b', max_threads)], key_seconds, 1)]
 
 
 class _FakeGpu:

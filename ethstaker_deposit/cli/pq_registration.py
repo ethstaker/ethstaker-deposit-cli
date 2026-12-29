@@ -804,7 +804,8 @@ def pq_registration(
         } for (credential, pubkey, threshold), keystore_filefolder, vrf
             in zip(registrants, keystore_filefolders, vrfs)],
             load_text(['msg_registration_creation'], func=FUNC_NAME), key_seconds,
-            workers=1 if max_threads else None)  # a key uses max_threads itself
+            # A full key takes GB_PER_LEANXMSS_KEY of memory, and a pruned one uses max_threads itself
+            workers=1 if full_keys or max_threads else None)
     # Consolidations carry no PQ material: nothing to build or sign
     consolidations = [pq_consolidation_entry(pubkey, target, chain_setting) for pubkey, target in consolidation_pairs]
     # Registrations first: the consensus layer ignores a consolidation into a target not yet registered
