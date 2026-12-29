@@ -10,6 +10,7 @@ from jsonschema import validate as js_validate
 
 from py_ecc.bls import G2ProofOfPossession as bls
 from secrets import randbits
+from string import hexdigits
 from typing import Any, ClassVar, Self
 from unicodedata import normalize
 from uuid import uuid4
@@ -28,8 +29,6 @@ from ethstaker_deposit.utils.file_handling import (
     sensitive_opener,
 )
 from ethstaker_deposit.schema.keystore import KEYSTORE_JSON_SCHEMA, LEANXMSS_KEYSTORE_JSON_SCHEMA
-
-hexdigits = set('0123456789abcdef')
 
 
 def encode_bytes(obj: str | dict[str, Any]) -> bytes | str | dict[str, Any]:
