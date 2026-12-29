@@ -264,3 +264,10 @@ def test_keystore_validation_wrong_version() -> None:
 }
     with pytest.raises(JSValidationError):
         assert Keystore.from_json(incorrect_json) == 1
+
+
+def test_empty_path_is_valid(tmp_path) -> None:
+    # EIP-2335: "" when the path is not known
+    path = tmp_path / 'keystore.json'
+    path.write_text(json.dumps({**json.loads(test_vector_keystores[0].as_json()), 'path': ''}), encoding='utf-8')
+    assert Keystore.from_file(str(path)).path == ''
