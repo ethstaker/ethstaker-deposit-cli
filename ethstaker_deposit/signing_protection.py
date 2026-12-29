@@ -141,6 +141,13 @@ def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_m
         return _use_pop_leaf(path, genesis_validators_root, pubkey, pop_message, last_leaf)
 
 
+def check_signing_protection(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> None:
+    '''
+    Raises what use_pop_leaf would for the EIP-8559 file at `path`, without using a leaf.
+    '''
+    _use_pop_leaf(path, genesis_validators_root, pubkey, b'', last_leaf, record=False)
+
+
 def _decode_0x_hex(value: str) -> bytes:
     if not value.startswith('0x'):
         raise ValueError(f'{value!r} does not start with 0x')
@@ -158,7 +165,8 @@ def _parse_used_leaf_ranges(leaf_ranges: Any) -> list[tuple[int, int]]:
     return used
 
 
-def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int) -> int:
+def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int,
+                  record: bool = True) -> int:
     if not os.path.exists(path):
         create_signing_protection(path, genesis_validators_root, pubkey)
     try:
@@ -182,6 +190,7 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
             break
     else:
         raise ValidationError(f"No unused leaf left in {path}: the key's leaves 0 to {region - 1} are used.")
-    items[0]['used_leaf_ranges'].append({'first': str(leaf), 'last': str(leaf)})
-    _write(path, interchange)
+    if record:
+        items[0]['used_leaf_ranges'].append({'first': str(leaf), 'last': str(leaf)})
+        _write(path, interchange)
     return leaf

@@ -240,6 +240,27 @@ def test_reuse_refuses_another_chains_signing_protection(tmp_path: Path) -> None
     assert 'not the EIP-8559 signing protection file of this key' in str(res.exception) + res.output
 
 
+@pytest.mark.parametrize('content, error', [
+    ('{', 'not a valid EIP-8559 signing protection file'),
+    (None, 'No unused leaf left'),
+])
+def test_reuse_checks_every_signing_protection_file_first(tmp_path: Path, content: str | None, error: str) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    first, second = (Path(signing_protection_path(str(path))) for path in sorted(keystores.glob('keystore-*.json')))
+    if content is None:
+        interchange = json.loads(second.read_text(encoding='utf-8'))
+        interchange['data'][0]['used_leaf_ranges'] = [{'first': '0', 'last': '15'}]
+        content = json.dumps(interchange)
+    second.write_text(content, encoding='utf-8')
+    before = first.read_text(encoding='utf-8')
+    res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '16', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(tmp_path))
+    assert isinstance(res.exception, ValidationError)
+    assert error in str(res.exception)
+    assert 'Signing your PQ registrations' not in res.output
+    assert (first.read_text(encoding='utf-8'), second.read_text(encoding='utf-8')) == (before, content)
+
+
 @pytest.mark.parametrize('position', [0, 1])
 @pytest.mark.parametrize('change, error', [
     (lambda keystore: json.dumps({**keystore, 'version': 4}), 'not the correct keystore file format'),

@@ -52,6 +52,7 @@ from ethstaker_deposit.pq_registration import (
     MIN_EFFECTIVE_BALANCE,
     MIN_SWEEP_THRESHOLD,
     REWARD_APR_PERCENT,
+    XMSS_MAX_LEAVES,
     SWEEP_DAYS,
     _pq_registration_builder,
     _require_library,
@@ -63,7 +64,11 @@ from ethstaker_deposit.pq_registration import (
     verify_pq_registration_data_json,
 )
 from ethstaker_deposit.settings import BaseChainSetting
-from ethstaker_deposit.signing_protection import signing_protection_path
+from ethstaker_deposit.signing_protection import (
+    check_signing_protection,
+    require_genesis_validators_root,
+    signing_protection_path,
+)
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.ascii_art import RHINO_0
 from ethstaker_deposit.utils.click import (
@@ -797,6 +802,13 @@ def pq_registration(
         keystore_filefolders = _find_pq_keystores(pq_keystores_folder, registrant_list)
         if not registrant_list.verify_keystores(keystore_filefolders, password, pq=True):
             raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
+        # Before the VRF trees are built, and before any key of the batch signs
+        for path in keystore_filefolders:
+            if os.path.exists(signing_protection_path(path)):
+                check_signing_protection(
+                    signing_protection_path(path), require_genesis_validators_root(chain_setting),
+                    bytes.fromhex(LeanXmssKeystore.from_file(path).pubkey),
+                    (devnet_leanxmss_leaves or XMSS_MAX_LEAVES) - 1)
 
     # After the input checks, so an error leaves no folder, and before the keys are built, which can take hours, so
     # a warning about it comes first
