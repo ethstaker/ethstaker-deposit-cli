@@ -30,7 +30,7 @@ from ethstaker_deposit.utils.constants import (
     EXECUTION_ADDRESS_WITHDRAWAL_PREFIX,
     COMPOUNDING_WITHDRAWAL_PREFIX,
 )
-from ethstaker_deposit.utils.export_data import export_deposit_data_json
+from ethstaker_deposit.utils.export_data import delete_unless_verified, export_deposit_data_json
 from ethstaker_deposit.utils.symlink import create_output_directory
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils.ssz import (
@@ -182,18 +182,19 @@ def partial_deposit(
     saved_folder = export_deposit_data_json(folder, time.time(), [deposit_data])
 
     click.echo(load_text(['msg_verify_partial_deposit']))
-    deposit_json = []
-    with open(saved_folder, encoding='utf-8') as f:
-        deposit_json = json.load(f)
+    with delete_unless_verified(saved_folder):
+        deposit_json = []
+        with open(saved_folder, encoding='utf-8') as f:
+            deposit_json = json.load(f)
 
-    deposit = deposit_json[0] if len(deposit_json) == 1 else None
-    if (deposit is None
-            or deposit['pubkey'] != bls.SkToPk(signing_key).hex()
-            or deposit['withdrawal_credentials'] != withdrawal_credentials.hex()
-            or deposit['amount'] != amount
-            or deposit['fork_version'] != chain_setting.GENESIS_FORK_VERSION.hex()
-            or not validate_deposit(deposit, chain_setting)):
-        raise ValidationError(load_text(['err_verify_partial_deposit']))
+        deposit = deposit_json[0] if len(deposit_json) == 1 else None
+        if (deposit is None
+                or deposit['pubkey'] != bls.SkToPk(signing_key).hex()
+                or deposit['withdrawal_credentials'] != withdrawal_credentials.hex()
+                or deposit['amount'] != amount
+                or deposit['fork_version'] != chain_setting.GENESIS_FORK_VERSION.hex()
+                or not validate_deposit(deposit, chain_setting)):
+            raise ValidationError(load_text(['err_verify_partial_deposit']))
 
     click.echo(load_text(['msg_creation_success']) + saved_folder)
     if not config.non_interactive:

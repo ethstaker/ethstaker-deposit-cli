@@ -1,0 +1,6 @@
+{
+  "delete_unless_verified": {
+    "msg_deleted": "Gelöscht, weil die Überprüfung nicht erfolgreich war: {path}",
+    "msg_not_deleted": "WARNUNG: Die Überprüfung dieser Datei war nicht erfolgreich, und sie konnte nicht gelöscht werden. Verwenden Sie sie nicht, sondern löschen Sie sie selbst: {path}"
+  }
+}

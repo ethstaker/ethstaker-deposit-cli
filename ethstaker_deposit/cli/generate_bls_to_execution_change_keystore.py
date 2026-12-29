@@ -30,6 +30,7 @@ from ethstaker_deposit.utils.click import (
     jit_option,
     prompt_if_none,
 )
+from ethstaker_deposit.utils.export_data import delete_unless_verified
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.settings import (
     BaseChainSetting,
@@ -129,10 +130,11 @@ def generate_bls_to_execution_change_keystore(
                                                                 timestamp=time.time())
 
     click.echo(load_text(['msg_verify_btec']))
-    if not verify_bls_to_execution_change_keystore_json(saved_folder, keystore.pubkey, chain_setting,
-                                                        validator_index=validator_index,
-                                                        withdrawal_address=withdrawal_address):
-        raise ValidationError(load_text(['err_verify_btec']))
+    with delete_unless_verified(saved_folder):
+        if not verify_bls_to_execution_change_keystore_json(saved_folder, keystore.pubkey, chain_setting,
+                                                            validator_index=validator_index,
+                                                            withdrawal_address=withdrawal_address):
+            raise ValidationError(load_text(['err_verify_btec']))
 
     click.echo(load_text(['msg_creation_success']) + saved_folder)
     if not config.non_interactive:

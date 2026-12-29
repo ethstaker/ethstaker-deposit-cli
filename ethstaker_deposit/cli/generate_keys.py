@@ -59,6 +59,7 @@ from ethstaker_deposit.utils.click import (
     prompt_if_other_exists,
     prompt_if_other_value,
 )
+from ethstaker_deposit.utils.export_data import delete_unless_verified
 from ethstaker_deposit.utils.intl import (
     load_text,
 )
@@ -485,11 +486,12 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
             password=keystore_password, folder=folder, timestamp=timestamp)
         deposits_file = None if stopped else credentials.export_deposit_data_json(
             folder=folder, timestamp=timestamp)
-        if not credentials.verify_keystores(keystore_filefolders=keystore_filefolders, password=keystore_password):
-            raise ValidationError(load_text(['err_verify_keystores']))
-        if deposits_file is not None and not verify_deposit_data_json(
-                deposits_file, credentials.credentials, chain_setting):
-            raise ValidationError(load_text(['err_verify_deposit']))
+        with delete_unless_verified(deposits_file):
+            if not credentials.verify_keystores(keystore_filefolders=keystore_filefolders, password=keystore_password):
+                raise ValidationError(load_text(['err_verify_keystores']))
+            if deposits_file is not None and not verify_deposit_data_json(
+                    deposits_file, credentials.credentials, chain_setting):
+                raise ValidationError(load_text(['err_verify_deposit']))
     leanxmss_keystores = export_leanxmss_keystores(
         credentials, keystore_password, folder, timestamp, use_gpu, bls_written=not stopped)
     if pq_only and leanxmss_keystores is None:

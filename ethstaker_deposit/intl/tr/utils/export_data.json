@@ -1,0 +1,6 @@
+{
+  "delete_unless_verified": {
+    "msg_deleted": "Doğrulaması başarılı olmadığı için silindi: {path}",
+    "msg_not_deleted": "UYARI: Bu dosyanın doğrulaması başarılı olmadı ve dosya silinemedi. Dosyayı kullanmayın, kendiniz silin: {path}"
+  }
+}

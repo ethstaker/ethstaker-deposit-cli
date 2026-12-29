@@ -1,10 +1,38 @@
+from collections.abc import Generator
+from contextlib import contextmanager
 import json
 import os
 from typing import Any
 
+import click
+
 from ethstaker_deposit.utils.file_handling import (
     sensitive_opener,
 )
+from ethstaker_deposit.utils.intl import load_text
+
+
+@contextmanager
+def delete_unless_verified(*paths: str | None) -> Generator[None, None, None]:
+    '''
+    Deletes the signed output files at `paths` if their verification in this context fails or is interrupted, so that
+    nobody submits one that failed, or takes it for the good one after a retry. For keystores, never use this: they
+    can take hours to build.
+    '''
+    try:
+        yield
+    except BaseException:
+        for path in paths:
+            if path is None:
+                continue
+            try:
+                os.chmod(path, 0o600)  # Windows does not delete a read-only file
+                os.remove(path)
+                message = load_text(['msg_deleted'], func='delete_unless_verified')
+            except OSError:
+                message = load_text(['msg_not_deleted'], func='delete_unless_verified')
+            click.echo('\n' + message.format(path=path), err=True)
+        raise
 
 
 def _export_json(folder: str, timestamp: float, prefix: str, data: list[dict[str, Any]]) -> str:

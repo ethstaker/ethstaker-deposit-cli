@@ -1,0 +1,6 @@
+{
+  "delete_unless_verified": {
+    "msg_deleted": "Deleted, because its verification did not succeed: {path}",
+    "msg_not_deleted": "WARNING: The verification of this file did not succeed, and it could not be deleted. Do not use it, delete it yourself: {path}"
+  }
+}

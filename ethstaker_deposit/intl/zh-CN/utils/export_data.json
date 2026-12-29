@@ -1,0 +1,6 @@
+{
+  "delete_unless_verified": {
+    "msg_deleted": "验证未成功，已删除：{path}",
+    "msg_not_deleted": "警告：此文件验证未成功，且无法删除。请勿使用，并自行删除：{path}"
+  }
+}

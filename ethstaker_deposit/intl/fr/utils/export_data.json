@@ -1,0 +1,6 @@
+{
+  "delete_unless_verified": {
+    "msg_deleted": "Supprimé, car sa vérification n'a pas réussi : {path}",
+    "msg_not_deleted": "AVERTISSEMENT : la vérification de ce fichier n'a pas réussi et il n'a pas pu être supprimé. Ne l'utilisez pas, supprimez-le vous-même : {path}"
+  }
+}
