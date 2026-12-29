@@ -320,7 +320,8 @@ def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[byt
         shown = '0x' + target.hex()
         # Izar fills a target up to its sweep threshold by balance; every source exits, and what does not fit stays on
         # it and is swept
-        required = min(total, MAX_SWEEP_THRESHOLD)
+        estimate = max_consolidated_balance(balances)
+        required = min(math.ceil(estimate), MAX_SWEEP_THRESHOLD)  # with the rewards, which also have to fit
         threshold = thresholds.get(target)
         if threshold is None:  # not in this run: the best it can be
             notes.append(click.style(load_text(['msg_consolidation_external_target'], func=FUNC_NAME).format(
@@ -338,7 +339,6 @@ def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[byt
             if not missing:
                 notes.append(load_text(['msg_consolidation_exact'], func=FUNC_NAME).format(
                     target=shown, total=total, threshold=threshold))
-        estimate = max_consolidated_balance(balances)
         # Rounded down: the most that is likely swept
         swept = math.floor((estimate - fill) * 10) / 10
         if total > fill:
