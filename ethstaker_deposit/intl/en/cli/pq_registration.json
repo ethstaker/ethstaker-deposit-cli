@@ -70,7 +70,7 @@
     "msg_pq_creation": "\nCreating your post-quantum registration files.",
     "msg_creation_success": "\nSuccess!\nYour PQ registration files can be found at: ",
     "msg_pause": "\n\nPress any key.",
-    "err_invalid_bls_pubkey": "Invalid BLS public key: expected 48 bytes of hex.",
+    "err_invalid_bls_pubkey": "Invalid BLS public key: expected a valid key of 48 bytes in hex. Check it for typing errors.",
     "err_missing_mnemonic": "--mnemonic is required in non-interactive mode.",
     "err_missing_keystore_password": "--keystore_password is required in non-interactive mode when a validator or builder registers.",
     "err_invalid_mnemonic_source": "Please answer existing or new.",

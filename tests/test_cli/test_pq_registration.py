@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from click.testing import CliRunner
+from py_ecc.bls import G2ProofOfPossession as bls
 import pytest
 
 from ethstaker_deposit.cli.pq_registration import _list_items
@@ -37,10 +38,13 @@ DEVNET_JSON = json.dumps({
     'exit_fork_version': '40000910',
     'genesis_validator_root': '21' * 32,
 })
-SAMPLE_BLS_PUBKEY = (
-    '0x739e40c752e9f0dcf5771f5725dc63db87b606c4de2a37459c06555419eef177'
-    '20e5722c178002f0ae7b22a8afe8389f'
-)
+
+
+def _bls_pubkey(secret: int) -> str:
+    return '0x' + bls.SkToPk(secret).hex()
+
+
+SAMPLE_BLS_PUBKEY = _bls_pubkey(1001)
 
 
 def _devnet_setting(chain_id: int = 31337):
@@ -52,7 +56,7 @@ def _devnet_setting(chain_id: int = 31337):
     )._replace(CHAIN_ID=chain_id)
 
 
-SECOND_BLS_PUBKEY = '0x' + 'a1' * 48
+SECOND_BLS_PUBKEY = _bls_pubkey(1002)
 PASSWORD = 'testpassword'
 
 
@@ -549,7 +553,7 @@ def test_use_gpu_vrf_timing_error_closes_devices_and_skips_signing(
     assert all(gpu.closed for gpu in gpus)
 
 
-EXTERNAL_TARGET = '0x' + 'b2' * 48
+EXTERNAL_TARGET = _bls_pubkey(1003)
 
 
 def _pubkey(index: int) -> str:
@@ -618,7 +622,7 @@ def test_consolidation_only_run_builds_nothing(tmp_path: Path) -> None:
 
 
 def _sources(count: int) -> list[str]:
-    return ['0x' + (i + 1).to_bytes(2, 'big').hex() * 24 for i in range(count)]
+    return [_bls_pubkey(i + 1) for i in range(count)]
 
 
 @pytest.mark.parametrize('count, warned', [(254, False), (255, True)])
@@ -654,6 +658,9 @@ def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
     assert 'above the 8192 ETH it takes at the switchover' not in res.output
 
 
+TYPO = SAMPLE_BLS_PUBKEY[:-1] + ('0' if SAMPLE_BLS_PUBKEY[-1] != '0' else '1')
+
+
 @pytest.mark.parametrize('args, error', [
     (['--num_keys', '3', '--sweep_thresholds', '32,64'], '--sweep_thresholds has 2 values'),
     (['--num_keys', '3', '--consolidation_targets', f'{EXTERNAL_TARGET},none'], '--consolidation_targets has 2'),
@@ -668,6 +675,9 @@ def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
     (['--consolidation_targets', ''], 'Invalid consolidation target'),
     (['--bls_pubkeys', ''], 'Invalid BLS public key'),
     (['--consolidation_targets', '0x1234'], 'Invalid consolidation target'),
+    (['--consolidation_targets', TYPO], 'Invalid consolidation target'),
+    (['--bls_pubkeys', TYPO], 'Invalid BLS public key'),
+    (['--bls_pubkeys', '0xc0' + '00' * 47], 'Invalid BLS public key'),
     (['--role', 'builder', '--sweep_thresholds', '64'], 'for validators only'),
     (['--role', 'builder', '--consolidation_targets', EXTERNAL_TARGET], 'for validators only'),
 ])
@@ -678,7 +688,7 @@ def test_threshold_and_target_errors(tmp_path: Path, args: list[str], error: str
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
-THIRD_BLS_PUBKEY = '0x' + 'c3' * 48
+THIRD_BLS_PUBKEY = _bls_pubkey(1004)
 
 
 @pytest.mark.parametrize('args, error', [
@@ -766,6 +776,7 @@ BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
     (_validators({'validator_pubkey': SAMPLE_BLS_PUBKEY}), [], 'at $.data[0].validator_pubkey: unexpected key'),
     (_validators({}), [], 'at $.data[0].pubkey: missing required key'),
     (_validators({'pubkey': '0x1234'}), [], 'at $.data[0].pubkey: expected a 48-byte BLS public key'),
+    (_validators({'pubkey': TYPO}), [], 'at $.data[0].pubkey: expected a 48-byte BLS public key'),
     (_validators({'pubkey': 1234}), [], 'at $.data[0].pubkey: expected a 48-byte BLS public key'),
     (_validators({'pubkey': SAMPLE_BLS_PUBKEY, 'consolidation_target': None}), [],
      'at $.data[0].consolidation_target: expected a 48-byte BLS public key'),

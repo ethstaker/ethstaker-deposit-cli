@@ -8,7 +8,9 @@ from collections.abc import Callable, Sequence
 from typing import Any, NamedTuple
 
 import click
+from eth_typing import BLSPubkey
 from eth_utils import decode_hex
+from py_ecc.bls import G2ProofOfPossession as bls
 
 from ethstaker_deposit.cli.existing_mnemonic import validate_mnemonic
 from ethstaker_deposit.cli.generate_keys import (
@@ -115,7 +117,8 @@ def _decode_bls_pubkey(item: str, error: str) -> bytes:
         decoded = decode_hex(item)
     except (TypeError, ValueError) as exc:
         raise ValidationError(error) from exc
-    if len(decoded) != BLS_PUBKEY_LENGTH:
+    # KeyValidate catches a typo: a random 48 bytes are not a key
+    if len(decoded) != BLS_PUBKEY_LENGTH or not bls.KeyValidate(BLSPubkey(decoded)):
         raise ValidationError(error)
     return decoded
 

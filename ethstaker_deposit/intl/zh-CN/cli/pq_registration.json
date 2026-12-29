@@ -70,7 +70,7 @@
     "msg_pq_creation": "\n正在创建您的后量子注册文件。",
     "msg_creation_success": "\n成功！\n您的 PQ 注册文件位于：",
     "msg_pause": "\n\n请按任意键。",
-    "err_invalid_bls_pubkey": "无效的 BLS 公钥：需要 48 字节的十六进制值。",
+    "err_invalid_bls_pubkey": "无效的 BLS 公钥：应为十六进制的 48 字节有效公钥。请检查是否有输入错误。",
     "err_missing_mnemonic": "在非交互模式下必须提供 --mnemonic。",
     "err_missing_keystore_password": "当验证者或构建者注册时，在非交互模式下必须提供 --keystore_password。",
     "err_invalid_mnemonic_source": "请回答 existing 或 new。",

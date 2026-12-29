@@ -70,7 +70,7 @@
     "msg_pq_creation": "\nCriando seus arquivos de registro pós-quântico.",
     "msg_creation_success": "\nSucesso!\nSeus arquivos de registro PQ podem ser encontrados em: ",
     "msg_pause": "\n\nPressione qualquer tecla.",
-    "err_invalid_bls_pubkey": "Chave pública BLS inválida: esperados 48 bytes em formato hexadecimal.",
+    "err_invalid_bls_pubkey": "Chave pública BLS inválida: esperada uma chave válida de 48 bytes em hexadecimal. Verifique se há erros de digitação.",
     "err_missing_mnemonic": "--mnemonic é obrigatório no modo não interativo.",
     "err_missing_keystore_password": "--keystore_password é obrigatório no modo não interativo quando um validador ou builder se registra.",
     "err_invalid_mnemonic_source": "Por favor, responda existing ou new.",
