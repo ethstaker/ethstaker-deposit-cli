@@ -90,7 +90,7 @@ def determine_mnemonic_language(mnemonic: str, words_path: str) -> Sequence[str]
         word_language_map[word].append(lang)
 
     try:
-        mnemonic_list = [normalize('NFKC', word)[:4] for word in mnemonic.lower().split(' ')]
+        mnemonic_list = [normalize('NFKC', word)[:4] for word in mnemonic.lower().split()]
         word_languages = [
             [
                 lang for word, langs in word_language_map.items()
@@ -140,7 +140,7 @@ def reconstruct_mnemonic(mnemonic: str, words_path: str, language: str | None = 
     for language in languages:
         try:
             abbrev_word_list = abbreviate_words(_get_word_list(language, words_path))
-            abbrev_mnemonic_list = abbreviate_words(mnemonic.lower().split(' '))
+            abbrev_mnemonic_list = abbreviate_words(mnemonic.lower().split())
             if len(abbrev_mnemonic_list) not in range(12, 25, 3):
                 return None
             word_indices = [_word_to_index(abbrev_word_list, word) for word in abbrev_mnemonic_list]
