@@ -12,7 +12,6 @@ from ethstaker_deposit.cli.existing_mnemonic import (
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import get_chain_setting
 from ethstaker_deposit.utils import config
-from ethstaker_deposit.utils.bls_deposit_stop import bls_deposits_stopped
 from ethstaker_deposit.utils.click import (
     JITCommand,
     captive_prompt_callback,
@@ -33,7 +32,7 @@ from ethstaker_deposit.utils.intl import (
 from ethstaker_deposit.utils.terminal import clear_terminal
 from ethstaker_deposit.utils.validation import validate_int_range
 
-from .generate_keys import leanxmss_unavailable
+from .generate_keys import check_before_new_mnemonic
 from .generate_builder_keys import (
     generate_builder_keys,
     generate_builder_keys_arguments_decorator,
@@ -148,10 +147,8 @@ def builder(ctx: click.Context, mnemonic: str, mnemonic_password: str, mnemonic_
     new_mnemonic = not mnemonic
     if new_mnemonic:
         chain_setting = kwargs['devnet_chain_setting'] or get_chain_setting(kwargs['chain'])
-        if bls_deposits_stopped(chain_setting, kwargs['unsafe_create_bls_deposit_late']):
-            unavailable = leanxmss_unavailable()
-            if unavailable is not None:  # nothing could be created from the new mnemonic
-                raise ValidationError(unavailable.strip())
+        check_before_new_mnemonic(chain_setting, kwargs['unsafe_create_bls_deposit_late'],
+                                  kwargs['devnet_leanxmss_leaves'], kwargs['use_gpu'])
         mnemonic = get_mnemonic(language=mnemonic_language, words_path=WORD_LISTS_PATH)
         test_mnemonic = ''
         while mnemonic != reconstruct_mnemonic(test_mnemonic, WORD_LISTS_PATH, mnemonic_language):

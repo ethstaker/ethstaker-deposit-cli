@@ -4,12 +4,10 @@ from typing import (
     Any,
 )
 
-from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.mnemonic import (
     get_mnemonic,
     reconstruct_mnemonic,
 )
-from ethstaker_deposit.utils.bls_deposit_stop import bls_deposits_stopped
 from ethstaker_deposit.utils.click import (
     JITCommand,
     captive_prompt_callback,
@@ -28,9 +26,9 @@ from ethstaker_deposit.utils.intl import (
 from ethstaker_deposit.utils.terminal import clear_terminal
 
 from .generate_keys import (
+    check_before_new_mnemonic,
     generate_keys,
     generate_keys_arguments_decorator,
-    leanxmss_unavailable,
 )
 
 languages = get_first_options(MNEMONIC_LANG_OPTIONS)
@@ -91,10 +89,8 @@ def present_new_mnemonic(mnemonic_language: str, presentation: str | None = None
 )
 @generate_keys_arguments_decorator
 def new_mnemonic(ctx: click.Context, mnemonic_language: str, **kwargs: Any) -> None:
-    if bls_deposits_stopped(kwargs['chain_setting'], kwargs['unsafe_create_bls_deposit_late']):
-        unavailable = leanxmss_unavailable()
-        if unavailable is not None:  # nothing could be created from the new mnemonic
-            raise ValidationError(unavailable.strip())
+    check_before_new_mnemonic(kwargs['chain_setting'], kwargs['unsafe_create_bls_deposit_late'],
+                              kwargs['devnet_leanxmss_leaves'], kwargs['use_gpu'])
     mnemonic = present_new_mnemonic(mnemonic_language)
     # Do NOT use mnemonic_password.
     ctx.obj = {'mnemonic': mnemonic, 'mnemonic_password': '', 'new_mnemonic': True}

@@ -83,6 +83,16 @@ class WithdrawalType(Enum):
     BUILDER_WITHDRAWAL = 0xB0
 
 
+def has_pq_seed_path(chain_id: int | None) -> bool:
+    return chain_id is not None and 1 <= chain_id < 2**31
+
+
+def validate_leanxmss_leaves_chain(chain_setting: BaseChainSetting, devnet_leanxmss_leaves: int | None) -> None:
+    # Pruned leanXMSS keys are not the specification's: keep them off Ethereum mainnet
+    if devnet_leanxmss_leaves is not None and chain_setting.CHAIN_ID == MainnetSetting.CHAIN_ID:
+        raise ValidationError(load_text(['err_devnet_leanxmss_mainnet'], func='from_mnemonic'))
+
+
 class Credential:
     """
     A Credential object contains all of the information for a single validator and the corresponding functionality.
@@ -116,7 +126,7 @@ class Credential:
         self.pq_seed_path: str | None = None
         self.pq_seed: bytes | None = None
         chain_id = chain_setting.CHAIN_ID
-        if chain_id is not None and 1 <= chain_id < 2**31 and index < 2**31:
+        if has_pq_seed_path(chain_id) and index < 2**31:
             role = 1 if is_builder else 0
             self.pq_seed_path = f'm/5326/{coin_type}/{chain_id}/{role}/{account}'
             self.pq_seed = mnemonic_and_path_to_pq_seed(
@@ -751,9 +761,7 @@ class CredentialList:
         Credentials for `num_keys` consecutive indices from `start_index`, or for `indices`, in order, when given.
         With `build_twice`, each is derived twice, and raises ValidationError if the two differ.
         '''
-        # Pruned leanXMSS keys are not the specification's: keep them off Ethereum mainnet
-        if devnet_leanxmss_leaves is not None and chain_setting.CHAIN_ID == MainnetSetting.CHAIN_ID:
-            raise ValidationError(load_text(['err_devnet_leanxmss_mainnet']))
+        validate_leanxmss_leaves_chain(chain_setting, devnet_leanxmss_leaves)
         if len(amounts) != num_keys:
             raise ValueError(
                 f"The number of keys ({num_keys}) doesn't equal to the corresponding deposit amounts ({len(amounts)})."
