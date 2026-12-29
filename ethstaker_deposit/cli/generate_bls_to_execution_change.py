@@ -141,7 +141,7 @@ def generate_bls_to_execution_change(
         )
 
     num_validators = len(validator_indices)
-    amounts = [chain_setting.MIN_ACTIVATION_AMOUNT * ETH2GWEI] * num_validators
+    amounts = [round(chain_setting.MIN_ACTIVATION_AMOUNT * ETH2GWEI)] * num_validators
 
     credentials = CredentialList.from_mnemonic(
         mnemonic=mnemonic,

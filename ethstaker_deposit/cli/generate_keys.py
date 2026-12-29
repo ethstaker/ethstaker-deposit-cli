@@ -499,7 +499,7 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
     pq_only = stopped and ctx.obj.get('new_mnemonic', False)
 
     if stopped or not compounding:
-        amount = chain_setting.MIN_ACTIVATION_AMOUNT * ETH2GWEI
+        amount = round(chain_setting.MIN_ACTIVATION_AMOUNT * ETH2GWEI)  # a devnet setting can have a float
     amounts = [amount] * num_validators
     folder = os.path.join(folder, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
     create_output_directory(folder)
