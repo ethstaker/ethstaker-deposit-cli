@@ -1189,7 +1189,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
   --keystore_password "&lt;PASSWORD&gt;"
 </code></pre>
 <p>To sign again with the keystores this wrote, without building them again, add <code>--pq_keystores_folder validator_keys</code>: only while the keys are not yet imported into a validator client. Once a key is imported, never sign with this command again; see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
-<p>Then submit each <code>calldata</code> online to the EIP-8483 contract for its role, registrations first. The addresses below are <strong>not final</strong>. They are proposed in <a href="https://github.com/ethereum/EIPs/pull/13058">EIPs#13058</a> for the contracts of <a href="https://github.com/ethereum/sys-asm/pull/64">sys-asm#64</a>, and neither is merged yet: until then, <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> lists earlier ones. They change whenever the contracts do, so check which ones your network uses:</p>
+<p>Then submit each <code>calldata</code> online to the EIP-8483 contract for its role, registrations first. The addresses below are <strong>tentative-final, pending audits</strong>. They are the ones in <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a>, for the contracts in <a href="https://github.com/ethereum/sys-asm/tree/6eedcea154707b6e8405cd4eb0863e3fe9f7f1ba">sys-asm</a>. New, final addresses are expected once the audits are complete, so check this page again, and which addresses your network uses, before you submit:</p>
 <ul>
 <li>Validators, registrations and consolidations: <code>0x8b60B223EedAaffD3d87794C0233a8cB540a8483</code></li>
 <li>Builders: <code>0xfdA7E1f25B9142e1E4E3e2B01cF8Be40620b8483</code></li>
