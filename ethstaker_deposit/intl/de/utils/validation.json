@@ -80,6 +80,7 @@
   "validate_builder_deposit_amount": {
     "err_invalid_amount": "Ungültiger Betrag. Bitte geben Sie einen Betrag von mindestens 1 ETH für eine Builder-Einzahlung ein.",
     "err_not_gwei_denomination": "Ungültiger Betrag. Bitte geben Sie einen Wert ein, dessen Genauigkeit 1 gwei nicht überschreitet.",
-    "err_min_deposit": "Ungültiger Betrag. Bitte geben Sie einen Betrag von mindestens 1 ETH ein. Es gibt keinen maximalen Betrag für eine Builder-Einzahlung."
+    "err_min_deposit": "Ungültiger Betrag. Bitte geben Sie einen Betrag von mindestens 1 ETH ein. Es gibt keinen maximalen Betrag für eine Builder-Einzahlung.",
+    "err_max_deposit": "Ungültiger Betrag. Der Betrag ist in Ether anzugeben, nicht in Gwei, und darf höchstens {max_deposit} sein."
   }
 }

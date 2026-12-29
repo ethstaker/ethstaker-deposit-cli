@@ -80,6 +80,7 @@
   "validate_builder_deposit_amount": {
     "err_invalid_amount": "提供的数量无效。请输入至少为 1 ether 的构建者存款数量。",
     "err_not_gwei_denomination": "提供的数量无效。请输入精度不超过 1 gwei 的数值。",
-    "err_min_deposit": "提供的数量无效。请输入至少为 1 ether 的数值。构建者存款没有最大数量限制。"
+    "err_min_deposit": "提供的数量无效。请输入至少为 1 ether 的数值。构建者存款没有最大数量限制。",
+    "err_max_deposit": "提供的数量无效。数量的单位是 ether 而不是 gwei，且最多为 {max_deposit}。"
   }
 }

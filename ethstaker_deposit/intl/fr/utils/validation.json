@@ -80,6 +80,7 @@
   "validate_builder_deposit_amount": {
     "err_invalid_amount": "Montant fourni invalide. Veuillez fournir un montant d'au moins 1 ether pour un dépôt de constructeur.",
     "err_not_gwei_denomination": "Montant fourni invalide. Veuillez fournir une valeur dont la précision ne dépasse pas 1 gwei.",
-    "err_min_deposit": "Montant fourni invalide. Veuillez fournir un montant d'au moins 1 ether. Il n'y a pas de montant maximal pour un dépôt de constructeur."
+    "err_min_deposit": "Montant fourni invalide. Veuillez fournir un montant d'au moins 1 ether. Il n'y a pas de montant maximal pour un dépôt de constructeur.",
+    "err_max_deposit": "Montant fourni invalide. Le montant est en ether, pas en gwei, et peut être au plus de {max_deposit}."
   }
 }

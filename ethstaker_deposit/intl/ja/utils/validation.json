@@ -80,6 +80,7 @@
   "validate_builder_deposit_amount": {
     "err_invalid_amount": "無効な額です。ビルダーへの入金額として1 ETH以上の値を指定してください。",
     "err_not_gwei_denomination": "無効な額です。1 gweiを超える精度の値は指定できません。",
-    "err_min_deposit": "無効な額です。1 ETH以上の値を指定してください。ビルダー入金額に上限はありません。"
+    "err_min_deposit": "無効な額です。1 ETH以上の値を指定してください。ビルダー入金額に上限はありません。",
+    "err_max_deposit": "無効な額です。額は gwei ではなく ether で指定し、最大 {max_deposit} です。"
   }
 }

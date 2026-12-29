@@ -309,6 +309,12 @@ def test_validate_builder_deposit_amount_returns_gwei(amount: str, expected: int
     assert validate_builder_deposit_amount(amount) == expected
 
 
+def test_validate_builder_deposit_amount_fits_64_bits() -> None:
+    assert validate_builder_deposit_amount('18446744073') == 18446744073 * ETH2GWEI
+    with pytest.raises(ValidationError, match='not in gwei'):
+        validate_builder_deposit_amount('32000000000')
+
+
 @pytest.mark.parametrize('validate', [validate_deposit_amount, validate_builder_deposit_amount])
 @pytest.mark.parametrize('amount, error', [
     ('32.00000000000000000000000000000001', 'precision beyond 1 gwei'),
