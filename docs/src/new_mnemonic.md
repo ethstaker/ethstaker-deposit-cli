@@ -39,7 +39,7 @@ A successful call to this command will result in one or many [keystore files](ke
 
 ## Stop date for BLS deposits
 
-The Izar upgrade ends BLS deposits. ETH deposited with a BLS key after it is **lost**, and a new validator needs time before it to become active and [register its post-quantum key](pq_registration.md). Izar had no date when this version was released, so from **2027-03-23** (UTC), some weeks before the earliest date it could have, this version no longer creates deposits for mainnet:
+The Izar upgrade ends BLS deposits. ETH deposited with a BLS key after it is **lost**, and a new validator needs time before it to become active and [register its post-quantum key](pq_registration.md). Izar had no date when this version was released, so from **2027-01-07** (UTC), some weeks before the earliest date it could have, this version no longer creates deposits for mainnet:
 
 | Command | BLS keystores | leanXMSS keystores | Deposit data file |
 |---|---|---|---|

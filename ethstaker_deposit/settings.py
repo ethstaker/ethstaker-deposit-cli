@@ -44,7 +44,7 @@ MainnetSetting = BaseChainSetting(
     EXIT_FORK_VERSION=bytes.fromhex('03000000'),
     GENESIS_VALIDATORS_ROOT=bytes.fromhex('4b363db94e286120d76eb905340fdd4e54bfe9f06bf33ff6cf5ad27f511bfe95'),
     CHAIN_ID=1,
-    BLS_DEPOSIT_STOP_DATE=date(2027, 3, 23))
+    BLS_DEPOSIT_STOP_DATE=date(2027, 1, 7))
 # Sepolia setting
 SepoliaSetting = BaseChainSetting(
     NETWORK_NAME=SEPOLIA,
