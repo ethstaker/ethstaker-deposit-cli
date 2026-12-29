@@ -362,6 +362,13 @@ def test_existing_mnemonic_withdrawal_address_bad_checksum() -> None:
     clean_key_folder(my_folder_path)
 
 
+def test_missing_mnemonic_is_named(tmp_path) -> None:
+    result = CliRunner().invoke(cli, [
+        '--language', 'english', '--non_interactive', 'existing-mnemonic', '--folder', str(tmp_path)])
+    assert result.exit_code == 2
+    assert "Missing option '--mnemonic'" in result.output
+
+
 def test_pbkdf2_new_mnemonic() -> None:
     # Prepare pbkdf2 folder
     pbkdf2_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')

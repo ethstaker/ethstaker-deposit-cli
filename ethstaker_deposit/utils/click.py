@@ -294,6 +294,8 @@ def captive_prompt_callback(
             user_input = click.prompt(prompt(), hide_input=hide_input, default=default_value)
             confirm = True
         if config.non_interactive:
+            if user_input is None and prompt_if is prompt_if_none:  # it would be prompted for
+                raise click.MissingParameter(ctx=ctx, param=param)
             return process_with_optional_context(ctx, processing_func, user_input, prompt_marker)
         while True:
             try:
