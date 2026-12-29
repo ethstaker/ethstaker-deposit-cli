@@ -6,7 +6,7 @@ import sys
 
 from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.key_handling.key_derivation.path import mnemonic_and_path_to_pq_seed
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available, leanxmss_key
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_key
 from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
 from ethstaker_deposit.settings import DEPOSIT_CLI_VERSION, BaseChainSetting
 from ethstaker_deposit.utils.constants import ETH2GWEI
@@ -45,9 +45,6 @@ def assert_leanxmss_keystores(folder_path: str, mnemonic: str, password: str, ex
     _, _, files = next(os.walk(folder_path))
     keystore_files = [os.path.join(folder_path, f)
                       for f in sorted(files) if f.startswith('keystore-m_5326_') and f.endswith('.json')]
-    if not leanxmss_available():  # no eth-xmss-vrf wheels for this platform
-        assert keystore_files == []
-        return
     keystores = [LeanXmssKeystore.from_file(f) for f in keystore_files]
     assert sorted(keystore.path for keystore in keystores) == sorted(expected_paths)
     leaves = int(os.environ['DEVNET_LEANXMSS_LEAVES'])  # set for every test in conftest.py

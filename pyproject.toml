@@ -52,8 +52,8 @@ dependencies = [
     "ssz>=0.5.2",
     "jsonschema>=4.26.0",
     "colorama>=0.4.6 ; sys_platform == 'win32'",
-    # Exact pin: leanXMSS parameters, and so public keys, may change between releases. No wheels for Windows arm64.
-    "eth-xmss-vrf==0.2.0 ; sys_platform != 'win32' or platform_machine == 'AMD64'",
+    # Exact pin: leanXMSS parameters, and so public keys, may change between releases.
+    "eth-xmss-vrf==0.3.0",
     # Transitive dependencies, listed so Dependabot updates them in uv.lock.
     # Floors are the highest minimum their parent packages require.
     "annotated-types>=0.6.0",

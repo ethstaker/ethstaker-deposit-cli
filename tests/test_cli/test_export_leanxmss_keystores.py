@@ -42,7 +42,6 @@ def exports(monkeypatch, gpu_test_inline) -> list[bool]:
         raise generate_keys.GpuError('No usable GPU.')
 
     calls: list[bool] = []
-    monkeypatch.setattr(generate_keys, 'leanxmss_available', lambda: True)
     monkeypatch.setattr(generate_keys, 'open_devices', no_gpu)  # whatever this machine has
     monkeypatch.setattr(CredentialList, 'export_keystores', lambda self, **kwargs: calls.append(kwargs['pq']) or [])
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, **kwargs: True)

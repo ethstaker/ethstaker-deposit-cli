@@ -7,7 +7,6 @@ import pytest
 
 from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.deposit import cli
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
 from ethstaker_deposit.pq_registration import (
     BUILDER_CALLDATA_LENGTH,
     CONSOLIDATION_CALLDATA_LENGTH,
@@ -52,7 +51,6 @@ def _devnet_setting(chain_id: int = 31337):
 
 SECOND_BLS_PUBKEY = '0x' + 'a1' * 48
 PASSWORD = 'testpassword'
-needs_library = pytest.mark.skipif(not leanxmss_available(), reason='eth-xmss-vrf is not available on this platform')
 
 
 def _invoke(*args: str):
@@ -100,7 +98,6 @@ def _build_validators(tmp_path: Path) -> tuple[Path, Path]:
     return keys / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME, regs
 
 
-@needs_library
 def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> None:
     keystores, regs = _build_validators(tmp_path)
     # Each signing protection file has its lock file next to it, from recording the leaf
@@ -125,7 +122,6 @@ def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> N
         assert verify_pq_registration_entry(entry, _devnet_setting(31337)) is True
 
 
-@needs_library
 def test_build_ends_with_used_leaf_warning(tmp_path: Path) -> None:
     keys, regs = tmp_path / 'keys', tmp_path / 'regs'
     keys.mkdir()
@@ -140,7 +136,6 @@ def test_build_ends_with_used_leaf_warning(tmp_path: Path) -> None:
     assert res.output.rstrip().endswith('!' * 72)
 
 
-@needs_library
 def test_builder_with_bls_pubkeys_ignores_num_keys(tmp_path: Path) -> None:
     # Without --pq_registrations_folder, the registrations go under --folder too
     res = _invoke('--role', 'builder', '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}', '--num_keys', '5',
@@ -156,7 +151,6 @@ def test_builder_with_bls_pubkeys_ignores_num_keys(tmp_path: Path) -> None:
         assert verify_pq_registration_entry(entry, _devnet_setting(31337)) is True
 
 
-@needs_library
 def test_reuse_existing_keystores(tmp_path: Path) -> None:
     keystores, regs = _build_validators(tmp_path)
     before = sorted(keystores.iterdir())
@@ -180,7 +174,6 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
     assert all(verify_pq_registration_entry(entry, _devnet_setting(31337)) for entry in reused)
 
 
-@needs_library
 # The leaves are checked against the keystore while building, after the output folder is made and checked
 @pytest.mark.parametrize('args, error, folder_made', [
     (['--start_index', '5'], 'No leanXMSS keystore found', False),
@@ -196,7 +189,6 @@ def test_reuse_errors(tmp_path: Path, args: list[str], error: str, folder_made: 
     assert (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists() == folder_made
 
 
-@needs_library
 def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     first, second = sorted(keystores.glob('keystore-*.json'))
@@ -215,7 +207,6 @@ def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
     assert created['first'] == created['last'] and 0 <= int(created['first']) <= 15
 
 
-@needs_library
 def test_reuse_refuses_a_key_with_no_unused_leaf(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     [keystore, _] = sorted(keystores.glob('keystore-*.json'))
@@ -230,7 +221,6 @@ def test_reuse_refuses_a_key_with_no_unused_leaf(tmp_path: Path) -> None:
     assert json.loads(path.read_text(encoding='utf-8')) == interchange
 
 
-@needs_library
 def test_reuse_refuses_another_chains_signing_protection(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     path = Path(signing_protection_path(str(sorted(keystores.glob('keystore-*.json'))[0])))
@@ -243,7 +233,6 @@ def test_reuse_refuses_another_chains_signing_protection(tmp_path: Path) -> None
     assert 'not the EIP-8559 signing protection file of this key' in str(res.exception) + res.output
 
 
-@needs_library
 def test_devnet_without_genesis_validators_root_is_refused(tmp_path: Path) -> None:
     no_gvr = json.dumps({k: v for k, v in json.loads(DEVNET_JSON).items() if k != 'genesis_validator_root'})
     res = _invoke('--devnet_chain_setting', no_gvr, '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path))
@@ -252,7 +241,6 @@ def test_devnet_without_genesis_validators_root_is_refused(tmp_path: Path) -> No
     assert list(tmp_path.iterdir()) == []
 
 
-@needs_library
 def test_reuse_ambiguous_keystore(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     first = sorted(keystores.glob('keystore-*.json'))[0]
@@ -301,7 +289,6 @@ def test_pq_registration_help() -> None:
         assert opt in res.output
 
 
-@needs_library
 @pytest.mark.parametrize('role, key_seconds', [('validator', 900.0), ('builder', None)])
 def test_full_keys_time_vrf_jobs(tmp_path: Path, monkeypatch, role: str, key_seconds: float | None) -> None:
     # Full keys take hours: the keystores and signing jobs are stood in for, to test how the jobs are run
@@ -332,7 +319,6 @@ class _FakeGpu:
         self.closed = True
 
 
-@needs_library
 @pytest.mark.parametrize('role', ['validator', 'builder'])
 def test_full_keys_use_gpu_for_xmss_and_validator_vrf(tmp_path: Path, monkeypatch, role: str) -> None:
     from ethstaker_deposit.cli import pq_registration as command
@@ -379,7 +365,6 @@ def test_full_keys_use_gpu_for_xmss_and_validator_vrf(tmp_path: Path, monkeypatc
         assert runs == [([('a', None), ('b', None)], None)]
 
 
-@needs_library
 @pytest.mark.parametrize('role', ['validator', 'builder'])
 def test_reuse_mode_use_gpu_hashes_validator_vrf_only(tmp_path: Path, monkeypatch, role: str) -> None:
     from ethstaker_deposit.cli import pq_registration as command
@@ -423,7 +408,6 @@ def test_reuse_mode_use_gpu_hashes_validator_vrf_only(tmp_path: Path, monkeypatc
         assert runs == [([('ks0', None)], None)]
 
 
-@needs_library
 def test_use_gpu_bypasses_pruned_and_consolidation_only(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
 
@@ -436,7 +420,6 @@ def test_use_gpu_bypasses_pruned_and_consolidation_only(tmp_path: Path, monkeypa
     assert res.exit_code == 0, res.output
 
 
-@needs_library
 def test_use_gpu_mixed_registration_and_consolidation(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
 
@@ -463,7 +446,6 @@ def test_use_gpu_mixed_registration_and_consolidation(tmp_path: Path, monkeypatc
     assert all(gpu.closed for gpu in gpus)
 
 
-@needs_library
 def test_use_gpu_vrf_timing_error_closes_devices_and_skips_signing(
         tmp_path: Path, monkeypatch, gpu_test_inline) -> None:
     from ethstaker_deposit.cli import generate_keys, pq_registration as command
@@ -500,7 +482,6 @@ def _calldata(entry: dict) -> bytes:
     return bytes.fromhex(entry['calldata'][2:])
 
 
-@needs_library
 @pytest.mark.parametrize('thresholds, expected', [('32,none,8191', [32, 0, 8191]), ('100', [100, 100, 100]),
                                                   ('NONE', [0, 0, 0]), ('0 64 0', [0, 64, 0])])
 def test_sweep_thresholds_per_validator(tmp_path: Path, thresholds: str, expected: list[int]) -> None:
@@ -516,7 +497,6 @@ def test_sweep_thresholds_per_validator(tmp_path: Path, thresholds: str, expecte
         assert verify_pq_registration_entry(entry, _devnet_setting()) is True
 
 
-@needs_library
 def test_one_target_for_all_registers_the_target(tmp_path: Path) -> None:
     target = _pubkey(0)
     res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
@@ -535,7 +515,6 @@ def test_one_target_for_all_registers_the_target(tmp_path: Path) -> None:
     assert 'unused leaf' in res.output
 
 
-@needs_library
 def test_targets_list_mixes_self_none_and_external(tmp_path: Path) -> None:
     res = _invoke('--num_keys', '3', '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path),
                   '--consolidation_targets', f'{EXTERNAL_TARGET}, SELF, none')
@@ -547,7 +526,6 @@ def test_targets_list_mixes_self_none_and_external(tmp_path: Path) -> None:
     assert len(_keystore_pubkeys(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)) == 2
 
 
-@needs_library
 def test_consolidation_only_run_builds_nothing(tmp_path: Path) -> None:
     res = _invoke('--num_keys', '2', '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
     assert res.exit_code == 0, res.output
@@ -562,7 +540,6 @@ def _sources(count: int) -> list[str]:
     return ['0x' + (i + 1).to_bytes(2, 'big').hex() * 24 for i in range(count)]
 
 
-@needs_library
 @pytest.mark.parametrize('count, warned', [(254, False), (255, True)])
 def test_external_target_capacity(tmp_path: Path, count: int, warned: bool) -> None:
     res = _invoke('--bls_pubkeys', ','.join(_sources(count)), '--folder', str(tmp_path),
@@ -577,7 +554,6 @@ def test_external_target_capacity(tmp_path: Path, count: int, warned: bool) -> N
     assert ('up to 3.5 ETH stay on it and are swept to its withdrawal address' in res.output) is warned
 
 
-@needs_library
 def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
     # 257 validators of 32 ETH: the one that does not fit keeps its balance, swept with the dust over the limit
     res = _invoke('--bls_pubkeys', ','.join(_sources(256)), '--folder', str(tmp_path),
@@ -592,7 +568,6 @@ def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
     assert 'above the 8192 ETH it takes at the switchover' not in res.output
 
 
-@needs_library
 @pytest.mark.parametrize('args, error', [
     (['--num_keys', '3', '--sweep_thresholds', '32,64'], '--sweep_thresholds has 2 values'),
     (['--num_keys', '3', '--consolidation_targets', f'{EXTERNAL_TARGET},none'], '--consolidation_targets has 2'),
@@ -615,7 +590,6 @@ def test_threshold_and_target_errors(tmp_path: Path, args: list[str], error: str
 THIRD_BLS_PUBKEY = '0x' + 'c3' * 48
 
 
-@needs_library
 @pytest.mark.parametrize('args, error', [
     (['--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SAMPLE_BLS_PUBKEY}'],
      'Duplicate BLS public key at index 1: the same public key as index 0'),
@@ -640,7 +614,6 @@ def test_cli_duplicate_and_chained_target_errors(tmp_path: Path, args: list[str]
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
-@needs_library
 @pytest.mark.parametrize('num_keys, target_indices', [
     (3, (1, 2, None)),  # chained: pk0 -> pk1 -> pk2
     (2, (1, 0)),        # circular: pk0 <-> pk1
@@ -656,7 +629,6 @@ def test_cli_derived_chained_and_circular_targets_rejected(
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
-@needs_library
 def test_reuse_with_thresholds(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     regs = tmp_path / 'reuse'
@@ -683,7 +655,6 @@ BAD_EB = 'at $.data[0].eb: expected an integer from 17 to 2048'
 BAD_INDEX = 'at $.data[0].index: expected an integer from 0 to 2147483647'
 
 
-@needs_library
 @pytest.mark.parametrize('document, args, error', [
     ('{"role": "validator", "data": [', [], 'Cannot read the --from_json file'),
     ('{"role": "validator", "role": "builder", "data": []}', [], "duplicate key 'role'"),
@@ -751,7 +722,6 @@ def test_from_json_errors(tmp_path: Path, document, args: list[str], error: str)
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
-@needs_library
 def test_from_json_consolidations_match_options(tmp_path: Path) -> None:
     by_options, by_json = tmp_path / 'options', tmp_path / 'json'
     by_options.mkdir()
@@ -789,7 +759,6 @@ def _registration_jobs(monkeypatch, tmp_path: Path, *args: str) -> list[tuple[st
     return _stubbed_run(monkeypatch, tmp_path, *args)[0]
 
 
-@needs_library
 def test_consolidation_exact_total(tmp_path: Path, monkeypatch) -> None:
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 4096, 'eb': 2048},
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 2000})
@@ -799,7 +768,6 @@ def test_consolidation_exact_total(tmp_path: Path, monkeypatch) -> None:
     assert 'no effective balance (eb) given' not in output and 'WARNING' not in output
 
 
-@needs_library
 def test_consolidation_assumed_total(tmp_path: Path, monkeypatch) -> None:
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 64},
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY})
@@ -809,7 +777,6 @@ def test_consolidation_assumed_total(tmp_path: Path, monkeypatch) -> None:
     assert 'Consolidating into' not in output
 
 
-@needs_library
 def test_consolidation_full_target_warns(tmp_path: Path, monkeypatch) -> None:
     # Four 2048 ETH validators: 8192 ETH, and about 3.50 ETH of unswept rewards over the 8192 ETH a target takes
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 8192, 'eb': 2048},
@@ -824,7 +791,6 @@ def test_consolidation_full_target_warns(tmp_path: Path, monkeypatch) -> None:
     assert 'more than the 8192 ETH it takes' not in output
 
 
-@needs_library
 def test_consolidation_over_maximum_in_run(tmp_path: Path, monkeypatch) -> None:
     # Six 2048 ETH validators: 4096 ETH of effective balance does not fit, and is swept with its dust
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 8192, 'eb': 2048},
@@ -836,7 +802,6 @@ def test_consolidation_over_maximum_in_run(tmp_path: Path, monkeypatch) -> None:
     assert '4096 ETH of effective balance, and up to about 4101.2 ETH in all with unswept rewards' in output
 
 
-@needs_library
 def test_no_threshold_keeps_type_1_default(tmp_path: Path, monkeypatch) -> None:
     # Without --from_json every validator is taken as 0x01: a target without a threshold takes 32 ETH
     _, output = _stubbed_run(monkeypatch, tmp_path, '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}',
@@ -847,7 +812,6 @@ def test_no_threshold_keeps_type_1_default(tmp_path: Path, monkeypatch) -> None:
     assert '32 ETH of effective balance, and up to about 32.0 ETH in all with unswept rewards' in output
 
 
-@needs_library
 def test_no_threshold_keeps_type_2_default(tmp_path: Path, monkeypatch) -> None:
     # An eb above 32 ETH makes the target 0x02: without a threshold it takes 2048 ETH
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'eb': 2000},
@@ -860,7 +824,6 @@ def test_no_threshold_keeps_type_2_default(tmp_path: Path, monkeypatch) -> None:
     assert 'Consolidating into' not in output
 
 
-@needs_library
 def test_consolidation_over_threshold_warns(tmp_path: Path, monkeypatch) -> None:
     # A threshold below the total is no error: the target takes up to its threshold, and the rest is swept
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 2048, 'eb': 2048},
@@ -871,7 +834,6 @@ def test_consolidation_over_threshold_warns(tmp_path: Path, monkeypatch) -> None
     assert '17 ETH of effective balance, and up to about 19.1 ETH in all with unswept rewards' in output
 
 
-@needs_library
 def test_threshold_below_target_eb_fills_to_eb(tmp_path: Path, monkeypatch) -> None:
     # The fork raises a threshold of 64 to the target's own 2000 ETH: only the source's 100 ETH does not fit
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY, 'index': 0, 'sweep_threshold': 64, 'eb': 2000},
@@ -881,7 +843,6 @@ def test_threshold_below_target_eb_fills_to_eb(tmp_path: Path, monkeypatch) -> N
     assert '100 ETH of effective balance, and up to about 102.5 ETH in all with unswept rewards' in output
 
 
-@needs_library
 def test_consolidation_below_maximum_warns(tmp_path: Path, monkeypatch) -> None:
     # 248 0x02 validators of 33 ETH: 8184 ETH, under the limit with rewards alone, but each is never swept and can hold
     # 1.25 ETH more, 8494 ETH
@@ -894,7 +855,6 @@ def test_consolidation_below_maximum_warns(tmp_path: Path, monkeypatch) -> None:
     assert 'up to 310.0 ETH stay on it and are swept to its withdrawal address' in output
 
 
-@needs_library
 @pytest.mark.parametrize('first, reordered', [(True, False), (False, True)])
 def test_consolidation_reorder_notice(tmp_path: Path, monkeypatch, first: bool, reordered: bool) -> None:
     target = {'pubkey': SAMPLE_BLS_PUBKEY, 'sweep_threshold': 64}
@@ -904,7 +864,6 @@ def test_consolidation_reorder_notice(tmp_path: Path, monkeypatch, first: bool, 
     assert ('not in the order of your input' in output) is reordered
 
 
-@needs_library
 def test_from_json_positional_indices_skip_consolidations(tmp_path: Path, monkeypatch) -> None:
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY},
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET},
@@ -919,7 +878,6 @@ def test_from_json_positional_indices_skip_consolidations(tmp_path: Path, monkey
                               '--sweep_thresholds', '0,0,8191') == expected
 
 
-@needs_library
 def test_from_json_explicit_indices_in_any_order(tmp_path: Path, monkeypatch) -> None:
     document = _validators({'pubkey': THIRD_BLS_PUBKEY, 'index': 7, 'sweep_threshold': 8191},
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET},
@@ -928,7 +886,6 @@ def test_from_json_explicit_indices_in_any_order(tmp_path: Path, monkeypatch) ->
         ('m/5326/3600/31337/0/7', THIRD_BLS_PUBKEY, 8191), ('m/5326/3600/31337/0/5', SAMPLE_BLS_PUBKEY, 0)]
 
 
-@needs_library
 @pytest.mark.parametrize('data, path', [
     ([{'pubkey': SAMPLE_BLS_PUBKEY, 'index': 3}], 'm/5326/3600/31337/1/3'),
     ([{'pubkey': SAMPLE_BLS_PUBKEY}], 'm/5326/3600/31337/1/0'),
@@ -939,7 +896,6 @@ def test_from_json_builder(tmp_path: Path, monkeypatch, data: list[dict], path: 
         (path, SAMPLE_BLS_PUBKEY, 0)]
 
 
-@needs_library
 def test_from_json_signs_registrations_and_consolidations(tmp_path: Path) -> None:
     document = _validators({'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': _pubkey(3)},
                            {'pubkey': _pubkey(3), 'index': 3, 'sweep_threshold': 8191})
@@ -971,7 +927,6 @@ def _invoke_interactive(*args: str, answer: str):
     ], input=answer)
 
 
-@needs_library
 @pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
 def test_symlinked_registrations_folder_warns_before_building(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
@@ -991,7 +946,6 @@ def test_symlinked_registrations_folder_warns_before_building(tmp_path: Path, mo
     assert not (keys / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).exists()
 
 
-@needs_library
 @pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
 def test_symlinked_keystores_folder_warns(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
@@ -1032,7 +986,6 @@ def _invoke_prompted(tmp_path: Path, monkeypatch, args: list[str], inputs: list[
     ], input='\n'.join([PASSWORD, *inputs]) + '\n')
 
 
-@needs_library
 @pytest.mark.parametrize('pubkeys', [
     ['--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--sweep_thresholds', 'none', '--consolidation_targets', 'none'],
     None,  # --from_json
@@ -1056,7 +1009,6 @@ def test_new_mnemonic_seeds_the_pq_keys(tmp_path: Path, monkeypatch, pubkeys: li
                               ['m/5326/3600/31337/0/0'])
 
 
-@needs_library
 @pytest.mark.parametrize('pubkeys', [False, True])
 def test_mnemonic_source_asked_only_when_pubkeys_given(tmp_path: Path, monkeypatch, pubkeys: bool) -> None:
     args = ['--sweep_thresholds', 'none', '--consolidation_targets', 'none']
@@ -1072,7 +1024,6 @@ def test_mnemonic_source_asked_only_when_pubkeys_given(tmp_path: Path, monkeypat
                               ['m/5326/3600/31337/0/0'])
 
 
-@needs_library
 def test_existing_mnemonic_is_typed_twice(tmp_path: Path, monkeypatch) -> None:
     abbreviated = ' '.join(word[:4] for word in MNEMONIC_24.split())
     # A typo, then another valid mnemonic the second time, then the right one twice, abbreviated once
@@ -1087,7 +1038,6 @@ def test_existing_mnemonic_is_typed_twice(tmp_path: Path, monkeypatch) -> None:
                               ['m/5326/3600/31337/0/0'])
 
 
-@needs_library
 @pytest.mark.parametrize('args, error', [
     (['--sweep_thresholds', '64,64,64', '--consolidation_targets', 'none'], '--sweep_thresholds has 3 values'),
     (['--sweep_thresholds', '64,64', '--consolidation_targets', f'none,{SAMPLE_BLS_PUBKEY}'],
@@ -1107,7 +1057,6 @@ def test_input_errors_come_before_the_mnemonic(tmp_path: Path, monkeypatch, args
     assert not list(tmp_path.iterdir())
 
 
-@needs_library
 def test_consolidations_only_need_no_mnemonic_or_password(tmp_path: Path) -> None:
     res = CliRunner().invoke(cli, [
         '--language', 'english', '--non_interactive', 'pq-registration',
@@ -1121,7 +1070,6 @@ def test_consolidations_only_need_no_mnemonic_or_password(tmp_path: Path) -> Non
     assert not (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).exists()
 
 
-@needs_library
 def test_reuse_asks_for_the_existing_mnemonic(tmp_path: Path, monkeypatch) -> None:
     keystores, _ = _build_validators(tmp_path)
     res = _invoke_prompted(tmp_path, monkeypatch, [
@@ -1134,7 +1082,6 @@ def test_reuse_asks_for_the_existing_mnemonic(tmp_path: Path, monkeypatch) -> No
     assert 'Repeat your mnemonic' not in res.output
 
 
-@needs_library
 def test_consolidations_only_ask_nothing(tmp_path: Path) -> None:
     res = CliRunner().invoke(cli, [
         '--language', 'english', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON, '--role', 'validator',
@@ -1147,7 +1094,6 @@ def test_consolidations_only_ask_nothing(tmp_path: Path) -> None:
     assert entry['target_pubkey'] == SAMPLE_BLS_PUBKEY
 
 
-@needs_library
 def test_registration_needs_a_password_in_non_interactive_mode(tmp_path: Path) -> None:
     res = CliRunner().invoke(cli, [
         '--language', 'english', '--non_interactive', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON,
@@ -1159,7 +1105,6 @@ def test_registration_needs_a_password_in_non_interactive_mode(tmp_path: Path) -
     assert not list(tmp_path.iterdir())
 
 
-@needs_library
 def test_password_is_asked_before_the_mnemonic(tmp_path: Path, monkeypatch) -> None:
     res = CliRunner().invoke(cli, [
         '--language', 'english', 'pq-registration', '--devnet_chain_setting', DEVNET_JSON, '--role', 'validator',
@@ -1175,7 +1120,6 @@ def test_password_is_asked_before_the_mnemonic(tmp_path: Path, monkeypatch) -> N
                               ['m/5326/3600/31337/0/0'])
 
 
-@needs_library
 @pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
 def test_folder_warning_comes_before_a_new_mnemonic(tmp_path: Path, monkeypatch) -> None:
     target = tmp_path / 'target'

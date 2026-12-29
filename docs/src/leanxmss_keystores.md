@@ -10,7 +10,7 @@ leanXMSS keystores are encrypted with the same password as the BLS keystores, an
 
 The commands skip leanXMSS keystores, with a message saying why, when:
 
-- the leanXMSS library, eth-xmss-vrf, has no build for the platform. It runs on Linux (`x86_64`, `aarch64`), macOS (`arm64`, `x86_64`) and Windows (`amd64`), not on Windows `arm64`.
+- the leanXMSS library, eth-xmss-vrf, has no build for the platform. It runs on Linux (`x86_64`, `aarch64`), macOS (`arm64`, `x86_64`) and Windows (`amd64`, `arm64`).
 - the network has no chain ID between `1` and `2^31 - 1`, which ERC-8517 needs for its seed path. Mainnet, sepolia, hoodi, gnosis and chiado have one built in. Ephemery has none. A `--devnet_chain_setting` gives one with its `chain_id` key.
 - a key index is `2^31` or above.
 

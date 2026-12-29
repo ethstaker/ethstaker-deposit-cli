@@ -17,7 +17,7 @@ The command does not connect to a node or broadcast transactions. Submit the gen
 
 The calldata follows the `hegota-devnet-2` version of [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483). The contracts of `hegota-devnet-1` reject its registrations, and registrations made by an earlier build of this tool are rejected on `hegota-devnet-2`: make new ones, with new keys if the old ones are already imported into a validator client or signer.
 
-Requires `eth-xmss-vrf`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS (`arm64`, `x86_64`), and Windows (`amd64`).
+Requires `eth-xmss-vrf`, which ships wheels for Linux (`x86_64`, `aarch64`), macOS (`arm64`, `x86_64`), and Windows (`amd64`, `arm64`).
 
 ## Options
 

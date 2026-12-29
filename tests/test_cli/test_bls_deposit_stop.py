@@ -6,7 +6,6 @@ from click.testing import CliRunner
 
 from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.exceptions import ValidationError
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
 from ethstaker_deposit.key_handling.keystore import Pbkdf2Keystore
 from ethstaker_deposit.settings import ALL_CHAINS, HOODI, MAINNET
 from ethstaker_deposit.utils import bls_deposit_stop
@@ -16,8 +15,6 @@ PASSWORD = 'MyPasswordIs'
 ADDRESS = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
 MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
 LATE = '--unsafe-create-bls-deposit-late'
-
-needs_leanxmss = pytest.mark.skipif(not leanxmss_available(), reason='the leanXMSS library is not available')
 
 
 @pytest.fixture
@@ -62,7 +59,6 @@ def test_stop_date(monkeypatch, today: date, create_late: bool, stopped: bool) -
     assert not bls_deposit_stop.bls_deposits_stopped(ALL_CHAINS[HOODI], create_late)
 
 
-@needs_leanxmss
 @pytest.mark.parametrize('command', ['new-mnemonic', 'builder'])
 def test_new_mnemonic_only_gets_leanxmss_keystores(tmp_path, monkeypatch, hoodi_stopped, command: str) -> None:
     _mock_mnemonic(monkeypatch)
@@ -78,7 +74,6 @@ def test_new_mnemonic_only_gets_leanxmss_keystores(tmp_path, monkeypatch, hoodi_
     assert LATE not in result.output
 
 
-@needs_leanxmss
 @pytest.mark.parametrize('command, args', [
     ('existing-mnemonic', []),
     ('existing-mnemonic', ['--withdrawal_address', ADDRESS, '--compounding', '--amount', '40']),
@@ -93,7 +88,6 @@ def test_existing_mnemonic_gets_keystores_only(tmp_path, hoodi_stopped, command:
     assert 'deposit data are already written' not in result.output
 
 
-@needs_leanxmss
 @pytest.mark.parametrize('command', ['existing-mnemonic', 'builder'])
 @pytest.mark.parametrize('late', [True, False])
 def test_deposit_is_created_late_or_before_the_stop_date(tmp_path, monkeypatch, command: str, late: bool) -> None:
@@ -106,7 +100,6 @@ def test_deposit_is_created_late_or_before_the_stop_date(tmp_path, monkeypatch, 
     assert ('WARNING: You are creating a BLS deposit for hoodi after 2027-01-01' in result.output) == late
 
 
-@needs_leanxmss
 def test_new_mnemonic_creates_a_deposit_late(tmp_path, monkeypatch, hoodi_stopped) -> None:
     _mock_mnemonic(monkeypatch)
     result = _invoke('new-mnemonic', tmp_path, '--mnemonic_language', 'english', LATE,

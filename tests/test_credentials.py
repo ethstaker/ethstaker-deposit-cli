@@ -10,7 +10,6 @@ from py_ecc.bls import G2ProofOfPossession as bls
 
 from ethstaker_deposit import credentials as credentials_module
 from ethstaker_deposit.credentials import Credential, CredentialList, WithdrawalType, _keystore_verifier
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
 from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
 from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
@@ -153,8 +152,6 @@ def test_verify_keystore_passwords_and_get_key(tmp_path, use_pbkdf2: bool) -> No
 @pytest.mark.parametrize('pq', [False, True])
 @pytest.mark.parametrize('use_pbkdf2', [False, True])
 def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool, pq: bool) -> None:
-    if pq and not leanxmss_available():
-        pytest.skip('eth-xmss-vrf is not available on this platform')
     credentials = CredentialList([
         Credential(
             mnemonic=MNEMONIC,
