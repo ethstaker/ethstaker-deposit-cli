@@ -605,3 +605,31 @@ def test_partial_deposit_rejects_substituted_deposit(monkeypatch) -> None:
     assert 'Success' not in result.output
 
     clean_partial_deposit_folder(my_folder_path)
+
+
+@pytest.mark.parametrize('command', ['partial-deposit', 'existing-mnemonic'])
+def test_amount_before_chain(tmp_path, command: str) -> None:
+    mnemonic = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+    credential = Credential(mnemonic=mnemonic, mnemonic_password='', index=0, amount=0,
+                            chain_setting=get_chain_setting('gnosis'), hex_withdrawal_address=None)
+    if command == 'partial-deposit':
+        options = ['--keystore', credential.save_signing_keystore('MyPasswordIs', str(tmp_path), 1),
+                   '--output_folder', str(tmp_path)]
+    else:
+        options = ['--mnemonic', mnemonic, '--validator_start_index', '0', '--num_validators', '1',
+                   '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path)]
+
+    def run(amount: str):
+        return CliRunner().invoke(cli, [
+            '--language', 'english', '--non_interactive', command, '--amount', amount, '--chain', 'gnosis',
+            '--keystore_password', 'MyPasswordIs', '--withdrawal_address', '0x' + '34' * 20, *options])
+
+    result = run('100')
+    assert isinstance(result.exception, ValidationError)
+    assert 'The max deposit amount is' in str(result.exception)
+    assert not list(tmp_path.rglob('bls_deposit_data-*.json'))
+
+    result = run('0.5')
+    assert result.exit_code == 0, result.exception
+    deposit_file, = tmp_path.rglob('bls_deposit_data-*.json')
+    assert json.loads(deposit_file.read_text())[0]['amount'] == 16 * ETH2GWEI
