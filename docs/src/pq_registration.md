@@ -26,7 +26,7 @@ Requires `eth-xmss-vrf`, which ships wheels for Linux (`x86_64`, `aarch64`), mac
 - `--chain` / `--devnet_chain_setting`: target network (`--devnet_chain_setting` overrides `--chain`). A `--devnet_chain_setting` must include `chain_id`, the EIP-155 chain ID, between `1` and `2^31 - 1` for ERC-8517 derivation, and `genesis_validator_root` for the signing protection files. `ephemery` has no built-in chain ID and is not supported.
 - `--mnemonic` / `--mnemonic_language` / `--mnemonic_password`: BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching `m/12381/3600/<index>/0/0` BLS pubkeys are too, unless `--bls_pubkeys` or `--from_json` is given. In that case any valid mnemonic can be used, including a [new one](#using-a-new-mnemonic). Best left out, so that the command asks for the mnemonic and it stays out of your shell history. In build mode it is asked for twice, as a typing error can go unnoticed otherwise.
 - `--bls_pubkeys`: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from `--mnemonic` (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey, and a pubkey given twice is refused.
-- `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived.
+- `--start_index` / `--num_keys`: starting account index (default `0`) and number of keys (default `1`, ignored when `--bls_pubkeys` is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived. With `--bls_pubkeys` or `--from_json`, see [Later runs](#later-runs).
 - `--sweep_thresholds` (validators only): custom sweep threshold of each validator in whole ETH, from `32` to `8192`, comma- or space-separated in validator order. `0` or `none` (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. At the switchover, a threshold below the validator's effective balance is raised to that balance.
 - `--consolidation_targets` (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. `none`, `self` (any case) or the validator's own public key means the validator registers its PQ key. A target that itself consolidates into another validator in this run is refused, as it never registers and the consolidation would be ignored. A single value applies to every validator: with `--num_keys 10 --consolidation_targets <pubkey of index 0>`, index `0` registers and indices `1` to `9` consolidate into it; give index `0` a sweep threshold of at least `320` to hold them, see [Consolidation capacity](#consolidation-capacity).
 - `--devnet_leanxmss_leaves`: devnet-only option (requires `--devnet_chain_setting`, rejected on built-in chains) that builds pruned XMSS and VRF trees over leaves `0` to `N - 1`, with `N` a power of two, in seconds instead of hours.
@@ -48,6 +48,16 @@ The PQ keys do not have to come from the mnemonic of your BLS keys. To have the 
 The command then asks whether to use an existing mnemonic or generate a new one: answer `new`, write the new mnemonic down, and type it back when asked. It is a second mnemonic to keep safe: it derives the PQ keys only, not your BLS keys.
 
 Without the BLS public keys, the command derives them from the mnemonic, so it asks for the existing one. It offers no new mnemonic with `--non_interactive`, nor in reuse mode, whose keystores already have one.
+
+## Later runs
+
+With `--bls_pubkeys` or `--from_json`, a later run for other validators or builders must continue at the next unused account index. The same mnemonic and index always give the same PQ key, and the consensus layer ignores a registration of a PQ key that another validator or builder has registered, although its transaction succeeds. After a run with three BLS public keys from index `0`, continue at `3`:
+
+```sh
+./deposit.sh pq-registration --chain hoodi --start_index 3 --bls_pubkeys 0x<pubkey 4>
+```
+
+In build mode, the command refuses an account index whose keystore is already in `validator_keys/` (or `builder_keys/`) of `--folder`. It cannot see keystores in other folders or on other computers, so note which indices you have used. For another mnemonic, use another `--folder`.
 
 ## Batch file (`--from_json`)
 

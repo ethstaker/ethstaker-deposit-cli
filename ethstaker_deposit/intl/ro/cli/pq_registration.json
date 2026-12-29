@@ -31,7 +31,7 @@
       "help": "Listă separată prin virgule sau spații de chei publice BLS de 48 de octeți la care să fie asociate înregistrările PQ."
     },
     "arg_start_index": {
-      "help": "Indexul inițial de cont ERC-8517 (și indexul corespunzător de validator/builder ERC-2334 când se reutilizează un mnemonic comun).",
+      "help": "Indexul inițial de cont ERC-8517 (și indexul corespunzător de validator/builder ERC-2334 când se reutilizează un mnemonic comun). Cu --bls_pubkeys sau --from_json, o rulare ulterioară pentru alți validatori sau builderi trebuie să continue de la următorul index nefolosit: același mnemonic și același index dau mereu aceeași cheie PQ.",
       "prompt": "Introdu indexul inițial de cont"
     },
     "arg_num_keys": {
@@ -82,6 +82,7 @@
     "msg_leaf_used_warning": "IMPORTANT: fiecare înregistrare este semnată cu o frunză nefolosită a cheii sale leanXMSS.\nAcea frunză este acum folosită. Nu lăsa niciodată un client de validator sau alt\nsemnatar să semneze din nou cu o frunză folosită a acestor chei: a semna de\ndouă ori cu aceeași frunză le permite altora să\nfalsifice semnături cu acea frunză, pe mesaje pe care nu le-ai semnat niciodată.\n\nFrunzele folosite sunt înregistrate în fișierul de protecție a semnării EIP-8559 al fiecărei chei:\n{files}\nImportă acest fișier, așa cum este acum, în clientul de validator sau semnatarul\ntău împreună cu cheia sa: o copie anterioară nu conține aceste frunze. După ce\ncheile sunt importate, nu mai semna niciodată cu acest instrument pentru ele.\nNimic altceva nu protejează aceste chei de semnarea de două ori cu aceeași frunză.",
     "err_pq_keystore_missing": "Nu s-a găsit niciun keystore leanXMSS: {path}",
     "err_pq_keystore_ambiguous": "S-a găsit mai mult de un keystore leanXMSS, păstrează doar unul: {path}",
+    "err_pq_keystore_exists": "Există deja un keystore leanXMSS pentru indexul de cont {index}: {path}\nAcelași mnemonic și același index dau mereu aceeași cheie PQ, iar stratul de consens ignoră înregistrarea unei chei PQ pe care a înregistrat-o alt validator sau builder.\n- Pentru alt validator sau builder, folosește un index încă nefolosit, cu --start_index sau în fișierul --from_json.\n- Pentru a semna din nou cu această cheie, folosește --pq_keystores_folder, dar numai dacă cheia nu este încă importată într-un client de validator sau semnatar.\n- Pentru alt mnemonic, folosește alt --folder.",
     "err_verify_keystores": "Verificarea keystore-urilor leanXMSS a eșuat: --keystore_password greșită, nu provin din acest mnemonic, sau un cache de arbore nu se potrivește.",
     "msg_consolidation_reordered": "\nFișierul de ieșire listează toate înregistrările înaintea consolidărilor, deci nu urmează ordinea datelor tale: o consolidare este ignorată dacă ținta nu este încă înregistrată, iar validatorul ei sursă iese atunci în schimb.",
     "msg_consolidation_order": "\nTrimite înregistrările înaintea consolidărilor și așteaptă să fie incluse: o consolidare este ignorată dacă ținta nu este activă și deja înregistrată când este procesată, iar validatorul ei sursă iese atunci în schimb.",

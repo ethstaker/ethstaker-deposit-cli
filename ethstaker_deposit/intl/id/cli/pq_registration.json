@@ -31,7 +31,7 @@
       "help": "Daftar kunci publik BLS 48-byte yang dipisahkan koma atau spasi untuk mengikat registrasi PQ."
     },
     "arg_start_index": {
-      "help": "Indeks akun awal ERC-8517 (dan indeks validator/builder ERC-2334 yang sesuai saat menggunakan kembali mnemonik bersama).",
+      "help": "Indeks akun awal ERC-8517 (dan indeks validator/builder ERC-2334 yang sesuai saat menggunakan kembali mnemonik bersama). Dengan --bls_pubkeys atau --from_json, proses berikutnya untuk validator atau builder lain harus dilanjutkan pada indeks berikutnya yang belum dipakai: mnemonik dan indeks yang sama selalu menghasilkan kunci PQ yang sama.",
       "prompt": "Masukkan indeks akun awal"
     },
     "arg_num_keys": {
@@ -82,6 +82,7 @@
     "msg_leaf_used_warning": "PENTING: setiap registrasi ditandatangani dengan daun yang belum terpakai dari kunci leanXMSS-nya.\nDaun itu kini sudah terpakai. Jangan pernah biarkan klien validator atau penanda\ntangan lain menandatangani lagi dengan daun terpakai dari kunci ini:\nmenandatangani dua kali dengan satu daun\nmemungkinkan pihak lain memalsukan tanda tangan dengan daun itu, untuk pesan\nyang tidak pernah Anda tandatangani.\n\nDaun yang terpakai tercatat dalam file perlindungan penandatanganan EIP-8559 setiap kunci:\n{files}\nImpor file ini, apa adanya sekarang, ke klien validator atau penanda tangan Anda\nbersama dengan kuncinya: salinan yang lebih lama tidak memiliki daun-daun ini.\nSetelah kunci diimpor, jangan pernah menandatangani lagi dengan alat ini untuk\nkunci tersebut. Tidak ada hal lain yang melindungi kunci ini dari penandatanganan\ndua kali dengan daun yang sama.",
     "err_pq_keystore_missing": "Keystore leanXMSS tidak ditemukan: {path}",
     "err_pq_keystore_ambiguous": "Ditemukan lebih dari satu keystore leanXMSS, simpan hanya satu: {path}",
+    "err_pq_keystore_exists": "Sudah ada keystore leanXMSS untuk indeks akun {index}: {path}\nMnemonik dan indeks yang sama selalu menghasilkan kunci PQ yang sama, dan lapisan konsensus mengabaikan pendaftaran kunci PQ yang sudah didaftarkan validator atau builder lain.\n- Untuk validator atau builder lain, gunakan indeks yang belum dipakai, dengan --start_index atau di berkas --from_json.\n- Untuk menandatangani lagi dengan kunci ini, gunakan --pq_keystores_folder, tetapi hanya jika kunci belum diimpor ke klien validator atau penanda tangan.\n- Untuk mnemonik lain, gunakan --folder lain.",
     "err_verify_keystores": "Gagal memverifikasi keystore leanXMSS: --keystore_password salah, keystore bukan dari mnemonik ini, atau cache pohon tidak cocok.",
     "msg_consolidation_reordered": "\nFile keluaran mencantumkan semua registrasi sebelum konsolidasi, sehingga tidak mengikuti urutan masukan Anda: konsolidasi diabaikan jika targetnya belum terdaftar, dan validator sumbernya lalu dikeluarkan sebagai gantinya.",
     "msg_consolidation_order": "\nKirim registrasi sebelum konsolidasi, dan tunggu hingga disertakan: konsolidasi diabaikan kecuali targetnya aktif dan sudah terdaftar saat diproses, dan validator sumbernya lalu dikeluarkan sebagai gantinya.",

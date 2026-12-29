@@ -395,6 +395,18 @@ def _find_pq_keystores(folder: str, credentials: CredentialList) -> list[str]:
     return filefolders
 
 
+def _refuse_existing_accounts(folder: str, chain_id: int | None, role: str, indices: list[int]) -> None:
+    '''
+    Raises if `folder` holds a leanXMSS keystore of one of these accounts. With BLS pubkeys given, a second run that
+    starts at the same index would bind the same PQ key to another BLS pubkey, which the consensus layer ignores.
+    '''
+    for index in indices:
+        pattern = f'keystore-m_5326_3600_{chain_id}_{1 if role == "builder" else 0}_{index}-*.json'
+        for name in glob.glob(pattern, root_dir=folder):
+            raise ValidationError(load_text(['err_pq_keystore_exists'], func=FUNC_NAME).format(
+                path=os.path.join(folder, name), index=index))
+
+
 @click.command(
     name='pq-registration',
     help=load_text(['arg_pq_registration', 'help'], func=FUNC_NAME),
@@ -666,6 +678,9 @@ def pq_registration(
     def credentials_for(indices: list[int], registering: bool) -> list[Credential]:
         if not indices:  # a run of consolidations only needs no mnemonic
             return []
+        # Before the questions, so that nobody writes down a new mnemonic for nothing
+        if keystore_folder is not None and (bls_pubkeys is not None or from_json is not None):
+            _refuse_existing_accounts(keystore_folder, chain_setting.CHAIN_ID, role, indices)
         if registering:  # asked before the mnemonic, as it always was
             resolve_keystore_password()
         resolved_mnemonic, resolved_password = resolve_mnemonic()

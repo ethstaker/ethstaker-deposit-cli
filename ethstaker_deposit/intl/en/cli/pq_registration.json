@@ -31,7 +31,7 @@
       "help": "Comma- or space-separated 48-byte BLS public keys to bind to, for keys not derived from --mnemonic (other mnemonic, DVT, imported keystores). One registration per pubkey; --num_keys is ignored."
     },
     "arg_start_index": {
-      "help": "First account index: used for the ERC-8517 PQ seeds and, when BLS pubkeys are derived, for the ERC-2334 BLS keys.",
+      "help": "First account index: used for the ERC-8517 PQ seeds and, when BLS pubkeys are derived, for the ERC-2334 BLS keys. With --bls_pubkeys or --from_json, a later run for other validators or builders must continue at the next unused index: the same mnemonic and index always give the same PQ key.",
       "prompt": "Enter the starting account index"
     },
     "arg_num_keys": {
@@ -82,6 +82,7 @@
     "msg_leaf_used_warning": "IMPORTANT: each registration is signed with an unused leaf of its leanXMSS key.\nThat leaf is now used. Never let a validator client or other signer sign\nwith a used leaf of these keys again: signing twice at one leaf\nlets others forge signatures at that leaf, on messages you never signed.\n\nThe used leaves are recorded in the EIP-8559 signing protection file of each key:\n{files}\nImport this file, as it is now, into your validator client or signer together\nwith its key: an earlier copy lacks these leaves. Once the keys are imported,\nnever sign with this tool for them again. Nothing else protects these keys\nfrom signing twice at one leaf.",
     "err_pq_keystore_missing": "No leanXMSS keystore found: {path}",
     "err_pq_keystore_ambiguous": "More than one leanXMSS keystore found, keep only one: {path}",
+    "err_pq_keystore_exists": "There is already a leanXMSS keystore for account index {index}: {path}\nThe same mnemonic and index always give the same PQ key, and the consensus layer ignores a registration of a PQ key that another validator or builder has registered.\n- For another validator or builder, use an index not used yet, with --start_index or in the --from_json file.\n- To sign again with this key, use --pq_keystores_folder, but only if the key is not yet imported into a validator client or signer.\n- For another mnemonic, use another --folder.",
     "err_verify_keystores": "Failed to verify the leanXMSS keystores: wrong --keystore_password, or they are not this mnemonic's, or a tree cache does not match.",
     "msg_consolidation_reordered": "\nThe output file lists all registrations before the consolidations, so it is not in the order of your input: a consolidation is ignored if its target has not registered yet, and its source validator is then exited instead.",
     "msg_consolidation_order": "\nSubmit the registrations before the consolidations, and wait until they are included: a consolidation is ignored unless its target is active and already registered when it is processed, and its source validator is then exited instead.",

@@ -31,7 +31,7 @@
       "help": "Lista separada por vírgulas ou espaços de chaves públicas BLS de 48 bytes às quais vincular o(s) registro(s) PQ."
     },
     "arg_start_index": {
-      "help": "Índice inicial de conta ERC-8517 (e índice correspondente de validador/builder ERC-2334 ao reutilizar um mnemônico compartilhado).",
+      "help": "Índice inicial de conta ERC-8517 (e índice correspondente de validador/builder ERC-2334 ao reutilizar um mnemônico compartilhado). Com --bls_pubkeys ou --from_json, uma execução posterior para outros validadores ou builders deve continuar no próximo índice não usado: o mesmo mnemônico e o mesmo índice sempre geram a mesma chave PQ.",
       "prompt": "Digite o índice inicial da conta"
     },
     "arg_num_keys": {
@@ -82,6 +82,7 @@
     "msg_leaf_used_warning": "IMPORTANTE: cada registro é assinado com uma folha não usada da sua chave leanXMSS.\nEssa folha agora está usada. Nunca deixe um cliente validador ou outro\nassinante assinar de novo com uma folha usada dessas chaves: assinar duas\nvezes com uma mesma folha permite que outros\nfalsifiquem assinaturas com essa folha, em mensagens que você nunca assinou.\n\nAs folhas usadas estão registradas no arquivo de proteção de assinatura EIP-8559 de cada chave:\n{files}\nImporte este arquivo, como está agora, no seu cliente validador ou assinante\njunto com a sua chave: uma cópia anterior não tem essas folhas. Depois que as\nchaves forem importadas, nunca mais assine com esta ferramenta para elas. Nada\nmais protege essas chaves de assinar duas vezes com a mesma folha.",
     "err_pq_keystore_missing": "Nenhum keystore leanXMSS encontrado: {path}",
     "err_pq_keystore_ambiguous": "Mais de um keystore leanXMSS encontrado, mantenha apenas um: {path}",
+    "err_pq_keystore_exists": "Já existe um keystore leanXMSS para o índice de conta {index}: {path}\nO mesmo mnemônico e o mesmo índice sempre geram a mesma chave PQ, e a camada de consenso ignora o registro de uma chave PQ que outro validador ou builder registrou.\n- Para outro validador ou builder, use um índice ainda não usado, com --start_index ou no arquivo --from_json.\n- Para assinar novamente com esta chave, use --pq_keystores_folder, mas somente se a chave ainda não foi importada em um cliente validador ou assinador.\n- Para outro mnemônico, use outro --folder.",
     "err_verify_keystores": "Falha ao verificar os keystores leanXMSS: --keystore_password incorreta, eles não são deste mnemônico, ou um cache de árvore não confere.",
     "msg_consolidation_reordered": "\nO arquivo de saída lista todos os registros antes das consolidações, então não segue a ordem da sua entrada: uma consolidação é ignorada se o alvo ainda não estiver registrado, e o validador de origem sai em vez disso.",
     "msg_consolidation_order": "\nEnvie os registros antes das consolidações e espere que sejam incluídos: uma consolidação é ignorada se o alvo não estiver ativo e já registrado quando ela for processada, e o validador de origem sai em vez disso.",

@@ -241,6 +241,39 @@ def test_devnet_without_genesis_validators_root_is_refused(tmp_path: Path) -> No
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize('role, folder', [
+    ('validator', DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), ('builder', DEFAULT_BUILDER_KEYS_FOLDER_NAME)])
+def test_later_run_must_use_another_account(tmp_path: Path, role: str, folder: str) -> None:
+    def run(pubkey: str, *args: str):
+        return _invoke('--role', role, '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path), *args,
+                       *(['--bls_pubkeys', pubkey] if '--from_json' not in args else []))
+
+    assert run(SAMPLE_BLS_PUBKEY).exit_code == 0
+    before = sorted(tmp_path.rglob('*'))
+    document = {'role': role, 'chain_id': 31337, 'data': [{'pubkey': SECOND_BLS_PUBKEY, 'index': 0}]}
+    json_file = tmp_path.parent / f'{tmp_path.name}.json'
+    json_file.write_text(json.dumps(document))
+    for res in (run(SECOND_BLS_PUBKEY), run('', '--from_json', str(json_file))):
+        assert res.exit_code == 1
+        assert 'already a leanXMSS keystore for account index 0' in str(res.exception)
+    assert sorted(tmp_path.rglob('*')) == before
+
+    assert run(SECOND_BLS_PUBKEY, '--start_index', '1').exit_code == 0
+    pubkeys = {json.loads(f.read_text())['pubkey'] for f in (tmp_path / folder).glob('keystore-*.json')}
+    assert len(pubkeys) == 2
+
+
+def test_existing_account_is_refused_before_a_new_mnemonic(tmp_path: Path, monkeypatch) -> None:
+    keystores = tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
+    keystores.mkdir()
+    (keystores / 'keystore-m_5326_3600_31337_0_0-1.json').touch()
+    res = _invoke_prompted(tmp_path, monkeypatch, ['--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--sweep_thresholds', 'none',
+                                                   '--consolidation_targets', 'none'], [])
+    assert res.exit_code == 1
+    assert 'already a leanXMSS keystore for account index 0' in str(res.exception)
+    assert 'generate a new one' not in res.output
+
+
 def test_reuse_ambiguous_keystore(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     first = sorted(keystores.glob('keystore-*.json'))[0]
