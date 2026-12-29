@@ -4,6 +4,7 @@ import os
 from click.testing import CliRunner
 
 from eth_utils import decode_hex
+import pytest
 
 from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.utils.constants import (
@@ -498,6 +499,28 @@ def test_existing_mnemonic_custom_testnet() -> None:
             assert get_permissions(validator_keys_folder_path, file_name) == expected_permissions(file_name)
     # Clean up
     clean_key_folder(my_folder_path)
+
+
+@pytest.mark.parametrize('command, options, folder', [
+    ('existing-mnemonic', ['--num_validators', '1', '--keystore_password', 'MyPasswordIs', '--regular_withdrawal'],
+     'validator_keys'),
+    ('generate-bls-to-execution-change', [
+        '--validator_indices', '1', '--bls_withdrawal_credentials_list',
+        '00eca1f12f398e3ceef109f5f76d8e99f9105e800a90390f1a18895919fd4b3b'], 'bls_to_execution_changes'),
+])
+def test_devnet_activation_amount_can_be_a_float(tmp_path, command: str, options: list[str], folder: str) -> None:
+    devnet = {
+        'network_name': 'devnet', 'genesis_fork_version': '01017000', 'exit_fork_version': '04017000',
+        'genesis_validator_root': '21' * 32, 'min_activation_amount': 32.0}
+    output = ['--bls_to_execution_changes_folder' if command.startswith('generate') else '--folder', str(tmp_path)]
+    result = CliRunner().invoke(cli, [
+        '--language', 'english', '--non_interactive', command, '--mnemonic', 'abandon ' * 11 + 'about',
+        '--validator_start_index', '0', '--devnet_chain_setting', json.dumps(devnet),
+        '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa', *options, *output])
+    assert result.exit_code == 0, result.output
+    assert list((tmp_path / folder).iterdir())
+    for path in (tmp_path / folder).glob('bls_deposit_data*'):
+        assert json.loads(path.read_text(encoding='utf-8'))[0]['amount'] == 32 * ETH2GWEI
 
 
 def test_existing_mnemonic_multiple_languages() -> None:
