@@ -219,7 +219,7 @@ Generate pruned registration calldata on a devnet:
 
 To sign again with the keystores this wrote, without building them again, add `--pq_keystores_folder validator_keys`: only while the keys are not yet imported into a validator client. Once a key is imported, never sign with this command again; see [the only safeguard](signing_protection_file.md#the-only-safeguard).
 
-Then submit each `calldata` online to the EIP-8483 contract for its role, registrations first. The addresses below are **not final**. They are proposed in [EIPs#13058](https://github.com/ethereum/EIPs/pull/13058) for the contracts of [sys-asm#64](https://github.com/ethereum/sys-asm/pull/64), and neither is merged yet: until then, [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) lists earlier ones. They change whenever the contracts do, so check which ones your network uses:
+Then submit each `calldata` online to the EIP-8483 contract for its role, registrations first. The addresses below are **tentative-final, pending audits**. They are the ones in [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483), for the contracts in [sys-asm](https://github.com/ethereum/sys-asm/tree/6eedcea154707b6e8405cd4eb0863e3fe9f7f1ba). New, final addresses are expected once the audits are complete, so check this page again, and which addresses your network uses, before you submit:
 
 - Validators, registrations and consolidations: `0x8b60B223EedAaffD3d87794C0233a8cB540a8483`
 - Builders: `0xfdA7E1f25B9142e1E4E3e2B01cF8Be40620b8483`
