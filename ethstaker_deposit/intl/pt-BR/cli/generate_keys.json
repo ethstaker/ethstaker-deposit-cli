@@ -33,7 +33,7 @@
       "prompt": "Digite \"yes\" ou aceite o padrão se quiser gerar validadores compostos Type 2 (0x02) com um saldo efetivo máximo de 2048 ETH. Digite \"no\" se quiser validadores de saque regular Type 1 (0x01) com um saldo efetivo máximo de 32 ETH."
     },
     "arg_amount": {
-      "help": "O valor a depositar nesses validadores, denominado em ETH. Deve ser de pelo menos 1 ETH e não pode ter precisão maior que 1 gwei. Esta opção exige validadores com saldo composto.",
+      "help": "O valor a depositar nesses validadores, denominado em ETH. Deve ser de pelo menos 1 ETH na mainnet e não pode ter precisão maior que 1 gwei. Esta opção exige validadores com saldo composto.",
       "prompt": "Digite o valor que deseja depositar nesses validadores. Deve ser de pelo menos {min_deposit} e não pode ter precisão maior que 1 gwei. {activation_amount} é necessário para ativar um novo validador"
     },
     "arg_pbkdf2": {

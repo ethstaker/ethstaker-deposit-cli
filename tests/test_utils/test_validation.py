@@ -1,6 +1,8 @@
 import pytest
+import re
 import sys
 import json
+from decimal import Decimal
 from typing import (
     Any,
 )
@@ -229,6 +231,16 @@ def test_validate_deposit_amount(amount: str, valid: bool, chain: str) -> None:
     else:
         with pytest.raises(ValidationError):
             validate_deposit_amount(amount, **kwargs)
+
+
+@pytest.mark.parametrize('chain, minimum, maximum', [
+    ('mainnet', '1', '2048'), ('gnosis', '0.03125', '64'), ('chiado', '0.03125', '64')])
+def test_validate_deposit_amount_names_the_limits_of_the_chain(chain: str, minimum: str, maximum: str) -> None:
+    params = {'chain_setting': get_chain_setting(chain)}
+    for limit, step in ((minimum, '-0.000000001'), (maximum, '0.000000001')):
+        validate_deposit_amount(limit, params=params)
+        with pytest.raises(ValidationError, match=fr' {re.escape(limit)}\.( |$)'):
+            validate_deposit_amount(str(Decimal(limit) + Decimal(step)), params=params)
 
 
 @pytest.mark.parametrize(

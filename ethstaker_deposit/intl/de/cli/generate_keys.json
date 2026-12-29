@@ -33,7 +33,7 @@
       "prompt": "Geben Sie \"yes\" ein oder übernehmen Sie den Standardwert, wenn Sie kumulierende Validatoren vom Typ 2 (0x02) mit einem maximalen effektiven Guthaben von 2048 ETH erzeugen möchten. Geben Sie \"no\" ein, wenn Sie Validatoren mit regulärer Auszahlung vom Typ 1 (0x01) mit einem maximalen effektiven Guthaben von 32 ETH möchten."
     },
     "arg_amount": {
-      "help": "Der Einzahlungsbetrag für diese Validatoren in ETH. Er muss mindestens 1 ETH betragen und darf keine höhere Genauigkeit als 1 gwei haben. Diese Option erfordert kumulierende Validatoren.",
+      "help": "Der Einzahlungsbetrag für diese Validatoren in ETH. Er muss im Mainnet mindestens 1 ETH betragen und darf keine höhere Genauigkeit als 1 gwei haben. Diese Option erfordert kumulierende Validatoren.",
       "prompt": "Bitte geben Sie den Betrag ein, den Sie bei diesen Validatoren einzahlen möchten. Er muss mindestens {min_deposit} betragen und darf keine höhere Genauigkeit als 1 gwei haben. {activation_amount} ist erforderlich, um einen neuen Validator zu aktivieren"
     },
     "arg_pbkdf2": {

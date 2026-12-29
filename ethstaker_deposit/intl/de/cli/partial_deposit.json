@@ -1,10 +1,10 @@
 {
   "partial_deposit": {
     "arg_partial_deposit": {
-      "help": "Eine Teilauszahlung mit einem beliebigen Betrag von mindestens 1 ETH erzeugen, die mit dem angegebenen Validator-Keystore signiert wird. Dadurch wird das Guthaben des angegebenen Validators erhöht oder die Erstellung eines Validators eingeleitet."
+      "help": "Eine Teileinzahlung mit einem beliebigen Betrag von mindestens 1 ETH (im Mainnet) erzeugen, die mit dem angegebenen Validator-Keystore signiert wird. Dadurch wird das Guthaben des angegebenen Validators erhöht oder die Erstellung eines Validators eingeleitet."
     },
     "arg_partial_deposit_amount": {
-      "help": "Der Einzahlungsbetrag für diesen Validator in ETH. Er muss mindestens 1 ETH betragen und darf keine höhere Genauigkeit als 1 gwei haben. Der Standardwert ist 32 ETH."
+      "help": "Der Einzahlungsbetrag für diesen Validator in ETH. Er muss im Mainnet mindestens 1 ETH betragen und darf keine höhere Genauigkeit als 1 gwei haben. Der Standardwert ist im Mainnet 32 ETH."
     },
     "arg_partial_deposit_keystore": {
       "help": "Die Keystore-Datei des Validators, mit dessen Schlüssel Sie signieren und bei dem Sie einzahlen möchten.",
@@ -16,7 +16,7 @@
       "mismatch": "Fehler: Das angegebene Keystore-Passwort konnte diesen Keystore nicht entschlüsseln. Stellen Sie sicher, dass Sie das richtige Passwort verwenden, und versuchen Sie es erneut."
     },
     "arg_partial_deposit_output_folder": {
-      "help": "Der Ordnerpfad, unter dem die Teilauszahlung gespeichert wird. Standardmäßig wird auf `./partial_deposits` verwiesen."
+      "help": "Der Ordnerpfad, unter dem die Teileinzahlung gespeichert wird. Standardmäßig wird auf `./partial_deposits` verwiesen."
     },
     "arg_withdrawal_address": {
       "help": "Die Auszahlungsadresse des Validators.",
@@ -28,10 +28,10 @@
       "help": "Erzeugt standardmäßig kumulierende Validatoren vom Typ 2 (0x02) mit einem maximalen effektiven Guthaben von 2048 ETH. Erzeugt Validatoren mit regulärer Auszahlung vom Typ 1 (0x01) mit einem maximalen effektiven Guthaben von 32 ETH, wenn \"--regular_withdrawal\" gewählt wird.",
       "prompt": "Geben Sie \"yes\" ein oder übernehmen Sie den Standardwert, wenn Sie kumulierende Validatoren vom Typ 2 (0x02) mit einem maximalen effektiven Guthaben von 2048 ETH erzeugen möchten. Geben Sie \"no\" ein, wenn Sie Validatoren mit regulärer Auszahlung vom Typ 1 (0x01) mit einem maximalen effektiven Guthaben von 32 ETH möchten."
     },
-    "msg_partial_deposit_creation": "\nIhre Teilauszahlung wird erstellt...",
-    "msg_verify_partial_deposit": "\nIhre Teilauszahlung wird überprüft...",
-    "err_verify_partial_deposit": "\nBei der Überprüfung Ihrer Teilauszahlung ist ein Problem aufgetreten.\nBitte versuchen Sie es erneut",
-    "msg_creation_success": "\nErfolg!\nIhre Teilauszahlungsdatei befindet sich unter: ",
+    "msg_partial_deposit_creation": "\nIhre Teileinzahlung wird erstellt...",
+    "msg_verify_partial_deposit": "\nIhre Teileinzahlung wird überprüft...",
+    "err_verify_partial_deposit": "\nBei der Überprüfung Ihrer Teileinzahlung ist ein Problem aufgetreten.\nBitte versuchen Sie es erneut",
+    "msg_creation_success": "\nErfolg!\nIhre Teileinzahlungsdatei befindet sich unter: ",
     "msg_pause": "\n\nDrücken Sie eine beliebige Taste.",
     "dynamic": {
       "arg_partial_deposit_chain": {

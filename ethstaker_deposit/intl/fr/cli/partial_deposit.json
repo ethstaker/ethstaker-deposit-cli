@@ -1,10 +1,10 @@
 {
   "partial_deposit": {
     "arg_partial_deposit": {
-      "help": "Génère un dépôt partiel d'un montant d'au moins 1 ETH, qui sera signé par le keystore du validateur fourni. Il sera ajouté au solde du validateur fourni ou lancera la création d'un validateur."
+      "help": "Génère un dépôt partiel d'un montant d'au moins 1 ETH sur le mainnet, qui sera signé par le keystore du validateur fourni. Il sera ajouté au solde du validateur fourni ou lancera la création d'un validateur."
     },
     "arg_partial_deposit_amount": {
-      "help": "Le montant à déposer sur ce validateur, en ETH. Il doit être d'au moins 1 ETH et ne peut pas avoir une précision supérieure à 1 gwei. La valeur par défaut est de 32 ETH."
+      "help": "Le montant à déposer sur ce validateur, en ETH. Il doit être d'au moins 1 ETH sur le mainnet et ne peut pas avoir une précision supérieure à 1 gwei. La valeur par défaut est de 32 ETH sur le mainnet."
     },
     "arg_partial_deposit_keystore": {
       "help": "Le fichier keystore associé au validateur avec lequel vous souhaitez signer et sur lequel vous souhaitez effectuer un dépôt.",
