@@ -103,6 +103,7 @@ def test_test_keystore_leanxmss_v5(tmp_path, keystore_cls) -> None:
         '--keystore_password', 'very_wrong_password',
     ])
     assert res_wrong.exit_code == 1
+    assert 'unable to decrypt' in res_wrong.stderr
 
     # Tampered pubkey with correct password fails (ERC-8519 checksum covers pubkey)
     tampered = json.loads(keystore_path.read_text(encoding='utf-8'))
@@ -117,3 +118,4 @@ def test_test_keystore_leanxmss_v5(tmp_path, keystore_cls) -> None:
         '--keystore_password', keystore_password,
     ])
     assert res_tampered.exit_code == 1
+    assert 'unable to decrypt' in res_tampered.stderr
