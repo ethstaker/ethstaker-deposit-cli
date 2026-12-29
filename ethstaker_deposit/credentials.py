@@ -532,6 +532,7 @@ def _key_pool(keys_built: Any) -> multiprocessing.pool.Pool:
 def _require_alive(workers: Sequence[Any]) -> None:
     '''
     Raises if one of `workers`, the first processes of a Pool, was killed: the Pool replaces it, but never ends its job.
+    Not multiprocessing.active_children(): the GPU speed test, just killed, can still be one of those.
     '''
     if not all(worker.is_alive() for worker in workers):
         raise ValidationError(load_text(['err_worker_killed'], func='run_key_jobs'))
@@ -544,11 +545,11 @@ def leanxmss_key_seconds(max_threads: int | None = None, vrf: bool = False) -> f
     '''
     keys_built = multiprocessing.Value('d', lock=False)
     with _key_pool(keys_built) as pool:
-        processes = multiprocessing.active_children()
+        workers_started = list(pool._pool)  # type: ignore[attr-defined]
         baseline = pool.apply_async(_vrf_baseline if vrf else _leanxmss_baseline, (max_threads,))
         with click.progressbar(length=1000, label=load_text(['msg_leanxmss_baseline']), show_eta=False) as bar:
             while not baseline.ready():
-                _require_alive(processes)
+                _require_alive(workers_started)
                 baseline.wait(1)
                 bar.update(int(keys_built.value * 1000) - bar.pos)
             bar.update(1000 - bar.pos)
@@ -589,19 +590,19 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
         results: list[Any] = []
         with click.progressbar(length=len(executor_kwargs), label=label, show_percent=False, show_pos=True) as bar:
             with multiprocessing.Pool(workers, signal.signal, (signal.SIGINT, signal.SIG_IGN)) as pool:
-                processes = multiprocessing.active_children()
+                workers_started = list(pool._pool)  # type: ignore[attr-defined]
                 job_results = pool.imap(job, executor_kwargs)
                 while len(results) < len(executor_kwargs):
                     try:
                         results.append(job_results.next(timeout=1))
                         bar.update(1)
                     except multiprocessing.TimeoutError:
-                        _require_alive(processes)
+                        _require_alive(workers_started)
         return results
     # One key at a time: eth-xmss-vrf uses every CPU it may for it, so several at once would not be faster
     keys_built = multiprocessing.Value('d', lock=False)
     with _key_pool(keys_built) as pool:
-        processes = multiprocessing.active_children()
+        workers_started = list(pool._pool)  # type: ignore[attr-defined]
         async_results = [pool.apply_async(job, (kwargs,)) for kwargs in executor_kwargs]
         num_jobs, next_percent, remaining_text = len(async_results), 0, load_text(['msg_time_remaining'])
         # update_min_steps=0: redraw every second, though a step of a full key's bar takes many
@@ -611,7 +612,7 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
             start = time.monotonic()
             # get() raises
             while len(done := [result.get() for result in async_results if result.ready()]) < num_jobs:
-                _require_alive(processes)
+                _require_alive(workers_started)
                 built, elapsed = keys_built.value, time.monotonic() - start
                 if build_twice and built >= 0.5:
                     click.echo('\n' + SECOND_BUILD_TEXT)

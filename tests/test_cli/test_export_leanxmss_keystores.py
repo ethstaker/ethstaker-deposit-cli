@@ -425,3 +425,15 @@ def _die(_: object) -> None:
 def test_killed_worker_ends_the_run(key_seconds) -> None:
     with pytest.raises(ValidationError, match='ran out of memory'):
         credentials_module.run_key_jobs(_die, [{}], 'label', key_seconds, workers=1)
+
+
+@pytest.mark.parametrize('key_seconds', [None, 3600])
+def test_another_process_that_ends_does_not_end_the_run(key_seconds) -> None:
+    # As the killed GPU speed test, which can take a moment to end
+    other = Process(target=time.sleep, args=(1,))
+    other.start()
+    try:
+        credentials_module.run_key_jobs(time.sleep, [3], 'label', key_seconds, workers=1)
+        assert not other.is_alive()
+    finally:
+        other.kill()
