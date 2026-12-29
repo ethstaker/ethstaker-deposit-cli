@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -611,7 +612,7 @@ def test_external_target_capacity(tmp_path: Path, count: int, warned: bool) -> N
                   '--consolidation_targets', EXTERNAL_TARGET)
     assert res.exit_code == 0, res.output
     assert len(_entries(tmp_path)) == count
-    total = 32 * (count + 1)
+    total = min(math.ceil(32 * (count + 1) * 1.000427), 8192)  # with 2.6% APR over 6 days
     assert f'{EXTERNAL_TARGET} does not register in this run' in res.output and f'about {total} ETH' in res.output
     assert f'{count + 1} validators have no effective balance (eb) given' in res.output
     assert 'whole balance moves into its target' in res.output
@@ -872,7 +873,7 @@ def test_no_threshold_keeps_type_1_default(tmp_path: Path, monkeypatch) -> None:
     _, output = _stubbed_run(monkeypatch, tmp_path, '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}',
                              '--consolidation_targets', f'self,{SAMPLE_BLS_PUBKEY}')
     assert f'{SAMPLE_BLS_PUBKEY} has no sweep threshold, so it keeps the default of a 0x01 validator, 32 ETH' in output
-    assert 'give it a sweep threshold of at least 64 ETH, at most 8192.' in output
+    assert 'give it a sweep threshold of at least 65 ETH, at most 8192.' in output
     assert 'have 64 ETH of effective balance, 32 ETH more than the 32 ETH it takes at the switchover' in output
     assert '32 ETH of effective balance, and up to about 32.0 ETH in all with unswept rewards' in output
 
@@ -883,10 +884,16 @@ def test_no_threshold_keeps_type_2_default(tmp_path: Path, monkeypatch) -> None:
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': SAMPLE_BLS_PUBKEY, 'eb': 100})
     _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
     assert 'keeps the default of a 0x02 validator, 2048 ETH' in output
-    assert 'give it a sweep threshold of at least 2100 ETH' in output
+    assert 'give it a sweep threshold of at least 2103 ETH' in output
     assert 'have 2100 ETH of effective balance, 52 ETH more than the 2048 ETH it takes at the switchover' in output
     assert '52 ETH of effective balance, and up to about 54.5 ETH in all with unswept rewards' in output
     assert 'Consolidating into' not in output
+
+
+def test_advised_threshold_gives_no_warning(tmp_path: Path, monkeypatch) -> None:
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}',
+                             '--consolidation_targets', f'self,{SAMPLE_BLS_PUBKEY}', '--sweep_thresholds', '65,none')
+    assert 'WARNING' not in output
 
 
 def test_consolidation_over_threshold_warns(tmp_path: Path, monkeypatch) -> None:
