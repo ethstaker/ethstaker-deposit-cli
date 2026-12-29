@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "검증자 또는 빌더용 ERC-8519 양자내성 keystore 및 EIP-8483 사전 등록 calldata를 생성합니다."
+      "help": "검증자 또는 빌더용 EIP-8483 양자내성 등록 calldata를 생성하고, 기존 leanXMSS 키스토어를 제공하지 않으면 필요한 키스토어도 생성합니다."
     },
     "arg_role": {
       "help": "등록할 역할: 'validator'(VRF 루트가 포함된 80바이트 pq_data) 또는 'builder'(VRF 없는 40바이트 pq_data).",

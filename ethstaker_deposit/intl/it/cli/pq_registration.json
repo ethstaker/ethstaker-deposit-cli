@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "Genera keystore post-quantistici ERC-8519 e calldata di pre-registrazione EIP-8483 per validatori o builder."
+      "help": "Genera calldata di registrazione post-quantistica EIP-8483 per validatori o builder, e i keystore leanXMSS necessari, a meno che tu non ne fornisca di esistenti."
     },
     "arg_role": {
       "help": "Ruolo da registrare: 'validator' (pq_data di 80 byte con radice VRF) oppure 'builder' (pq_data di 40 byte, senza VRF).",

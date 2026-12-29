@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "Δημιουργία μετα-κβαντικών keystore ERC-8519 και δεδομένων κλήσης προεγγραφής EIP-8483 για επικυρωτές ή builders."
+      "help": "Δημιουργία δεδομένων κλήσης μετα-κβαντικής εγγραφής EIP-8483 για επικυρωτές ή builders, καθώς και των απαραίτητων keystores leanXMSS, εκτός αν δώσετε υπάρχοντα."
     },
     "arg_role": {
       "help": "Ρόλος προς εγγραφή: 'validator' (pq_data 80 byte με ρίζα VRF) ή 'builder' (pq_data 40 byte, χωρίς VRF).",

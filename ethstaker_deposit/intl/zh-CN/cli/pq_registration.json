@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "为验证者或构建者生成 ERC-8519 后量子密钥库以及 EIP-8483 预注册 calldata。"
+      "help": "为验证者或构建者生成 EIP-8483 后量子注册 calldata，以及所需的 leanXMSS 密钥库（除非您提供现有的密钥库）。"
     },
     "arg_role": {
       "help": "要注册的角色：'validator'（带 VRF 根的 80 字节 pq_data）或 'builder'（无 VRF 的 40 字节 pq_data）。",
