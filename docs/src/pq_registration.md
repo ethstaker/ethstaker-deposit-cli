@@ -219,10 +219,10 @@ Generate pruned registration calldata on a devnet:
 
 To sign again with the keystores this wrote, without building them again, add `--pq_keystores_folder validator_keys`: only while the keys are not yet imported into a validator client. Once a key is imported, never sign with this command again; see [the only safeguard](signing_protection_file.md#the-only-safeguard).
 
-Then submit each `calldata` online to the EIP-8483 contract for its role, registrations first. These are the addresses proposed in [sys-asm#3](https://github.com/jsign/sys-asm/pull/3), which is not merged yet; [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) still lists the earlier ones. They change whenever the contracts do, so check which ones your network uses:
+Then submit each `calldata` online to the EIP-8483 contract for its role, registrations first. The addresses below are **not final**. They are proposed in [EIPs#13058](https://github.com/ethereum/EIPs/pull/13058) for the contracts of [sys-asm#64](https://github.com/ethereum/sys-asm/pull/64), and neither is merged yet: until then, [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) lists earlier ones. They change whenever the contracts do, so check which ones your network uses:
 
-- Validators, registrations and consolidations: `0x000001a33C69b7a862d04dE1Aa608baE300A8483`
-- Builders: `0x00000e25DcB8c1C92fF782F917E29E28C00B8483`
+- Validators, registrations and consolidations: `0x8b60B223EedAaffD3d87794C0233a8cB540a8483`
+- Builders: `0xfdA7E1f25B9142e1E4E3e2B01cF8Be40620b8483`
 
 These addresses are the same on every network. Check that the contract is deployed first: `cast code --rpc-url "$RPC_URL" "$CONTRACT"` must not print `0x`. A transaction to an address without code can succeed without registering anything.
 
@@ -231,7 +231,7 @@ There is no fee besides gas. Send no ETH with the call: the contract reverts if 
 Before you send, check that the validator or builder is in the beacon state; a validator whose deposit is still pending is not. The consensus layer ignores a request for a public key it does not know: the transaction still succeeds and emits its log, but the request is not retried, and you have to send it again later. Afterwards, verify on the consensus layer that the registration was recorded: a successful transaction does not prove it.
 
 ```sh
-CONTRACT=0x000001a33C69b7a862d04dE1Aa608baE300A8483
+CONTRACT=0x8b60B223EedAaffD3d87794C0233a8cB540a8483
 cast code --rpc-url "$RPC_URL" "$CONTRACT"
 CALLDATA=$(jq -r '.[0].calldata' pq_registrations/pq_registration_data-*.json)
 cast send --rpc-url "$RPC_URL" --private-key "$WITHDRAWAL_KEY" "$CONTRACT" "$CALLDATA"

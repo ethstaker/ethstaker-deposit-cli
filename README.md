@@ -52,16 +52,20 @@ Ethstaker will confirm the canonical Ethereum Post-Quantum deposit contract addr
 - Ethereum Hoodi testnet
   - [Staker Console](https://hoodi.console.ethstaker.org)
 
-## Canonical PQ pre-registration Contract and Staker Console
+## PQ pre-registration Contract and Staker Console
 
-Ethstaker confirms the canonical Ethereum Post-Quantum pre-registration contract addresses. These are to be used before the Izar hardfork, with an expected cutoff ~4 days before Izar.
+Ethstaker will confirm the canonical Ethereum Post-Quantum pre-registration contract addresses once they are final. They are to be used before the Izar hardfork, with an expected cutoff ~4 days before Izar.
+
+The addresses below are **not final**. They are proposed in [EIPs#13058](https://github.com/ethereum/EIPs/pull/13058) for the contracts of [sys-asm#64](https://github.com/ethereum/sys-asm/pull/64), and neither is merged yet: until then, [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) lists earlier ones. They change whenever the contracts do.
+
+Before you send a pre-registration, check that the contract is [deployed](https://deposit-cli.ethstaker.cc/pq_registration.html) on your network. A transaction to an address without code succeeds, but registers nothing.
 
 Pre-registering on the wrong address will cause your validator to be exited at the Izar hardfork.
 
 - All networks
-  - Validator pre-registration address: [0x000001a33C69b7a862d04dE1Aa608baE300A8483](https://etherscan.io/address/0x000001a33C69b7a862d04dE1Aa608baE300A8483)
-  - Builder pre-registration address: [0x00000e25DcB8c1C92fF782F917E29E28C00B8483](https://etherscan.io/address/0x00000e25DcB8c1C92fF782F917E29E28C00B8483)
-  - leanXMSS verifier address: [0x00000D74d5684Cddc9E5D57A6D2035Bb500c8483](https://etherscan.io/address/0x00000D74d5684Cddc9E5D57A6D2035Bb500c8483)
+  - Validator pre-registration address: [0x8b60B223EedAaffD3d87794C0233a8cB540a8483](https://etherscan.io/address/0x8b60B223EedAaffD3d87794C0233a8cB540a8483)
+  - Builder pre-registration address: [0xfdA7E1f25B9142e1E4E3e2B01cF8Be40620b8483](https://etherscan.io/address/0xfdA7E1f25B9142e1E4E3e2B01cF8Be40620b8483)
+  - leanXMSS verifier address: [0xF6CC809047689a1aDf3cee4F53D6F1aA980c8483](https://etherscan.io/address/0xF6CC809047689a1aDf3cee4F53D6F1aA980c8483)
 - Ethereum mainnet
   - [Staker Console](https://console.ethstaker.org)
 - Ethereum Hoodi testnet
