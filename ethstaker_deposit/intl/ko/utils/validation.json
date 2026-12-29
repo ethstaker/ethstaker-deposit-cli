@@ -48,6 +48,7 @@
   },
   "validate_keystore_file": {
     "err_file_not_found": "파일을 찾을 수 없습니다. 제공한 경로를 확인하고 다시 시도하세요.",
+    "err_keystore_kdf_too_weak": "이 keystore의 키 보호 수준이 이 도구에서 사용하기에 너무 약합니다(scrypt n*r*p가 2**20 미만 또는 PBKDF2 c가 2**18 미만). 비밀번호가 틀렸다는 뜻이 아닙니다. 니모닉으로, 또는 keystore를 만든 도구에서 더 강한 설정으로 다시 만드세요.",
     "err_invalid_keystore_file": "발견된 파일이 올바른 keystore 파일 형식이 아닙니다. 제공한 경로가 keystore 파일을 가리키는지 확인하고 다시 시도하세요.",
     "err_unknown_keystore_file": "keystore 파일을 구문 분석하거나 불러오는 중 예기치 않은 오류가 발생했습니다. 제공한 경로가 keystore 파일을 가리키는지 확인하고 다시 시도하세요.",
     "err_keystore_kdf_too_expensive": "이 keystore는 이 도구가 허용하는 것보다 많은 메모리 또는 계산 시간을 요구합니다(scrypt n*r*p가 2**24 초과 또는 PBKDF2 c가 2**22 초과). 제공한 경로가 keystore 파일을 가리키는지 확인하고 다시 시도하세요.",

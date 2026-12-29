@@ -48,6 +48,7 @@
   },
   "validate_keystore_file": {
     "err_file_not_found": "Aucun fichier n'a été trouvé. Vérifiez le chemin fourni et réessayez.",
+    "err_keystore_kdf_too_weak": "Le keystore protège trop faiblement sa clé pour cet outil (scrypt n*r*p inférieur à 2**20, ou PBKDF2 c inférieur à 2**18). Cela ne dit rien du mot de passe. Recréez le keystore à partir de sa phrase mnémonique, ou avec l'outil qui l'a créé et des paramètres plus forts.",
     "err_invalid_keystore_file": "Le fichier trouvé n'est pas au format keystore correct. Vérifiez que le chemin fourni pointe vers un fichier keystore et réessayez.",
     "err_unknown_keystore_file": "Une erreur inattendue s'est produite lors de l'analyse ou du chargement du fichier keystore. Vérifiez que le chemin fourni pointe vers un fichier keystore et réessayez.",
     "err_keystore_kdf_too_expensive": "Le keystore demande plus de mémoire ou de temps de calcul que cet outil ne le permet (scrypt n*r*p supérieur à 2**24, ou PBKDF2 c supérieur à 2**22). Vérifiez que le chemin fourni pointe vers un fichier keystore et réessayez.",

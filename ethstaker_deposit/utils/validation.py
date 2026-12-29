@@ -57,7 +57,13 @@ from ethstaker_deposit.utils.constants import (
     EXECUTION_ADDRESS_WITHDRAWAL_PREFIX,
     MAX_DEPOSIT_AMOUNT,
 )
-from ethstaker_deposit.utils.crypto import PBKDF2_MAX_COUNT, SCRYPT_MAX_COST, SHA256
+from ethstaker_deposit.utils.crypto import (
+    PBKDF2_MAX_COUNT,
+    PBKDF2_MIN_COUNT,
+    SCRYPT_MAX_COST,
+    SCRYPT_MIN_COST,
+    SHA256,
+)
 from ethstaker_deposit.settings import (
     BaseChainSetting,
     MainnetSetting,
@@ -583,9 +589,14 @@ def validate_keystore_file(
         raise ValidationError(load_text(['err_unknown_keystore_file']) + '\n')
     # The schema guarantees c for pbkdf2 and n, r, p for scrypt
     params = saved_keystore.crypto.kdf.params
-    if (params.get('c', 0) > PBKDF2_MAX_COUNT
-            or params.get('n', 0) * params.get('r', 0) * params.get('p', 0) > SCRYPT_MAX_COST):
+    if 'c' in params:
+        cost, minimum, maximum = params['c'], PBKDF2_MIN_COUNT, PBKDF2_MAX_COUNT
+    else:
+        cost, minimum, maximum = params['n'] * params['r'] * params['p'], SCRYPT_MIN_COST, SCRYPT_MAX_COST
+    if cost > maximum:
         raise ValidationError(load_text(['err_keystore_kdf_too_expensive']) + '\n')
+    if cost < minimum:  # else the refusal to decrypt it would read as a wrong password
+        raise ValidationError(load_text(['err_keystore_kdf_too_weak']) + '\n')
     return saved_keystore
 
 
