@@ -3,6 +3,7 @@ import signal
 import socket
 import sys
 from multiprocessing import freeze_support
+from typing import Any
 
 from ethstaker_deposit.cli.builder import builder
 from ethstaker_deposit.cli.existing_mnemonic import existing_mnemonic
@@ -133,8 +134,15 @@ for command in commands:
     cli.add_command(command)
 
 
+def _terminate(signum: int, frame: Any) -> None:
+    signal.signal(signum, signal.SIG_IGN)  # a repeat would interrupt the cleanup
+    sys.exit(128 + signum)
+
+
 def run() -> None:
     freeze_support()  # Needed when running under Windows in a frozen bundle
+    # Without a handler, SIGTERM would leave a leanXMSS key build running for hours, and `docker stop` would do nothing
+    signal.signal(signal.SIGTERM, _terminate)
 
     try:
         cli()

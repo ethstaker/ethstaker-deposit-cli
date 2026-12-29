@@ -4,7 +4,7 @@ from typing import Any
 
 from eth_utils import decode_hex
 
-from ethstaker_deposit.credentials import Credential
+from ethstaker_deposit.credentials import Credential, report_progress
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     HARDENED_OFFSET,
@@ -242,7 +242,7 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
             if not isinstance(vrf, bytes) or len(vrf) != VRF_ROOT_LENGTH:
                 raise ValueError(f"Validator registration requires a {VRF_ROOT_LENGTH}-byte `vrf_root`.")
         else:
-            vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves, credential.max_threads)
+            vrf = vrf_root(credential.pq_seed, devnet_leanxmss_leaves, credential.max_threads, report_progress)
     elif vrf is not None:
         raise ValueError("Builder registration does not accept a `vrf_root`.")
 

@@ -1,7 +1,9 @@
 import os
 import signal
 import socket
+import subprocess  # noqa: S404
 import sys
+import time
 
 import click
 import pytest
@@ -261,11 +263,51 @@ def test_run_handles_keyboard_interrupt_at_prompt(monkeypatch, interrupt_at) -> 
 
 
 @pytest.fixture(autouse=True)
-def _restore_sigint():
-    # run() ignores SIGINT once it exits; keep Ctrl+C working for the rest of the test session
-    handler = signal.getsignal(signal.SIGINT)
+def _restore_signals():
+    # run() handles SIGTERM, and ignores SIGINT once it exits; keep both working for the rest of the test session
+    handlers = {signum: signal.getsignal(signum) for signum in (signal.SIGINT, signal.SIGTERM)}
     yield
-    signal.signal(signal.SIGINT, handler)
+    for signum, handler in handlers.items():
+        signal.signal(signum, handler)
+
+
+# Builds a full key, which takes hours, in the worker of run_key_jobs, and names the worker's process id
+BUILD_FULL_KEY = '''
+import multiprocessing
+from ethstaker_deposit import credentials, deposit
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_key
+
+def build():
+    pool = credentials._key_pool
+    def key_pool(built):
+        workers = pool(built)
+        print('worker', multiprocessing.active_children()[0].pid, flush=True)
+        return workers
+    credentials._key_pool = key_pool
+    credentials.run_key_jobs(leanxmss_key, [bytes(32)], 'label', 3600)
+
+if __name__ == '__main__':
+    deposit.cli = build
+    deposit.run()
+'''
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='Windows has no SIGTERM to handle')
+def test_sigterm_stops_a_key_build() -> None:
+    with subprocess.Popen([sys.executable, '-c', BUILD_FULL_KEY],  # noqa: S603
+                          stdout=subprocess.PIPE, text=True) as process:
+        assert process.stdout is not None
+        worker = int(process.stdout.readline().split()[1])
+        assert process.stdout.readline() == 'label\n'
+        time.sleep(2)  # the worker builds
+        os.kill(worker, 0)
+        process.send_signal(signal.SIGTERM)
+        exit_code = process.wait(10)
+    try:
+        os.kill(worker, signal.SIGKILL)  # if it still runs, it would build for hours
+        pytest.fail('The worker outlived the command')
+    except ProcessLookupError:
+        assert exit_code == 128 + signal.SIGTERM
 
 
 def test_run_ignores_sigint_once_exiting(monkeypatch) -> None:

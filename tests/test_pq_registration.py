@@ -321,7 +321,7 @@ def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
     keystore = credential.save_signing_keystore('password', str(tmp_path), 0, pq=True)
     entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY)
     assert loads == [(credential.pq_seed, pubkey, cache)]
-    assert vrfs == [(credential.pq_seed, None, None)]
+    assert vrfs == [(credential.pq_seed, None, None, credentials_module.report_progress)]
     assert [call[-1] for call in leaf_calls] == [2**32 - 1]  # the full key's last leaf
     assert entry['xmss_pubkey'] == '0x' + pubkey.hex() and entry['vrf_root'] == '0x' + vrf.hex()
     assert 'pruned_range' not in entry
