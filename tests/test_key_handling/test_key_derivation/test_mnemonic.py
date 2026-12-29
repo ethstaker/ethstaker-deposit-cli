@@ -3,6 +3,7 @@ from ethstaker_deposit.exceptions import MultiLanguageError, ValidationError
 import pytest
 import json
 from collections.abc import Sequence
+from unicodedata import combining, normalize
 
 from ethstaker_deposit.utils.constants import (
     MNEMONIC_LANG_OPTIONS,
@@ -135,3 +136,23 @@ def test_get_mnemonic_rejects_corrupt_word_list(tmp_path, corrupt: str) -> None:
 def test_any_whitespace_separates_words(separator: str, ending: str) -> None:
     mnemonic = 'abandon ' * 11 + 'about'
     assert reconstruct_mnemonic(mnemonic.replace(' ', separator) + ending, WORD_LISTS_PATH) == mnemonic
+
+
+@pytest.mark.parametrize('language', ['french', 'spanish'])
+def test_accents_can_be_left_out(language: str) -> None:
+    words = _get_word_list(language, WORD_LISTS_PATH)
+    assert len(set(abbreviate_words(words, language))) == 2048
+    accented = 0
+    for _, mnemonic, *_ in test_vectors[language]:
+        plain = ''.join(char for char in normalize('NFKD', mnemonic) if not combining(char))
+        accented += plain != normalize('NFKD', mnemonic)
+        for typed in (plain, mnemonic, normalize('NFC', mnemonic)):
+            assert reconstruct_mnemonic(typed, WORD_LISTS_PATH, language) == reconstruct_mnemonic(
+                mnemonic, WORD_LISTS_PATH, language)
+        assert language in determine_mnemonic_language(plain, WORD_LISTS_PATH)
+    assert accented
+
+
+def test_accents_still_matter_in_japanese() -> None:
+    words = _get_word_list('japanese', WORD_LISTS_PATH)
+    assert len(set(abbreviate_words(words, 'japanese'))) == 2048
