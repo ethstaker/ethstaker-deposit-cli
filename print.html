@@ -1172,15 +1172,15 @@ Including sensitive arguments when executing CLI commands poses a security risk,
   --keystore_password "&lt;PASSWORD&gt;"
 </code></pre>
 <p>To sign again with the keystores this wrote, without building them again, add <code>--pq_keystores_folder validator_keys</code>: only while the keys are not yet imported into a validator client. Once a key is imported, never sign with this command again; see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
-<p>Then submit each <code>calldata</code> online to the EIP-8483 contract for its role, registrations first. These are the addresses proposed in <a href="https://github.com/jsign/sys-asm/pull/3">sys-asm#3</a>, which is not merged yet; <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> still lists the earlier ones. They change whenever the contracts do, so check which ones your network uses:</p>
+<p>Then submit each <code>calldata</code> online to the EIP-8483 contract for its role, registrations first. The addresses below are <strong>not final</strong>. They are proposed in <a href="https://github.com/ethereum/EIPs/pull/13058">EIPs#13058</a> for the contracts of <a href="https://github.com/ethereum/sys-asm/pull/64">sys-asm#64</a>, and neither is merged yet: until then, <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> lists earlier ones. They change whenever the contracts do, so check which ones your network uses:</p>
 <ul>
-<li>Validators, registrations and consolidations: <code>0x000001a33C69b7a862d04dE1Aa608baE300A8483</code></li>
-<li>Builders: <code>0x00000e25DcB8c1C92fF782F917E29E28C00B8483</code></li>
+<li>Validators, registrations and consolidations: <code>0x8b60B223EedAaffD3d87794C0233a8cB540a8483</code></li>
+<li>Builders: <code>0xfdA7E1f25B9142e1E4E3e2B01cF8Be40620b8483</code></li>
 </ul>
 <p>These addresses are the same on every network. Check that the contract is deployed first: <code>cast code --rpc-url "$RPC_URL" "$CONTRACT"</code> must not print <code>0x</code>. A transaction to an address without code can succeed without registering anything.</p>
 <p>There is no fee besides gas. Send no ETH with the call: the contract reverts if you do.</p>
 <p>Before you send, check that the validator or builder is in the beacon state; a validator whose deposit is still pending is not. The consensus layer ignores a request for a public key it does not know: the transaction still succeeds and emits its log, but the request is not retried, and you have to send it again later. Afterwards, verify on the consensus layer that the registration was recorded: a successful transaction does not prove it.</p>
-<pre><code class="language-sh">CONTRACT=0x000001a33C69b7a862d04dE1Aa608baE300A8483
+<pre><code class="language-sh">CONTRACT=0x8b60B223EedAaffD3d87794C0233a8cB540a8483
 cast code --rpc-url "$RPC_URL" "$CONTRACT"
 CALLDATA=$(jq -r '.[0].calldata' pq_registrations/pq_registration_data-*.json)
 cast send --rpc-url "$RPC_URL" --private-key "$WITHDRAWAL_KEY" "$CONTRACT" "$CALLDATA"
