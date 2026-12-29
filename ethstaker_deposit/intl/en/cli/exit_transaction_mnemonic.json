@@ -8,8 +8,8 @@
       "prompt": "Enter the index (key number) which you used when you created your keys. The default value is 0."
     },
     "arg_exit_transaction_mnemonic_indices": {
-      "help": "A list of the validator index number(s) of the certain validator(s)",
-      "prompt": "Please enter a list of the validator index number(s) of your validator(s) as identified on the beacon chain. Split multiple items with whitespaces or commas."
+      "help": "A list of the validator index number(s) of the certain validator(s). Give them in the order of your keys: first the one of the key at the start index, then the one of the next key.",
+      "prompt": "Please enter a list of the validator index number(s) of your validator(s) as identified on the beacon chain. Split multiple items with whitespaces or commas. Give them in the order of your keys: first the one of the key at the start index, then the one of the next key."
     },
     "arg_exit_transaction_mnemonic_epoch": {
       "help": "The epoch of when the exit transaction will be valid. The transaction will always be valid by default."
@@ -22,6 +22,7 @@
     "msg_verify_exit_transaction": "Verifying your exit transactions:\t",
     "err_verify_exit_transactions": "\nThere was a problem verifying your exit transactions.\nPlease try again",
     "msg_creation_success": "\nSuccess!\nYour exit transaction files can be found at: ",
+    "msg_check_indices": "\nCheck on a beacon chain explorer that each validator index is the one of the public key next to it:",
     "msg_pause": "\n\nPress any key.",
     "dynamic": {
       "arg_exit_transaction_mnemonic_chain": {

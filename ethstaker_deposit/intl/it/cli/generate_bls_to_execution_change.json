@@ -10,8 +10,8 @@
       "mismatch": "Errore: i due valori inseriti non corrispondono. Riprova."
     },
     "arg_validator_indices": {
-      "help": "Un elenco degli indici dei validatori interessati",
-      "prompt": "Inserisci un elenco degli indici dei tuoi validatori, come identificati sulla Beacon Chain. Separa più elementi con spazi o virgole."
+      "help": "Un elenco degli indici dei validatori interessati. Indicali nell'ordine delle tue chiavi: prima quello della chiave all'indice iniziale, poi quello della chiave successiva.",
+      "prompt": "Inserisci un elenco degli indici dei tuoi validatori, come identificati sulla Beacon Chain. Separa più elementi con spazi o virgole. Indicali nell'ordine delle tue chiavi: prima quello della chiave all'indice iniziale, poi quello della chiave successiva."
     },
     "arg_bls_withdrawal_credentials_list": {
       "help": "Un elenco delle vecchie withdrawal credential BLS di 32 byte dei validatori interessati",
@@ -26,6 +26,7 @@
     },
     "msg_credentials_verification": "Verifica delle withdrawal credential.",
     "msg_creation_success": "\nOperazione riuscita!\nIl file JSON SignedBLSToExecutionChange è disponibile in: ",
+    "msg_check_indices": "\nVerifica su un explorer della beacon chain che ogni indice di validatore sia quello della chiave pubblica accanto:",
     "msg_pause": "\n\nPremi un tasto qualsiasi.",
     "err_verify_btec": "Impossibile verificare i file JSON bls_to_execution_change.",
     "dynamic": {

@@ -19,7 +19,7 @@ Generates a BLS to execution address change message. This is used to add a withd
 
 - **`--validator_start_index`**: The index position for the keys to start generating withdrawal credentials for.
 
-- **`--validator_indices`**: A list of the chosen validator index number(s) as identified on the beacon chain. Split multiple items with whitespaces or commas.
+- **`--validator_indices`**: A list of the chosen validator index number(s) as identified on the beacon chain. Split multiple items with whitespaces or commas. Give them in the order of your keys: first the one of the key at `--validator_start_index`, then the one of the next key. The command cannot check this offline, so it ends with a list of the indices and public keys to compare on a beacon chain explorer.
 
 - **`--bls_withdrawal_credentials_list`**: A list of the old BLS withdrawal credentials of the given validator(s). It is for confirming you are using the correct keys. Split multiple items with whitespaces or commas.
 

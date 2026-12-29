@@ -17,7 +17,7 @@ Creates an exit transaction using a mnemonic phrase.
 
 - **`--validator_start_index`**: The index position for the keys to start generating keystores in [ERC-2334 format](https://eips.ethereum.org/EIPS/eip-2334#eth2-specific-parameters) format.
 
-- **`--validator_indices`**: A list of the chosen validator index number(s) as identified on the beacon chain. Split multiple items with whitespaces or commas.
+- **`--validator_indices`**: A list of the chosen validator index number(s) as identified on the beacon chain. Split multiple items with whitespaces or commas. Give them in the order of your keys: first the one of the key at `--validator_start_index`, then the one of the next key. The command cannot check this offline, so it ends with a list of the indices and public keys to compare on a beacon chain explorer.
 
 - **`--epoch`**: The epoch of when the exit transaction will be valid. The transaction will always be valid by default.
 

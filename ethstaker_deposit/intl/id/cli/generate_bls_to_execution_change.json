@@ -10,8 +10,8 @@
       "mismatch": "Kesalahan: kedua nilai yang dimasukkan tidak cocok. Silakan ketik ulang."
     },
     "arg_validator_indices": {
-      "help": "Daftar nomor indeks validator tertentu",
-      "prompt": "Silakan masukkan daftar nomor indeks validator Anda seperti yang teridentifikasi di beacon chain. Pisahkan beberapa item dengan spasi atau koma."
+      "help": "Daftar nomor indeks validator tertentu. Berikan sesuai urutan kunci Anda: pertama milik kunci pada indeks awal, lalu milik kunci berikutnya.",
+      "prompt": "Silakan masukkan daftar nomor indeks validator Anda seperti yang teridentifikasi di beacon chain. Pisahkan beberapa item dengan spasi atau koma. Berikan sesuai urutan kunci Anda: pertama milik kunci pada indeks awal, lalu milik kunci berikutnya."
     },
     "arg_bls_withdrawal_credentials_list": {
       "help": "Daftar withdrawal credentials BLS lama berukuran 32 byte dari validator tertentu",
@@ -26,6 +26,7 @@
     },
     "msg_credentials_verification": "Memverifikasi withdrawal credentials Anda.",
     "msg_creation_success": "\nBerhasil!\nFile JSON SignedBLSToExecutionChange Anda dapat ditemukan di: ",
+    "msg_check_indices": "\nPeriksa di penjelajah beacon chain bahwa setiap indeks validator adalah milik kunci publik di sebelahnya:",
     "msg_pause": "\n\nTekan tombol apa saja.",
     "err_verify_btec": "Gagal memverifikasi file JSON bls_to_execution_change.",
     "dynamic": {

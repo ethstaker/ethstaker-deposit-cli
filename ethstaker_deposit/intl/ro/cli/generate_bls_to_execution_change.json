@@ -10,8 +10,8 @@
       "mismatch": "Eroare: cele două valori introduse sunt diferite. Te rugăm să tastezi din nou."
     },
     "arg_validator_indices": {
-      "help": "O listă cu numărul (numerele) de index ale validatorului (validatorilor) respectiv(i)",
-      "prompt": "Introdu o listă cu numerele de index ale validatorilor tăi, așa cum sunt identificate pe beacon chain. Separă elementele multiple prin spații sau virgule."
+      "help": "O listă cu numărul (numerele) de index ale validatorului (validatorilor) respectiv(i). Dă-i în ordinea cheilor tale: întâi cel al cheii de la indexul de start, apoi cel al cheii următoare.",
+      "prompt": "Introdu o listă cu numerele de index ale validatorilor tăi, așa cum sunt identificate pe beacon chain. Separă elementele multiple prin spații sau virgule. Dă-i în ordinea cheilor tale: întâi cel al cheii de la indexul de start, apoi cel al cheii următoare."
     },
     "arg_bls_withdrawal_credentials_list": {
       "help": "O listă cu vechile credențiale de retragere BLS de 32 de bytes ale validatorului (validatorilor) respectiv(i)",
@@ -26,6 +26,7 @@
     },
     "msg_credentials_verification": "Se verifică credențialele de retragere.",
     "msg_creation_success": "\nSucces!\nFișierul JSON SignedBLSToExecutionChange poate fi găsit la: ",
+    "msg_check_indices": "\nVerifică într-un explorator al beacon chain că fiecare index de validator este cel al cheii publice de lângă el:",
     "msg_pause": "\n\nApasă orice tastă.",
     "err_verify_btec": "Nu s-a reușit verificarea fișierelor JSON bls_to_execution_change.",
     "dynamic": {
