@@ -12,8 +12,10 @@ from eth_typing import HexAddress
 from ethstaker_deposit.credentials import (
     CredentialList,
     format_duration,
+    has_pq_seed_path,
     keys_differ_error,
     leanxmss_key_seconds,
+    validate_leanxmss_leaves_chain,
 )
 from ethstaker_deposit.exceptions import KeysDifferError, KeystoreCheckError, ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
@@ -371,6 +373,24 @@ def leanxmss_unavailable() -> str | None:
     if not leanxmss_available():
         return load_text(['msg_unavailable'], func='export_leanxmss_keystores')
     return None
+
+
+def check_before_new_mnemonic(chain_setting: BaseChainSetting, unsafe_create_bls_deposit_late: bool,
+                              devnet_leanxmss_leaves: int | None, use_gpu: bool) -> None:
+    '''
+    Raises for what would otherwise stop the run only after a new mnemonic was written down and typed back.
+    '''
+    validate_leanxmss_leaves_chain(chain_setting, devnet_leanxmss_leaves)
+    unavailable = leanxmss_unavailable()
+    if unavailable is not None:
+        if bls_deposits_stopped(chain_setting, unsafe_create_bls_deposit_late):  # nothing could be created
+            raise ValidationError(unavailable.strip())
+        return
+    if not has_pq_seed_path(chain_setting.CHAIN_ID):
+        return
+    require_genesis_validators_root(chain_setting)
+    if use_gpu and devnet_leanxmss_leaves is None:
+        close_devices(open_gpu_devices(1)[0])
 
 
 def leanxmss_files(keystore_paths: Iterable[str]) -> list[str]:

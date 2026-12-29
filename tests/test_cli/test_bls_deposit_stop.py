@@ -1,9 +1,11 @@
 from datetime import date
+import json
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
+from ethstaker_deposit.cli import generate_keys
 from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.keystore import Pbkdf2Keystore
@@ -15,6 +17,8 @@ PASSWORD = 'MyPasswordIs'
 ADDRESS = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
 MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
 LATE = '--unsafe-create-bls-deposit-late'
+NO_ROOT = json.dumps({
+    'network_name': 'devnet', 'genesis_fork_version': '20000910', 'exit_fork_version': '40000910', 'chain_id': 31337})
 
 
 @pytest.fixture
@@ -141,3 +145,24 @@ def test_partial_deposit_on_mainnet(tmp_path, monkeypatch, late: bool) -> None:
         assert 'No deposit data file can be created for mainnet.' in str(result.exception)
         assert bls_deposit_stop.RELEASES_URL in str(result.exception)
         assert [path.name for path in tmp_path.iterdir()] == ['keystore.json']
+
+
+@pytest.mark.parametrize('command', ['new-mnemonic', 'builder'])
+@pytest.mark.parametrize('options, error', [
+    (['--devnet_leanxmss_leaves', '16', '--devnet_chain_setting', NO_ROOT], 'add genesis_validator_root'),
+    (['--devnet_leanxmss_leaves', '16', '--chain', 'mainnet'], 'mainnet'),
+    (['--use-gpu'], 'No usable GPU'),
+])
+def test_impossible_options_are_refused_before_a_new_mnemonic_is_shown(
+        tmp_path, monkeypatch, command: str, options: list[str], error: str) -> None:
+    def no_gpu(*args):
+        raise ValidationError('No usable GPU.')
+
+    monkeypatch.delenv('DEVNET_LEANXMSS_LEAVES', raising=False)  # --use-gpu only builds full keys
+    monkeypatch.setattr(generate_keys, 'open_gpu_devices', no_gpu)
+    for module in ('new_mnemonic', 'builder'):
+        monkeypatch.setattr(f'ethstaker_deposit.cli.{module}.get_mnemonic', lambda **kwargs: pytest.fail('too late'))
+    result = _invoke(command, tmp_path, '--mnemonic_language', 'english', '--withdrawal_address', ADDRESS, *options)
+    assert result.exit_code == 1
+    assert isinstance(result.exception, ValidationError) and error in str(result.exception)
+    assert not list(tmp_path.iterdir())
