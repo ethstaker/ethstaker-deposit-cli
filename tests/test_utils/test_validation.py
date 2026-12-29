@@ -15,7 +15,7 @@ from ethstaker_deposit.bls_to_execution_change_keystore import (
     export_bls_to_execution_change_keystore_json,
 )
 from ethstaker_deposit.utils.exit_transaction import exit_transaction_generation, export_exit_transaction_json
-from ethstaker_deposit.settings import get_chain_setting, get_devnet_chain_setting
+from ethstaker_deposit.settings import EphemerySetting, get_chain_setting, get_devnet_chain_setting
 from ethstaker_deposit.utils.validation import (
     normalize_input_list,
     normalize_bls_withdrawal_credentials_to_bytes,
@@ -595,6 +595,12 @@ def test_validate_devnet_chain_setting_rejects_invalid_values(field, value) -> N
     setting[field] = value
     with pytest.raises(ValidationError):
         validate_devnet_chain_setting_json(json.dumps(setting))
+
+
+def test_devnet_setting_can_give_ephemerys_genesis_validators_root() -> None:
+    ephemery = {'network_name': 'ephemery-1', 'genesis_fork_version': EphemerySetting.GENESIS_FORK_VERSION.hex(),
+                'exit_fork_version': EphemerySetting.EXIT_FORK_VERSION.hex(), 'genesis_validator_root': '21' * 32}
+    assert validate_devnet_chain_setting_json(json.dumps(ephemery))
 
 
 def test_validate_devnet_chain_setting_allows_missing_root() -> None:
