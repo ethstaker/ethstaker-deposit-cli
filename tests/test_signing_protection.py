@@ -180,6 +180,47 @@ def test_pop_leaf_refuses_a_malformed_file(tmp_path: Path) -> None:
         use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15)
 
 
+def _assert_refused_and_unchanged(path: Path, content: str) -> None:
+    path.write_text(content, encoding='utf-8')
+    with pytest.raises(ValidationError, match='not a valid EIP-8559 signing protection file'):
+        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15)
+    assert path.read_text(encoding='utf-8') == content
+
+
+@pytest.mark.parametrize('leaf_ranges', [
+    '[{"first": "2", "last": "-1"}]',
+    '[{"first": "2", "last": "1"}]',
+    '[{"first": "-1", "last": "2"}]',
+    '[{"first": 1e999, "last": "2"}]',
+    '[{"first": "2"}]',
+    '["2"]',
+    '{}',
+    '""',
+    'null',
+])
+def test_pop_leaf_refuses_malformed_used_leaf_ranges(tmp_path: Path, leaf_ranges: str) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    content = path.read_text(encoding='utf-8')
+    assert content.count('"used_leaf_ranges": []') == 1
+    _assert_refused_and_unchanged(path, content.replace('"used_leaf_ranges": []', f'"used_leaf_ranges": {leaf_ranges}'))
+
+
+@pytest.mark.parametrize('pubkey', [PUBKEY.hex(), None])
+def test_pop_leaf_refuses_a_second_entry_with_a_malformed_pubkey(tmp_path: Path, pubkey: str | None) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    interchange = _read(path)
+    interchange['data'].append({**interchange['data'][0], 'pubkey': pubkey,
+                                'used_leaf_ranges': [{'first': '0', 'last': '15'}]})
+    _assert_refused_and_unchanged(path, json.dumps(interchange))
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason='Python 3.11 crashes, as py_ecc raises the recursion limit')
+def test_pop_leaf_refuses_deeply_nested_json(tmp_path: Path) -> None:
+    _assert_refused_and_unchanged(tmp_path / 'sp.json', '[' * 100_000)
+
+
 _barrier = None
 
 
