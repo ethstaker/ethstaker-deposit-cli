@@ -141,6 +141,23 @@ def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_m
         return _use_pop_leaf(path, genesis_validators_root, pubkey, pop_message, last_leaf)
 
 
+def _decode_0x_hex(value: str) -> bytes:
+    if not value.startswith('0x'):
+        raise ValueError(f'{value!r} does not start with 0x')
+    return bytes.fromhex(value[2:])
+
+
+def _parse_used_leaf_ranges(leaf_ranges: Any) -> list[tuple[int, int]]:
+    # A malformed record must not read as an unused leaf, which would then be signed at again
+    if not isinstance(leaf_ranges, list):
+        raise ValueError('used_leaf_ranges is not a list')
+    used = [(int(leaf_range['first']), int(leaf_range['last'])) for leaf_range in leaf_ranges]
+    for first, last in used:
+        if not 0 <= first <= last:
+            raise ValueError(f'invalid used leaf range {first} to {last}')
+    return used
+
+
 def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int) -> int:
     if not os.path.exists(path):
         create_signing_protection(path, genesis_validators_root, pubkey)
@@ -148,13 +165,12 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
         with open(path, encoding='utf-8') as f:
             interchange = json.load(f)
         metadata = interchange['metadata']
-        items = [item for item in interchange['data'] if bytes.fromhex(item['pubkey'][2:]) == pubkey]
+        items = [item for item in interchange['data'] if _decode_0x_hex(item['pubkey']) == pubkey]
         valid = (metadata['interchange_format_version'] == INTERCHANGE_FORMAT_VERSION
-                 and bytes.fromhex(metadata['genesis_validators_root'][2:]) == genesis_validators_root
+                 and _decode_0x_hex(metadata['genesis_validators_root']) == genesis_validators_root
                  and len(items) > 0)
-        used = [(int(leaf_range['first']), int(leaf_range['last']))
-                for item in items for leaf_range in item['used_leaf_ranges']]
-    except (OSError, KeyError, TypeError, ValueError) as e:
+        used = [leaf_range for item in items for leaf_range in _parse_used_leaf_ranges(item['used_leaf_ranges'])]
+    except (OSError, AttributeError, KeyError, OverflowError, RecursionError, TypeError, ValueError) as e:
         raise ValidationError(f"{path} is not a valid EIP-8559 signing protection file: {e}") from e
     if not valid:
         raise ValidationError(f"{path} is not the EIP-8559 signing protection file of this key on this chain.")
