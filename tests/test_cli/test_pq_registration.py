@@ -292,6 +292,21 @@ def test_later_run_must_use_another_account(tmp_path: Path, role: str, folder: s
     assert len(pubkeys) == 2
 
 
+@pytest.mark.parametrize('first_args', [['--bls_pubkeys', SAMPLE_BLS_PUBKEY], []])
+@pytest.mark.parametrize('target', ['none', 'own'])
+def test_mnemonics_own_validator_must_use_another_account(tmp_path: Path, first_args: list[str], target: str) -> None:
+    args = ['--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path)]
+    assert _invoke(*args, *first_args).exit_code == 0
+    before = sorted(tmp_path.rglob('*'))
+    own = ['--consolidation_targets', _pubkey(0) if target == 'own' else 'none']  # its own pubkey: it registers
+    res = _invoke(*args, *own)
+    assert res.exit_code == 1
+    assert 'already a leanXMSS keystore for account index 0' in str(res.exception)
+    assert sorted(tmp_path.rglob('*')) == before
+    # A validator that consolidates builds no key, so its account does not matter
+    assert _invoke(*args, '--num_keys', '2', '--consolidation_targets', f'{EXTERNAL_TARGET},none').exit_code == 0
+
+
 def test_existing_account_is_refused_before_a_new_mnemonic(tmp_path: Path, monkeypatch) -> None:
     keystores = tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
     keystores.mkdir()
