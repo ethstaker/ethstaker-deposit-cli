@@ -916,6 +916,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </div>
 <h2 id="description-8"><a class="header" href="#description-8">Description</a></h2>
 <p>Will verify access to the provided keystore file by attempting to decrypt it with the provided keystore password.</p>
+<p>Both BLS keystores and <a href="leanxmss_keystores.html">leanXMSS keystores</a> are supported. The checksum of a leanXMSS keystore also covers its public key, so a changed public key gives the same error as a wrong password. The <code>.treecache</code> file next to a leanXMSS keystore is not checked.</p>
 <h2 id="optional-arguments-8"><a class="header" href="#optional-arguments-8">Optional Arguments</a></h2>
 <ul>
 <li>
