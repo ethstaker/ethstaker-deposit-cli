@@ -10,6 +10,7 @@ from typing import Any
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import BaseChainSetting
 from ethstaker_deposit.utils.crypto import SHA256
+from ethstaker_deposit.utils.file_handling import object_without_duplicates
 
 # EIP-8559: the EIP-3076 interchange format with used leanXMSS leaves
 # Ref: https://eips.ethereum.org/EIPS/eip-8559
@@ -171,7 +172,7 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
         create_signing_protection(path, genesis_validators_root, pubkey)
     try:
         with open(path, encoding='utf-8') as f:
-            interchange = json.load(f)
+            interchange = json.load(f, object_pairs_hook=object_without_duplicates)
         metadata = interchange['metadata']
         items = [item for item in interchange['data'] if _decode_0x_hex(item['pubkey']) == pubkey]
         valid = (metadata['interchange_format_version'] == INTERCHANGE_FORMAT_VERSION

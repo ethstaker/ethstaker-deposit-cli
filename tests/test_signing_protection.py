@@ -206,6 +206,14 @@ def test_pop_leaf_refuses_malformed_used_leaf_ranges(tmp_path: Path, leaf_ranges
     _assert_refused_and_unchanged(path, content.replace('"used_leaf_ranges": []', f'"used_leaf_ranges": {leaf_ranges}'))
 
 
+def test_pop_leaf_refuses_duplicate_keys(tmp_path: Path) -> None:
+    # json.load would keep the last one, and leaves 0 to 15 would read as unused
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    used = '"used_leaf_ranges": [{"first": "0", "last": "15"}], "used_leaf_ranges": []'
+    _assert_refused_and_unchanged(path, path.read_text(encoding='utf-8').replace('"used_leaf_ranges": []', used))
+
+
 @pytest.mark.parametrize('pubkey', [PUBKEY.hex(), None])
 def test_pop_leaf_refuses_a_second_entry_with_a_malformed_pubkey(tmp_path: Path, pubkey: str | None) -> None:
     path = tmp_path / 'sp.json'

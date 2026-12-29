@@ -85,6 +85,7 @@ from ethstaker_deposit.utils.constants import (
     MNEMONIC_LANG_OPTIONS,
 )
 from ethstaker_deposit.utils.export_data import delete_unless_verified, export_pq_registration_data_json
+from ethstaker_deposit.utils.file_handling import object_without_duplicates
 from ethstaker_deposit.utils.intl import fuzzy_reverse_dict_lookup, load_text
 from ethstaker_deposit.utils.symlink import create_output_directory, warn_if_output_directory_symlink
 from ethstaker_deposit.utils.terminal import clear_terminal
@@ -194,15 +195,6 @@ def _json_pubkey(value: Any, where: str) -> bytes:
         raise _json_error(where, 'bad_pubkey') from None
 
 
-def _object_without_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    value: dict[str, Any] = {}
-    for key, item in pairs:
-        if key in value:
-            raise ValueError(f'duplicate key {key!r}')
-        value[key] = item
-    return value
-
-
 def _reject_constant(name: str) -> None:
     raise ValueError(f'{name} is not a number')
 
@@ -237,7 +229,7 @@ def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int] | None
         return None
     try:
         with open(path, encoding='utf-8') as f:
-            document = json.load(f, object_pairs_hook=_object_without_duplicates, parse_constant=_reject_constant)
+            document = json.load(f, object_pairs_hook=object_without_duplicates, parse_constant=_reject_constant)
     except (OSError, RecursionError, ValueError) as exc:  # ValueError: also bad JSON and bad UTF-8
         raise ValidationError(load_text(['err_from_json_unreadable'], func=FUNC_NAME).format(
             path=path, error=exc)) from exc
