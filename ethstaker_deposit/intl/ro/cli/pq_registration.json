@@ -70,7 +70,7 @@
     "msg_pq_creation": "\nSe creează fișierele tale de înregistrare post-cuantică.",
     "msg_creation_success": "\nSucces!\nFișierele tale de înregistrare PQ pot fi găsite la: ",
     "msg_pause": "\n\nApasă orice tastă.",
-    "err_invalid_bls_pubkey": "Cheie publică BLS invalidă: se așteptau 48 de octeți în format hexazecimal.",
+    "err_invalid_bls_pubkey": "Cheie publică BLS invalidă: se aștepta o cheie validă de 48 de octeți în hexazecimal. Verifică să nu conțină greșeli de tastare.",
     "err_missing_mnemonic": "--mnemonic este necesar în modul neinteractiv.",
     "err_missing_keystore_password": "--keystore_password este necesar în modul neinteractiv când se înregistrează un validator sau un builder.",
     "err_invalid_mnemonic_source": "Răspunde existing sau new.",

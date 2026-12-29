@@ -70,7 +70,7 @@
     "msg_pq_creation": "\n양자내성 등록 파일을 생성하고 있습니다.",
     "msg_creation_success": "\n성공!\nPQ 등록 파일은 다음 위치에 있습니다: ",
     "msg_pause": "\n\n아무 키나 누르세요.",
-    "err_invalid_bls_pubkey": "유효하지 않은 BLS 공개 키입니다: 48바이트 16진수가 필요합니다.",
+    "err_invalid_bls_pubkey": "유효하지 않은 BLS 공개 키입니다: 16진수 48바이트의 유효한 키가 필요합니다. 입력 오류가 없는지 확인하세요.",
     "err_missing_mnemonic": "비대화형 모드에서는 --mnemonic이 필요합니다.",
     "err_missing_keystore_password": "검증자 또는 빌더가 등록하는 경우 비대화형 모드에서는 --keystore_password가 필요합니다.",
     "err_invalid_mnemonic_source": "existing 또는 new로 답하세요.",

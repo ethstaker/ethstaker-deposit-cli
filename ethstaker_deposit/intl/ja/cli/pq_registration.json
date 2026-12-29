@@ -70,7 +70,7 @@
     "msg_pq_creation": "\n耐量子登録ファイルを作成しています。",
     "msg_creation_success": "\n成功しました！\nPQ 登録ファイルは次の場所にあります：",
     "msg_pause": "\n\n任意のキーを押してください。",
-    "err_invalid_bls_pubkey": "無効な BLS 公開鍵です：48 バイトの 16 進数である必要があります。",
+    "err_invalid_bls_pubkey": "無効な BLS 公開鍵です：16 進数の 48 バイトの有効な鍵である必要があります。入力ミスがないか確認してください。",
     "err_missing_mnemonic": "非対話モードでは --mnemonic が必要です。",
     "err_missing_keystore_password": "バリデータまたはビルダーが登録する場合、非対話モードでは --keystore_password が必要です。",
     "err_invalid_mnemonic_source": "existing または new で答えてください。",

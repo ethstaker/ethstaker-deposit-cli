@@ -3,6 +3,7 @@ import importlib
 from pathlib import Path
 
 from click.testing import CliRunner
+from py_ecc.bls import G2ProofOfPossession as bls
 import pytest
 
 from ethstaker_deposit.credentials import Credential, CredentialList
@@ -42,7 +43,8 @@ def _reject(*args, **kwargs) -> bool:
     ('generate_bls_to_execution_change_keystore', 'verify_bls_to_execution_change_keystore_json', '--output_folder',
      ['generate-bls-to-execution-change-keystore', '--validator_index', '5', '--withdrawal_address', ADDRESS], 0),
     ('pq_registration', 'verify_pq_registration_data_json', '--folder',
-     ['pq-registration', '--bls_pubkeys', '0x' + 'a1' * 48, '--consolidation_targets', '0x' + 'b2' * 48], 0),
+     ['pq-registration', '--bls_pubkeys', '0x' + bls.SkToPk(1).hex(),
+      '--consolidation_targets', '0x' + bls.SkToPk(2).hex()], 0),
 ])
 def test_unverified_output_is_deleted(tmp_path: Path, monkeypatch, module: str, verifier: str | None,
                                       folder_option: str, args: list[str], kept: int) -> None:

@@ -70,7 +70,7 @@
     "msg_pq_creation": "\nCréation de vos fichiers d'enregistrement post-quantique.",
     "msg_creation_success": "\nOpération réussie !\nVos fichiers d'enregistrement PQ se trouvent dans : ",
     "msg_pause": "\n\nAppuyez sur une touche.",
-    "err_invalid_bls_pubkey": "Clé publique BLS invalide : 48 octets hexadécimaux attendus.",
+    "err_invalid_bls_pubkey": "Clé publique BLS invalide : une clé valide de 48 octets en hexadécimal est attendue. Vérifiez qu'elle ne contient pas de faute de frappe.",
     "err_missing_mnemonic": "--mnemonic est requis en mode non interactif.",
     "err_missing_keystore_password": "--keystore_password est requis en mode non interactif lorsqu'un validateur ou un builder s'enregistre.",
     "err_invalid_mnemonic_source": "Veuillez répondre existing ou new.",
