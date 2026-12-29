@@ -127,6 +127,6 @@ def test_script_missing_withdrawal_address(deposit_cli_installed, cli_output_fol
         '--folder', my_folder_path,
     )
 
-    assert result.returncode == 1
+    assert result.returncode == 2
     assert b'Error' in result.stderr
     assert not os.path.exists(os.path.join(my_folder_path, DEFAULT_BUILDER_KEYS_FOLDER_NAME))

@@ -481,7 +481,8 @@ def test_builder_missing_withdrawal_address_non_interactive_fails() -> None:
         '--folder', my_folder_path,
     ]
     result = runner.invoke(cli, arguments)
-    assert result.exit_code == 1
+    assert result.exit_code == 2
+    assert "Missing option '--withdrawal_address'" in result.output
 
     builder_keys_folder_path = os.path.join(my_folder_path, DEFAULT_BUILDER_KEYS_FOLDER_NAME)
     assert not os.path.exists(builder_keys_folder_path)
