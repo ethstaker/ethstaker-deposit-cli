@@ -30,10 +30,11 @@ def clear_terminal() -> None:
                 # cls is a Windows shell builtin and cannot run without a shell.
                 subprocess.run('cls', shell=True)  # noqa: S602, S607
         elif sys.platform == 'linux' or sys.platform == 'darwin':
-            if shutil.which('clear'):
-                subprocess.run(['clear'], env=clean_env)  # noqa: S603, S607
-            else:
+            if not shutil.which('clear'):
                 click.clear()
+            elif subprocess.run(['clear'], env=clean_env).returncode != 0:  # noqa: S603, S607
+                click.clear()
+                continue  # it does not know this terminal, and `reset` would ask for its type, over the mnemonic
             if shutil.which('tput'):
                 subprocess.run(['tput', 'reset'], env=clean_env)  # noqa: S603, S607
             if shutil.which('reset'):
