@@ -84,6 +84,7 @@
   "validate_builder_deposit_amount": {
     "err_invalid_amount": "입력한 금액이 유효하지 않습니다. 빌더 예치금은 최소 1 ETH 이상으로 입력하세요.",
     "err_not_gwei_denomination": "입력한 금액이 유효하지 않습니다. 1 gwei보다 정밀하지 않은 값으로 입력하세요.",
-    "err_min_deposit": "입력한 금액이 유효하지 않습니다. 최소 1 ETH 이상의 값을 입력하세요. 빌더 예치금에는 최대 한도가 없습니다."
+    "err_min_deposit": "입력한 금액이 유효하지 않습니다. 최소 1 ETH 이상의 값을 입력하세요. 빌더 예치금에는 최대 한도가 없습니다.",
+    "err_max_deposit": "입력한 금액이 유효하지 않습니다. 금액은 gwei가 아닌 ether 단위이며 최대 {max_deposit}입니다."
   }
 }

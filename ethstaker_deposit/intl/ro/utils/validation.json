@@ -84,6 +84,7 @@
   "validate_builder_deposit_amount": {
     "err_invalid_amount": "Suma furnizată nu este validă. Furnizează o valoare de cel puțin 1 ETH pentru o depunere de builder.",
     "err_not_gwei_denomination": "Suma furnizată nu este validă. Furnizează o valoare cu o precizie de cel mult 1 gwei.",
-    "err_min_deposit": "Suma furnizată nu este validă. Furnizează o valoare de cel puțin 1 ETH. Nu există o sumă maximă pentru o depunere de builder."
+    "err_min_deposit": "Suma furnizată nu este validă. Furnizează o valoare de cel puțin 1 ETH. Nu există o sumă maximă pentru o depunere de builder.",
+    "err_max_deposit": "Suma furnizată nu este validă. Suma este în ether, nu în gwei, și poate fi de cel mult {max_deposit}."
   }
 }

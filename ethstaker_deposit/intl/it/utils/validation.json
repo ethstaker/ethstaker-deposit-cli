@@ -84,6 +84,7 @@
   "validate_builder_deposit_amount": {
     "err_invalid_amount": "Importo non valido. Inserisci un valore di almeno 1 ether per un deposito builder.",
     "err_not_gwei_denomination": "Importo non valido. Il valore non può avere una precisione superiore a 1 gwei.",
-    "err_min_deposit": "Importo non valido. Inserisci un valore di almeno 1 ether. Non esiste un importo massimo per il deposito builder."
+    "err_min_deposit": "Importo non valido. Inserisci un valore di almeno 1 ether. Non esiste un importo massimo per il deposito builder.",
+    "err_max_deposit": "Importo non valido. L'importo è in ether, non in gwei, e può essere al massimo {max_deposit}."
   }
 }

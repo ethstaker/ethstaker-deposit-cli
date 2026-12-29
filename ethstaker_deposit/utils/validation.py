@@ -71,6 +71,8 @@ from ethstaker_deposit.settings import (
     ALL_CHAINS
 )
 
+UINT64_MAX = 2**64 - 1
+
 ALL_FORK_VERSIONS: dict[bytes, str] = {
     settings.GENESIS_FORK_VERSION: network_name
     for network_name, settings in ALL_CHAINS.items()
@@ -399,7 +401,7 @@ def validate_builder_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> in
     '''
     Verifies that `amount` is a valid gwei denomination and amount >= BUILDER_MIN_DEPOSIT gwei.
     Amount is expected to be in ether and the returned value will be converted to gwei and
-    represented as an int. There is no upper bound for builders
+    represented as an int. Builders have no upper bound but the 64 bits of the amount.
     '''
     try:
         amount_gwei = _ether_to_gwei(amount)
@@ -409,6 +411,9 @@ def validate_builder_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> in
 
         if amount_gwei < BUILDER_MIN_DEPOSIT:
             raise ValidationError(load_text(['err_min_deposit']))
+
+        if amount_gwei > UINT64_MAX:
+            raise ValidationError(load_text(['err_max_deposit']).format(max_deposit=UINT64_MAX // ETH2GWEI))
 
         return int(amount_gwei)
     except (InvalidOperation, Overflow):

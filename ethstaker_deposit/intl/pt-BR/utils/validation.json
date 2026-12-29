@@ -84,6 +84,7 @@
   "validate_builder_deposit_amount": {
     "err_invalid_amount": "Valor inválido fornecido. Informe um valor de pelo menos 1 ETH para o depósito do builder.",
     "err_not_gwei_denomination": "Valor inválido fornecido. Informe um valor que não tenha precisão maior que 1 gwei.",
-    "err_min_deposit": "Valor inválido fornecido. Informe um valor de pelo menos 1 ETH. Não há valor máximo para o depósito do builder."
+    "err_min_deposit": "Valor inválido fornecido. Informe um valor de pelo menos 1 ETH. Não há valor máximo para o depósito do builder.",
+    "err_max_deposit": "Valor inválido fornecido. O valor é em ether, não em gwei, e pode ser no máximo {max_deposit}."
   }
 }

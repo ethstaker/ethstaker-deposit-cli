@@ -35,7 +35,8 @@
   "validate_builder_deposit_amount": {
     "err_invalid_amount": "Invalid amount provided. Please provide a value of at least 1 ether for a builder deposit.",
     "err_not_gwei_denomination": "Invalid amount provided. Please provide a value can not have precision beyond 1 gwei.",
-    "err_min_deposit": "Invalid amount provided. Please provide a value of at least 1 ether. There is no maximum builder deposit amount."
+    "err_min_deposit": "Invalid amount provided. Please provide a value of at least 1 ether. There is no maximum builder deposit amount.",
+    "err_max_deposit": "Invalid amount provided. The amount is in ether, not in gwei, and can be at most {max_deposit}."
   },
   "validate_bls_withdrawal_credentials": {
     "err_is_already_01_form": "The given withdrawal credentials is already in 0x01 form. Have you already set the withdrawal address?",
