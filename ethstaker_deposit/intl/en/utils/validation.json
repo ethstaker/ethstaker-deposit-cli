@@ -51,7 +51,8 @@
     "err_incorrect_hex_form": "The given input is not in hexadecimal encoded form."
   },
   "normalize_input_list": {
-    "err_incorrect_list": "The given input should be a list of the old BLS withdrawal credentials of your validator(s). Split multiple items with whitespaces or commas."
+    "err_incorrect_list": "The given input should be a list of the old BLS withdrawal credentials of your validator(s). Split multiple items with whitespaces or commas.",
+    "err_repeated_index": "Validator index {index} is in the list more than once."
   },
   "validate_keystore_file": {
     "err_file_not_found": "No file was found. Please verify the provided path and try again.",

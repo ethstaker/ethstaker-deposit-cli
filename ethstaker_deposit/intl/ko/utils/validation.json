@@ -43,7 +43,8 @@
     "err_incorrect_hex_form": "입력한 값이 16진수로 인코딩된 형식이 아닙니다."
   },
   "normalize_input_list": {
-    "err_incorrect_list": "입력값은 검증자의 기존 BLS 출금 자격 증명 목록이어야 합니다. 여러 항목은 공백 또는 쉼표로 구분하세요."
+    "err_incorrect_list": "입력값은 검증자의 기존 BLS 출금 자격 증명 목록이어야 합니다. 여러 항목은 공백 또는 쉼표로 구분하세요.",
+    "err_repeated_index": "검증자 인덱스 {index}이(가) 목록에 두 번 이상 있습니다."
   },
   "validate_keystore_file": {
     "err_file_not_found": "파일을 찾을 수 없습니다. 제공한 경로를 확인하고 다시 시도하세요.",

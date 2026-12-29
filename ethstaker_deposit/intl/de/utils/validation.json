@@ -43,7 +43,8 @@
     "err_incorrect_hex_form": "Die angegebene Eingabe liegt nicht in hexadezimal codierter Form vor."
   },
   "normalize_input_list": {
-    "err_incorrect_list": "Die angegebene Eingabe muss eine Liste der alten BLS-Withdrawal-Credentials Ihres bzw. Ihrer Validators(en) sein. Trennen Sie mehrere Einträge durch Leerzeichen oder Kommas."
+    "err_incorrect_list": "Die angegebene Eingabe muss eine Liste der alten BLS-Withdrawal-Credentials Ihres bzw. Ihrer Validators(en) sein. Trennen Sie mehrere Einträge durch Leerzeichen oder Kommas.",
+    "err_repeated_index": "Der Validator-Index {index} steht mehr als einmal in der Liste."
   },
   "validate_keystore_file": {
     "err_file_not_found": "Es wurde keine Datei gefunden. Bitte überprüfen Sie den angegebenen Pfad und versuchen Sie es erneut.",

@@ -43,7 +43,8 @@
     "err_incorrect_hex_form": "Input yang diberikan bukan dalam bentuk yang dikodekan secara heksadesimal."
   },
   "normalize_input_list": {
-    "err_incorrect_list": "Input yang diberikan harus berupa daftar withdrawal credentials BLS lama dari validator Anda. Pisahkan beberapa item dengan spasi atau koma."
+    "err_incorrect_list": "Input yang diberikan harus berupa daftar withdrawal credentials BLS lama dari validator Anda. Pisahkan beberapa item dengan spasi atau koma.",
+    "err_repeated_index": "Indeks validator {index} muncul lebih dari sekali dalam daftar."
   },
   "validate_keystore_file": {
     "err_file_not_found": "Tidak ada file yang ditemukan. Silakan verifikasi jalur yang diberikan dan coba lagi.",

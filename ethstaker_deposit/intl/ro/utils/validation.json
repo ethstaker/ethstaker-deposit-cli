@@ -43,7 +43,8 @@
     "err_incorrect_hex_form": "Datele de intrare furnizate nu sunt codificate în format hexazecimal."
   },
   "normalize_input_list": {
-    "err_incorrect_list": "Datele de intrare furnizate trebuie să fie o listă cu vechile credențiale de retragere BLS ale validatorului (validatorilor) tău (tăi). Separă elementele multiple prin spații sau virgule."
+    "err_incorrect_list": "Datele de intrare furnizate trebuie să fie o listă cu vechile credențiale de retragere BLS ale validatorului (validatorilor) tău (tăi). Separă elementele multiple prin spații sau virgule.",
+    "err_repeated_index": "Indexul de validator {index} apare de mai multe ori în listă."
   },
   "validate_keystore_file": {
     "err_file_not_found": "Nu a fost găsit niciun fișier. Verifică calea furnizată și încearcă din nou.",

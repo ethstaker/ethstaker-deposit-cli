@@ -43,7 +43,8 @@
     "err_incorrect_hex_form": "L'entrée fournie n'est pas encodée au format hexadécimal."
   },
   "normalize_input_list": {
-    "err_incorrect_list": "L'entrée fournie doit être une liste des anciens identifiants de retrait BLS de votre ou vos validateurs. Séparez les éléments multiples par des espaces ou des virgules."
+    "err_incorrect_list": "L'entrée fournie doit être une liste des anciens identifiants de retrait BLS de votre ou vos validateurs. Séparez les éléments multiples par des espaces ou des virgules.",
+    "err_repeated_index": "L'indice de validateur {index} figure plus d'une fois dans la liste."
   },
   "validate_keystore_file": {
     "err_file_not_found": "Aucun fichier n'a été trouvé. Vérifiez le chemin fourni et réessayez.",
