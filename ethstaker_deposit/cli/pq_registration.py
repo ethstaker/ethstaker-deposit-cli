@@ -2,6 +2,7 @@ import glob
 import json
 import math
 import os
+import re
 import time
 from collections.abc import Callable, Sequence
 from typing import Any, NamedTuple
@@ -81,7 +82,6 @@ from ethstaker_deposit.utils.intl import fuzzy_reverse_dict_lookup, load_text
 from ethstaker_deposit.utils.symlink import create_output_directory, warn_if_output_directory_symlink
 from ethstaker_deposit.utils.terminal import clear_terminal
 from ethstaker_deposit.utils.validation import (
-    normalize_input_list,
     validate_devnet_leanxmss_leaves,
     validate_int_range,
     validate_keystore_file,
@@ -106,7 +106,8 @@ class JsonEntry(NamedTuple):
 
 
 def _list_items(raw: str | None) -> list[str]:
-    return [item for item in normalize_input_list(raw) if item] if raw is not None and raw.strip() else []
+    # Blank entries stay, to be refused: dropping one would move the others to another validator
+    return [] if raw is None else re.split(r'\s*[,;]\s*|\s+', raw.strip().strip('[({})]').strip())
 
 
 def _decode_bls_pubkey(item: str, error: str) -> bytes:

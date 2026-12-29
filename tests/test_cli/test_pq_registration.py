@@ -6,6 +6,7 @@ from pathlib import Path
 from click.testing import CliRunner
 import pytest
 
+from ethstaker_deposit.cli.pq_registration import _list_items
 from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.exceptions import ValidationError
@@ -619,6 +620,11 @@ def test_external_target_capacity(tmp_path: Path, count: int, warned: bool) -> N
     assert ('up to 3.5 ETH stay on it and are swept to its withdrawal address' in res.output) is warned
 
 
+@pytest.mark.parametrize('raw', ['1,2', ' [1, 2] ', '1 , 2', '1;2', '1  2', '1\n2'])
+def test_list_separators(raw: str) -> None:
+    assert _list_items(raw) == ['1', '2']
+
+
 def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
     # 257 validators of 32 ETH: the one that does not fit keeps its balance, swept with the dust over the limit
     res = _invoke('--bls_pubkeys', ','.join(_sources(256)), '--folder', str(tmp_path),
@@ -641,6 +647,11 @@ def test_more_than_one_target_holds_warns(tmp_path: Path) -> None:
     (['--sweep_thresholds', '31'], 'Invalid sweep threshold 31'),
     (['--sweep_thresholds', '8193'], 'Invalid sweep threshold 8193'),
     (['--sweep_thresholds', 'lots'], 'Invalid sweep threshold lots'),
+    (['--num_keys', '2', '--sweep_thresholds', ',64'], 'Invalid sweep threshold :'),
+    (['--num_keys', '2', '--consolidation_targets', f',{EXTERNAL_TARGET}'], 'Invalid consolidation target'),
+    (['--num_keys', '2', '--consolidation_targets', f'{EXTERNAL_TARGET},'], 'Invalid consolidation target'),
+    (['--consolidation_targets', ''], 'Invalid consolidation target'),
+    (['--bls_pubkeys', ''], 'Invalid BLS public key'),
     (['--consolidation_targets', '0x1234'], 'Invalid consolidation target'),
     (['--role', 'builder', '--sweep_thresholds', '64'], 'for validators only'),
     (['--role', 'builder', '--consolidation_targets', EXTERNAL_TARGET], 'for validators only'),
