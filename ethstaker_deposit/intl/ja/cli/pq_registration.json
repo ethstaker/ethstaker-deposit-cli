@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "バリデーターまたはビルダー向けの ERC-8519 耐量子キーストアおよび EIP-8483 事前登録用コールデータを生成します。"
+      "help": "バリデーターまたはビルダー向けの EIP-8483 耐量子登録用コールデータと、既存のものを指定しない場合は必要な leanXMSS キーストアを生成します。"
     },
     "arg_role": {
       "help": "登録するロール：'validator'（VRF ルート付き 80 バイト pq_data）または 'builder'（VRF なし 40 バイト pq_data）。",
