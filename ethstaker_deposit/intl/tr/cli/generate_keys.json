@@ -33,7 +33,7 @@
       "prompt": "2048 ETH maksimum etkin bakiye ile Type 2 (0x02) bileşik doğrulayıcılar oluşturmak istiyorsanız \"yes\" yazın veya varsayılanı kabul edin. 32 ETH maksimum etkin bakiye ile normal para çekme Type 1 (0x01) doğrulayıcılar istiyorsanız \"no\" yazın."
     },
     "arg_amount": {
-      "help": "Bu doğrulayıcılara ETH cinsinden yatırılacak miktar. En az 1 ETH olmalı ve 1 gwei'den daha yüksek hassasiyete sahip olamaz. Bu seçeneğin kullanılması bileşik doğrulayıcılar gerektirir.",
+      "help": "Bu doğrulayıcılara ETH cinsinden yatırılacak miktar. Mainnet'te en az 1 ETH olmalı ve 1 gwei'den daha yüksek hassasiyete sahip olamaz. Bu seçeneğin kullanılması bileşik doğrulayıcılar gerektirir.",
       "prompt": "Bu doğrulayıcılara yatırmak istediğiniz miktarı girin. En az {min_deposit} olmalı ve 1 gwei'den daha yüksek hassasiyete sahip olamaz. Yeni bir doğrulayıcıyı etkinleştirmek için {activation_amount} gereklidir"
     },
     "arg_pbkdf2": {

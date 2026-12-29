@@ -33,7 +33,7 @@
       "prompt": "Please type \"yes\" or accept default if you want to generate compounding Type 2 (0x02) validators with a 2048 ETH maximum effective balance. Please type \"no\" if you want regular withdrawal Type 1 (0x01) validators with a 32 ETH maximum effective balance."
     },
     "arg_amount": {
-      "help": "The amount to deposit to these validators in ETH denomination. Must be at least 1 ETH and can not have greater precision than 1 gwei. Use of this option requires compounding validators.",
+      "help": "The amount to deposit to these validators in ETH denomination. Must be at least 1 ETH on mainnet and can not have greater precision than 1 gwei. Use of this option requires compounding validators.",
       "prompt": "Please enter the amount you wish to deposit to these validators. Must be at least {min_deposit} and can not have greater precision than 1 gwei. {activation_amount} is required to activate a new validator"
     },
     "arg_pbkdf2": {

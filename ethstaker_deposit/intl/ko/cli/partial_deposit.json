@@ -1,10 +1,10 @@
 {
   "partial_deposit": {
     "arg_partial_deposit": {
-      "help": "제공된 검증자 keystore로 서명할 최소 1 ETH 이상의 부분 예치금을 생성합니다. 제공된 검증자의 잔액에 금액을 추가하거나 검증자 생성을 시작합니다."
+      "help": "제공된 검증자 keystore로 서명할 최소 1 ETH(메인넷 기준) 이상의 부분 예치금을 생성합니다. 제공된 검증자의 잔액에 금액을 추가하거나 검증자 생성을 시작합니다."
     },
     "arg_partial_deposit_amount": {
-      "help": "이 검증자에게 예치할 금액(ETH 단위)입니다. 최소 1 ETH 이상이어야 하며 1 gwei보다 정밀할 수 없습니다. 기본값은 32 ETH입니다."
+      "help": "이 검증자에게 예치할 금액(ETH 단위)입니다. 메인넷에서는 최소 1 ETH 이상이어야 하며 1 gwei보다 정밀할 수 없습니다. 메인넷에서 기본값은 32 ETH입니다."
     },
     "arg_partial_deposit_keystore": {
       "help": "서명하고 예치할 검증자와 연결된 keystore 파일입니다.",

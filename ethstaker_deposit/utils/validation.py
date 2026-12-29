@@ -356,13 +356,14 @@ def validate_deposit_amount(amount: str, **kwargs: dict[str, Any]) -> int:
             raise ValidationError(load_text(['err_not_gwei_denomination']))
 
         if amount_gwei < min_amount * ETH2GWEI:
-            raise ValidationError(load_text(['err_min_deposit']))
+            raise ValidationError(load_text(['err_min_deposit']).format(min_deposit=min_amount))
 
         if chain_setting.MULTIPLIER == 0:
             raise ValidationError(load_text(['err_zero_multiplier']))
 
         if amount_gwei > MAX_DEPOSIT_AMOUNT / chain_setting.MULTIPLIER:
-            raise ValidationError(load_text(['err_max_deposit']))
+            max_amount = Decimal(MAX_DEPOSIT_AMOUNT // chain_setting.MULTIPLIER) / ETH2GWEI
+            raise ValidationError(load_text(['err_max_deposit']).format(max_deposit=max_amount))
 
         return int(amount_gwei)
     except InvalidOperation:

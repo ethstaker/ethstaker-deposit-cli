@@ -1,10 +1,10 @@
 {
   "partial_deposit": {
     "arg_partial_deposit": {
-      "help": "Generează o depunere parțială de cel puțin 1 ETH, care va fi semnată de keystore-ul validatorului furnizat. Aceasta va adăuga la soldul validatorului furnizat sau va iniția crearea unuia."
+      "help": "Generează o depunere parțială de cel puțin 1 ETH pe mainnet, care va fi semnată de keystore-ul validatorului furnizat. Aceasta va adăuga la soldul validatorului furnizat sau va iniția crearea unuia."
     },
     "arg_partial_deposit_amount": {
-      "help": "Suma de depus pentru acest validator, exprimată în ETH. Trebuie să fie de cel puțin 1 ETH și nu poate avea o precizie mai mare de 1 gwei. Valoarea implicită este 32 ETH."
+      "help": "Suma de depus pentru acest validator, exprimată în ETH. Trebuie să fie de cel puțin 1 ETH pe mainnet și nu poate avea o precizie mai mare de 1 gwei. Valoarea implicită este 32 ETH pe mainnet."
     },
     "arg_partial_deposit_keystore": {
       "help": "Fișierul keystore asociat validatorului cu care vrei să semnezi și în care vrei să depui.",

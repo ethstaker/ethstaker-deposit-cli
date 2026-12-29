@@ -1,10 +1,10 @@
 {
   "partial_deposit": {
     "arg_partial_deposit": {
-      "help": "生成金额至少为 1 ETH 的部分存款，该存款将由所提供的验证者密钥库签名。这会增加所提供验证者的余额，或开始创建一个验证者。"
+      "help": "生成金额至少为 1 ETH（主网）的部分存款，该存款将由所提供的验证者密钥库签名。这会增加所提供验证者的余额，或开始创建一个验证者。"
     },
     "arg_partial_deposit_amount": {
-      "help": "向此验证者存入的 ETH 数量。必须至少为 1 ETH，精度不能高于 1 gwei。默认值为 32 ETH。"
+      "help": "向此验证者存入的 ETH 数量。在主网上必须至少为 1 ETH，精度不能高于 1 gwei。主网上的默认值为 32 ETH。"
     },
     "arg_partial_deposit_keystore": {
       "help": "与您希望用于签名和存款的验证者关联的密钥库文件。",

@@ -33,7 +33,7 @@
       "prompt": "Ketik \"yes\" atau terima bawaan jika Anda ingin membuat validator majemuk Type 2 (0x02) dengan saldo efektif maksimum 2048 ETH. Ketik \"no\" jika Anda ingin validator penarikan reguler Type 1 (0x01) dengan saldo efektif maksimum 32 ETH."
     },
     "arg_amount": {
-      "help": "Jumlah yang akan didepositkan ke validator ini dalam denominasi ETH. Harus setidaknya 1 ETH dan tidak boleh memiliki presisi lebih dari 1 gwei. Penggunaan opsi ini memerlukan validator majemuk.",
+      "help": "Jumlah yang akan didepositkan ke validator ini dalam denominasi ETH. Harus setidaknya 1 ETH di mainnet dan tidak boleh memiliki presisi lebih dari 1 gwei. Penggunaan opsi ini memerlukan validator majemuk.",
       "prompt": "Silakan masukkan jumlah yang ingin Anda depositkan ke validator ini. Harus setidaknya {min_deposit} dan tidak boleh memiliki presisi lebih dari 1 gwei. {activation_amount} diperlukan untuk mengaktifkan validator baru"
     },
     "arg_pbkdf2": {
