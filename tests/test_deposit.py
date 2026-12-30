@@ -5,11 +5,13 @@ import socket
 import subprocess  # noqa: S404
 import sys
 import time
+from multiprocessing.process import BaseProcess
 
 import click
 import pytest
 from click.testing import CliRunner
 
+from ethstaker_deposit.credentials import run_key_jobs
 from ethstaker_deposit.deposit import check_connectivity, cli, commands, run
 from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.click import first_sentence
@@ -273,6 +275,25 @@ def _restore_signals():
     yield
     for signum, handler in handlers.items():
         signal.signal(signum, handler)
+
+
+def _sigterm_is_default(_) -> bool:
+    return signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
+
+
+def test_workers_do_not_inherit_the_sigterm_handler() -> None:
+    # With Python's handler, a worker can miss the SIGTERM of its Pool, which then waits for it forever
+    signal.signal(signal.SIGTERM, lambda *args: sys.exit(1))
+    assert run_key_jobs(_sigterm_is_default, [{}, {}], 'label') == [True, True]
+
+
+def test_workers_end_without_sigterm(monkeypatch) -> None:
+    # A worker that is still starting can miss it
+    terminated = []
+    terminate = BaseProcess.terminate
+    monkeypatch.setattr(BaseProcess, 'terminate', lambda self: terminated.append(self) or terminate(self))
+    assert run_key_jobs(_sigterm_is_default, [{}, {}], 'label') == [True, True]
+    assert terminated == []
 
 
 # Builds a full key, which takes hours, in the worker of run_key_jobs, and names the worker's process id

@@ -451,11 +451,17 @@ def _keystore_exporter(kwargs: dict[str, Any]) -> str:
 _keys_built: Any = None
 
 
+def _init_worker() -> None:
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    # A fork inherits the handler of deposit.py. With it, a worker that is about to wait for a job can miss the SIGTERM
+    # of its Pool, which then waits for that worker forever
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
+
 def _init_key_worker(keys_built: Any) -> None:
     global _keys_built
     _keys_built = keys_built
-    signal.signal(signal.SIGINT, signal.SIG_IGN)
-    signal.signal(signal.SIGTERM, signal.SIG_DFL)  # a fork inherits the handler of deposit.py
+    _init_worker()
     lower_priority()
 
 
@@ -589,7 +595,7 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
     if key_seconds is None:
         results: list[Any] = []
         with click.progressbar(length=len(executor_kwargs), label=label, show_percent=False, show_pos=True) as bar:
-            with multiprocessing.Pool(workers, signal.signal, (signal.SIGINT, signal.SIG_IGN)) as pool:
+            with multiprocessing.Pool(workers, _init_worker) as pool:
                 workers_started = list(pool._pool)  # type: ignore[attr-defined]
                 job_results = pool.imap(job, executor_kwargs)
                 while len(results) < len(executor_kwargs):
@@ -598,6 +604,9 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
                         bar.update(1)
                     except multiprocessing.TimeoutError:
                         _require_alive(workers_started)
+                # Let the workers end by themselves: one that is still starting can miss the SIGTERM of the Pool's exit
+                pool.close()
+                pool.join()
         return results
     # One key at a time: it uses every CPU it may, or the GPU, so several at once would not be faster
     keys_built = multiprocessing.Value('d', lock=False)
