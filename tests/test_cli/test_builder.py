@@ -13,7 +13,7 @@ from ethstaker_deposit.utils.constants import (
     DEFAULT_BUILDER_KEYS_FOLDER_NAME,
     ETH2GWEI,
 )
-from .helpers import clean_builder_folder
+from .helpers import clean_builder_folder, temp_folder
 from tests.shared_helpers import assert_leanxmss_keystores, expected_permissions, get_permissions, get_uuid
 
 
@@ -25,7 +25,7 @@ def test_builder_new_mnemonic(monkeypatch) -> None:
     monkeypatch.setattr(builder, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -89,7 +89,7 @@ def test_builder_new_mnemonic(monkeypatch) -> None:
 
 def test_builder_existing_mnemonic_via_confirm() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -139,7 +139,7 @@ def test_builder_existing_mnemonic_via_confirm() -> None:
 
 def test_builder_existing_mnemonic_cli_flag_with_password_confirmation() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -181,7 +181,7 @@ def test_builder_existing_mnemonic_cli_flag_with_password_confirmation() -> None
 
 
 def test_builder_mnemonic_password_requires_existing_mnemonic() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -208,7 +208,7 @@ def test_builder_mnemonic_password_requires_existing_mnemonic() -> None:
 
 @pytest.mark.parametrize('chain, leanxmss_files', [('hoodi', 1), ('ephemery', 0)])
 def test_builder_non_interactive(chain: str, leanxmss_files: int) -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -243,7 +243,7 @@ def test_builder_non_interactive(chain: str, leanxmss_files: int) -> None:
 
 
 def test_builder_chain_name_close_to_a_chain_is_refused() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -268,7 +268,7 @@ def test_builder_chain_name_close_to_a_chain_is_refused() -> None:
 
 
 def test_builder_amount_below_minimum_rejected() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -299,7 +299,7 @@ def test_builder_amount_below_minimum_rejected() -> None:
 @pytest.mark.parametrize('builder_amount', ['1', '2048', '1000000'])
 def test_builder_amount_has_no_upper_bound(builder_amount: str) -> None:
     # Unlike validator deposits (capped at 2048 ETH on mainnet), builder deposits have no maximum.
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -335,7 +335,7 @@ def test_builder_amount_has_no_upper_bound(builder_amount: str) -> None:
 def test_builder_gnosis_chain_amount_is_not_multiplied() -> None:
     # Unlike validator deposits, builder amounts are not scaled by the chain's MULTIPLIER,
     # since builder deposit handling by non-mainnet-derived chains is not yet defined.
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -369,7 +369,7 @@ def test_builder_gnosis_chain_amount_is_not_multiplied() -> None:
 
 
 def test_builder_custom_devnet_chain() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -416,7 +416,7 @@ def test_builder_custom_devnet_chain() -> None:
 
 
 def test_builder_withdrawal_address_bad_checksum() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -462,7 +462,7 @@ def test_builder_withdrawal_address_bad_checksum() -> None:
 
 def test_builder_missing_withdrawal_address_non_interactive_fails() -> None:
     # Builders have no BLS-only withdrawal type, so an withdrawal address is always required.
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_builder_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -492,13 +492,13 @@ def test_builder_missing_withdrawal_address_non_interactive_fails() -> None:
 
 def test_pbkdf2_builder() -> None:
     # Prepare pbkdf2 folder
-    pbkdf2_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    pbkdf2_folder_path = temp_folder()
     clean_builder_folder(pbkdf2_folder_path)
     if not os.path.exists(pbkdf2_folder_path):
         os.mkdir(pbkdf2_folder_path)
 
     # Prepare scrypt folder
-    scrypt_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER_2')
+    scrypt_folder_path = temp_folder('_2')
     clean_builder_folder(scrypt_folder_path)
     if not os.path.exists(scrypt_folder_path):
         os.mkdir(scrypt_folder_path)

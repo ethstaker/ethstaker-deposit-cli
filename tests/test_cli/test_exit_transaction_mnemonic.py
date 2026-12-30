@@ -8,12 +8,12 @@ from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.utils.constants import DEFAULT_EXIT_TRANSACTION_FOLDER_NAME
 
 from tests.shared_helpers import read_json_file, verify_file_permission
-from tests.test_cli.helpers import clean_exit_transaction_folder
+from tests.test_cli.helpers import clean_exit_transaction_folder, temp_folder
 
 
 def test_exit_transaction_mnemonic() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_exit_transaction_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -69,7 +69,7 @@ def test_exit_transaction_mnemonic() -> None:
     ]
 )
 def test_exit_mnemonic_invalid_params(chain, mnemonic, start_index, indices, epoch, assertion) -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_exit_transaction_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -95,7 +95,7 @@ def test_exit_mnemonic_invalid_params(chain, mnemonic, start_index, indices, epo
 
 def test_exit_transaction_mnemonic_custom_network() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_exit_transaction_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)

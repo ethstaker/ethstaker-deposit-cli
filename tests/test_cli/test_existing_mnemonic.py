@@ -15,13 +15,13 @@ from ethstaker_deposit.utils.constants import (
     ETH2GWEI,
     DEFAULT_ACTIVATION_AMOUNT,
 )
-from .helpers import clean_key_folder
+from .helpers import clean_key_folder, temp_folder
 from tests.shared_helpers import expected_permissions, get_permissions, get_uuid
 
 
 def test_existing_mnemonic_withdrawal_address() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -75,7 +75,7 @@ def test_existing_mnemonic_withdrawal_address() -> None:
 
 def test_existing_mnemonic_compounding_validators() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -131,7 +131,7 @@ def test_existing_mnemonic_compounding_validators() -> None:
 
 def test_existing_mnemonic_compounding_custom_amount() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -190,7 +190,7 @@ def test_existing_mnemonic_compounding_custom_amount() -> None:
 
 def test_existing_mnemonic_compounding_cli_args() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -249,7 +249,7 @@ def test_existing_mnemonic_compounding_cli_args() -> None:
 
 
 def test_existing_mnemonic_amount_overridden_with_regular_withdrawal() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -305,7 +305,7 @@ def test_existing_mnemonic_amount_overridden_with_regular_withdrawal() -> None:
 
 def test_existing_mnemonic_withdrawal_address_bad_checksum() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -372,13 +372,13 @@ def test_missing_mnemonic_is_named(tmp_path) -> None:
 
 def test_pbkdf2_new_mnemonic() -> None:
     # Prepare pbkdf2 folder
-    pbkdf2_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    pbkdf2_folder_path = temp_folder()
     clean_key_folder(pbkdf2_folder_path)
     if not os.path.exists(pbkdf2_folder_path):
         os.mkdir(pbkdf2_folder_path)
 
     # Prepare scrypt folder
-    scrypt_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER_2')
+    scrypt_folder_path = temp_folder('_2')
     clean_key_folder(scrypt_folder_path)
     if not os.path.exists(scrypt_folder_path):
         os.mkdir(scrypt_folder_path)
@@ -454,7 +454,7 @@ def test_pbkdf2_new_mnemonic() -> None:
 
 def test_existing_mnemonic_custom_testnet() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -533,7 +533,7 @@ def test_devnet_activation_amount_can_be_a_float(tmp_path, command: str, options
 
 def test_existing_mnemonic_multiple_languages() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -580,7 +580,7 @@ def test_existing_mnemonic_multiple_languages() -> None:
 
 def test_existing_mnemonic_multiple_languages_argument() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)

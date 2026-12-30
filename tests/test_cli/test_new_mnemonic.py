@@ -18,7 +18,7 @@ from ethstaker_deposit.utils.constants import (
     DEFAULT_ACTIVATION_AMOUNT,
     ETH2GWEI,
 )
-from .helpers import clean_key_folder
+from .helpers import clean_key_folder, temp_folder
 from tests.shared_helpers import assert_leanxmss_keystores, expected_permissions, get_permissions, get_uuid
 
 
@@ -38,7 +38,7 @@ def test_new_mnemonic_withdrawal_address(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -100,7 +100,7 @@ def test_new_mnemonic_compounding_validators(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -159,7 +159,7 @@ def test_gnosis_new_mnemonic_compounding_validators(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -218,7 +218,7 @@ def test_chiado_new_mnemonic_compounding_validators(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -277,7 +277,7 @@ def test_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -338,7 +338,7 @@ def test_gnosis_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -399,7 +399,7 @@ def test_chiado_new_mnemonic_compounding_custom_amount(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -460,7 +460,7 @@ def test_new_mnemonic_compounding_custom_amount_decimal(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -521,7 +521,7 @@ def test_new_mnemonic_withdrawal_address_bad_checksum(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -582,7 +582,7 @@ def test_new_mnemonic_withdrawal_address_parameter(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -640,7 +640,7 @@ def test_new_mnemonic_eth1_withdrawal_address_param(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -698,7 +698,7 @@ def test_new_mnemonic_execution_address_param(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -755,13 +755,13 @@ def test_pbkdf2_new_mnemonic(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare pbkdf2 folder
-    pbkdf2_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    pbkdf2_folder_path = temp_folder()
     clean_key_folder(pbkdf2_folder_path)
     if not os.path.exists(pbkdf2_folder_path):
         os.mkdir(pbkdf2_folder_path)
 
     # Prepare scrypt folder
-    scrypt_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER_2')
+    scrypt_folder_path = temp_folder('_2')
     clean_key_folder(scrypt_folder_path)
     if not os.path.exists(scrypt_folder_path):
         os.mkdir(scrypt_folder_path)
@@ -838,7 +838,7 @@ def test_new_mnemonic_custom_testnet(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -900,7 +900,7 @@ def test_new_mnemonic_custom_testnet_with_custom_multiplier(monkeypatch) -> None
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -972,7 +972,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet(monkey
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -1046,7 +1046,7 @@ def test_new_mnemonic_custom_multiplier_and_min_activation_amount_testnet_custom
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)

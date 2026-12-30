@@ -11,6 +11,12 @@ from ethstaker_deposit.utils.constants import (
 from tests.shared_helpers import clean_folder
 
 
+def temp_folder(suffix: str = '') -> str:
+    # pytest-xdist runs several test files at the same time
+    worker = os.environ.get('PYTEST_XDIST_WORKER', '')
+    return os.path.join(os.getcwd(), f'TESTING_TEMP_FOLDER{suffix}{worker}')
+
+
 def clean_key_folder(my_folder_path: str) -> None:
     sub_folder_path = os.path.join(my_folder_path, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
     clean_folder(my_folder_path, sub_folder_path)
@@ -41,8 +47,8 @@ def clean_exit_transaction_folder(my_folder_path: str) -> None:
     clean_folder(my_folder_path, sub_folder_path)
 
 
-def prepare_testing_folder(os_ref, testing_folder_name='TESTING_TEMP_FOLDER'):
-    my_folder_path = os_ref.path.join(os_ref.getcwd(), testing_folder_name)
+def prepare_testing_folder(os_ref):
+    my_folder_path = temp_folder()
     clean_btec_folder(my_folder_path)
     if not os_ref.path.exists(my_folder_path):
         os_ref.mkdir(my_folder_path)
