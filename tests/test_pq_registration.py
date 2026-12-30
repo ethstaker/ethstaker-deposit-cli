@@ -216,6 +216,16 @@ def test_pruned_leaves_forbidden_on_all_builtin_chains() -> None:
             validate_pq_registration_setting(renamed, 16)
 
 
+def test_pruned_leaves_allowed_on_ephemery() -> None:
+    ephemery = get_chain_setting('ephemery')._replace(CHAIN_ID=39438168, GENESIS_VALIDATORS_ROOT=b'\x11' * 32)
+    assert validate_pq_registration_setting(ephemery, 2**21) == 39438168
+    entry = pq_consolidation_entry(SAMPLE_BLS_PUBKEY, b'\x22' * 48, ephemery)
+    assert verify_pq_registration_entry({**entry, 'pruned_range': {'first': 0, 'last': 15}}, ephemery) is True
+    # Another built-in chain by that name is still that chain
+    with pytest.raises(ValidationError, match="forbidden on built-in chain 'hoodi'"):
+        validate_pq_registration_setting(ephemery._replace(CHAIN_ID=560048), 2**21)
+
+
 def test_verify_pruned_entry_rejected_for_renamed_builtin_chain_id() -> None:
     for name, chain_setting in ALL_CHAINS.items():
         if chain_setting.CHAIN_ID is None:

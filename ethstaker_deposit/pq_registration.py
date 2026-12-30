@@ -18,6 +18,7 @@ from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
 from ethstaker_deposit.settings import (
     ALL_CHAINS,
     DEPOSIT_CLI_VERSION,
+    EPHEMERY,
     BaseChainSetting,
 )
 from ethstaker_deposit.signing_protection import (
@@ -192,10 +193,10 @@ _BUILTIN_CHAIN_NAMES_BY_ID: dict[int, str] = {
 
 def _builtin_chain_name(chain_setting: BaseChainSetting) -> str | None:
     """
-    The built-in chain name matching `chain_setting` by network name or EIP-155 chain ID, or None for custom devnets.
-    Ephemery's chain ID changes with each reset, so it is matched by name only.
+    The built-in chain name matching `chain_setting` by network name or EIP-155 chain ID, or None for custom devnets and
+    for Ephemery: its reset every 28 days needs new keys, which only pruned ones make practical.
     """
-    if chain_setting.NETWORK_NAME in ALL_CHAINS:
+    if chain_setting.NETWORK_NAME in ALL_CHAINS and chain_setting.NETWORK_NAME != EPHEMERY:
         return chain_setting.NETWORK_NAME
     if chain_setting.CHAIN_ID is not None:
         return _BUILTIN_CHAIN_NAMES_BY_ID.get(chain_setting.CHAIN_ID)
@@ -205,7 +206,7 @@ def _builtin_chain_name(chain_setting: BaseChainSetting) -> str | None:
 def validate_pq_registration_setting(chain_setting: BaseChainSetting, devnet_leanxmss_leaves: int | None) -> int:
     """
     The chain id of `chain_setting`. Raise ValidationError unless ERC-8517 can derive keys for this chain, and pruned
-    keys stay off built-in chains.
+    keys stay off built-in chains other than Ephemery.
     """
     chain_id = chain_setting.CHAIN_ID
     if chain_id is None or not (1 <= chain_id < HARDENED_OFFSET):
