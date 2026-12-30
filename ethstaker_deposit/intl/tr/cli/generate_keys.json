@@ -44,7 +44,7 @@
       "prompt": "Lütfen devnet anahtarları için leanXMSS yaprak sayısını girin"
     },
     "arg_use_gpu": {
-      "help": "Tam leanXMSS anahtarlarını GPU üzerinde, anahtar başına saatler yerine dakikalar içinde hesaplar: NVIDIA GPU'da CUDA, Mac'te Metal, aksi halde OpenCL. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
+      "help": "Tam leanXMSS anahtarlarını GPU üzerinde, anahtar başına saatler yerine dakikalar içinde hesaplar. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
     },
     "arg_max_threads": {
       "help": "leanXMSS anahtarlarını ve VRF ağaçlarını oluşturmak için en fazla bu kadar CPU iş parçacığı kullanır; diğer CPU çekirdekleri boş kalır, ancak işlem daha uzun sürer. Varsayılan olarak tüm çekirdekler en düşük öncelikle kullanılır. --use-gpu ile birlikte kullanılamaz."
@@ -74,7 +74,11 @@
     "msg_devnet_keygen": "\nUYARI: YALNIZCA DEVNET için leanXMSS anahtar depoları oluşturuluyor. Anahtarları sınırlıdır ve genel anahtarları spesifikasyondakiler değildir.",
     "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı.",
     "msg_bls_written": "\nBLS anahtar depolarınız ve depozito verileriniz yukarıda zaten yazıldı.",
-    "msg_gpu_keygen": "\n{devices} üzerinde her anahtar deposunun leanXMSS genel anahtarını oluşturmak, {num_keys} anahtar için yaklaşık {time} sürer; her GPU'da aynı anda bir anahtar işlenir ve en fazla yaklaşık {gb} GB RAM kullanılır. İşlem duraklatılamaz veya devam ettirilemez. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar.",
-    "msg_gpu_waiting": "\n{device} kullanan başka bir çalıştırmanın bitmesi bekleniyor."
+    "msg_gpu_keygen": "\n{device} üzerinde her anahtar deposunun leanXMSS genel anahtarını oluşturmak, {num_keys} anahtar için yaklaşık {time} sürer; aynı anda bir anahtar işlenir ve en fazla yaklaşık {gb} GB RAM kullanılır. İşlem duraklatılamaz veya devam ettirilemez. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar.",
+    "err_no_gpu": "Kullanılabilecek bir GPU yok: {error}",
+    "msg_driver_linux": "Linux'ta --use-gpu, GPU'nun Vulkan sürücüsünü gerektirir: NVIDIA için libnvidia-gl + libvulkan1 (Ubuntu) veya nvidia-vulkan-icd (Debian), AMD ve Intel için mesa-vulkan-drivers.",
+    "msg_driver_nvidia": "Bu bilgisayarda bir NVIDIA GPU var, ancak sürücüsünün --use-gpu için gereken Vulkan bölümü yüklü değil. Şu komutla yükleyin:\nsudo apt install {packages}\nBu işlem sürücüyü de güncellerse, yeniden denemeden önce bilgisayarı yeniden başlatın.",
+    "msg_driver_wsl2": "WSL2'de bunun yerine bu komutun Windows sürümünü çalıştırın.",
+    "msg_cpu_instead": "--use-gpu olmadan anahtarlar CPU üzerinde oluşturulur."
   }
 }

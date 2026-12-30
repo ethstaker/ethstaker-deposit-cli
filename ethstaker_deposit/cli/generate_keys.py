@@ -1,6 +1,8 @@
 import click
-import math
+import glob
 import os
+import platform
+import re
 import signal
 import sys
 import time
@@ -18,13 +20,7 @@ from ethstaker_deposit.credentials import (
     validate_leanxmss_leaves_chain,
 )
 from ethstaker_deposit.exceptions import KeysDifferError, KeystoreCheckError, ValidationError
-from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
-    GpuError,
-    close_devices,
-    gpu_keys_seconds,
-    leanxmss_key_gpu_seconds,
-    open_devices,
-)
+from ethstaker_deposit.key_handling.key_derivation.pq_gpu import GpuError, gpu_name, leanxmss_key_gpu_seconds
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_available
 from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
 from ethstaker_deposit.signing_protection import require_genesis_validators_root, signing_protection_path
@@ -49,7 +45,6 @@ from ethstaker_deposit.utils.constants import (
     DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
     GB_PER_LEANXMSS_KEY,
     GB_PER_LEANXMSS_KEY_GPU,
-    GB_PER_LEANXMSS_THREAD,
     ETH2GWEI,
     GPU_TEST_TIMEOUT,
     SLOW_GPU_KEY_SECONDS,
@@ -294,76 +289,97 @@ class GpuTestFailed(Exception):
     pass
 
 
-def _time_gpus(sender: Any, num_keys: int, timers: Sequence[Callable[[Any], float]], wait: bool) -> None:
+def _time_gpu(sender: Any, timers: Sequence[Callable[[], float]]) -> None:
     '''
-    The process of time_gpus. Sends the name of each GPU it waits for, the number of GPUs once they are open, and then
-    the times, or the exception that stopped it.
+    The process of time_gpu. Sends its result, or the exception that stopped it.
     '''
-    signal.signal(signal.SIGINT, signal.SIG_IGN)  # on Ctrl-C, time_gpus kills this process
-
-    def waiting(name: str) -> None:
-        if not wait:  # not a GpuError, after which open_devices tries the same GPU through OpenCL
-            raise RuntimeError(f'{name} is in use')
-        sender.send(name)
-
-    result: list[float] | Exception
+    signal.signal(signal.SIGINT, signal.SIG_IGN)  # on Ctrl-C, time_gpu kills this process
+    result: tuple[str, list[float]] | Exception
     try:
-        devices = open_devices(num_keys, waiting)
-        try:
-            sender.send(len(devices))
-            result = [gpu_keys_seconds([timer(device) for device in devices], num_keys) for timer in timers]
-        finally:
-            close_devices(devices)
+        result = gpu_name(), [timer() for timer in timers]
     except Exception as e:
         result = e
     sender.send(result)
 
 
-def time_gpus(num_keys: int, timers: Sequence[Callable[[Any], float]], waiting_text: str | None) -> list[float]:
+def time_gpu(*timers: Callable[[], float]) -> tuple[str, list[float]]:
     '''
-    The seconds `num_keys` keys take on up to `num_keys` GPUs by each of `timers`. Waits for another run that holds a
-    GPU, showing `waiting_text`, or raises without one. Raises GpuTestFailed if the GPU driver crashes or hangs: it runs
-    in a process of its own. That also keeps the driver's threads, unsafe to fork from, out of this process.
+    The name of the GPU, and the seconds each of `timers` gives for one key on it. Raises GpuError if there is none, and
+    GpuTestFailed if its driver crashes or hangs: it runs in a process of its own. That also keeps the driver's threads,
+    unsafe to fork from, out of this process.
     '''
     receiver, sender = Pipe(duplex=False)
-    process = Process(target=_time_gpus, args=(sender, num_keys, timers, waiting_text is not None), daemon=True)
+    process = Process(target=_time_gpu, args=(sender, timers), daemon=True)
     process.start()
     sender.close()  # the process has its own: when that one closes, it has ended
-    timeout: int | None = GPU_TEST_TIMEOUT
     try:
-        while receiver.poll(timeout):
-            message = receiver.recv()
-            if isinstance(message, str):
-                click.echo(str(waiting_text).format(device=message))
-                timeout = None  # the other run may take hours
-            elif isinstance(message, int):
-                timeout = GPU_TEST_TIMEOUT * message
-            elif isinstance(message, Exception):
-                raise message
-            else:
-                return message
+        if receiver.poll(GPU_TEST_TIMEOUT):
+            result = receiver.recv()
+            if isinstance(result, Exception):
+                raise result
+            return result
     except (EOFError, OSError) as e:  # OSError: on Windows, an access violation or the pipe of an ended process
         raise GpuTestFailed('The GPU speed test crashed: this GPU or its driver cannot be used to build keys.') from e
     finally:
         process.kill()
         receiver.close()
-    raise GpuTestFailed(f'The GPU speed test did not finish in {format_duration(timeout or 0)}: this GPU is too slow, '
-                        'or its driver hangs.')
+    raise GpuTestFailed(f'The GPU speed test did not finish in {format_duration(GPU_TEST_TIMEOUT)}: this GPU is too '
+                        'slow, or its driver hangs.')
 
 
-def open_gpu_devices(num_keys: int, *timers: Callable[[Any], float]) -> tuple[list[Any], list[float]]:
+def missing_nvidia_packages(root: str = '/') -> list[str]:
     '''
-    Opens up to `num_keys` GPUs, waiting for any other run that holds one, once `timers` have run on them without a
-    crash or hang. Returns them and the seconds of time_gpus. Turns GpuError into ValidationError.
+    The Ubuntu or Debian packages that --use-gpu needs and a server lacks when only the compute part of the NVIDIA
+    driver was installed. Empty when nothing is missing, there is no such driver, or it does not come from a package.
     '''
-    waiting_text = load_text(['msg_gpu_waiting'], func='export_leanxmss_keystores')
-    try:  # each GPU is locked until its devices are closed
-        seconds = time_gpus(num_keys, timers, waiting_text)
-        return open_devices(num_keys, lambda name: click.echo(waiting_text.format(device=name))), seconds
+    def installed(package: str) -> bool:
+        info = os.path.join(root, 'var/lib/dpkg/info', package)
+        return bool(glob.glob(f'{info}.list') or glob.glob(f'{info}:*.list'))
+
+    try:
+        with open(os.path.join(root, 'proc/driver/nvidia/version'), encoding='utf-8') as f:
+            series = re.search(r' (\d+)\.\d', f.read())
+    except OSError:  # not Linux, WSL2, or no NVIDIA driver is loaded
+        return []
+    needed: list[str] = []
+    if series is not None:
+        for variant in (series[1], f'{series[1]}-server'):
+            if installed(f'libnvidia-compute-{variant}'):  # Ubuntu, whose libnvidia-gl does not depend on libvulkan1
+                needed = [f'libnvidia-gl-{variant}', 'libvulkan1']
+    if installed('nvidia-alternative'):  # Debian
+        needed = ['nvidia-vulkan-icd']
+    return [package for package in needed if not installed(package)]
+
+
+def _gpu_driver_help() -> str:
+    '''
+    What this system needs for --use-gpu, when no GPU can be used.
+    '''
+    func = 'export_leanxmss_keystores'
+    if 'microsoft' in platform.release().lower():
+        return load_text(['msg_driver_wsl2'], func=func) + ' '
+    packages = missing_nvidia_packages()
+    if packages:
+        return load_text(['msg_driver_nvidia'], func=func).format(packages=' '.join(packages)) + '\n'
+    return load_text(['msg_driver_linux'], func=func) + ' ' if sys.platform == 'linux' else ''
+
+
+def time_required_gpu(*timers: Callable[[], float]) -> tuple[str, list[float]]:
+    '''
+    time_gpu for --use-gpu: raises ValidationError, with what the user can do, when no GPU can be used.
+    '''
+    func = 'export_leanxmss_keystores'
+    try:
+        result = time_gpu(*timers)
     except GpuTestFailed as e:
         raise ValidationError(f'{e} Run the command without --use-gpu to build the keys on the CPU.') from e
     except GpuError as e:
-        raise ValidationError(str(e)) from e
+        raise ValidationError(load_text(['err_no_gpu'], func=func).format(error=e) + '\n' + _gpu_driver_help()
+                              + load_text(['msg_cpu_instead'], func=func)) from e
+    packages = missing_nvidia_packages()
+    if packages:  # another GPU was found, most likely a slow one inside the CPU
+        click.echo('\n' + load_text(['msg_driver_nvidia'], func=func).format(packages=' '.join(packages)))
+    return result
 
 
 def leanxmss_unavailable() -> str | None:
@@ -390,7 +406,7 @@ def check_before_new_mnemonic(chain_setting: BaseChainSetting, unsafe_create_bls
         return
     require_genesis_validators_root(chain_setting)
     if use_gpu and devnet_leanxmss_leaves is None:
-        close_devices(open_gpu_devices(1)[0])
+        time_required_gpu()
 
 
 def leanxmss_files(keystore_paths: Iterable[str]) -> list[str]:
@@ -405,16 +421,14 @@ def leanxmss_files(keystore_paths: Iterable[str]) -> list[str]:
 
 
 def export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str,
-                              timestamp: float, use_gpu: bool = False, bls_written: bool = False,
-                              devices: list[Any] | None = None, gpu_seconds: float = 0,
+                              timestamp: float, bls_written: bool = False,
+                              gpu: tuple[str, float] | None = None,
                               run_files: Sequence[str] = ()) -> list[str] | None:
     '''
     Writes and checks the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours, or minutes
-    each on a GPU with `use_gpu`, one key at a time on each GPU. Returns their paths, or None when this machine or
-    chain cannot have them.
+    each on a GPU. Returns their paths, or None when this machine or chain cannot have them.
     `bls_written` says the BLS keystores and deposit data are written already, which the user is told.
-    When `devices` is given, those already-opened GPUs are used and left open for the caller to close, and
-    `gpu_seconds` is the time all keys take on them, built once.
+    `gpu` is the name of the GPU and the seconds it takes to build one key, when already timed.
     `run_files` are the files this run has written so far: they are deleted, with the leanXMSS ones, if two builds of a
     key differ.
     '''
@@ -428,21 +442,16 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     require_genesis_validators_root(credentials.credentials[0].chain_setting)  # before hours of key building
     if bls_written and credentials.credentials[0].devnet_leanxmss_leaves is None:
         click.echo(load_text(['msg_bls_written']))
-    full_keys = credentials.credentials[0].devnet_leanxmss_leaves is None
-    opened_devices: list[Any] = []
-    if devices is None and full_keys and use_gpu:
-        opened_devices, [gpu_seconds] = open_gpu_devices(len(credentials.credentials), leanxmss_key_gpu_seconds)
-    active_devices = (opened_devices if devices is None else devices) if full_keys else []
+    if gpu is None and credentials.credentials[0].use_gpu and credentials.credentials[0].devnet_leanxmss_leaves is None:
+        name, [gpu_seconds] = time_required_gpu(leanxmss_key_gpu_seconds)
+        gpu = name, gpu_seconds
     try:
-        filefolders = _export_leanxmss_keystores(credentials, password, folder, timestamp, active_devices, gpu_seconds)
+        return _export_leanxmss_keystores(credentials, password, folder, timestamp, gpu)
     except KeystoreCheckError as e:
         raise ValidationError(f"{load_text(['err_verify_keystores'])}\n{e}") from e
     except KeysDifferError as e:
         keystores = [credential.keystore_path(folder, timestamp, pq=True) for credential in credentials.credentials]
         raise keys_differ_error([*run_files, *leanxmss_files(keystores)]) from e
-    finally:
-        close_devices(opened_devices)
-    return filefolders
 
 
 def _echo_cpu_gpu_times(cpu_seconds: float, gpu_seconds: float, use_gpu: bool) -> None:
@@ -458,13 +467,13 @@ def _echo_cpu_gpu_times(cpu_seconds: float, gpu_seconds: float, use_gpu: bool) -
         click.echo(f'\n{times}\n')
 
 
-def idle_gpus_seconds(num_keys: int) -> float | None:
+def idle_gpu_seconds() -> float | None:
     '''
-    The seconds `num_keys` keys take on this machine's GPUs, or None when it has none that works, or another run uses
-    one: a build on the CPU neither waits for a GPU nor fails because of one.
+    The seconds one key takes on this machine's GPU, or None when it has none that works: a build on the CPU does not
+    fail because of a GPU.
     '''
     try:
-        return time_gpus(num_keys, [leanxmss_key_gpu_seconds], None)[0]
+        return time_gpu(leanxmss_key_gpu_seconds)[1][0]
     except GpuTestFailed as e:
         click.echo(f'\nWARNING: {e} The keys are built on the CPU.')
     except Exception:  # noqa: S110
@@ -473,35 +482,31 @@ def idle_gpus_seconds(num_keys: int) -> float | None:
 
 
 def _export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str, timestamp: float,
-                               devices: list[Any], gpu_seconds: float) -> list[str]:
+                               gpu: tuple[str, float] | None) -> list[str]:
     num_keys = len(credentials.credentials)
     num_builds = num_keys * (2 if credentials.credentials[0].build_twice else 1)
     max_threads = credentials.credentials[0].max_threads
-    if devices:
-        gpu_seconds *= num_builds / num_keys
-        leanxmss_seconds = None
+    leanxmss_seconds = None
+    if gpu is not None:
+        device, leanxmss_seconds = gpu
+        gpu_seconds = leanxmss_seconds * num_builds
         click.echo(load_text(['msg_gpu_keygen'], func='export_leanxmss_keystores').format(
-            devices=', '.join(device.name for device in devices), num_keys=num_keys,
-            time=format_duration(gpu_seconds),
-            gb=f'{GB_PER_LEANXMSS_KEY_GPU * len(devices):g}'))
-        if gpu_seconds / num_builds >= SLOW_GPU_KEY_SECONDS:
+            device=device, num_keys=num_keys, time=format_duration(gpu_seconds), gb=f'{GB_PER_LEANXMSS_KEY_GPU:g}'))
+        if leanxmss_seconds >= SLOW_GPU_KEY_SECONDS:
             _echo_cpu_gpu_times(leanxmss_key_seconds() * num_builds, gpu_seconds, use_gpu=True)
     elif credentials.credentials[0].devnet_leanxmss_leaves is None:
         # Measured on this machine, before the warning, so that it gives this machine's time
         leanxmss_seconds = leanxmss_key_seconds(max_threads)
         cpu_seconds = leanxmss_seconds * num_builds
-        threads = max_threads or os.cpu_count() or 1
-        gb = max(GB_PER_LEANXMSS_KEY, math.ceil(threads * GB_PER_LEANXMSS_THREAD * 10) / 10)
         click.echo(load_text(['msg_full_keygen'], func='export_leanxmss_keystores').format(
-            num_keys=num_keys, time=format_duration(cpu_seconds), gb=f'{gb:g}'))
-        idle_seconds = idle_gpus_seconds(num_keys)
+            num_keys=num_keys, time=format_duration(cpu_seconds), gb=f'{GB_PER_LEANXMSS_KEY:g}'))
+        idle_seconds = idle_gpu_seconds()
         if idle_seconds is not None:
-            _echo_cpu_gpu_times(cpu_seconds, idle_seconds * num_builds / num_keys, use_gpu=False)
+            _echo_cpu_gpu_times(cpu_seconds, idle_seconds * num_builds, use_gpu=False)
     else:
-        leanxmss_seconds = None
         click.echo(load_text(['msg_devnet_keygen'], func='export_leanxmss_keystores'))
     return credentials.export_keystores(password=password, folder=folder, timestamp=timestamp, pq=True,
-                                        leanxmss_seconds=leanxmss_seconds, gpu_devices=devices)
+                                        leanxmss_seconds=leanxmss_seconds)
 
 
 @click.command()
@@ -543,6 +548,7 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
         use_pbkdf2=pbkdf2,
         devnet_leanxmss_leaves=devnet_leanxmss_leaves,
         max_threads=max_threads,
+        use_gpu=use_gpu,
         build_twice=build_twice,
     )
 
@@ -562,7 +568,7 @@ def generate_keys(ctx: click.Context, validator_start_index: int,
                 raise ValidationError(load_text(['err_verify_deposit']))
         run_files = [*keystore_filefolders, *([] if deposits_file is None else [deposits_file])]
     leanxmss_keystores = export_leanxmss_keystores(
-        credentials, keystore_password, folder, timestamp, use_gpu, bls_written=not stopped, run_files=run_files)
+        credentials, keystore_password, folder, timestamp, bls_written=not stopped, run_files=run_files)
     if pq_only and leanxmss_keystores is None:
         sys.exit(1)  # nothing was created, and the reason is printed already
     confirm_build_twice(build_twice)

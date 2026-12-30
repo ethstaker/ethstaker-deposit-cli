@@ -1,9 +1,7 @@
 import concurrent.futures
 import json
 import re
-import threading
 import time
-from multiprocessing.pool import ThreadPool
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,13 +10,13 @@ from click.testing import CliRunner
 
 from ethstaker_deposit import credentials as credentials_module
 from ethstaker_deposit import pq_registration as pq_registration_module
-from ethstaker_deposit.cli import generate_keys, new_mnemonic, pq_registration as pq_registration_command
+from ethstaker_deposit.cli import generate_keys, new_mnemonic
 from ethstaker_deposit.cli.generate_keys import PARANOID_QUOTE
 from ethstaker_deposit.credentials import SECOND_BUILD_TEXT, Credential, CredentialList
 from ethstaker_deposit.deposit import cli
-from ethstaker_deposit.exceptions import KeysDifferError, ValidationError
-from ethstaker_deposit.key_handling.key_derivation import pq_gpu
+from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.settings import MainnetSetting
+from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.constants import ETH2GWEI
 
 MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -58,15 +56,6 @@ def files(folder: Path) -> list[str]:
 def pubkeys(folder: Path) -> dict[str, str]:
     return {keystore['path']: keystore['pubkey'] for keystore in (
         json.loads(path.read_text(encoding='utf-8')) for path in folder.rglob('keystore-*.json'))}
-
-
-@pytest.fixture
-def threads(monkeypatch) -> None:
-    # Threads stand in for the worker processes, which would not see a test's patches
-    monkeypatch.setattr(credentials_module, '_keys_built', None)  # restores it: _init_key_worker sets it here
-    monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', ThreadPool)
-    monkeypatch.setattr(credentials_module.signal, 'signal', lambda *args: None)  # main thread only
-    monkeypatch.setattr(credentials_module, 'lower_priority', lambda: None)
 
 
 def flip_result(monkeypatch, module, name: str, number: int) -> list[None]:
@@ -177,34 +166,36 @@ def test_different_vrf_trees_delete_only_what_the_run_built(tmp_path: Path, monk
     assert not list(tmp_path.rglob('pq_registration_data-*'))
 
 
-def full_credentials(num_keys: int, build_twice: bool = True) -> CredentialList:
+def full_credentials(num_keys: int, build_twice: bool = True, use_gpu: bool = False) -> CredentialList:
     return CredentialList([Credential(
         mnemonic=MNEMONIC, mnemonic_password='', index=index, amount=32 * ETH2GWEI, chain_setting=MainnetSetting,
-        hex_withdrawal_address=WITHDRAWAL_ADDRESS, build_twice=build_twice) for index in range(num_keys)])
+        hex_withdrawal_address=WITHDRAWAL_ADDRESS, build_twice=build_twice, use_gpu=use_gpu)
+        for index in range(num_keys)])
 
 
 @pytest.mark.parametrize('flipped', [None, 'pubkey', 'cache'])
-def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, flipped: str | None) -> None:
+def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, threads, flipped: str | None) -> None:
     builds: list[bytes] = []
 
-    def leanxmss_key_gpu(account_seed, device, progress):
+    def leanxmss_key(account_seed, devnet_leaves, max_threads, on_progress, use_gpu):
+        assert use_gpu
         builds.append(account_seed)
-        progress(pq_gpu.LAYER_NODES)
+        on_progress(1, 1)
+        time.sleep(1.5 if len(builds) == 1 else 0)  # run_key_jobs looks every second
         pubkey, cache = account_seed[:20] * 2, bytes([1, 32]) + bytes(20)
         if len(builds) == 4:
             pubkey, cache = (bytes(40) if flipped == 'pubkey' else pubkey), (b'' if flipped == 'cache' else cache)
         return pubkey, cache
 
-    monkeypatch.setattr(pq_gpu, 'leanxmss_key_gpu', leanxmss_key_gpu)
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', leanxmss_key)
     monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', lambda *args: None)
     bls_file = tmp_path / 'keystore-m_12381.json'
     bls_file.touch()
-    credentials, gpu = full_credentials(2), SimpleNamespace(name='GPU')
+    credentials = full_credentials(2, use_gpu=True)
 
     def export():
         return generate_keys.export_leanxmss_keystores(
-            credentials, 'password', str(tmp_path), 123, True, devices=[gpu], gpu_seconds=1800,
-            run_files=[str(bls_file)])
+            credentials, 'password', str(tmp_path), 123, True, gpu=('GPU', 1800), run_files=[str(bls_file)])
 
     if flipped is None:
         assert len(export()) == 2
@@ -215,53 +206,16 @@ def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, flipped: 
         assert files(tmp_path) == []
     assert builds == [credential.pq_seed for credential in credentials.credentials for _ in range(2)]
     output = capsys.readouterr().out
-    assert 'takes about 1 h 0 min for 2 key(s)' in output  # 30 minutes if built once
+    assert 'takes about 2 h 0 min for 2 key(s)' in output  # 1 hour if built once
     assert output.count(SECOND_BUILD_TEXT) == 1  # for the first key only
-
-
-def test_different_keys_on_one_gpu_go_before_the_error_of_another() -> None:
-    both = threading.Barrier(2)
-
-    def work(item, device, progress):
-        both.wait(10)
-        raise pq_gpu.GpuError('failed') if device == 'first' else KeysDifferError
-
-    with pytest.raises(KeysDifferError):
-        credentials_module._run_gpu_jobs(work, [0, 1], 1, 'label', ['first', 'second'])
-
-
-@pytest.mark.parametrize('differ', [False, True])
-def test_gpu_vrf_trees_are_built_twice(tmp_path: Path, monkeypatch, differ: bool) -> None:
-    builds, kept = [], tmp_path / 'keystore-1.json'
-    gpu = SimpleNamespace(name='GPU', close=lambda: None)
-    monkeypatch.setattr(pq_registration_command, 'open_gpu_devices', lambda limit, *timers: ([gpu], [60.0, 600.0]))
-    kept.touch()
-    monkeypatch.setattr(pq_registration_command, 'export_leanxmss_keystores', lambda *args: [str(kept)] * 2)
-
-    def vrf_root_gpu(account_seed, device, progress):
-        builds.append(account_seed)
-        progress(pq_gpu.VRF_LAYER_NODES)
-        return bytes([differ and len(builds) == 4]) * 40
-
-    monkeypatch.setattr(pq_gpu, 'vrf_root_gpu', vrf_root_gpu)
-    monkeypatch.setattr(pq_registration_command, 'run_key_jobs', lambda *args, **kwargs: [])
-    monkeypatch.setattr(pq_registration_command, 'validate_devnet_leanxmss_leaves', lambda num: None)  # full keys
-    result = run(tmp_path, 'pq-registration', '--build-twice', '--use-gpu')
-    assert len(builds) == 4 and builds[0] == builds[1] != builds[2] == builds[3]
-    assert SECOND_BUILD_TEXT not in result.output  # only for leanXMSS keys
-    assert 'about 20 min' in result.output  # 10 minutes if built once
-    assert result.exit_code == int(differ)
-    assert kept.exists() != differ
-    assert (SAME in result.output) != differ
-    if differ:
-        assert ERROR in str(result.exception)
 
 
 @pytest.mark.parametrize('build_twice, time_shown', [(False, '3 h 0 min'), (True, '6 h 0 min')])
 def test_cpu_time_is_for_both_builds(monkeypatch, capsys, build_twice: bool, time_shown: str) -> None:
     runs = []
+    monkeypatch.setattr(config, 'language', 'en')  # an earlier test's run may have set another
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 3600)
-    monkeypatch.setattr(generate_keys, 'idle_gpus_seconds', lambda num_keys: 600 * num_keys)
+    monkeypatch.setattr(generate_keys, 'idle_gpu_seconds', lambda: 600)
     monkeypatch.setattr(credentials_module, 'run_key_jobs',
                         lambda job, kwargs, label, key_seconds, **options: runs.append((key_seconds, options)) or [])
     generate_keys.export_leanxmss_keystores(full_credentials(3, build_twice), 'password', 'folder', 0)

@@ -9,6 +9,8 @@ import hmac
 from collections.abc import Callable
 from typing import Any
 
+from ethstaker_deposit.key_handling.key_derivation.pq_gpu import vrf_keygen, xmss_keygen
+
 MASTER_KEY_DOMAIN = b'Ethereum PQ seed'
 HARDENED_OFFSET = 2**31
 
@@ -66,12 +68,14 @@ def pruned_b(devnet_leaves: int) -> int:
 
 def leanxmss_key(account_seed: bytes, devnet_leaves: int | None = None,
                  max_threads: int | None = None,
-                 on_progress: Callable[[int, int], None] | None = None) -> tuple[bytes, bytes | None]:
+                 on_progress: Callable[[int, int], None] | None = None,
+                 use_gpu: bool = False) -> tuple[bytes, bytes | None]:
     """
     Return the leanXMSS public key of an ERC-8517 account seed and its ERC-8519 tree cache. The full key hashes all
     2**32 one-time keys, which takes hours. With `devnet_leaves`, a power of two, the key is pruned to leaves 0 to
     `devnet_leaves - 1` and builds in seconds, but its public key is not the full key's, and it has no tree cache: an
-    ERC-8519 tree cache holds a whole level of the full tree. Uses every CPU, or up to `max_threads` threads.
+    ERC-8519 tree cache holds a whole level of the full tree. Uses every CPU, or up to `max_threads` threads, or for a
+    full key the GPU with `use_gpu`.
     Calls `on_progress` with the work done and the total, up to about 16 times a second.
     """
     from eth_xmss_vrf import XmssSecretKey  # not available on every platform
@@ -80,21 +84,26 @@ def leanxmss_key(account_seed: bytes, devnet_leaves: int | None = None,
     if devnet_leaves is not None:
         return XmssSecretKey.from_seed(xmss_seed, pruned_b(devnet_leaves), threads=max_threads,
                                        on_progress=on_progress).public_key, None
+    if use_gpu:
+        pubkey, cache = xmss_keygen(xmss_seed, LEANXMSS_TREE_HEIGHT, on_progress)
+        return pubkey, tree_cache_from_library(cache)
     key = XmssSecretKey.from_seed(xmss_seed, LEANXMSS_TREE_HEIGHT, threads=max_threads, on_progress=on_progress)
     return key.public_key, tree_cache_from_library(key.cache_to_bytes())
 
 
 def vrf_root(account_seed: bytes, devnet_leaves: int | None = None, max_threads: int | None = None,
-             on_progress: Callable[[int, int], None] | None = None) -> bytes:
+             on_progress: Callable[[int, int], None] | None = None, use_gpu: bool = False) -> bytes:
     """
     The root of the VRF tree of an ERC-8517 account seed. The full tree covers all 2**32 leaves, which takes minutes;
     with `devnet_leaves`, it is pruned to leaves 0 to `devnet_leaves - 1`, as the leanXMSS key is. Uses every CPU, or
-    up to `max_threads` threads, and calls `on_progress`, as leanxmss_key does.
+    up to `max_threads` threads, or the GPU, and calls `on_progress`, as leanxmss_key does.
     """
     from eth_xmss_vrf import VrfSecretKey  # not available on every platform
 
     vrf_seed = derive_vrf_seed(account_seed)
     last = (2**32 if devnet_leaves is None else devnet_leaves) - 1
+    if use_gpu and devnet_leaves is None:
+        return vrf_keygen(vrf_seed, last, on_progress)
     return VrfSecretKey.from_seed(vrf_seed, 0, last, threads=max_threads, on_progress=on_progress).public_key
 
 

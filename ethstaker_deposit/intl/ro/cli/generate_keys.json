@@ -44,7 +44,7 @@
       "prompt": "Introdu numărul de frunze leanXMSS pentru cheile de devnet"
     },
     "arg_use_gpu": {
-      "help": "Calculează cheile leanXMSS complete pe GPU, în câteva minute pe cheie în loc de ore: CUDA pe un GPU NVIDIA, Metal pe un Mac, altfel OpenCL. Doar eșantioane din calculele GPU-ului sunt verificate încrucișat cu eth-xmss-vrf: --build-twice detectează și erorile aleatorii din rest. Cheile devnet limitate sunt generate pe CPU."
+      "help": "Calculează cheile leanXMSS complete pe GPU, în câteva minute pe cheie în loc de ore. Doar eșantioane din calculele GPU-ului sunt verificate încrucișat cu eth-xmss-vrf: --build-twice detectează și erorile aleatorii din rest. Cheile devnet limitate sunt generate pe CPU."
     },
     "arg_max_threads": {
       "help": "Folosește cel mult acest număr de fire de execuție CPU pentru a genera cheile leanXMSS și arborii VRF, ceea ce lasă libere celelalte nuclee, dar durează mai mult. Implicit, sunt folosite toate nucleele, cu cea mai mică prioritate. Nu poate fi folosit cu --use-gpu."
@@ -74,7 +74,11 @@
     "msg_devnet_keygen": "\nAVERTISMENT: Se creează depozite de chei leanXMSS DOAR PENTRU DEVNET. Cheile lor sunt limitate, iar cheile lor publice nu sunt cele din specificație.",
     "err_verify_keystores": "Verificarea depozitelor de chei leanXMSS nu a reușit.",
     "msg_bls_written": "\nDepozitele de chei BLS și datele de depunere au fost deja scrise mai sus.",
-    "msg_gpu_keygen": "\nGenerarea cheii publice leanXMSS a fiecărui depozit de chei pe {devices} durează aproximativ {time} pentru {num_keys} chei, câte o cheie pe rând pe fiecare GPU, folosind până la aproximativ {gb} GB de RAM. Procesul nu poate fi întrerupt temporar sau reluat. Doar eșantioane din calculele GPU-ului sunt verificate încrucișat cu eth-xmss-vrf: --build-twice detectează și erorile aleatorii din rest.",
-    "msg_gpu_waiting": "\nSe așteaptă încheierea unei alte rulări care folosește {device}."
+    "msg_gpu_keygen": "\nGenerarea cheii publice leanXMSS a fiecărui depozit de chei pe {device} durează aproximativ {time} pentru {num_keys} chei, câte o cheie pe rând, folosind până la aproximativ {gb} GB de RAM. Procesul nu poate fi întrerupt temporar sau reluat. Doar eșantioane din calculele GPU-ului sunt verificate încrucișat cu eth-xmss-vrf: --build-twice detectează și erorile aleatorii din rest.",
+    "err_no_gpu": "Nu poate fi folosit niciun GPU: {error}",
+    "msg_driver_linux": "Pe Linux, --use-gpu are nevoie de driverul Vulkan al GPU-ului: libnvidia-gl + libvulkan1 (Ubuntu) sau nvidia-vulkan-icd (Debian) pentru NVIDIA, mesa-vulkan-drivers pentru AMD și Intel.",
+    "msg_driver_nvidia": "Acest computer are un GPU NVIDIA, dar partea Vulkan a driverului, de care are nevoie --use-gpu, nu este instalată. Instaleaz-o cu:\nsudo apt install {packages}\nDacă astfel se actualizează și driverul, repornește computerul înainte de a încerca din nou.",
+    "msg_driver_wsl2": "În WSL2, rulează în schimb versiunea pentru Windows a acestei comenzi.",
+    "msg_cpu_instead": "Fără --use-gpu, cheile sunt generate pe CPU."
   }
 }

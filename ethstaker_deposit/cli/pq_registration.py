@@ -22,7 +22,7 @@ from ethstaker_deposit.cli.generate_keys import (
     late_keystore_password_option,
     leanxmss_files,
     max_threads_option,
-    open_gpu_devices,
+    time_required_gpu,
     use_gpu_option,
 )
 from ethstaker_deposit.cli.new_mnemonic import languages, present_new_mnemonic
@@ -33,14 +33,9 @@ from ethstaker_deposit.credentials import (
     keys_differ_error,
     leanxmss_key_seconds,
     run_key_jobs,
-    vrf_roots_on_gpu,
 )
 from ethstaker_deposit.exceptions import KeysDifferError, ValidationError
-from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (
-    close_devices,
-    leanxmss_key_gpu_seconds,
-    vrf_root_gpu_seconds,
-)
+from ethstaker_deposit.key_handling.key_derivation.pq_gpu import leanxmss_key_gpu_seconds, vrf_root_gpu_seconds
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import HARDENED_OFFSET
 from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
 from ethstaker_deposit.pq_registration import (
@@ -720,6 +715,7 @@ def pq_registration(
             is_builder=role == 'builder',
             devnet_leanxmss_leaves=devnet_leanxmss_leaves,
             max_threads=max_threads,
+            use_gpu=use_gpu,
             build_twice=build_twice,
             indices=indices,
         ).credentials
@@ -811,55 +807,33 @@ def pq_registration(
         full_keys = devnet_leanxmss_leaves is None
         builds = 2 if build_twice else 1
         built_files: list[str] = []  # not those of existing keystores
-        gpu_devices: list[Any] = []
+        gpu, gpu_seconds = '', [0.0]
         if use_gpu and full_keys and (keystore_folder is not None or role == 'validator'):
-            timers = [*([leanxmss_key_gpu_seconds] if keystore_folder is not None else []),
-                      *([vrf_root_gpu_seconds] if role == 'validator' else [])]
-            gpu_devices, gpu_seconds = open_gpu_devices(len(registrants), *timers)
-        vrfs: list[bytes | None] = [None] * len(registrants)
-        try:
-            if keystore_folder is not None:
-                exported = (
-                    export_leanxmss_keystores(
-                        registrant_list, password, keystore_folder, time.time(), use_gpu, False, gpu_devices,
-                        gpu_seconds[0])
-                    if gpu_devices
-                    else export_leanxmss_keystores(registrant_list, password, keystore_folder, time.time(), use_gpu)
-                )
-                if exported is None:  # it has said why
-                    raise ValidationError("No leanXMSS keystores were created.")
-                keystore_filefolders = exported
-                built_files = leanxmss_files(exported)
-
-            if role == 'validator' and full_keys and gpu_devices:
-                click.echo(load_text(['msg_gpu_vrf'], func=FUNC_NAME).format(
-                    devices=', '.join(device.name for device in gpu_devices), num_keys=len(registrants),
-                    time=format_duration(gpu_seconds[-1] * builds)))
-                account_seeds: list[bytes] = []
-                for credential, _, _ in registrants:
-                    if credential.pq_seed is None:
-                        raise ValidationError("No ERC-8517 seed: chain id or index out of its range.")
-                    account_seeds.append(credential.pq_seed)
-                vrfs = list(vrf_roots_on_gpu(account_seeds, load_text(['msg_vrf_creation'], func=FUNC_NAME),
-                                             gpu_devices, build_twice))
-        except KeysDifferError as e:
-            raise keys_differ_error(built_files) from e
-        finally:
-            close_devices(gpu_devices)
+            gpu, gpu_seconds = time_required_gpu(
+                *([leanxmss_key_gpu_seconds] if keystore_folder is not None else []),
+                *([vrf_root_gpu_seconds] if role == 'validator' else []))
+        if keystore_folder is not None:
+            exported = export_leanxmss_keystores(
+                registrant_list, password, keystore_folder, time.time(), gpu=(gpu, gpu_seconds[0]) if gpu else None)
+            if exported is None:  # it has said why
+                raise ValidationError("No leanXMSS keystores were created.")
+            keystore_filefolders = exported
+            built_files = leanxmss_files(exported)
 
         # A full validator's VRF tree takes minutes on the CPU: time it as a leanXMSS key is, and run one at a time
         key_seconds = None
-        if role == 'validator' and full_keys and not gpu_devices:
-            key_seconds = leanxmss_key_seconds(max_threads, vrf=True) * builds
+        if role == 'validator' and full_keys:
+            key_seconds = (gpu_seconds[-1] if gpu else leanxmss_key_seconds(max_threads, vrf=True)) * builds
+            if gpu:
+                click.echo(load_text(['msg_gpu_vrf'], func=FUNC_NAME).format(
+                    device=gpu, num_keys=len(registrants), time=format_duration(key_seconds * len(registrants))))
         try:
             registrations = run_key_jobs(_pq_registration_builder, [{
                 'credential': credential,
                 'keystore_filefolder': keystore_filefolder,
                 'bls_pubkey': pubkey,
                 'sweep_threshold': threshold,
-                **({'vrf': vrf} if vrf is not None else {}),
-            } for (credential, pubkey, threshold), keystore_filefolder, vrf
-                in zip(registrants, keystore_filefolders, vrfs)],
+            } for (credential, pubkey, threshold), keystore_filefolder in zip(registrants, keystore_filefolders)],
                 load_text(['msg_registration_creation'], func=FUNC_NAME), key_seconds,
                 # A full key takes GB_PER_LEANXMSS_KEY of memory, and a pruned one uses max_threads itself
                 workers=1 if full_keys or max_threads else None)

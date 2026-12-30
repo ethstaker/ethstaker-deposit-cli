@@ -9,7 +9,6 @@ import multiprocessing
 import multiprocessing.pool
 import signal
 import sys
-import threading
 from typing import Any, Self, TypeVar
 from collections.abc import Callable, Iterable, Sequence
 
@@ -106,6 +105,7 @@ class Credential:
                  is_builder: bool | None = False,
                  devnet_leanxmss_leaves: int | None = None,
                  max_threads: int | None = None,
+                 use_gpu: bool = False,
                  build_twice: bool = False):
         # Set path as EIP-2334 format
         # https://eips.ethereum.org/EIPS/eip-2334
@@ -139,6 +139,7 @@ class Credential:
         self.is_builder = is_builder
         self.devnet_leanxmss_leaves = devnet_leanxmss_leaves
         self.max_threads = max_threads  # that build its leanXMSS key and VRF tree; None for every CPU
+        self.use_gpu = use_gpu  # to build them, unless pruned
         self.build_twice = build_twice  # its leanXMSS key and VRF tree, to compare the two
 
     @property
@@ -290,18 +291,18 @@ class Credential:
         return keystore, self.pq_seed, self.pq_seed_path
 
     def signing_keystore(self, password: str, kdf_salt: bytes | None = None,
-                         decryption_key: bytes | None = None, pq: bool = False,
-                         leanxmss: tuple[bytes, bytes | None] | None = None) -> tuple[Keystore, bytes | None]:
+                         decryption_key: bytes | None = None,
+                         pq: bool = False) -> tuple[Keystore, bytes | None]:
         '''
         Returns the signing keystore and, with `pq` for a full key, the ERC-8519 tree cache of its leanXMSS key.
-        `leanxmss` is the leanXMSS pubkey and tree cache when already built, as on a GPU.
         '''
         keystore, secret, path = self._keystore_target(pq)
         pubkey, cache, description = None, None, ''
         if pq:
             # One key build gives both: a full leanXMSS key takes hours
-            pubkey_bytes, cache = leanxmss or build_and_compare(
-                lambda on_progress: leanxmss_key(secret, self.devnet_leanxmss_leaves, self.max_threads, on_progress),
+            pubkey_bytes, cache = build_and_compare(
+                lambda on_progress: leanxmss_key(
+                    secret, self.devnet_leanxmss_leaves, self.max_threads, on_progress, self.use_gpu),
                 self.build_twice)
             pubkey = pubkey_bytes.hex()
             if self.devnet_leanxmss_leaves is not None:
@@ -323,9 +324,8 @@ class Credential:
 
     def save_signing_keystore(self, password: str, folder: str, timestamp: float,
                               kdf_salt: bytes | None = None,
-                              decryption_key: bytes | None = None, pq: bool = False,
-                              leanxmss: tuple[bytes, bytes | None] | None = None) -> str:
-        keystore, cache = self.signing_keystore(password, kdf_salt, decryption_key, pq, leanxmss)
+                              decryption_key: bytes | None = None, pq: bool = False) -> str:
+        keystore, cache = self.signing_keystore(password, kdf_salt, decryption_key, pq)
         filefolder = self.keystore_path(folder, timestamp, pq)
         keystore.save(filefolder)
         if cache is not None:
@@ -599,7 +599,7 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
                     except multiprocessing.TimeoutError:
                         _require_alive(workers_started)
         return results
-    # One key at a time: eth-xmss-vrf uses every CPU it may for it, so several at once would not be faster
+    # One key at a time: it uses every CPU it may, or the GPU, so several at once would not be faster
     keys_built = multiprocessing.Value('d', lock=False)
     with _key_pool(keys_built) as pool:
         workers_started = list(pool._pool)  # type: ignore[attr-defined]
@@ -627,109 +627,6 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
             bar.update(1000 - bar.pos, '')
             _echo_progress(bar, next_percent)
     return done
-
-
-class _Stopped(Exception):
-    pass
-
-
-def _run_gpu_jobs(work: Callable[[Any, Any, Callable[[int], None]], Any], items: Sequence[Any], units: int,
-                  label: str, devices: Sequence[Any]) -> list[Any]:
-    '''
-    Runs `work(item, device, progress)` on each of `items` across `devices`, opened by pq_gpu.open_devices: a thread
-    for each GPU, which takes the next item when it is done with one, with a progress bar of `units` steps per item.
-    '''
-    from ethstaker_deposit.key_handling.key_derivation.pq_gpu import GpuError  # loads no GPU library unless asked to
-
-    todo = iter(enumerate(items))
-    results: list[Any] = [None] * len(items)
-    lock, stop, next_percent = threading.Lock(), threading.Event(), 0
-    with click.progressbar(length=len(items) * units, label=label, show_eta=True) as bar:
-        def progress(steps: int) -> None:
-            nonlocal next_percent
-            if stop.is_set():  # another GPU failed, or the user stopped: within a job
-                raise _Stopped
-            with lock:
-                bar.update(steps)
-                next_percent = _echo_progress(bar, next_percent)
-
-        def build(device: Any) -> None:
-            try:
-                while not stop.is_set():
-                    with lock:
-                        item = next(todo, None)
-                    if item is None:
-                        return
-                    index, value = item
-                    results[index] = work(value, device, progress)
-            except BaseException:
-                stop.set()
-                raise
-
-        pool = concurrent.futures.ThreadPoolExecutor(len(devices))
-        try:
-            futures = [pool.submit(build, device) for device in devices]
-            concurrent.futures.wait(futures)
-        except BaseException:
-            stop.set()
-            raise
-        finally:
-            pool.shutdown()
-    errors = [f.exception() for f in futures if f.exception() is not None and not isinstance(f.exception(), _Stopped)]
-    if errors:
-        for error in errors:
-            if isinstance(error, KeysDifferError):  # the caller deletes the output of the run
-                raise error
-        if isinstance(errors[0], GpuError):
-            raise ValidationError(str(errors[0])) from errors[0]
-        raise errors[0]  # type: ignore[misc]
-    return results
-
-
-def _export_keystores_on_gpu(executor_kwargs: list[dict[str, Any]], label: str, devices: Sequence[Any]) -> list[str]:
-    '''
-    Saves the leanXMSS keystores of `executor_kwargs`, as _keystore_exporter does, with their full keys hashed on
-    `devices`, opened by pq_gpu.open_devices: a thread for each GPU, which takes the next key when it is done with one.
-    One key at a time on a GPU: a key keeps it busy.
-    '''
-    from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (  # loads no GPU library unless asked to
-        LAYER_NODES,
-        leanxmss_key_gpu,
-    )
-
-    def build(kwargs: dict[str, Any], device: Any, progress: Callable[[int], None]) -> str:
-        credential: Credential = kwargs['credential']
-        seed = credential._keystore_target(pq=True)[1]
-        leanxmss = leanxmss_key_gpu(seed, device, progress)
-        if credential.build_twice:
-            if kwargs is executor_kwargs[0]:  # once in a run
-                click.echo('\n' + SECOND_BUILD_TEXT)
-            if leanxmss_key_gpu(seed, device, progress) != leanxmss:
-                raise KeysDifferError
-        return _keystore_exporter({**kwargs, 'leanxmss': leanxmss})
-
-    units = LAYER_NODES * (2 if executor_kwargs[0]['credential'].build_twice else 1)
-    return _run_gpu_jobs(build, executor_kwargs, units, label, devices)
-
-
-def vrf_roots_on_gpu(account_seeds: Sequence[bytes], label: str, devices: Sequence[Any],
-                     build_twice: bool = False) -> list[bytes]:
-    '''
-    Computes the full 40-byte VRF roots of `account_seeds` on `devices`, opened by pq_gpu.open_devices: a thread for
-    each GPU, one tree at a time on each GPU. With `build_twice`, raises KeysDifferError if two builds of a tree differ.
-    '''
-    from ethstaker_deposit.key_handling.key_derivation.pq_gpu import (  # loads no GPU library unless asked to
-        VRF_LAYER_NODES,
-        vrf_root_gpu,
-    )
-
-    def build(account_seed: bytes, device: Any, progress: Callable[[int], None]) -> bytes:
-        root = vrf_root_gpu(account_seed, device, progress)
-        if build_twice and vrf_root_gpu(account_seed, device, progress) != root:
-            raise KeysDifferError
-        return root
-
-    return _run_gpu_jobs(build, account_seeds, VRF_LAYER_NODES * (2 if build_twice else 1), label, devices)
 
 
 def _deposit_data_builder(credential: Credential) -> dict[str, bytes]:
@@ -775,6 +672,7 @@ class CredentialList:
                       is_builder: bool | None = False,
                       devnet_leanxmss_leaves: int | None = None,
                       max_threads: int | None = None,
+                      use_gpu: bool = False,
                       build_twice: bool = False,
                       indices: Sequence[int] | None = None) -> Self:
         '''
@@ -806,6 +704,7 @@ class CredentialList:
                 'is_builder': is_builder,
                 'devnet_leanxmss_leaves': devnet_leanxmss_leaves,
                 'max_threads': max_threads,
+                'use_gpu': use_gpu,
                 'build_twice': build_twice,
             } for index, amount in zip(key_indices, amounts)]
 
@@ -819,11 +718,10 @@ class CredentialList:
         return cls(credentials)
 
     def export_keystores(self, password: str, folder: str, timestamp: float, pq: bool = False,
-                         leanxmss_seconds: float | None = None, gpu_devices: Sequence[Any] = ()) -> list[str]:
+                         leanxmss_seconds: float | None = None) -> list[str]:
         '''
         Exports the BLS keystores, or with `pq` the leanXMSS ones, and checks those too. Full leanXMSS keys take
-        `leanxmss_seconds` for each build, for the time remaining, which is measured first when not given. With
-        `gpu_devices`, full leanXMSS keys are hashed on those GPUs instead, one key at a time on each.
+        `leanxmss_seconds` for each build, for the time remaining, which is measured first when not given, on the CPU.
         '''
         # Re-use same decryption key and salt
         if len(self.credentials) < 1:
@@ -846,8 +744,6 @@ class CredentialList:
             'decryption_key': decryption_key,
             'pq': pq,
         } for credential in self.credentials]
-        if gpu_devices and pq and self.credentials[0].devnet_leanxmss_leaves is None:
-            return _export_keystores_on_gpu(executor_kwargs, load_text(['msg_keystore_creation']), gpu_devices)
         key_seconds, max_threads = None, self.credentials[0].max_threads
         if pq and self.credentials[0].devnet_leanxmss_leaves is None:
             key_seconds = leanxmss_key_seconds(max_threads) if leanxmss_seconds is None else leanxmss_seconds

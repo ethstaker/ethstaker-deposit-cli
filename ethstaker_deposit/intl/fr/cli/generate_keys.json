@@ -44,7 +44,7 @@
       "prompt": "Veuillez saisir le nombre de feuilles leanXMSS pour les clés de devnet"
     },
     "arg_use_gpu": {
-      "help": "Calcule les clés leanXMSS complètes sur le GPU, en quelques minutes par clé au lieu de plusieurs heures : CUDA sur un GPU NVIDIA, Metal sur un Mac, sinon OpenCL. Seuls des échantillons des calculs du GPU sont contre-vérifiés avec eth-xmss-vrf : --build-twice détecte aussi les erreurs aléatoires dans le reste. Les clés devnet limitées sont générées sur le processeur."
+      "help": "Calcule les clés leanXMSS complètes sur le GPU, en quelques minutes par clé au lieu de plusieurs heures. Seuls des échantillons des calculs du GPU sont contre-vérifiés avec eth-xmss-vrf : --build-twice détecte aussi les erreurs aléatoires dans le reste. Les clés devnet limitées sont générées sur le processeur."
     },
     "arg_max_threads": {
       "help": "Utilise au plus ce nombre de threads du processeur pour générer les clés leanXMSS et les arbres VRF, ce qui laisse les autres cœurs libres mais prend plus de temps. Par défaut, tous les cœurs sont utilisés, avec la priorité la plus basse. Incompatible avec --use-gpu."
@@ -74,7 +74,11 @@
     "msg_devnet_keygen": "\nAVERTISSEMENT : Création de keystores leanXMSS pour DEVNET UNIQUEMENT. Leurs clés sont limitées et leurs clés publiques ne sont pas celles de la spécification.",
     "err_verify_keystores": "Impossible de vérifier les keystores leanXMSS.",
     "msg_bls_written": "\nVos keystores BLS et vos données de dépôt sont déjà écrits ci-dessus.",
-    "msg_gpu_keygen": "\nLa génération de la clé publique leanXMSS de chaque keystore sur {devices} prend environ {time} pour {num_keys} clé(s), une clé à la fois sur chaque GPU, avec jusqu'à environ {gb} Go de RAM. Elle ne peut être ni mise en pause ni reprise. Seuls des échantillons des calculs du GPU sont contre-vérifiés avec eth-xmss-vrf : --build-twice détecte aussi les erreurs aléatoires dans le reste.",
-    "msg_gpu_waiting": "\nAttente de la fin d'une autre exécution qui utilise {device}."
+    "msg_gpu_keygen": "\nLa génération de la clé publique leanXMSS de chaque keystore sur {device} prend environ {time} pour {num_keys} clé(s), une clé à la fois, avec jusqu'à environ {gb} Go de RAM. Elle ne peut être ni mise en pause ni reprise. Seuls des échantillons des calculs du GPU sont contre-vérifiés avec eth-xmss-vrf : --build-twice détecte aussi les erreurs aléatoires dans le reste.",
+    "err_no_gpu": "Aucun GPU ne peut être utilisé : {error}",
+    "msg_driver_linux": "Sous Linux, --use-gpu a besoin du pilote Vulkan du GPU : libnvidia-gl + libvulkan1 (Ubuntu) ou nvidia-vulkan-icd (Debian) pour NVIDIA, mesa-vulkan-drivers pour AMD et Intel.",
+    "msg_driver_nvidia": "Cet ordinateur a un GPU NVIDIA, mais la partie Vulkan de son pilote, dont --use-gpu a besoin, n'est pas installée. Installez-la avec :\nsudo apt install {packages}\nSi cela met aussi à jour le pilote, redémarrez l'ordinateur avant de réessayer.",
+    "msg_driver_wsl2": "Dans WSL2, exécutez plutôt la version Windows de cette commande.",
+    "msg_cpu_instead": "Sans --use-gpu, les clés sont générées sur le processeur."
   }
 }
