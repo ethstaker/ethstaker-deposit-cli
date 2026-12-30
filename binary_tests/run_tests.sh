@@ -47,6 +47,7 @@ ALL_TESTS=(
     partial_deposit
     test_keystore
     builder
+    pq_registration
 )
 
 usage() {
@@ -144,6 +145,15 @@ assert_builder() {
     [[ "$bd_count" -eq 1 ]] || fail_test "expected 1 builder_deposit_data-*.json in $dir, found $bd_count"
 }
 
+assert_pq_registration() {
+    local dir="$WORK_ROOT/out_pq_registration"
+    local pq_count reg_count
+    pq_count=$(count_files "$dir/validator_keys" 'keystore-m_5326_*.json')
+    reg_count=$(count_files "$dir/pq_registrations" 'pq_registration_data-*.json')
+    [[ "$pq_count" -eq 1 ]] || fail_test "expected 1 leanXMSS keystore in $dir/validator_keys, found $pq_count"
+    [[ "$reg_count" -eq 1 ]] || fail_test "expected 1 pq_registration_data-*.json in $dir/pq_registrations, found $reg_count"
+}
+
 assert_func() {
     case "$1" in
         tty) return 0 ;;
@@ -157,6 +167,7 @@ assert_func() {
         partial_deposit) assert_partial_deposit ;;
         test_keystore) return 0 ;;
         builder) assert_builder ;;
+        pq_registration) assert_pq_registration ;;
         *) return 1 ;;
     esac
 }

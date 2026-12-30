@@ -1,0 +1,35 @@
+#!/usr/bin/env expect
+#
+# test_pq_registration.exp - interactive happy path for the `pq-registration`
+# command: registers one validator, with keys from the fixed MNEMONIC fixture.
+
+source [file join [file dirname [info script]] lib.exp]
+
+# A devnet: this command refuses pruned leanXMSS keys on the built-in chains, and does not read
+# DEVNET_LEANXMSS_LEAVES from the environment. The chain prompt is thus the only one not covered.
+set devnet [format {{"network_name":"devnet","genesis_fork_version":"10000000","exit_fork_version":"40000000","chain_id":1337,"genesis_validator_root":"%s"}} [string repeat 11 32]]
+spawn_cli pq-registration --folder $env(WORK_DIR) --devnet_chain_setting $devnet \
+    --devnet_leanxmss_leaves $env(DEVNET_LEANXMSS_LEAVES)
+
+expect_or_fail {Choose the role to register} accept_default
+expect_or_fail {starting account index} {
+    send_line 0
+}
+expect_or_fail {How many PQ registrations} {
+    send_line 1
+}
+expect_or_fail {custom sweep threshold in ETH} accept_default
+expect_or_fail {BLS public key each validator consolidates into} accept_default
+expect_or_fail {Create a password that secures your} {
+    send_line $env(KEYSTORE_PASSWORD)
+}
+expect_or_fail {Repeat your keystore password for confirmation} {
+    send_line $env(KEYSTORE_PASSWORD)
+}
+send_fixed_mnemonic
+expect_or_fail {Repeat your mnemonic for confirmation} {
+    send_line $env(MNEMONIC)
+}
+
+# Key creation, success message and final "Press any key." pause.
+expect_success_end
