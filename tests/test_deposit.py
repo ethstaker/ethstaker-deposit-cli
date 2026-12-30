@@ -17,7 +17,7 @@ from ethstaker_deposit.utils import config
 from ethstaker_deposit.utils.click import first_sentence
 from ethstaker_deposit.utils.constants import INTL_LANG_OPTIONS
 from ethstaker_deposit.utils.file_handling import resource_path
-from tests.test_cli.helpers import clean_key_folder
+from tests.test_cli.helpers import clean_key_folder, temp_folder
 
 
 def test_should_pause_if_connected(monkeypatch) -> None:
@@ -93,7 +93,7 @@ def test_should_check_connectivity_by_default(monkeypatch) -> None:
 
     monkeypatch.setattr(socket, 'getaddrinfo', _mock_socket_getaddrinfo)
 
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -129,7 +129,7 @@ def test_should_not_check_connectivity_with_ignore_connectivity(monkeypatch) -> 
         raise OSError()
 
     monkeypatch.setattr(socket, 'getaddrinfo', _mock_socket_getaddrinfo)
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -167,7 +167,7 @@ def test_should_not_check_connectivity_with_non_interactive(monkeypatch) -> None
 
     monkeypatch.setattr(socket, 'getaddrinfo', _mock_socket_getaddrinfo)
 
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
@@ -355,7 +355,7 @@ def test_should_not_check_connectivity_with_both_non_interactive_or_ignore_conne
 
     monkeypatch.setattr(socket, 'getaddrinfo', _mock_socket_getaddrinfo)
 
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)

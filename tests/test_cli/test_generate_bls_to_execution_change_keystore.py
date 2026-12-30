@@ -9,7 +9,7 @@ from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.settings import get_chain_setting, get_devnet_chain_setting
 from ethstaker_deposit.utils.constants import DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME
 from ethstaker_deposit.utils.intl import load_text
-from .helpers import clean_btec_keystore_folder, clean_key_folder, prepare_testing_folder
+from .helpers import clean_btec_keystore_folder, clean_key_folder, prepare_testing_folder, temp_folder
 from tests.shared_helpers import read_json_file, verify_file_permission
 
 
@@ -72,11 +72,11 @@ def test_bls_change_keystore() -> None:
 
 
 def test_bls_change_keystore_with_pbkdf2() -> None:
-    pbkdf2_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    pbkdf2_folder_path = temp_folder()
     pbkdf2_bls_change_folder_path = os.path.join(pbkdf2_folder_path,
                                                  DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME)
     clean_btec_keystore_folder(pbkdf2_folder_path)
-    scrypt_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER2')
+    scrypt_folder_path = temp_folder('2')
     scrypt_bls_change_folder_path = os.path.join(scrypt_folder_path,
                                                  DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME)
     clean_btec_keystore_folder(pbkdf2_folder_path)
@@ -176,7 +176,7 @@ def test_bls_change_keystore_with_pbkdf2() -> None:
 
 
 def test_invalid_keystore_path() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_btec_keystore_folder(my_folder_path)
 
     invalid_keystore_file = os.path.join(os.getcwd(), 'README.md')
@@ -203,7 +203,7 @@ def test_invalid_keystore_path() -> None:
 
 
 def test_invalid_keystore_file() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_btec_keystore_folder(my_folder_path)
 
     runner = CliRunner()
@@ -228,7 +228,7 @@ def test_invalid_keystore_file() -> None:
 
 
 def test_invalid_keystore_password() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     bls_change_folder_path = os.path.join(my_folder_path, DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME)
     clean_btec_keystore_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -346,7 +346,7 @@ def test_bls_change_keystore_custom_testnet() -> None:
 
 
 def test_invalid_custom_testnet() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     changes_folder_path = os.path.join(my_folder_path, DEFAULT_BLS_TO_EXECUTION_CHANGES_KEYSTORE_FOLDER_NAME)
 
     clean_key_folder(my_folder_path)

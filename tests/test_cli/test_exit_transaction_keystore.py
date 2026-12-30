@@ -12,12 +12,12 @@ from ethstaker_deposit.utils.intl import (
     load_text,
 )
 from tests.shared_helpers import read_json_file, verify_file_permission
-from tests.test_cli.helpers import clean_exit_transaction_folder
+from tests.test_cli.helpers import clean_exit_transaction_folder, temp_folder
 
 
 def test_exit_transaction_keystore() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     exit_transaction_folder_path = os.path.join(my_folder_path, DEFAULT_EXIT_TRANSACTION_FOLDER_NAME)
     clean_exit_transaction_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -83,10 +83,10 @@ def test_exit_transaction_keystore() -> None:
 
 def test_exit_transaction_with_pbkdf2() -> None:
     # Prepare folder
-    pbkdf2_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    pbkdf2_folder_path = temp_folder()
     pbkdf2_exit_transaction_folder_path = os.path.join(pbkdf2_folder_path, DEFAULT_EXIT_TRANSACTION_FOLDER_NAME)
     clean_exit_transaction_folder(pbkdf2_folder_path)
-    scrypt_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER2')
+    scrypt_folder_path = temp_folder('2')
     scrypt_exit_transaction_folder_path = os.path.join(scrypt_folder_path, DEFAULT_EXIT_TRANSACTION_FOLDER_NAME)
     clean_exit_transaction_folder(pbkdf2_folder_path)
     if not os.path.exists(pbkdf2_folder_path):
@@ -188,7 +188,7 @@ def test_exit_transaction_with_pbkdf2() -> None:
 
 
 def test_invalid_keystore_path() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_exit_transaction_folder(my_folder_path)
 
     invalid_keystore_file = os.path.join(os.getcwd(), 'README.md')
@@ -215,7 +215,7 @@ def test_invalid_keystore_path() -> None:
 
 
 def test_invalid_keystore_file() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_exit_transaction_folder(my_folder_path)
 
     runner = CliRunner()
@@ -241,7 +241,7 @@ def test_invalid_keystore_file() -> None:
 
 def test_invalid_keystore_password() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     exit_transaction_folder_path = os.path.join(my_folder_path, DEFAULT_EXIT_TRANSACTION_FOLDER_NAME)
     clean_exit_transaction_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -296,7 +296,7 @@ def test_invalid_keystore_password() -> None:
 
 def test_exit_transaction_keystore_custom_testnet() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     exit_transaction_folder_path = os.path.join(my_folder_path, DEFAULT_EXIT_TRANSACTION_FOLDER_NAME)
     clean_exit_transaction_folder(my_folder_path)
     if not os.path.exists(my_folder_path):

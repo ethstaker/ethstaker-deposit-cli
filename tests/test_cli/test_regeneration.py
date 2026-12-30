@@ -6,7 +6,7 @@ from click.testing import CliRunner
 from ethstaker_deposit.cli import new_mnemonic
 from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.utils.constants import DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
-from .helpers import clean_key_folder
+from .helpers import clean_key_folder, temp_folder
 from tests.shared_helpers import expected_permissions, get_permissions, get_uuid
 
 
@@ -22,8 +22,8 @@ def test_regeneration(monkeypatch) -> None:
     monkeypatch.setattr(new_mnemonic, "get_mnemonic", mock_get_mnemonic)
 
     # Prepare folder
-    folder_path_1 = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER_1')
-    folder_path_2 = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER_2')
+    folder_path_1 = temp_folder('_1')
+    folder_path_2 = temp_folder('_2')
     clean_key_folder(folder_path_1)
     clean_key_folder(folder_path_2)
     if not os.path.exists(folder_path_1):

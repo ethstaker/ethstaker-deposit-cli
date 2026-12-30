@@ -29,7 +29,7 @@ from ethstaker_deposit.utils.ssz import (
     compute_deposit_domain,
     compute_signing_root,
 )
-from .helpers import clean_key_folder, clean_partial_deposit_folder
+from .helpers import clean_key_folder, clean_partial_deposit_folder, temp_folder
 from tests.shared_helpers import clean_folder, get_permissions
 
 
@@ -43,7 +43,7 @@ from tests.shared_helpers import clean_folder, get_permissions
     ]
 )
 def test_partial_deposit(amount: str) -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     clean_partial_deposit_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -111,7 +111,7 @@ def test_partial_deposit(amount: str) -> None:
     ]
 )
 def test_gnosis_partial_deposit(amount: str) -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     clean_partial_deposit_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -170,7 +170,7 @@ def test_gnosis_partial_deposit(amount: str) -> None:
 
 
 def test_partial_deposit_compounding() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     clean_partial_deposit_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -229,7 +229,7 @@ def test_partial_deposit_compounding() -> None:
 
 
 def test_gnosis_partial_deposit_compounding() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     clean_partial_deposit_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -288,7 +288,7 @@ def test_gnosis_partial_deposit_compounding() -> None:
 
 
 def test_partial_deposit_matches_existing_mnemonic_deposit() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     validator_key_folder = os.path.join(my_folder_path, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     clean_partial_deposit_folder(my_folder_path)
@@ -360,7 +360,7 @@ def test_partial_deposit_matches_existing_mnemonic_deposit() -> None:
 
 
 def test_partial_deposit_does_not_match_if_amount_differs() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     validator_key_folder = os.path.join(my_folder_path, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     clean_partial_deposit_folder(my_folder_path)
@@ -450,7 +450,7 @@ def test_partial_deposit_does_not_match_if_amount_differs() -> None:
     ]
 )
 def test_partial_deposit_custom_network(amount: str) -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     clean_partial_deposit_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -506,7 +506,7 @@ def test_partial_deposit_custom_network(amount: str) -> None:
 
 
 def test_invalid_custom_network_json() -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     clean_partial_deposit_folder(my_folder_path)
     if not os.path.exists(my_folder_path):
@@ -559,7 +559,7 @@ def test_invalid_custom_network_json() -> None:
 
 
 def test_partial_deposit_rejects_substituted_deposit(monkeypatch) -> None:
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     partial_deposit_folder = os.path.join(my_folder_path, DEFAULT_PARTIAL_DEPOSIT_FOLDER_NAME)
     clean_partial_deposit_folder(my_folder_path)
     os.makedirs(partial_deposit_folder, exist_ok=True)

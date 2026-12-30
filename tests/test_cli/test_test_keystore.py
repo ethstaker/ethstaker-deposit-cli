@@ -10,12 +10,12 @@ from ethstaker_deposit.deposit import cli
 from ethstaker_deposit.key_handling.keystore import LeanXmssPbkdf2Keystore, LeanXmssScryptKeystore
 from ethstaker_deposit.settings import get_chain_setting
 from ethstaker_deposit.utils.constants import DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
-from tests.test_cli.helpers import clean_key_folder
+from tests.test_cli.helpers import clean_key_folder, temp_folder
 
 
 def test_exit_transaction_keystore() -> None:
     # Prepare folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     clean_key_folder(my_folder_path)
     keys_folder_path = os.path.join(my_folder_path, DEFAULT_VALIDATOR_KEYS_FOLDER_NAME)
     if not os.path.exists(my_folder_path):

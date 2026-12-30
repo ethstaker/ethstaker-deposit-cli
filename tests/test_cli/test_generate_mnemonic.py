@@ -15,6 +15,7 @@ from ethstaker_deposit.utils.constants import (
 )
 
 from tests.shared_helpers import clean_folder
+from tests.test_cli.helpers import temp_folder
 
 
 @pytest.mark.parametrize(
@@ -45,7 +46,7 @@ def test_generate_mnemonic_to_file(language) -> None:
     # Test generate mnemonic workflow that outputs the mnemonic into a file
 
     # Prepare output folder
-    my_folder_path = os.path.join(os.getcwd(), 'TESTING_TEMP_FOLDER')
+    my_folder_path = temp_folder()
     if not os.path.exists(my_folder_path):
         os.mkdir(my_folder_path)
 
