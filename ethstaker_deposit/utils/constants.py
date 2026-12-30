@@ -94,6 +94,6 @@ LEANXMSS_BASELINE_LEAVES = 2**22
 # Seconds for the speed test of the GPU, after which its driver counts as hung. About a minute for 17 hours per key
 GPU_TEST_TIMEOUT = 300
 # From this time per key on, the CPU may be faster than the GPU: time it too
-SLOW_GPU_KEY_SECONDS = 45 * 60
+SLOW_GPU_KEY_SECONDS = 2 * 3600
 # Warn from 10% longer on: two measurements of the same CPU or GPU differ by a few percent
 CLEARLY_SLOWER = 1.1

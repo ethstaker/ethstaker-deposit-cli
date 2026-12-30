@@ -100,8 +100,8 @@ def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports, timed_befo
 
 
 @pytest.mark.parametrize('gpu_hours, cpu_hours, times, framed', [
-    (0.74, None, None, False),  # fast enough: the CPU is not timed
-    (0.75, 0.5, 'CPU: 1 h 0 min\nGPU: 1 h 30 min', True),
+    (1.99, None, None, False),  # fast enough: the CPU is not timed
+    (2, 1.5, 'CPU: 3 h 0 min\nGPU: 4 h 0 min', True),
     (2.15, 2, 'CPU: 4 h 0 min\nGPU: 4 h 18 min', False),  # neck and neck
     (2.25, 2, 'CPU: 4 h 0 min\nGPU: 4 h 30 min', True),
     (2, 5, 'CPU: 10 h 0 min\nGPU: 4 h 0 min', False),
