@@ -5,9 +5,10 @@
 #
 # Unlike the other binary_tests (which drive the interactive happy path over a
 # PTY with expect), this test covers the --non_interactive flow that needs no
-# terminal at all: the mnemonic is written straight to --output_file and the
-# process exits silently. It only checks the exit code and the produced file,
-# so it needs no expect and runs on Windows too (via Git Bash).
+# terminal at all: generate-mnemonic writes the mnemonic straight to
+# --output_file, and pq-registration builds a pruned leanXMSS key and a VRF tree
+# and signs with them. It only checks the exit code and the produced files, so
+# it needs no expect and runs on Windows too (via Git Bash).
 #
 # Usage:
 #   ./binary_tests/test_non_interactive.sh <binary-dir>
@@ -93,3 +94,23 @@ if [[ "$(uname -s)" != MINGW* ]]; then
 fi
 
 echo "    PASS: mnemonic written to $OUTPUT_FILE (24 words)"
+
+DEVNET='{"network_name":"devnet","genesis_fork_version":"10000000","exit_fork_version":"40000000","chain_id":1337,"genesis_validator_root":"1111111111111111111111111111111111111111111111111111111111111111"}'
+if "$BINARY" --non_interactive --ignore_connectivity --language english \
+    pq-registration --devnet_chain_setting "$DEVNET" --devnet_leanxmss_leaves 16 --folder . \
+    --keystore_password MyPasswordIs --mnemonic "$(cat "$OUTPUT_FILE")" >"$LOG" 2>&1; then
+    echo "    exit code: 0"
+else
+    echo "    FAIL: pq-registration exited non-zero" >&2
+    tail -n 60 "$LOG" | sed 's/^/    | /' >&2
+    exit 1
+fi
+
+for glob in validator_keys/keystore-m_5326_*.json pq_registrations/pq_registration_data-*.json; do
+    if [[ ! -s "$glob" ]]; then
+        echo "    FAIL: $glob is missing or empty" >&2
+        exit 1
+    fi
+done
+
+echo "    PASS: pq-registration wrote a leanXMSS keystore and a registration"

@@ -115,7 +115,7 @@ The official release workflow builds binaries with a Python version pinned in `.
 
 ## Testing Built Binaries
 
-The `binary_tests/` directory contains release-asset tests for the compiled `deposit` binary. Most drive the binary over a PTY with `expect` (a fully interactive happy path per CLI command, plus general TTY checks) and require `expect` on `PATH` (`sudo apt install expect` on Debian/Ubuntu, `brew install expect` on macOS); they replace the old root-level `test_binary_*.py` scripts. `binary_tests/test_non_interactive.sh` instead covers the expect-free `--non_interactive` flow (exit code and output file only), so it also runs on Windows.
+The `binary_tests/` directory contains release-asset tests for the compiled `deposit` binary. Most drive the binary over a PTY with `expect` (a fully interactive happy path per CLI command, plus general TTY checks) and require `expect` on `PATH` (`sudo apt install expect` on Debian/Ubuntu, `brew install expect` on macOS); they replace the old root-level `test_binary_*.py` scripts. `binary_tests/test_non_interactive.sh` instead covers the expect-free `--non_interactive` flow (`generate-mnemonic` and `pq-registration`, exit code and output files only), so it also runs on Windows.
 
 Build a binary and run the whole suite against it:
 
