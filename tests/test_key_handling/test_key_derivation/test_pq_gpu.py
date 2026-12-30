@@ -1,5 +1,7 @@
+import functools
 import hashlib
 import os
+import subprocess  # noqa: S404
 import sys
 from types import SimpleNamespace
 
@@ -103,6 +105,35 @@ def test_speed_test_is_scaled_to_a_full_key(monkeypatch, library, timer, sizes, 
     monkeypatch.setattr(pq_gpu, 'time', SimpleNamespace(perf_counter=lambda: next(clock)))
     assert timer() == 2 * scale
     assert [call[-2] for call in pq_gpu._gpu().calls] == sizes
+
+
+def _compare_with_cpu() -> None:
+    import eth_xmss_vrf
+    import eth_xmss_vrf_gpu
+
+    # The software GPU of Windows crashes eth-xmss-vrf-gpu
+    eth_xmss_vrf_gpu.GpuKeygen = functools.partial(  # type: ignore[assignment,misc]
+        eth_xmss_vrf_gpu.GpuKeygen, allow_software=sys.platform != 'win32')
+    try:
+        print(pq_gpu.gpu_name())
+    except pq_gpu.GpuError as e:
+        sys.exit(f'No GPU: {e}')
+    for b in (10, 12):
+        key = eth_xmss_vrf.XmssSecretKey.from_seed(ACCOUNT_SEED, b)
+        assert pq_gpu.xmss_keygen(ACCOUNT_SEED, b) == (bytes(key.public_key), key.cache_to_bytes())
+    last = 2**20 - 1  # up to 2**18 leaves, the CPU builds it
+    vrf_key = eth_xmss_vrf.VrfSecretKey.from_seed(ACCOUNT_SEED, 0, last)
+    assert pq_gpu.vrf_keygen(ACCOUNT_SEED, last) == bytes(vrf_key.public_key)
+
+
+def test_small_keys_and_vrf_tree_equal_those_of_the_cpu() -> None:
+    # In its own process: a driver can crash, and its threads would make this one unsafe to fork
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, '-c', f'from {__name__} import _compare_with_cpu; _compare_with_cpu()'],
+        capture_output=True, text=True, timeout=300)
+    if 'No GPU: ' in result.stderr and (sys.platform == 'win32' or not os.environ.get('CI')):
+        pytest.skip(result.stderr)
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_GPU_TEST'),
