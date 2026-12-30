@@ -224,7 +224,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--devnet_leanxmss_leaves</code></strong>: [DEVNET ONLY] Builds the leanXMSS keys pruned to leaves 0 to N-1, which takes seconds per key instead of hours. N is a power of two, up to 2^32. The public keys of pruned keys are not those of the full keys the specification describes, so they only work on a devnet set up for pruned keys. This can also be set with the <code>DEVNET_LEANXMSS_LEAVES</code> environment variable. Not allowed on Ethereum mainnet.</p>
 </li>
 <li>
-<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours: CUDA on an NVIDIA GPU, Metal on a Mac, else OpenCL. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
+<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Does not work in WSL2 or Docker. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
 <li>
 <p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</p>
