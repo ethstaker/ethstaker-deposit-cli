@@ -109,6 +109,15 @@ jobs:
         env:
           UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: uv sync --locked --no-install-project --no-dev --extra test
+      # GPUs of the runners, as of 2026-12-30:
+      # - Linux: none, so Mesa's software GPU (llvmpipe) through Vulkan
+      # - macos-26-intel and macos-latest (ARM64): Apple Paravirtual device, a GPU of the Mac shared with the VM, through Metal
+      # - Windows: only Microsoft Basic Render Driver, a software GPU that crashes eth-xmss-vrf-gpu: test skipped
+      - name: Install a software GPU on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
       - name: Run tests
         env:
           PYTHONWARNINGS: error::DeprecationWarning,error::PendingDeprecationWarning
