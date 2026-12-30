@@ -1,6 +1,8 @@
 import asyncio
+import contextlib
 import os
 import re
+import signal
 from typing import Self
 
 ANSI_ESCAPE_PATTERN = re.compile(
@@ -66,13 +68,25 @@ class InteractiveProcess:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
             env=env,
+            start_new_session=os.name == 'posix',  # for _kill
         )
         return self
 
     async def __aexit__(self, exc_type, exc, tb) -> None:
         if self._process is not None and self._process.returncode is None:
-            self._process.kill()
+            self._kill()
             await self._process.wait()
+
+    def _kill(self) -> None:
+        '''
+        Kill the subprocess and, on POSIX, its worker processes: they keep stdout
+        open, and before Python 3.14 asyncio waits until it is closed.
+        '''
+        if os.name == 'posix':
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(self._process.pid, signal.SIGKILL)
+        else:
+            self._process.kill()
 
     def fail(self, message: str) -> AssertionError:
         '''
@@ -150,7 +164,7 @@ class InteractiveProcess:
         try:
             await asyncio.wait_for(self._process.wait(), timeout=self._exit_timeout)
         except TimeoutError as e:
-            self._process.kill()
+            self._kill()
             await self._process.wait()
             raise self.fail(
                 f'Subprocess did not exit within {self._exit_timeout}s'
