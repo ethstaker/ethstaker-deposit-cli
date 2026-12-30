@@ -11,7 +11,7 @@ leanXMSS keystores are encrypted with the same password as the BLS keystores, an
 The commands skip leanXMSS keystores, with a message saying why, when:
 
 - the leanXMSS library, eth-xmss-vrf, has no build for the platform. It runs on Linux (`x86_64`, `aarch64`), macOS (`arm64`, `x86_64`) and Windows (`amd64`, `arm64`).
-- the network has no chain ID between `1` and `2^31 - 1`, which ERC-8517 needs for its seed path. Mainnet, sepolia, hoodi, gnosis and chiado have one built in. Ephemery has none. A `--devnet_chain_setting` gives one with its `chain_id` key.
+- the network has no chain ID between `1` and `2^31 - 1`, which ERC-8517 needs for its seed path. Mainnet, sepolia, hoodi, gnosis and chiado have one built in. [Ephemery](#ephemery) has none. A `--devnet_chain_setting` gives one with its `chain_id` key.
 - a key index is `2^31` or above.
 
 ## Time and memory
@@ -45,6 +45,20 @@ After writing the files of a key, and before building the next, the command read
 ## Devnet keys
 
 `--devnet_leanxmss_leaves N` builds keys pruned to leaves `0` to `N - 1`, in seconds instead of hours. `N` must be a power of two, up to `2^32`. Do not build keys of one mnemonic for the same chain id with two different `N`: eth-xmss-vrf requires that a key's seed is used with one only. It can also be set with the `DEVNET_LEANXMSS_LEAVES` environment variable. The public keys of pruned keys are not those of the full keys, so they only work on a devnet set up for pruned keys. Their keystores say `DEVNET ONLY` in their description, and they get no `.treecache` file. Pruned keys are refused on Ethereum mainnet.
+
+### Ephemery
+
+Ephemery starts again every 28 days with a new chain ID, and leanXMSS keys are derived for one chain ID. They have to be built again for each reset, which pruned keys make possible in seconds. `--chain ephemery` creates no leanXMSS keystores, as the chain ID and the genesis validators root are not known in advance. Give those of the current reset with `--devnet_chain_setting` instead:
+
+```sh
+./deposit existing-mnemonic \
+  --devnet_chain_setting '{"network_name":"ephemery","genesis_fork_version":"1000101b","exit_fork_version":"4000101b","chain_id":<CHAIN_ID>,"genesis_validator_root":"<GENESIS_VALIDATORS_ROOT>"}' \
+  --devnet_leanxmss_leaves 2097152
+```
+
+- Both values are in `network-config.tar.gz` of the [latest Ephemery release](https://github.com/ephemery-testnet/ephemery-genesis/releases/latest): `CHAIN_ID` in `retention.vars`, and the root in `metadata/genesis_validators_root.txt`.
+- `2097152` is `2^21` leaves. Do not use fewer: [ERC-8570](https://github.com/ethereum/ERCs/pull/2401) reserves the first `2^20` for occasional signers such as [`pq-registration`](pq_registration.md), and your validator client signs with the others. Those are enough for a signature every 3 seconds until the next reset.
+- `pq-registration` takes the same two options.
 
 ## GPU keygen
 
