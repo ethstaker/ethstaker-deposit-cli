@@ -218,12 +218,12 @@ def test_pruned_leaves_forbidden_on_all_builtin_chains() -> None:
 
 def test_pruned_leaves_allowed_on_ephemery() -> None:
     ephemery = get_chain_setting('ephemery')._replace(CHAIN_ID=39438168, GENESIS_VALIDATORS_ROOT=b'\x11' * 32)
-    assert validate_pq_registration_setting(ephemery, 2**21) == 39438168
+    assert validate_pq_registration_setting(ephemery, 2**20) == 39438168
     entry = pq_consolidation_entry(SAMPLE_BLS_PUBKEY, b'\x22' * 48, ephemery)
     assert verify_pq_registration_entry({**entry, 'pruned_range': {'first': 0, 'last': 15}}, ephemery) is True
     # Another built-in chain by that name is still that chain
     with pytest.raises(ValidationError, match="forbidden on built-in chain 'hoodi'"):
-        validate_pq_registration_setting(ephemery._replace(CHAIN_ID=560048), 2**21)
+        validate_pq_registration_setting(ephemery._replace(CHAIN_ID=560048), 2**20)
 
 
 def test_verify_pruned_entry_rejected_for_renamed_builtin_chain_id() -> None:
@@ -339,7 +339,7 @@ def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(pq_registration_module, 'leanxmss_key_from_cache',
                         lambda *args: loads.append(args) or key)
     monkeypatch.setattr(pq_registration_module, 'vrf_root', lambda *args: vrfs.append(args) or vrf)
-    # A full key's leaf can be any of 0 to 2^20 - 1, beyond the stand-in's 16: sign at leaf 5
+    # A full key's leaf can be any of 0 to 2^15 - 2, beyond the stand-in's 16: sign at leaf 5
     leaf_calls: list[tuple] = []
     monkeypatch.setattr(pq_registration_module, 'use_pop_leaf', lambda *args: leaf_calls.append(args) or 5)
 
