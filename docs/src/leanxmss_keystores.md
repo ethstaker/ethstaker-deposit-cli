@@ -38,7 +38,7 @@ Each leanXMSS keystore, `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timesta
 
 Next to each keystore, a `.treecache` file with the same name holds one level of the leanXMSS tree, about 80 MiB per key, so that a signer does not have to spend hours building the tree again. It holds level 10 of the tree, as described in [leanXMSS keystore file](keystore_file.md#leanxmss-keystore-file). It holds no secret. Keep it with its keystore: a signer that does not have it can rebuild the tree from the keystore.
 
-Next to each keystore, `signing_protection-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json`, with the keystore's derivation path and timestamp, is its [EIP-8559](https://eips.ethereum.org/EIPS/eip-8559) [signing protection file](signing_protection_file.md). It records the leaves the key has used: none yet, until [`pq-registration`](pq_registration.md) signs, at one of leaves `0` to `2^20 - 1`, reserved for occasional signers. Import it with its keystore into your validator client or signer, so that the key never signs twice at one leaf. If you will register the key with `pq-registration`, import both only after it has signed, with the file it updated: see [the only safeguard](signing_protection_file.md#the-only-safeguard). Store and move it with the same care as the keystore: whoever can change it can make a signer reuse leaves. It needs the chain's genesis validators root: on a devnet, `--devnet_chain_setting` must include `genesis_validator_root`, or no leanXMSS keystore is built.
+Next to each keystore, `signing_protection-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json`, with the keystore's derivation path and timestamp, is its [EIP-8559](https://eips.ethereum.org/EIPS/eip-8559) [signing protection file](signing_protection_file.md). It records the leaves the key has used: none yet, until [`pq-registration`](pq_registration.md) signs, at one of leaves `0` to `2^15 - 2`, reserved for occasional signers. Import it with its keystore into your validator client or signer, so that the key never signs twice at one leaf. If you will register the key with `pq-registration`, import both only after it has signed, with the file it updated: see [the only safeguard](signing_protection_file.md#the-only-safeguard). Store and move it with the same care as the keystore: whoever can change it can make a signer reuse leaves. It needs the chain's genesis validators root: on a devnet, `--devnet_chain_setting` must include `genesis_validator_root`, or no leanXMSS keystore is built.
 
 After writing the files of a key, and before building the next, the command reads them back: it decrypts the leanXMSS keystore and checks its tree cache against its public key. If that fails, it stops. If it is stopped later, the keys it finished are written and checked.
 
@@ -53,11 +53,11 @@ Ephemery starts again every 28 days with a new chain ID, and leanXMSS keys are d
 ```sh
 ./deposit existing-mnemonic \
   --devnet_chain_setting '{"network_name":"ephemery","genesis_fork_version":"1000101b","exit_fork_version":"4000101b","chain_id":<CHAIN_ID>,"genesis_validator_root":"<GENESIS_VALIDATORS_ROOT>"}' \
-  --devnet_leanxmss_leaves 2097152
+  --devnet_leanxmss_leaves 1048576
 ```
 
 - Both values are in `network-config.tar.gz` of the [latest Ephemery release](https://github.com/ephemery-testnet/ephemery-genesis/releases/latest): `CHAIN_ID` in `retention.vars`, and the root in `metadata/genesis_validators_root.txt`.
-- `2097152` is `2^21` leaves. Do not use fewer: [ERC-8570](https://github.com/ethereum/ERCs/pull/2401) reserves the first `2^20` for occasional signers such as [`pq-registration`](pq_registration.md), and your validator client signs with the others. Those are enough for a signature every 3 seconds until the next reset.
+- `1048576` is `2^20` leaves. Do not use fewer: a validator's VRF tree has one leaf per slot, and 28 days have 806,400 slots of 3 seconds. [ERC-8570](https://github.com/ethereum/ERCs/pull/2401) reserves the first `2^15` leaves of the leanXMSS key for occasional signers such as [`pq-registration`](pq_registration.md) and for exits, and your validator client signs with the others. Those are enough for a signature every 3 seconds until the next reset.
 - `pq-registration` takes the same two options.
 
 ## GPU keygen

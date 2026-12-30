@@ -114,8 +114,8 @@ def _in_pop_region(leaf: int) -> bool:
 
 def test_pop_leaf_is_the_message_hash_modulo_the_region(tmp_path: Path) -> None:
     leaf = use_pop_leaf(str(tmp_path / 'sp.json'), GVR, PUBKEY, MESSAGE, LAST_LEAF)
-    assert POP_LEAF_REGION == 2**20
-    assert leaf == int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % 2**20
+    assert POP_LEAF_REGION == 2**15 - 1
+    assert leaf == int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % (2**15 - 1)
 
 
 def test_pop_leaf_is_the_same_for_the_same_message_in_every_copy(tmp_path: Path) -> None:
@@ -142,22 +142,43 @@ def test_pop_leaf_skips_a_used_leaf_and_keeps_other_records(tmp_path: Path) -> N
     interchange['data'][0]['used_leaf_ranges'].insert(0, {'first': '0', 'last': '9'})
     interchange['data'][0]['signed_attestations'] = [{'source_epoch': '1', 'target_epoch': '2'}]
     path.write_text(json.dumps(interchange), encoding='utf-8')
-    # The same message again: its leaf is used, so never signed at again: the next one up, wrapping within the region
+    # The same message again: its leaf is used, so never signed at again: the hash of its hash gives another
     second = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, LAST_LEAF)
-    assert second == (first + 1) % POP_LEAF_REGION
+    assert second != first
+    rehashed = hashlib.sha256(hashlib.sha256(MESSAGE).digest()).digest()
+    assert second == int.from_bytes(rehashed, 'big') % POP_LEAF_REGION
     interchange['data'][0]['used_leaf_ranges'].append({'first': str(second), 'last': str(second)})
     assert _read(path) == interchange
 
 
-def test_pop_leaf_wraps_past_the_region_end_and_skips_any_used_range(tmp_path: Path) -> None:
+def test_pop_leaf_differs_by_message_above_a_used_range(tmp_path: Path) -> None:
+    # Two messages that hash into a used range, each with the same outdated file, must not get the same leaf
+    messages = [m for m in (bytes([i]) * 40 for i in range(256))
+                if int.from_bytes(hashlib.sha256(m).digest(), 'big') % POP_LEAF_REGION < 20_000][:2]
+    leaves = []
+    for name, message in zip('ab', messages, strict=True):
+        path = tmp_path / name
+        create_signing_protection(str(path), GVR, PUBKEY)
+        interchange = _read(path)
+        interchange['data'][0]['used_leaf_ranges'] = [{'first': '0', 'last': '19999'}]
+        path.write_text(json.dumps(interchange), encoding='utf-8')
+        leaves.append(use_pop_leaf(str(path), GVR, PUBKEY, message, LAST_LEAF))
+    assert leaves[0] != leaves[1]
+    assert all(20_000 <= leaf < POP_LEAF_REGION for leaf in leaves)
+
+
+@pytest.mark.parametrize('last_leaf', [2**15 - 1, LAST_LEAF])
+def test_pop_leaf_is_never_the_exit_leaf_or_above(tmp_path: Path, last_leaf: int) -> None:
     path = tmp_path / 'sp.json'
-    assert int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % 16 == 2  # the message's leaf in a 16-leaf key
     create_signing_protection(str(path), GVR, PUBKEY)
     interchange = _read(path)
-    # Leaves 2 to 15, in one range, and leaf 0 are used: the search wraps past 15 and skips 0, to leaf 1
-    interchange['data'][0]['used_leaf_ranges'] = [{'first': '2', 'last': '15'}, {'first': '0', 'last': '0'}]
+    # The validator client's own leaves, above the region, do not matter. Only leaf 7 is unused in it
+    interchange['data'][0]['used_leaf_ranges'] = [
+        {'first': '0', 'last': '6'}, {'first': '8', 'last': str(2**15 - 2)}, {'first': '40000', 'last': str(2**32 - 1)}]
     path.write_text(json.dumps(interchange), encoding='utf-8')
-    assert use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15) == 1
+    assert use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, last_leaf) == 7
+    with pytest.raises(ValidationError, match='leaves 0 to 32766 are used'):
+        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, last_leaf)
 
 
 def test_pop_leaf_of_a_pruned_key_uses_all_its_leaves(tmp_path: Path) -> None:
@@ -259,10 +280,9 @@ def test_pop_leaf_is_never_given_to_two_processes(tmp_path: Path) -> None:
     # Each worker blocks at the barrier on its first leaf, so the 8 leaves go to 8 processes at once
     with context.Pool(8, initializer=_start_together, initargs=(context.Barrier(8, timeout=60),)) as pool:
         leaves = pool.map(_take_leaf, [path] * 8, chunksize=1)
-    # A 16-leaf key's region is all its leaves; the message's leaf is 2: leaves 2 to 9, each once
-    assert sorted(leaves) == list(range(2, 10))
+    assert len(set(leaves)) == 8
     with open(path, encoding='utf-8') as f:
-        assert sorted(int(r['first']) for r in json.load(f)['data'][0]['used_leaf_ranges']) == list(range(2, 10))
+        assert sorted(int(r['first']) for r in json.load(f)['data'][0]['used_leaf_ranges']) == sorted(leaves)
 
 
 def test_write_syncs_temp_file_before_replace_and_parent_dir_after(tmp_path: Path, monkeypatch) -> None:
