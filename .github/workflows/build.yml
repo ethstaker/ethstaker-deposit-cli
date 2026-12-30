@@ -264,11 +264,13 @@ jobs:
             console.log(`tagName: ${tagName}`);
             console.log(`context.sha: ${context.sha}`);
 
+            const targetCommitish = context.eventName == 'push' ? undefined : context.sha;
+
             const { data: release } = await github.rest.repos.createRelease({
               owner: context.repo.owner,
               repo: context.repo.repo,
               tag_name: tagName,
-              target_commitish: context.sha,
+              target_commitish: targetCommitish,
               draft: true,
               generate_release_notes: true,
             });
@@ -419,7 +421,7 @@ jobs:
               repo: context.repo.repo,
               release_id: release.id,
               tag_name: tagName,
-              target_commitish: context.sha,
+              target_commitish: targetCommitish,
               body: releaseBody,
             });
 
