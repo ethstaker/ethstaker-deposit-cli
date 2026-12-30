@@ -199,8 +199,8 @@
 </ul>
 </li>
 </ul>
-<p><code>pq-registration</code> keeps every record already in the file, and adds the leaf it signs the proof of possession at as a range of its own. That leaf is one of leaves <code>0</code> to <code>2^20 - 1</code>, the <code>OCCASIONAL</code> range that <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> reserves for occasional signers such as this tool; for a pruned devnet key with fewer leaves, one of all its leaves. It is the SHA-256 hash of the signed message, as a big-endian number, modulo the size of that range. A copy of the file that does not record the proof of possession picks the same leaf again for the same message: never sign with such a copy. Another message, for example with another BLS key, almost surely picks another leaf. A leaf the file records as used is never signed at again, whatever the message: the command takes the next unused leaf above it, wrapping around within the range, and stops if all of them are used.</p>
-<p>While <code>pq-registration</code> records a leaf, it locks a file next to the signing protection file, with the same name and <code>.lock</code> added, so that two runs at the same time never take the same leaf. The lock file holds nothing and does not need to be copied. The lock only protects one file on one computer. A copy of the file elsewhere, or a second keystore of the same key, such as one written by another <code>pq-registration</code> run in Build mode, keeps its own record: signing the same message with it signs at the same leaf again, and another message can, though very unlikely, get the same leaf. Keep one signing protection file per key, and sign only with it.</p>
+<p><code>pq-registration</code> keeps every record already in the file, and adds the leaf it signs the proof of possession at as a range of its own. That leaf is one of leaves <code>0</code> to <code>2^15 - 2</code>, the <code>OCCASIONAL</code> range that <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> reserves for occasional signers such as this tool (leaf <code>2^15 - 1</code> is reserved for exits, and the leaves above it for validator clients and other signers with recurring duties); for a pruned devnet key with fewer leaves, one of all its leaves. It is the SHA-256 hash of the signed message, as a big-endian number, modulo the size of that range. A copy of the file that does not record the proof of possession picks the same leaf again for the same message: never sign with such a copy. Another message, for example with another BLS key, very likely picks another leaf. A leaf the file records as used is never signed at again, whatever the message: the command hashes the hash again, until it gives an unused leaf of the range, and stops if all of them are used.</p>
+<p>While <code>pq-registration</code> records a leaf, it locks a file next to the signing protection file, with the same name and <code>.lock</code> added, so that two runs at the same time never take the same leaf. The lock file holds nothing and does not need to be copied. The lock only protects one file on one computer. A copy of the file elsewhere, or a second keystore of the same key, such as one written by another <code>pq-registration</code> run in Build mode, keeps its own record: signing the same message with it signs at the same leaf again, and another message gets the same leaf with a probability of 1 in 32,767. Keep one signing protection file per key, and sign only with it.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <p>After <code>pq-registration</code>:</p>
 <pre><code class="language-JSON">{
@@ -213,8 +213,8 @@
       "pubkey": "0x9023e9124c4c6a0af5f47af8c4d042dcb93c2341654d727c3d8ec48199d05b04e8c13a9c0d2e1f3a",
       "used_leaf_ranges": [
         {
-          "first": "870955",
-          "last": "870955"
+          "first": "19013",
+          "last": "19013"
         }
       ],
       "signed_blocks": [],
