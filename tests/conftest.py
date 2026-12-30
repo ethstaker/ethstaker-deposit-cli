@@ -1,10 +1,12 @@
 import os
 import subprocess  # noqa: S404
 from datetime import date
+from multiprocessing.pool import ThreadPool
 from unittest.mock import Mock
 
 import pytest
 
+from ethstaker_deposit import credentials as credentials_module
 from tests.shared_helpers import clean_folder
 
 
@@ -77,3 +79,14 @@ def gpu_test_inline(monkeypatch) -> None:
     monkeypatch.setattr('ethstaker_deposit.cli.generate_keys.Process', _InlineProcess)
     # Else this process would ignore Ctrl-C from then on
     monkeypatch.setattr('ethstaker_deposit.cli.generate_keys.signal', Mock())
+
+
+@pytest.fixture
+def threads(monkeypatch) -> None:
+    '''
+    Threads stand in for the worker processes, which would not see a test's patches.
+    '''
+    monkeypatch.setattr(credentials_module, '_keys_built', None)  # restores it: _init_key_worker sets it here
+    monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', ThreadPool)
+    monkeypatch.setattr(credentials_module.signal, 'signal', lambda *args: None)  # main thread only
+    monkeypatch.setattr(credentials_module, 'lower_priority', lambda: None)

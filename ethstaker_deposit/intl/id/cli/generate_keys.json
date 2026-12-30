@@ -44,7 +44,7 @@
       "prompt": "Masukkan jumlah daun leanXMSS untuk kunci devnet"
     },
     "arg_use_gpu": {
-      "help": "Menghitung kunci leanXMSS penuh di GPU, dalam hitungan menit per kunci, bukan jam: CUDA pada GPU NVIDIA, Metal pada Mac, selain itu OpenCL. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya. Kunci devnet yang dipangkas dibuat di CPU."
+      "help": "Menghitung kunci leanXMSS penuh di GPU, dalam hitungan menit per kunci, bukan jam. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya. Kunci devnet yang dipangkas dibuat di CPU."
     },
     "arg_max_threads": {
       "help": "Menggunakan paling banyak sejumlah thread CPU ini untuk membuat kunci leanXMSS dan pohon VRF, sehingga inti CPU lainnya tetap bebas, tetapi prosesnya lebih lama. Secara default, semua inti CPU digunakan dengan prioritas terendah. Tidak dapat digunakan bersama --use-gpu."
@@ -74,7 +74,11 @@
     "msg_devnet_keygen": "\nPERINGATAN: Membuat keystore leanXMSS KHUSUS DEVNET. Kuncinya dipangkas dan kunci publiknya tidak sesuai spesifikasi.",
     "err_verify_keystores": "Gagal memverifikasi keystore leanXMSS.",
     "msg_bls_written": "\nKeystore BLS dan data setoran Anda sudah ditulis di atas.",
-    "msg_gpu_keygen": "\nMembuat kunci publik leanXMSS untuk setiap keystore di {devices} memakan waktu sekitar {time} untuk {num_keys} kunci, satu kunci sekaligus di setiap GPU, dengan RAM hingga sekitar {gb} GB. Proses ini tidak dapat dijeda atau dilanjutkan. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya.",
-    "msg_gpu_waiting": "\nMenunggu proses lain yang menggunakan {device} selesai."
+    "msg_gpu_keygen": "\nMembuat kunci publik leanXMSS untuk setiap keystore di {device} memakan waktu sekitar {time} untuk {num_keys} kunci, satu per satu, dengan RAM hingga sekitar {gb} GB. Proses ini tidak dapat dijeda atau dilanjutkan. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya.",
+    "err_no_gpu": "Tidak ada GPU yang dapat digunakan: {error}",
+    "msg_driver_linux": "Di Linux, --use-gpu memerlukan driver Vulkan untuk GPU: libnvidia-gl + libvulkan1 (Ubuntu) atau nvidia-vulkan-icd (Debian) untuk NVIDIA, mesa-vulkan-drivers untuk AMD dan Intel.",
+    "msg_driver_nvidia": "Komputer ini memiliki GPU NVIDIA, tetapi bagian Vulkan dari drivernya, yang diperlukan --use-gpu, belum terpasang. Pasang dengan:\nsudo apt install {packages}\nJika driver juga ikut diperbarui, mulai ulang komputer sebelum mencoba lagi.",
+    "msg_driver_wsl2": "Di WSL2, jalankan versi Windows dari perintah ini.",
+    "msg_cpu_instead": "Tanpa --use-gpu, kunci dibuat di CPU."
   }
 }

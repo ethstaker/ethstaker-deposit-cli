@@ -214,6 +214,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
         is_builder=True,
         devnet_leanxmss_leaves=devnet_leanxmss_leaves,
         max_threads=max_threads,
+        use_gpu=use_gpu,
         build_twice=build_twice,
     )
 
@@ -233,7 +234,7 @@ def generate_builder_keys(ctx: click.Context, builder_start_index: int,
                 raise ValidationError(load_text(['err_verify_deposit']))
         run_files = [*keystore_filefolders, *([] if deposits_file is None else [deposits_file])]
     leanxmss_keystores = export_leanxmss_keystores(
-        credentials, keystore_password, folder, timestamp, use_gpu, bls_written=not stopped, run_files=run_files)
+        credentials, keystore_password, folder, timestamp, bls_written=not stopped, run_files=run_files)
     if pq_only and leanxmss_keystores is None:
         sys.exit(1)  # nothing was created, and the reason is printed already
     confirm_build_twice(build_twice)

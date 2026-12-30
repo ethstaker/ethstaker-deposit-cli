@@ -125,9 +125,8 @@
       "bad_eb": "ganze Zahl von {min} bis {max} erwartet: das effektive Guthaben des Validators in ganzen ETH. Lassen Sie den Schlüssel weg, um {assumed} ETH anzunehmen."
     },
     "arg_use_gpu": {
-      "help": "Berechnet vollständige leanXMSS-Schlüssel und Validator-VRF-Bäume auf der GPU statt auf der CPU: CUDA auf einer NVIDIA-GPU, Metal auf einem Mac, sonst OpenCL. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
+      "help": "Berechnet vollständige leanXMSS-Schlüssel und Validator-VRF-Bäume auf der GPU statt auf der CPU. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
     },
-    "msg_gpu_vrf": "\nDas Erzeugen des VRF-Baums jedes Validators auf {devices} dauert etwa {time} für {num_keys} Schlüssel, jeweils ein Baum pro GPU. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest.",
-    "msg_vrf_creation": "Ihre VRF-Bäume werden erstellt:\t"
+    "msg_gpu_vrf": "\nDas Erzeugen des VRF-Baums jedes Validators auf {device} dauert etwa {time} für {num_keys} Schlüssel, ein Baum nach dem anderen. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest."
   }
 }

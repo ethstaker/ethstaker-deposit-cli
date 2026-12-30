@@ -1,7 +1,6 @@
 import json
 import os
 import stat
-import threading
 import time
 
 import pytest
@@ -241,13 +240,15 @@ def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypat
     (None, ['build 0', 'check 0', 'build 1', 'check 1', 'build 2', 'check 2']),
     (1, ['build 0', 'check 0', 'build 1', 'check 1']),  # does not go on to build the next key for hours
 ])
-def test_full_leanxmss_keys_are_checked_before_the_next(tmp_path, monkeypatch, failing, seen) -> None:
-    from ethstaker_deposit.key_handling.key_derivation import pq_gpu
-
-    credentials, events = gpu_credentials(3), []
+def test_full_leanxmss_keys_are_checked_before_the_next(tmp_path, monkeypatch, threads, failing, seen) -> None:
+    credentials, events = CredentialList([Credential(
+        mnemonic=MNEMONIC, mnemonic_password='', index=index, amount=32 * ETH2GWEI, chain_setting=MainnetSetting,
+        hex_withdrawal_address=WITHDRAWAL_ADDRESS) for index in range(3)]), []
     seeds = [credential.pq_seed for credential in credentials.credentials]
 
-    def leanxmss_key_gpu(account_seed, device, progress):
+    def leanxmss_key(account_seed, *args):
+        if failing is not None and account_seed == seeds[2]:
+            time.sleep(3)  # run_key_jobs looks for a failure every second
         events.append(f'build {seeds.index(account_seed)}')
         return account_seed[:20] * 2, bytes([1, 32]) + bytes(20)
 
@@ -258,13 +259,13 @@ def test_full_leanxmss_keys_are_checked_before_the_next(tmp_path, monkeypatch, f
         if seeds.index(account_seed) == failing:
             raise ValueError('Not the tree cache of this key')
 
-    monkeypatch.setattr(pq_gpu, 'leanxmss_key_gpu', leanxmss_key_gpu)
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', leanxmss_key)
     monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', leanxmss_key_from_cache)
     if failing is None:
-        assert len(credentials.export_keystores('password', str(tmp_path), 123, pq=True, gpu_devices=['gpu'])) == 3
+        assert len(credentials.export_keystores('password', str(tmp_path), 123, pq=True, leanxmss_seconds=1)) == 3
     else:
         with pytest.raises(KeystoreCheckError, match='keystore-m_5326_3600_1_0_1-123.json'):
-            credentials.export_keystores('password', str(tmp_path), 123, pq=True, gpu_devices=['gpu'])
+            credentials.export_keystores('password', str(tmp_path), 123, pq=True, leanxmss_seconds=1)
     assert events == seen
 
 
@@ -283,93 +284,6 @@ def test_leanxmss_keystore_is_checked_with_its_password(tmp_path, monkeypatch, l
     assert checks == [{
         'credential': credential, 'keystore_filefolder': path, 'password': 'password', 'pq': True,
         **({} if derived else {'kdf_salt': bytes(32), 'decryption_key': bytes(64)})}]
-
-
-def gpu_credentials(num_keys: int) -> CredentialList:
-    return CredentialList([Credential(
-        mnemonic=MNEMONIC, mnemonic_password='', index=index, amount=32 * ETH2GWEI, chain_setting=MainnetSetting,
-        hex_withdrawal_address=WITHDRAWAL_ADDRESS) for index in range(num_keys)])
-
-
-def test_full_leanxmss_keystores_on_gpus(tmp_path, monkeypatch) -> None:
-    from ethstaker_deposit.key_handling.key_derivation import pq_gpu
-
-    built, started = [], threading.Barrier(2)
-
-    def leanxmss_key_gpu(account_seed, device, progress):
-        if device not in [d for d, _ in built]:
-            started.wait(timeout=10)  # both GPUs build at the same time
-        built.append((device, account_seed))
-        progress(pq_gpu.LAYER_NODES)
-        return account_seed[:20] * 2, bytes([1, 32]) + bytes(20)
-
-    monkeypatch.setattr(pq_gpu, 'leanxmss_key_gpu', leanxmss_key_gpu)
-    # Nothing is built on the CPU: no key build, and no time measured for one
-    monkeypatch.setattr(credentials_module, 'leanxmss_key', None)
-    monkeypatch.setattr(credentials_module, 'leanxmss_key_seconds', None)
-    monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', lambda *args: None)
-    credentials = gpu_credentials(3)
-    filepaths = credentials.export_keystores('password', str(tmp_path), 123, pq=True, gpu_devices=['gpu0', 'gpu1'])
-    seeds = [credential.pq_seed for credential in credentials.credentials]
-    assert sorted(seed for _, seed in built) == sorted(seeds)
-    assert {device for device, _ in built} == {'gpu0', 'gpu1'}
-    # In the order of the credentials, whichever GPU was done first
-    assert [LeanXmssKeystore.from_file(path).pubkey for path in filepaths] == [(seed[:20] * 2).hex() for seed in seeds]
-    assert all(credential.verify_keystore(path, 'password', pq=True)
-               for credential, path in zip(credentials.credentials, filepaths))
-
-
-def test_gpu_error_stops_every_gpu(tmp_path, monkeypatch) -> None:
-    from ethstaker_deposit.key_handling.key_derivation import pq_gpu
-
-    def leanxmss_key_gpu(account_seed, device, progress):
-        if device == 'bad':
-            raise pq_gpu.GpuError('the bad GPU failed')
-        for _ in range(1000):  # until the other GPU's failure stops it, within a job
-            time.sleep(0.01)
-            progress(1)
-        raise AssertionError('not stopped')
-
-    monkeypatch.setattr(pq_gpu, 'leanxmss_key_gpu', leanxmss_key_gpu)
-    with pytest.raises(ValidationError, match='the bad GPU failed'):
-        gpu_credentials(2).export_keystores('password', str(tmp_path), 123, pq=True, gpu_devices=['good', 'bad'])
-    assert os.listdir(tmp_path) == []
-
-
-def test_vrf_roots_on_gpus(monkeypatch) -> None:
-    from ethstaker_deposit.key_handling.key_derivation import pq_gpu
-
-    built, started = [], threading.Barrier(2)
-
-    def vrf_root_gpu(account_seed, device, progress):
-        if device not in [d for d, _ in built]:
-            started.wait(timeout=10)  # both GPUs build at the same time
-        built.append((device, account_seed))
-        progress(pq_gpu.VRF_LAYER_NODES)
-        return account_seed + account_seed[:8]
-
-    monkeypatch.setattr(pq_gpu, 'vrf_root_gpu', vrf_root_gpu)
-    seeds = [bytes([i]) * 32 for i in range(3)]
-    roots = credentials_module.vrf_roots_on_gpu(seeds, 'label', ['gpu0', 'gpu1'])
-    assert sorted(seed for _, seed in built) == sorted(seeds)
-    assert {device for device, _ in built} == {'gpu0', 'gpu1'}
-    assert roots == [seed + seed[:8] for seed in seeds]
-
-
-def test_vrf_gpu_error_stops_every_gpu(monkeypatch) -> None:
-    from ethstaker_deposit.key_handling.key_derivation import pq_gpu
-
-    def vrf_root_gpu(account_seed, device, progress):
-        if device == 'bad':
-            raise pq_gpu.GpuError('the bad VRF GPU failed')
-        for _ in range(1000):
-            time.sleep(0.01)
-            progress(1)
-        raise AssertionError('not stopped')
-
-    monkeypatch.setattr(pq_gpu, 'vrf_root_gpu', vrf_root_gpu)
-    with pytest.raises(ValidationError, match='the bad VRF GPU failed'):
-        credentials_module.vrf_roots_on_gpu([bytes(32), bytes([1]) * 32], 'label', ['good', 'bad'])
 
 
 @pytest.mark.parametrize('chain_setting, index, is_builder, path, seed', [

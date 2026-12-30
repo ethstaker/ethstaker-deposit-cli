@@ -159,7 +159,7 @@ def test_impossible_options_are_refused_before_a_new_mnemonic_is_shown(
         raise ValidationError('No usable GPU.')
 
     monkeypatch.delenv('DEVNET_LEANXMSS_LEAVES', raising=False)  # --use-gpu only builds full keys
-    monkeypatch.setattr(generate_keys, 'open_gpu_devices', no_gpu)
+    monkeypatch.setattr(generate_keys, 'time_required_gpu', no_gpu)
     for module in ('new_mnemonic', 'builder'):
         monkeypatch.setattr(f'ethstaker_deposit.cli.{module}.get_mnemonic', lambda **kwargs: pytest.fail('too late'))
     result = _invoke(command, tmp_path, '--mnemonic_language', 'english', '--withdrawal_address', ADDRESS, *options)

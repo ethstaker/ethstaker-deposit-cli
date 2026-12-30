@@ -44,7 +44,7 @@
       "prompt": "请输入 devnet 密钥的 leanXMSS 叶子数量"
     },
     "arg_use_gpu": {
-      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时：NVIDIA GPU 使用 CUDA，Mac 使用 Metal，其他情况使用 OpenCL。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build-twice 还能发现其余部分的随机错误。受限的 devnet 密钥在 CPU 上生成。"
+      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build-twice 还能发现其余部分的随机错误。受限的 devnet 密钥在 CPU 上生成。"
     },
     "arg_max_threads": {
       "help": "生成 leanXMSS 密钥和 VRF 树时最多使用的 CPU 线程数。其他 CPU 核心保持空闲，但耗时更长。默认以最低优先级使用所有 CPU 核心。不能与 --use-gpu 一起使用。"
@@ -74,7 +74,11 @@
     "msg_devnet_keygen": "\n警告：正在创建仅限 DEVNET 的 leanXMSS 密钥库。其密钥是受限的，公钥也不是规范中的公钥。",
     "err_verify_keystores": "无法验证 leanXMSS 密钥库。",
     "msg_bls_written": "\n您的 BLS 密钥库和存款数据已在上方写入。",
-    "msg_gpu_keygen": "\n在 {devices} 上生成每个密钥库的 leanXMSS 公钥：{num_keys} 个密钥约需 {time}，每个 GPU 一次处理一个密钥，最多占用约 {gb} GB 内存（RAM）。此过程无法暂停或恢复。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build-twice 还能发现其余部分的随机错误。",
-    "msg_gpu_waiting": "\n正在等待另一个使用 {device} 的运行结束。"
+    "msg_gpu_keygen": "\n在 {device} 上生成每个密钥库的 leanXMSS 公钥：{num_keys} 个密钥约需 {time}，一次处理一个密钥，最多占用约 {gb} GB 内存（RAM）。此过程无法暂停或恢复。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build-twice 还能发现其余部分的随机错误。",
+    "err_no_gpu": "没有可用的 GPU：{error}",
+    "msg_driver_linux": "在 Linux 上，--use-gpu 需要 GPU 的 Vulkan 驱动程序：NVIDIA 使用 libnvidia-gl + libvulkan1（Ubuntu）或 nvidia-vulkan-icd（Debian），AMD 和 Intel 使用 mesa-vulkan-drivers。",
+    "msg_driver_nvidia": "此计算机有 NVIDIA GPU，但未安装 --use-gpu 所需的驱动程序 Vulkan 组件。请使用以下命令安装：\nsudo apt install {packages}\n如果驱动程序也随之更新，请先重启计算机再重试。",
+    "msg_driver_wsl2": "在 WSL2 中，请改为运行此命令的 Windows 版本。",
+    "msg_cpu_instead": "不使用 --use-gpu 时，密钥在 CPU 上生成。"
   }
 }

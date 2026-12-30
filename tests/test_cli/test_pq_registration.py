@@ -404,7 +404,7 @@ def test_full_keys_time_vrf_jobs(
 
     exported, timed, runs = [], [], []
     monkeypatch.setattr(command, 'export_leanxmss_keystores',
-                        lambda credentials, *args: exported.append(len(credentials.credentials)) or ['a', 'b'])
+                        lambda credentials, *args, gpu: exported.append(len(credentials.credentials)) or ['a', 'b'])
     monkeypatch.setattr(command, 'leanxmss_key_seconds', lambda threads, vrf: timed.append((threads, vrf)) or 900.0)
     monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, seconds, workers: runs.append(
         ([(k['keystore_filefolder'], k['credential'].max_threads) for k in kwargs], seconds, workers)) or [{}, {}])
@@ -421,107 +421,46 @@ def test_full_keys_time_vrf_jobs(
     assert runs == [([('a', max_threads), ('b', max_threads)], key_seconds, 1)]
 
 
-class _FakeGpu:
-    def __init__(self, name: str, seconds: float):
-        self.name, self.seconds, self.closed = name, seconds, False
-
-    def close(self) -> None:
-        self.closed = True
-
-
 @pytest.mark.parametrize('role', ['validator', 'builder'])
-def test_full_keys_use_gpu_for_xmss_and_validator_vrf(tmp_path: Path, monkeypatch, role: str) -> None:
-    from ethstaker_deposit.cli import pq_registration as command
-
-    gpus = [_FakeGpu('cuda:0 (Fast GPU)', 20.0), _FakeGpu('cuda:1 (Slow GPU)', 40.0)]
-    opened, exported, vrf_calls, runs, closed_before_sign = [], [], [], [], []
-    fake_vrfs = [bytes([1]) * 40, bytes([2]) * 40]
-
-    monkeypatch.setattr(command, 'open_gpu_devices', lambda limit, *timers: (
-        opened.append((limit, len(timers))) or gpus, [60.0, 120.0][-len(timers):]))
-    monkeypatch.setattr(
-        command, 'export_leanxmss_keystores',
-        lambda credentials, pwd, folder, ts, use_gpu, bls_written=False, devices=None, gpu_seconds=0: (
-            exported.append((len(credentials.credentials), use_gpu, devices, gpu_seconds)) or ['a', 'b']))
-    monkeypatch.setattr(command, 'vrf_roots_on_gpu',
-                        lambda seeds, label, devices, build_twice: vrf_calls.append((len(seeds), devices)) or fake_vrfs)
-    monkeypatch.setattr(command, 'leanxmss_key_seconds',
-                        lambda *args, **kwargs: pytest.fail('CPU timing should not run with --use-gpu'))
-
-    def fake_run_key_jobs(job, kwargs, label, seconds, workers):
-        closed_before_sign.append(all(gpu.closed for gpu in gpus))
-        runs.append(([(k['keystore_filefolder'], k.get('vrf')) for k in kwargs], seconds))
-        return [{}, {}]
-
-    monkeypatch.setattr(command, 'run_key_jobs', fake_run_key_jobs)
-    monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *args: 'file')
-    monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *args: True)
-
-    res = _invoke('--role', role, '--num_keys', '2', '--use-gpu', '--folder', str(tmp_path),
-                  '--pq_registrations_folder', str(tmp_path))
-    assert res.exit_code == 0, res.output
-    # A validator's keys and VRF trees are timed, a builder's keys only
-    assert opened == [(2, 2 if role == 'validator' else 1)]
-    assert exported == [(2, True, gpus, 60.0 if role == 'validator' else 120.0)]
-    assert closed_before_sign == [True]
-    assert all(gpu.closed for gpu in gpus)
-    if role == 'validator':
-        assert vrf_calls == [(2, gpus)]
-        assert ('Building the VRF tree of each validator on cuda:0 (Fast GPU), cuda:1 (Slow GPU) takes about 2 min'
-                in res.output)
-        assert runs == [([('a', fake_vrfs[0]), ('b', fake_vrfs[1])], None)]
-    else:
-        assert vrf_calls == []
-        assert runs == [([('a', None), ('b', None)], None)]
-
-
-@pytest.mark.parametrize('role', ['validator', 'builder'])
-def test_reuse_mode_use_gpu_hashes_validator_vrf_only(tmp_path: Path, monkeypatch, role: str) -> None:
+@pytest.mark.parametrize('reuse', [False, True])
+def test_full_keys_use_gpu_for_xmss_and_validator_vrf(tmp_path: Path, monkeypatch, role: str, reuse: bool) -> None:
     from ethstaker_deposit.cli import pq_registration as command
     from ethstaker_deposit.credentials import CredentialList
 
-    gpus = [_FakeGpu('cuda:0 (Test GPU)', 15.0)]
-    opened, vrf_calls, runs, closed_before_sign = [], [], [], []
-    fake_vrfs = [bytes([7]) * 40]
-    keystores_dir = tmp_path / 'existing_keys'
-    keystores_dir.mkdir()
-
-    monkeypatch.setattr(command, '_find_pq_keystores', lambda folder, creds: ['ks0'])
+    timed, exported, runs = [], [], []
+    seconds = {command.leanxmss_key_gpu_seconds: 60.0, command.vrf_root_gpu_seconds: 120.0}
+    monkeypatch.setattr(command, 'time_required_gpu', lambda *timers: (
+        timed.append(timers) or 'Fast GPU', [seconds[timer] for timer in timers]))
+    monkeypatch.setattr(command, 'export_leanxmss_keystores', lambda credentials, *args, gpu: exported.append(
+        ([credential.use_gpu for credential in credentials.credentials], gpu)) or ['a', 'b'])
+    monkeypatch.setattr(command, '_find_pq_keystores', lambda folder, creds: ['a', 'b'])
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, *args, **kwargs: True)
-    monkeypatch.setattr(command, 'open_gpu_devices', lambda limit, *timers: (
-        opened.append((limit, len(timers))) or gpus, [60.0, 120.0][-len(timers):]))
-    monkeypatch.setattr(command, 'vrf_roots_on_gpu',
-                        lambda seeds, label, devices, build_twice: vrf_calls.append((len(seeds), devices)) or fake_vrfs)
     monkeypatch.setattr(command, 'leanxmss_key_seconds',
                         lambda *args, **kwargs: pytest.fail('CPU timing should not run with --use-gpu'))
-
-    def fake_run_key_jobs(job, kwargs, label, seconds, workers):
-        closed_before_sign.append(all(gpu.closed for gpu in gpus))
-        runs.append(([(k['keystore_filefolder'], k.get('vrf')) for k in kwargs], seconds))
-        return [{}]
-
-    monkeypatch.setattr(command, 'run_key_jobs', fake_run_key_jobs)
+    monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, seconds, workers: runs.append(
+        ([(k['keystore_filefolder'], k['credential'].use_gpu) for k in kwargs], seconds, workers)) or [{}, {}])
     monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *args: 'file')
     monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *args: True)
 
-    res = _invoke('--role', role, '--num_keys', '1', '--use-gpu',
-                  '--pq_keystores_folder', str(keystores_dir), '--pq_registrations_folder', str(tmp_path))
+    res = _invoke('--role', role, '--num_keys', '2', '--use-gpu', '--build-twice',
+                  '--pq_keystores_folder' if reuse else '--folder', str(tmp_path),
+                  '--pq_registrations_folder', str(tmp_path))
     assert res.exit_code == 0, res.output
-    if role == 'validator':
-        assert opened == [(1, 1)]
-        assert vrf_calls == [(1, gpus)]
-        assert closed_before_sign == [True]
-        assert runs == [([('ks0', fake_vrfs[0])], None)]
-    else:
-        assert opened == []
-        assert vrf_calls == []
-        assert runs == [([('ks0', None)], None)]
+    # Only what is built is timed: keys unless reused, and VRF trees of validators
+    timers = [*([] if reuse else [command.leanxmss_key_gpu_seconds]),
+              *([command.vrf_root_gpu_seconds] if role == 'validator' else [])]
+    assert timed == ([tuple(timers)] if timers else [])
+    assert exported == ([] if reuse else [([True, True], ('Fast GPU', 60.0))])
+    assert ('Building the VRF tree of each validator on Fast GPU takes about 8 min' in res.output) == (
+        role == 'validator')
+    # One at a time, as on the CPU
+    assert runs == [([('a', True), ('b', True)], 240.0 if role == 'validator' else None, 1)]  # both builds
 
 
 def test_use_gpu_bypasses_pruned_and_consolidation_only(tmp_path: Path, monkeypatch) -> None:
     from ethstaker_deposit.cli import pq_registration as command
 
-    monkeypatch.setattr(command, 'open_gpu_devices', lambda *args: pytest.fail('GPU should not be opened'))
+    monkeypatch.setattr(command, 'time_required_gpu', lambda *args: pytest.fail('GPU should not be opened'))
     res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '16', '--use-gpu', '--folder', str(tmp_path))
     assert res.exit_code == 0, res.output
     cons_dir = tmp_path / 'cons'
@@ -530,52 +469,22 @@ def test_use_gpu_bypasses_pruned_and_consolidation_only(tmp_path: Path, monkeypa
     assert res.exit_code == 0, res.output
 
 
-def test_use_gpu_mixed_registration_and_consolidation(tmp_path: Path, monkeypatch) -> None:
-    from ethstaker_deposit.cli import pq_registration as command
-
-    gpus = [_FakeGpu('cuda:0 (Test GPU)', 10.0)]
-    fake_vrf = bytes([9]) * 40
-    runs, exported_entries = [], []
-
-    monkeypatch.setattr(command, 'open_gpu_devices', lambda limit, *timers: (
-        (gpus, [60.0, 60.0]) if limit == 1 else pytest.fail('wrong limit')))
-    monkeypatch.setattr(command, 'export_leanxmss_keystores', lambda credentials, *args: ['ks0'])
-    monkeypatch.setattr(command, 'vrf_roots_on_gpu', lambda seeds, label, devices, build_twice: [fake_vrf])
-    monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, seconds, workers: (
-        runs.append([(k['bls_pubkey'], k.get('vrf')) for k in kwargs]) or [{'role': 'validator', 'reg': True}]))
-    monkeypatch.setattr(command, 'export_pq_registration_data_json',
-                        lambda folder, ts, entries: exported_entries.extend(entries) or 'file')
-    monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *args: True)
-
-    res = _invoke('--num_keys', '2', '--consolidation_targets', f'{EXTERNAL_TARGET},none', '--use-gpu',
-                  '--folder', str(tmp_path))
-    assert res.exit_code == 0, res.output
-    assert runs == [[(bytes.fromhex(_pubkey(1)[2:]), fake_vrf)]]
-    assert len(exported_entries) == 2 and exported_entries[0].get('reg') is True
-    assert exported_entries[1]['target_pubkey'] == EXTERNAL_TARGET
-    assert all(gpu.closed for gpu in gpus)
-
-
-def test_use_gpu_vrf_timing_error_closes_devices_and_skips_signing(
-        tmp_path: Path, monkeypatch, gpu_test_inline) -> None:
+def test_failed_gpu_speed_test_skips_signing(tmp_path: Path, monkeypatch, gpu_test_inline) -> None:
     from ethstaker_deposit.cli import generate_keys, pq_registration as command
     from ethstaker_deposit.credentials import CredentialList
 
-    gpus = [_FakeGpu('cuda:0 (Test GPU)', 10.0)]
-    keystores_dir = tmp_path / 'ks'
-    keystores_dir.mkdir()
+    def fail():
+        raise generate_keys.GpuError('timing failed')
+
     monkeypatch.setattr(command, '_find_pq_keystores', lambda folder, creds: ['ks0'])
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, *args, **kwargs: True)
-    monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: gpus)
-    monkeypatch.setattr(command, 'vrf_root_gpu_seconds',
-                        lambda device: (_ for _ in ()).throw(generate_keys.GpuError('timing failed')))
+    monkeypatch.setattr(generate_keys, 'gpu_name', lambda: 'Fast GPU')
+    monkeypatch.setattr(command, 'vrf_root_gpu_seconds', fail)
     monkeypatch.setattr(command, 'run_key_jobs', lambda *args, **kwargs: pytest.fail('signing should not run'))
 
-    res = _invoke('--num_keys', '1', '--use-gpu', '--pq_keystores_folder', str(keystores_dir),
+    res = _invoke('--num_keys', '1', '--use-gpu', '--pq_keystores_folder', str(tmp_path),
                   '--pq_registrations_folder', str(tmp_path))
-    assert res.exit_code != 0
-    assert 'timing failed' in str(res.exception) + res.output
-    assert all(gpu.closed for gpu in gpus)
+    assert isinstance(res.exception, ValidationError) and 'timing failed' in str(res.exception)
 
 
 EXTERNAL_TARGET = _bls_pubkey(1003)
@@ -871,7 +780,7 @@ def _stubbed_run(monkeypatch, tmp_path: Path, *args: str) -> tuple[list[tuple[st
 
     jobs: list[dict] = []
     monkeypatch.setattr(command, 'export_leanxmss_keystores',
-                        lambda credentials, *rest: [f'k{i}' for i in range(len(credentials.credentials))])
+                        lambda credentials, *rest, gpu: [f'k{i}' for i in range(len(credentials.credentials))])
     monkeypatch.setattr(command, 'run_key_jobs',
                         lambda job, kwargs, label, seconds, workers: jobs.extend(kwargs) or [{}] * len(kwargs))
     monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *rest: 'file')

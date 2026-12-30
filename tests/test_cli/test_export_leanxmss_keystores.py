@@ -21,7 +21,7 @@ MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon aban
 
 
 def credential_list(num_keys: int, chain_setting=MainnetSetting, devnet_leanxmss_leaves=None,
-                    max_threads=None) -> CredentialList:
+                    max_threads=None, use_gpu=False) -> CredentialList:
     return CredentialList([
         Credential(
             mnemonic=MNEMONIC,
@@ -32,6 +32,7 @@ def credential_list(num_keys: int, chain_setting=MainnetSetting, devnet_leanxmss
             hex_withdrawal_address='0x00000000219ab540356cBB839Cbe05303d7705Fa',
             devnet_leanxmss_leaves=devnet_leanxmss_leaves,
             max_threads=max_threads,
+            use_gpu=use_gpu,
         )
         for index in range(num_keys)
     ])
@@ -42,17 +43,17 @@ def exports(monkeypatch, gpu_test_inline) -> list[bool]:
     '''
     Records leanXMSS exports instead of building keys, which takes hours for a full key.
     '''
-    def no_gpu(limit, waiting):
-        raise generate_keys.GpuError('No usable GPU.')
+    def no_gpu():
+        raise generate_keys.GpuError('no GPU found')
 
     calls: list[bool] = []
-    monkeypatch.setattr(generate_keys, 'open_devices', no_gpu)  # whatever this machine has
+    monkeypatch.setattr(generate_keys, 'gpu_name', no_gpu)  # whatever this machine has
+    monkeypatch.setattr(generate_keys, 'missing_nvidia_packages', lambda: [])
     monkeypatch.setattr(CredentialList, 'export_keystores', lambda self, **kwargs: calls.append(kwargs['pq']) or [])
     return calls
 
 
 def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
-    monkeypatch.setattr(generate_keys.os, 'cpu_count', lambda: 16)
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 15 * 3600 + 20 * 60)
     generate_keys.export_leanxmss_keystores(credential_list(3), 'password', 'folder', 0)
     output = capsys.readouterr().out
@@ -63,15 +64,11 @@ def test_full_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     assert exports == [True]
 
 
-@pytest.mark.parametrize('cpus, max_threads, gb', [
-    (54, None, '0.6'), (128, None, '1.5'), (128, 64, '0.8'), (128, 4, '0.6'), (None, None, '0.6'),
-])
-def test_full_keygen_is_estimated_for_its_threads(monkeypatch, capsys, exports, cpus, max_threads, gb) -> None:
-    monkeypatch.setattr(generate_keys.os, 'cpu_count', lambda: cpus)
+@pytest.mark.parametrize('max_threads', [None, 4])
+def test_full_keygen_is_estimated_for_its_threads(monkeypatch, exports, max_threads) -> None:
     timed = []
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda threads: timed.append(threads) or 3600)
     generate_keys.export_leanxmss_keystores(credential_list(1, max_threads=max_threads), 'password', 'folder', 0)
-    assert f'using up to about {gb} GB of memory' in capsys.readouterr().out
     assert timed == [max_threads]
 
 
@@ -84,54 +81,38 @@ def _hang(*args) -> None:
     time.sleep(600)
 
 
-class FakeGpu:
-    def __init__(self, name: str, seconds: float):
-        self.name, self.seconds, self.closed = name, seconds, False
-
-    def close(self) -> None:
-        self.closed = True
+def fake_gpu(monkeypatch, hours: float) -> None:
+    monkeypatch.setattr(generate_keys, 'gpu_name', lambda: 'Fast GPU')
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda: hours * 3600)
 
 
-def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
-    gpus = [FakeGpu('cuda:0 (Fast GPU)', 5 * 60), FakeGpu('cuda:1 (Slow GPU)', 10 * 60)]
-
-    def open_devices(limit, waiting):
-        assert limit == 3  # no more GPUs than keys
-        waiting('cuda:1')
-        return gpus
-
+@pytest.mark.parametrize('timed_before', [False, True])
+def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports, timed_before) -> None:
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', None)  # the CPU is not timed
-    monkeypatch.setattr(generate_keys, 'open_devices', open_devices)
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
-    monkeypatch.setattr(CredentialList, 'export_keystores',
-                        lambda self, **kwargs: exports.append(kwargs['gpu_devices']) or [])
-    generate_keys.export_leanxmss_keystores(credential_list(3), 'password', 'folder', 0, use_gpu=True)
+    if not timed_before:
+        fake_gpu(monkeypatch, 1 / 12)
+    generate_keys.export_leanxmss_keystores(credential_list(3, use_gpu=True), 'password', 'folder', 0,
+                                            gpu=('Fast GPU', 300) if timed_before else None)
     output = capsys.readouterr().out
-    assert 'Waiting for another run that is using cuda:1 to finish.' in output
-    # The fast GPU builds keys 1 and 3 while the slow one builds key 2
-    assert 'on cuda:0 (Fast GPU), cuda:1 (Slow GPU) takes about 10 min for 3 key(s)' in output
-    assert 'up to about 2.5 GB of RAM' in output
-    assert exports == [gpus]
-    assert all(gpu.closed for gpu in gpus)
+    assert 'on Fast GPU takes about 15 min for 3 key(s)' in output
+    assert 'up to about 1 GB of RAM' in output
+    assert exports == [True]
 
 
 @pytest.mark.parametrize('gpu_hours, cpu_hours, times, framed', [
-    ([1.99], None, None, False),  # fast enough: the CPU is not timed
-    ([3, 3], None, None, False),  # 2 GPUs build 2 keys in 3 hours, 1.5 hours per key
-    ([2], 1.5, 'CPU: 3 h 0 min\nGPU: 4 h 0 min', True),
-    ([2.15], 2, 'CPU: 4 h 0 min\nGPU: 4 h 18 min', False),  # neck and neck
-    ([2.25], 2, 'CPU: 4 h 0 min\nGPU: 4 h 30 min', True),
-    ([2], 5, 'CPU: 10 h 0 min\nGPU: 4 h 0 min', False),
+    (0.74, None, None, False),  # fast enough: the CPU is not timed
+    (0.75, 0.5, 'CPU: 1 h 0 min\nGPU: 1 h 30 min', True),
+    (2.15, 2, 'CPU: 4 h 0 min\nGPU: 4 h 18 min', False),  # neck and neck
+    (2.25, 2, 'CPU: 4 h 0 min\nGPU: 4 h 30 min', True),
+    (2, 5, 'CPU: 10 h 0 min\nGPU: 4 h 0 min', False),
 ])
 def test_slow_gpu_is_compared_with_cpu(monkeypatch, capsys, exports, gpu_hours, cpu_hours, times, framed) -> None:
-    gpus = [FakeGpu('gpu', hours * 3600) for hours in gpu_hours]
-    monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: gpus)
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
+    fake_gpu(monkeypatch, gpu_hours)
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', None if cpu_hours is None else lambda: cpu_hours * 3600)
-    generate_keys.export_leanxmss_keystores(credential_list(2), 'password', 'folder', 0, use_gpu=True)
+    generate_keys.export_leanxmss_keystores(credential_list(2, use_gpu=True), 'password', 'folder', 0)
     output = capsys.readouterr().out
     frame = '!' * 72
-    assert ('CPU:' in output) == (times is not None)
+    assert ('\nCPU:' in output) == (times is not None)
     if times is not None:
         assert times in output
     assert (f'{frame}\n{times}\n{frame}' in output) == framed
@@ -145,35 +126,26 @@ def test_slow_gpu_is_compared_with_cpu(monkeypatch, capsys, exports, gpu_hours, 
     (9, '9 h 0 min', False),
 ])
 def test_cpu_is_compared_with_idle_gpu(monkeypatch, capsys, exports, gpu_hours, gpu_time, framed) -> None:
-    gpu = FakeGpu('gpu', gpu_hours * 3600)
-    monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: [gpu])
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
+    fake_gpu(monkeypatch, gpu_hours)
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 4 * 3600)
-    monkeypatch.setattr(CredentialList, 'export_keystores',
-                        lambda self, **kwargs: exports.append((kwargs['gpu_devices'], gpu.closed)) or [])
     generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
     output = capsys.readouterr().out
     times, frame = f'CPU: 4 h 0 min\nGPU: {gpu_time}', '!' * 72
     assert times in output
     assert (f'{frame}\n{times}\n{frame}' in output) == framed
-    assert exports == [([], True)]  # built on the CPU, with the GPU free again
+    assert exports == [True]
 
 
-def test_cpu_keygen_ignores_a_gpu_in_use_or_broken(monkeypatch, capsys, exports) -> None:
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 4 * 3600)
-    monkeypatch.setattr(generate_keys, 'open_devices',
-                        lambda limit, waiting: waiting('cuda:0') or pytest.fail('waited for the GPU'))
-    generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
+def test_cpu_keygen_ignores_a_broken_gpu(monkeypatch, capsys, exports) -> None:
+    def broken():
+        raise generate_keys.GpuError('device lost')
 
-    def broken(device):
-        raise generate_keys.GpuError('hashed a node differently')
-
-    gpu = FakeGpu('gpu', 0)
-    monkeypatch.setattr(generate_keys, 'open_devices', lambda limit, waiting: [gpu])
+    fake_gpu(monkeypatch, 1)
     monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', broken)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 4 * 3600)
     generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
     assert 'GPU' not in capsys.readouterr().out
-    assert gpu.closed and exports == [True, True]
+    assert exports == [True]
 
 
 @pytest.mark.parametrize('use_gpu', [True, False])
@@ -190,13 +162,12 @@ def test_crashing_or_hanging_gpu_driver_gives_a_warning(monkeypatch, capsys, exp
         return started[0]
 
     monkeypatch.setattr(generate_keys, 'Process', process)
-    monkeypatch.setattr(generate_keys, '_time_gpus', failure)
+    monkeypatch.setattr(generate_keys, '_time_gpu', failure)
     monkeypatch.setattr(generate_keys, 'GPU_TEST_TIMEOUT', 1 if failure is _hang else 60)
-    monkeypatch.setattr(generate_keys, 'open_devices', lambda *args: pytest.fail('opened the GPU after a failure'))
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 4 * 3600)
     if use_gpu:
         with pytest.raises(ValidationError, match=f'{warning}.*without --use-gpu'):
-            generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True)
+            generate_keys.export_leanxmss_keystores(credential_list(1, use_gpu=True), 'password', 'folder', 0)
         assert exports == []
     else:
         generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0)
@@ -206,33 +177,53 @@ def test_crashing_or_hanging_gpu_driver_gives_a_warning(monkeypatch, capsys, exp
     assert started[0].exitcode is not None  # not left running
 
 
-def test_gpu_test_time_limit(monkeypatch, capsys, gpu_test_inline) -> None:
-    messages, limits = ['cuda:1', 2, [7.0]], []
-    receiver = SimpleNamespace(poll=lambda limit: limits.append(limit) or True, recv=lambda: messages.pop(0),
-                               close=lambda: None)
-    monkeypatch.setattr(generate_keys, 'Pipe', lambda duplex: (receiver, SimpleNamespace(close=lambda: None)))
-    monkeypatch.setattr(generate_keys, '_time_gpus', lambda *args: None)
-    assert generate_keys.time_gpus(2, [], 'Waiting for {device}') == [7.0]
-    assert limits == [300, None, 600]  # to open them, none while another run uses one, for each of the two
-    assert capsys.readouterr().out == 'Waiting for cuda:1\n'
-
-
-def test_gpu_keygen_without_gpu_stops_before_building(exports) -> None:
-    with pytest.raises(ValidationError, match='No usable GPU'):
-        generate_keys.export_leanxmss_keystores(credential_list(1), 'password', 'folder', 0, use_gpu=True)
+@pytest.mark.parametrize('system, release, packages, help_text', [
+    ('linux', '6.8.0-generic', ['libnvidia-gl-580-server', 'libvulkan1'],
+     r'\nsudo apt install libnvidia-gl-580-server libvulkan1\n'),
+    ('linux', '6.8.0-generic', [], 'mesa-vulkan-drivers for AMD'),
+    ('linux', '6.6.87.2-microsoft-standard-WSL2', [], '\nIn WSL2, run the Windows version'),
+    ('win32', '11', [], '\nWithout --use-gpu'),
+])
+def test_gpu_keygen_without_gpu_stops_before_building(monkeypatch, exports, system, release, packages,
+                                                      help_text) -> None:
+    monkeypatch.setattr(generate_keys.sys, 'platform', system)
+    monkeypatch.setattr(generate_keys.platform, 'release', lambda: release)
+    monkeypatch.setattr(generate_keys, 'missing_nvidia_packages', lambda: packages)
+    with pytest.raises(ValidationError, match=f'(?s)No GPU can be used: no GPU found.*{help_text}'):
+        generate_keys.export_leanxmss_keystores(credential_list(1, use_gpu=True), 'password', 'folder', 0)
     assert exports == []
 
 
-def test_gpu_keygen_reuses_caller_devices_without_closing(monkeypatch, exports) -> None:
-    gpus = [FakeGpu('cuda:0 (Fast GPU)', 5 * 60)]
-    monkeypatch.setattr(generate_keys, 'open_devices', lambda *args: pytest.fail('reopened GPU'))
-    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda device: device.seconds)
-    monkeypatch.setattr(CredentialList, 'export_keystores',
-                        lambda self, **kwargs: exports.append(kwargs['gpu_devices']) or [])
-    generate_keys.export_leanxmss_keystores(
-        credential_list(1), 'password', 'folder', 0, use_gpu=True, devices=gpus, gpu_seconds=300)
-    assert exports == [gpus]
-    assert not gpus[0].closed
+def test_slow_gpu_is_not_used_quietly_without_the_nvidia_driver(monkeypatch, capsys, exports) -> None:
+    fake_gpu(monkeypatch, 1)
+    monkeypatch.setattr(generate_keys, 'missing_nvidia_packages', lambda: ['nvidia-vulkan-icd'])
+    generate_keys.export_leanxmss_keystores(credential_list(1, use_gpu=True), 'password', 'folder', 0)
+    assert 'sudo apt install nvidia-vulkan-icd' in capsys.readouterr().out
+    assert exports == [True]
+
+
+UBUNTU_DRIVER = 'NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.65.06  Sun Jul 27 07:09:35 UTC 2026\n'
+OPEN_DRIVER = 'NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.65.06  Release Build\n'
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='no colon in file names')
+@pytest.mark.parametrize('driver, installed, missing', [
+    (UBUNTU_DRIVER, ['libnvidia-compute-580-server:amd64'], ['libnvidia-gl-580-server', 'libvulkan1']),
+    (OPEN_DRIVER, ['libnvidia-compute-580:amd64', 'libvulkan1:amd64'], ['libnvidia-gl-580']),
+    (OPEN_DRIVER, ['libnvidia-compute-580:amd64', 'libnvidia-gl-580:amd64', 'libvulkan1:amd64'], []),
+    (OPEN_DRIVER, ['libnvidia-compute-570:amd64'], []),  # left of an older driver: this one is not from a package
+    (OPEN_DRIVER, ['nvidia-alternative'], ['nvidia-vulkan-icd']),  # Debian
+    (OPEN_DRIVER, ['nvidia-alternative', 'nvidia-vulkan-icd:amd64'], []),
+    (None, ['libnvidia-compute-580:amd64'], []),  # not loaded
+])
+def test_missing_nvidia_packages(tmp_path, driver, installed, missing) -> None:
+    (tmp_path / 'var/lib/dpkg/info').mkdir(parents=True)
+    for package in installed:
+        (tmp_path / 'var/lib/dpkg/info' / f'{package}.list').touch()
+    if driver is not None:
+        (tmp_path / 'proc/driver/nvidia').mkdir(parents=True)
+        (tmp_path / 'proc/driver/nvidia/version').write_text(driver)
+    assert generate_keys.missing_nvidia_packages(str(tmp_path)) == missing
 
 
 def test_devnet_keygen_warns_devnet_only(capsys, exports) -> None:
@@ -398,22 +389,10 @@ def test_full_keys_are_checked_one_at_a_time(monkeypatch, leaves, workers) -> No
     assert pools == [workers, None]  # BLS keystores take little memory
 
 
-def test_progress_lines_without_a_terminal(monkeypatch, capsys) -> None:
-    def work(item, device, progress):
-        for _ in range(1000):
-            progress(1)
-        return item
-
-    # A line per percent, as a container's log only shows whole lines
-    assert credentials_module._run_gpu_jobs(work, ['a', 'b'], 1000, 'label', ['gpu']) == ['a', 'b']
-    label, *lines = capsys.readouterr().out.splitlines()
-    assert label == 'label'
-    assert [line.split(']')[1].split()[0] for line in lines] == [f'{percent}%' for percent in range(101)]
-
-    # On a terminal, click's own bar shows it
+def test_a_terminal_shows_the_bar_only(monkeypatch, capsys) -> None:
     monkeypatch.setattr(credentials_module.sys.stdout, 'isatty', lambda: True)
-    credentials_module._run_gpu_jobs(work, ['a'], 1000, 'label', ['gpu'])
-    assert '%\n' not in capsys.readouterr().out.replace('100%\n', '')
+    credentials_module._echo_progress(SimpleNamespace(pct=1, format_progress_line=lambda: 'line'), 0)
+    assert capsys.readouterr().out == ''
 
 
 def _die(_: object) -> None:
