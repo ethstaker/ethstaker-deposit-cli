@@ -52,6 +52,15 @@ Depositing to the wrong address **will** lose you your ETH.
   - Deposit address: [0xb97036A26259B7147018913bD58a774cf91acf25](https://gnosis-chiado.blockscout.com/address/0xb97036A26259B7147018913bD58a774cf91acf25)
   - [Gnosis Beacon Chain deposit UI](https://deposit.gnosischain.com/)
 
+## Canonical Builder Deposit Contract
+
+The deposit addresses above are for validators. Send a deposit created with the `builder` command only to the builder deposit contract of [EIP-8282](https://eips.ethereum.org/EIPS/eip-8282), and never to a validator deposit contract: the ETH would be lost. See [where to send the deposit](https://deposit-cli.ethstaker.cc/builder.html#where-to-send-the-deposit).
+
+- Ethereum mainnet
+  - Builder deposit address: [0x0000bFF46984e3725691FA540a8C7589300D8282](https://etherscan.io/address/0x0000bFF46984e3725691FA540a8C7589300D8282)
+- Ethereum Hoodi testnet
+  - Builder deposit address: [0x0000bFF46984e3725691FA540a8C7589300D8282](https://hoodi.etherscan.io/address/0x0000bFF46984e3725691FA540a8C7589300D8282)
+
 ## Canonical PQ Deposit Contract and Staker Console
 
 Ethstaker will confirm the canonical Ethereum Post-Quantum deposit contract addresses, once they have been determined.
