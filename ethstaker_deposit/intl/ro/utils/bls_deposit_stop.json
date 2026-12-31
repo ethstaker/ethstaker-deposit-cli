@@ -1,10 +1,10 @@
 {
   "bls_deposit_stop": {
-    "help": "NESIGUR: creează chei BLS și depuneri chiar și după data la care această versiune încetează să o facă. ETH depus cu o cheie BLS după actualizarea Izar este pierdut.",
+    "help": "NESIGUR: creează chei BLS și depuneri chiar și după data la care această versiune încetează să o facă. ETH depus cu o cheie BLS după actualizarea Izar nu ajunge la niciun validator sau builder.",
     "msg_no_deposit": "\nPentru {chain} se creează doar depozite de chei, fără fișier cu date de depunere.",
     "msg_pq_only": "\nPentru {chain} se creează doar depozite de chei leanXMSS, fără depozite de chei BLS și fără fișier cu date de depunere.",
     "err_refused": "Nu se poate crea un fișier cu date de depunere pentru {chain}.",
-    "msg_reason": "Această versiune încetează să creeze depuneri BLS la {date}, deoarece actualizarea Izar le pune capăt: ETH depus ulterior cu o cheie BLS este pierdut, iar un validator sau builder nou are nevoie de timp înainte de aceasta pentru a-și înregistra cheia post-cuantică. O versiune mai nouă poate avea o dată ulterioară: {url}\nDacă {date} nu a sosit încă, verifică ceasul acestui computer.",
-    "msg_late": "\nAVERTISMENT: creezi o depunere BLS pentru {chain} după {date}, când această versiune încetează să o facă. ETH depus cu o cheie BLS după actualizarea Izar este pierdut. Un validator care nu și-a înregistrat o cheie post-cuantică înainte de aceasta este scos, iar ETH-ul său rămâne blocat mult timp."
+    "msg_reason": "Această versiune încetează să creeze depuneri BLS la {date}, deoarece actualizarea Izar le pune capăt: ETH depus ulterior cu o cheie BLS nu ajunge la niciun validator sau builder. Un validator sau builder nou are nevoie de timp înainte de aceasta pentru a-și înregistra cheia post-cuantică. O versiune mai nouă poate avea o dată ulterioară: {url}\nDacă {date} nu a sosit încă, verifică ceasul acestui computer.",
+    "msg_late": "\nAVERTISMENT: creezi o depunere BLS pentru {chain} după {date}, când această versiune încetează să o facă. ETH depus cu o cheie BLS după actualizarea Izar nu ajunge la niciun validator sau builder. Un validator care nu și-a înregistrat o cheie post-cuantică înainte de aceasta este scos, iar ETH-ul său rămâne blocat mult timp."
   }
 }

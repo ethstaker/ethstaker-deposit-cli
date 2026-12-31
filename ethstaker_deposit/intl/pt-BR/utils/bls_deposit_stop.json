@@ -1,10 +1,10 @@
 {
   "bls_deposit_stop": {
-    "help": "INSEGURO: criar chaves BLS e depósitos mesmo após a data em que esta versão deixa de fazê-lo. ETH depositado com uma chave BLS após a atualização Izar é perdido.",
+    "help": "INSEGURO: criar chaves BLS e depósitos mesmo após a data em que esta versão deixa de fazê-lo. ETH depositado com uma chave BLS após a atualização Izar não chega a nenhum validador ou builder.",
     "msg_no_deposit": "\nApenas keystores são criados para {chain}, sem arquivo de dados de depósito.",
     "msg_pq_only": "\nApenas keystores leanXMSS são criados para {chain}, sem keystores BLS e sem arquivo de dados de depósito.",
     "err_refused": "Não é possível criar um arquivo de dados de depósito para {chain}.",
-    "msg_reason": "Esta versão deixa de criar depósitos BLS em {date}, porque a atualização Izar acaba com eles: ETH depositado depois dela com uma chave BLS é perdido, e um novo validador ou builder precisa de tempo antes dela para registrar sua chave pós-quântica. Uma versão mais recente pode ter uma data posterior: {url}\nSe {date} ainda não chegou, verifique o relógio deste computador.",
-    "msg_late": "\nAVISO: você está criando um depósito BLS para {chain} após {date}, quando esta versão deixa de fazê-lo. ETH depositado com uma chave BLS após a atualização Izar é perdido. Um validador que não registrou uma chave pós-quântica antes dela é encerrado, e seu ETH fica bloqueado por muito tempo."
+    "msg_reason": "Esta versão deixa de criar depósitos BLS em {date}, porque a atualização Izar acaba com eles: ETH depositado depois dela com uma chave BLS não chega a nenhum validador ou builder. Um novo validador ou builder precisa de tempo antes dela para registrar sua chave pós-quântica. Uma versão mais recente pode ter uma data posterior: {url}\nSe {date} ainda não chegou, verifique o relógio deste computador.",
+    "msg_late": "\nAVISO: você está criando um depósito BLS para {chain} após {date}, quando esta versão deixa de fazê-lo. ETH depositado com uma chave BLS após a atualização Izar não chega a nenhum validador ou builder. Um validador que não registrou uma chave pós-quântica antes dela é encerrado, e seu ETH fica bloqueado por muito tempo."
   }
 }

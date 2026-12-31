@@ -1,10 +1,10 @@
 {
   "bls_deposit_stop": {
-    "help": "UNSICHER: BLS-Schlüssel und Einzahlungen auch nach dem Datum erstellen, ab dem diese Version das nicht mehr tut. ETH, die nach dem Izar-Upgrade mit einem BLS-Schlüssel eingezahlt werden, sind verloren.",
+    "help": "UNSICHER: BLS-Schlüssel und Einzahlungen auch nach dem Datum erstellen, ab dem diese Version das nicht mehr tut. ETH, die nach dem Izar-Upgrade mit einem BLS-Schlüssel eingezahlt werden, erreichen keinen Validator oder Builder.",
     "msg_no_deposit": "\nFür {chain} werden nur Keystores erstellt, keine Deposit-Daten-Datei.",
     "msg_pq_only": "\nFür {chain} werden nur leanXMSS-Keystores erstellt, keine BLS-Keystores und keine Deposit-Daten-Datei.",
     "err_refused": "Für {chain} kann keine Deposit-Daten-Datei erstellt werden.",
-    "msg_reason": "Diese Version erstellt ab dem {date} keine BLS-Einzahlungen mehr, weil das Izar-Upgrade sie beendet: ETH, die danach mit einem BLS-Schlüssel eingezahlt werden, sind verloren, und ein neuer Validator oder Builder braucht davor Zeit, um seinen Post-Quanten-Schlüssel zu registrieren. Eine neuere Version hat möglicherweise ein späteres Datum: {url}\nFalls der {date} noch nicht erreicht ist, prüfen Sie die Uhr dieses Computers.",
-    "msg_late": "\nWARNUNG: Sie erstellen eine BLS-Einzahlung für {chain} nach dem {date}, ab dem diese Version das nicht mehr tut. ETH, die nach dem Izar-Upgrade mit einem BLS-Schlüssel eingezahlt werden, sind verloren. Ein Validator, der bis dahin keinen Post-Quanten-Schlüssel registriert hat, wird beendet, und seine ETH bleiben lange gesperrt."
+    "msg_reason": "Diese Version erstellt ab dem {date} keine BLS-Einzahlungen mehr, weil das Izar-Upgrade sie beendet: ETH, die danach mit einem BLS-Schlüssel eingezahlt werden, erreichen keinen Validator oder Builder. Ein neuer Validator oder Builder braucht davor Zeit, um seinen Post-Quanten-Schlüssel zu registrieren. Eine neuere Version hat möglicherweise ein späteres Datum: {url}\nFalls der {date} noch nicht erreicht ist, prüfen Sie die Uhr dieses Computers.",
+    "msg_late": "\nWARNUNG: Sie erstellen eine BLS-Einzahlung für {chain} nach dem {date}, ab dem diese Version das nicht mehr tut. ETH, die nach dem Izar-Upgrade mit einem BLS-Schlüssel eingezahlt werden, erreichen keinen Validator oder Builder. Ein Validator, der bis dahin keinen Post-Quanten-Schlüssel registriert hat, wird beendet, und seine ETH bleiben lange gesperrt."
   }
 }

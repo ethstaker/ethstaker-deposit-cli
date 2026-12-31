@@ -1,10 +1,10 @@
 {
   "bls_deposit_stop": {
-    "help": "DANGEREUX : créer des clés BLS et des dépôts même après la date à laquelle cette version cesse de le faire. Les ETH déposés avec une clé BLS après la mise à niveau Izar sont perdus.",
+    "help": "DANGEREUX : créer des clés BLS et des dépôts même après la date à laquelle cette version cesse de le faire. Les ETH déposés avec une clé BLS après la mise à niveau Izar n'atteignent aucun validateur ni constructeur.",
     "msg_no_deposit": "\nSeuls des keystores sont créés pour {chain}, sans fichier de données de dépôt.",
     "msg_pq_only": "\nSeuls des keystores leanXMSS sont créés pour {chain}, sans keystores BLS ni fichier de données de dépôt.",
     "err_refused": "Aucun fichier de données de dépôt ne peut être créé pour {chain}.",
-    "msg_reason": "Cette version cesse de créer des dépôts BLS le {date}, car la mise à niveau Izar y met fin : les ETH déposés ensuite avec une clé BLS sont perdus, et un nouveau validateur ou constructeur a besoin de temps avant celle-ci pour enregistrer sa clé post-quantique. Une version plus récente peut avoir une date plus tardive : {url}\nSi la date du {date} n'est pas encore atteinte, vérifiez l'horloge de cet ordinateur.",
-    "msg_late": "\nAVERTISSEMENT : vous créez un dépôt BLS pour {chain} après le {date}, date à laquelle cette version cesse de le faire. Les ETH déposés avec une clé BLS après la mise à niveau Izar sont perdus. Un validateur qui n'a pas enregistré de clé post-quantique avant celle-ci est sorti, et ses ETH restent bloqués longtemps."
+    "msg_reason": "Cette version cesse de créer des dépôts BLS le {date}, car la mise à niveau Izar y met fin : les ETH déposés ensuite avec une clé BLS n'atteignent aucun validateur ni constructeur. Un nouveau validateur ou constructeur a besoin de temps avant celle-ci pour enregistrer sa clé post-quantique. Une version plus récente peut avoir une date plus tardive : {url}\nSi la date du {date} n'est pas encore atteinte, vérifiez l'horloge de cet ordinateur.",
+    "msg_late": "\nAVERTISSEMENT : vous créez un dépôt BLS pour {chain} après le {date}, date à laquelle cette version cesse de le faire. Les ETH déposés avec une clé BLS après la mise à niveau Izar n'atteignent aucun validateur ni constructeur. Un validateur qui n'a pas enregistré de clé post-quantique avant celle-ci est sorti, et ses ETH restent bloqués longtemps."
   }
 }

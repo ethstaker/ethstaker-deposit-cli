@@ -32,14 +32,14 @@ Generates a new random BIP-39 mnemonic along with validator keystore and deposit
 - **`--max-threads`**: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with `--use-gpu`. See [leanXMSS keystores](leanxmss_keystores.md#time-and-memory).
 - **`--build-twice`**: Builds each key twice and compares the two, to safeguard against hardware failure such as bad RAM or overheating components. This takes twice as long. If the two differ, all files the run created are deleted. See [leanXMSS keystores](leanxmss_keystores.md#building-keys-twice).
 
-- **`--unsafe-create-bls-deposit-late`**: UNSAFE. Creates BLS keys and a deposit data file even after the [stop date for BLS deposits](new_mnemonic.md#stop-date-for-bls-deposits). ETH deposited with a BLS key after the Izar upgrade is lost.
+- **`--unsafe-create-bls-deposit-late`**: UNSAFE. Creates BLS keys and a deposit data file even after the [stop date for BLS deposits](new_mnemonic.md#stop-date-for-bls-deposits). ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.
 
 ## Output files
 A successful call to this command will result in one or many [keystore files](keystore_file.md) created, one per validator created, and one [deposit data file](deposit_data_file.md) created. Non-compounding validators always deposit the chain's minimum activation amount (32 ETH on mainnet). Where the network and platform support it, a [leanXMSS keystore](leanxmss_keystores.md), its tree cache and its [signing protection file](signing_protection_file.md) are also created for each validator, which takes hours. If you will register these keys with [pq-registration](pq_registration.md), import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see [the only safeguard](signing_protection_file.md#the-only-safeguard).
 
 ## Stop date for BLS deposits
 
-The Izar upgrade ends BLS deposits. ETH deposited with a BLS key after it is **lost**, and a new validator needs time before it to become active and [register its post-quantum key](pq_registration.md). Izar had no date when this version was released, so from **2027-01-07** (UTC), some weeks before the earliest date it could have, this version no longer creates deposits for mainnet:
+The Izar upgrade ends BLS deposits. ETH deposited with a BLS key after it does **not** reach a validator or builder. The [current draft of Izar](https://github.com/ethereum/consensus-specs/pull/6128) refunds it to the withdrawal address of the deposit, but do not rely on this: Izar is not final, and a deposit without a withdrawal address, which this version does not create, is not refunded. A new validator needs time before the upgrade to become active and [register its post-quantum key](pq_registration.md). Izar had no date when this version was released, so from **2027-01-07** (UTC), some weeks before the earliest date it could have, this version no longer creates deposits for mainnet:
 
 | Command | BLS keystores | leanXMSS keystores | Deposit data file |
 |---|---|---|---|
