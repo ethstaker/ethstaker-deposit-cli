@@ -712,14 +712,17 @@ def test_validate_keystore_file_names_a_weak_kdf(tmp_path, vector, params) -> No
 def test_validate_keystore_file_dispatches_v4_and_v5(tmp_path) -> None:
     from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore, LeanXmssPbkdf2Keystore
 
-    secret = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
-    pubkey = 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
+    secret = bytes.fromhex('ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee')
+    pubkey = 'a0269a5e0a6e89aa7d01e5b71fa2d2b1796734a007d57ef201f937965ddd48441e9ab761923d6b4f'
     v5_path = tmp_path / 'v5.json'
     LeanXmssPbkdf2Keystore.encrypt(
         secret=secret,
         password='test-password',
-        path='m/5326/3600/1/0/0',
+        path='m/5326/3600/1/0/0/0',
         pubkey=pubkey,
+        chain_id=1,
+        role=0,
+        vrf_root='00' * 40,
     ).save(str(v5_path))
 
     # Default BLS-only validation still rejects v5 keystores (protects exit/BTEC/partial-deposit commands)

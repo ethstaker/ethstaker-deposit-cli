@@ -6,7 +6,7 @@ import sys
 
 from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.key_handling.key_derivation.path import mnemonic_and_path_to_pq_seed
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_key
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_key, vrf_root
 from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore
 from ethstaker_deposit.settings import DEPOSIT_CLI_VERSION, BaseChainSetting
 from ethstaker_deposit.utils.constants import ETH2GWEI
@@ -52,6 +52,7 @@ def assert_leanxmss_keystores(folder_path: str, mnemonic: str, password: str, ex
         assert keystore.version == 5 and keystore.scheme == 'leanxmss'
         account_seed = mnemonic_and_path_to_pq_seed(mnemonic=mnemonic, path=keystore.path, password='')
         assert keystore.pubkey == leanxmss_key(account_seed, leaves)[0].hex()
+        assert keystore.vrf_root == (vrf_root(account_seed, leaves).hex() if keystore.role == 0 else None)
         assert not os.path.exists(LeanXmssKeystore.cache_path(keystore_file))  # pruned keys have no tree cache
         assert keystore.decrypt(password) == account_seed
         assert keystore.description.startswith('DEVNET ONLY')

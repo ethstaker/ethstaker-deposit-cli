@@ -70,7 +70,8 @@ def vrf_keygen(vrf_seed: bytes, last: int, on_progress: OnProgress | None = None
 
 def leanxmss_key_gpu_seconds() -> float:
     """
-    The seconds a full leanXMSS key takes on the GPU, from pruned ones of 2**22 and 2**24 of its 2**32 leaves.
+    The seconds a full leanXMSS key takes on the GPU, from pruned ones of 2**22 and 2**24 of its 2**32 leaves. Its
+    VRF tree, about 1% more, is within the error of this.
     """
     def seconds(b: int) -> float:
         start = time.perf_counter()
@@ -82,13 +83,3 @@ def leanxmss_key_gpu_seconds() -> float:
     if small > 20:  # a slow GPU: the check on the CPU, 1 to 2 seconds for a key of any size, matters little
         return small * 2**10
     return (seconds(24) - small) * 2**10 / 3  # 3 * 2**22 leaves more, without the time of that check
-
-
-def vrf_root_gpu_seconds() -> float:
-    """
-    The seconds a full VRF tree takes on the GPU, from a pruned one of 2**28 of its 2**32 leaves.
-    """
-    vrf_keygen(bytes(32), 2**20 - 1)  # up to 2**18 leaves, the CPU builds it
-    start = time.perf_counter()
-    vrf_keygen(bytes(32), 2**28 - 1)
-    return (time.perf_counter() - start) * 2**4

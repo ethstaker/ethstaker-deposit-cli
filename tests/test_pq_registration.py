@@ -331,26 +331,23 @@ def test_pruned_keystore_with_other_leaf_count_rejected(tmp_path: Path) -> None:
         pq_registration_entry(_credential('validator', 2**17), keystore, SAMPLE_BLS_PUBKEY)
 
 
-@pytest.mark.parametrize('use_gpu', [False, True])
-def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch, use_gpu: bool) -> None:
+def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
     # A full key and VRF tree take hours and minutes: a pruned key stands in, loaded "from the cache"
     from eth_xmss_vrf import XmssSecretKey
 
     credential = _credential('validator', None)
-    credential.use_gpu = use_gpu
     assert credential.pq_seed is not None
     key = XmssSecretKey.from_seed(derive_xmss_seed(credential.pq_seed), 16)
     pubkey, cache, vrf = bytes(key.public_key), b'tree cache', bytes(range(VRF_ROOT_LENGTH))
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda *args: (pubkey, cache))
-    loads, vrfs = [], []
+    monkeypatch.setattr(credentials_module, 'vrf_root', lambda *args: vrf)
+    loads = []
     monkeypatch.setattr(pq_registration_module, 'leanxmss_key_from_cache',
                         lambda *args: loads.append(args) or key)
-    monkeypatch.setattr(pq_registration_module, 'vrf_root', lambda *args: vrfs.append(args) or vrf)
 
     keystore = credential.save_signing_keystore('password', str(tmp_path), 0, pq=True)
     entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY)
     assert loads == [(credential.pq_seed, pubkey, cache)]
-    assert vrfs == [(credential.pq_seed, None, None, credentials_module.report_progress, use_gpu)]
     assert entry['xmss_pubkey'] == '0x' + pubkey.hex() and entry['vrf_root'] == '0x' + vrf.hex()
     assert 'pruned_range' not in entry
     assert verify_pq_registration_entry(entry, _make_devnet()) is True

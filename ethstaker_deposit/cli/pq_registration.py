@@ -20,23 +20,17 @@ from ethstaker_deposit.cli.generate_keys import (
     explain_build_twice,
     export_leanxmss_keystores,
     late_keystore_password_option,
-    leanxmss_files,
     max_threads_option,
-    time_required_gpu,
     use_gpu_option,
 )
 from ethstaker_deposit.cli.new_mnemonic import languages, present_new_mnemonic
 from ethstaker_deposit.credentials import (
     Credential,
     CredentialList,
-    format_duration,
-    keys_differ_error,
-    leanxmss_key_seconds,
     pq_seed_path,
     run_key_jobs,
 )
-from ethstaker_deposit.exceptions import KeysDifferError, ValidationError
-from ethstaker_deposit.key_handling.key_derivation.pq_gpu import leanxmss_key_gpu_seconds, vrf_root_gpu_seconds
+from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import HARDENED_OFFSET
 from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
 from ethstaker_deposit.pq_registration import (
@@ -791,7 +785,7 @@ def pq_registration(
         keystore_filefolders = _find_pq_keystores(pq_keystores_folder, registrant_list)
         if not registrant_list.verify_keystores(keystore_filefolders, password, pq=True):
             raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
-        # Before the VRF trees are built, and before any key of the batch signs
+        # Before any key of the batch signs
         for path in keystore_filefolders:
             if os.path.exists(signing_protection_path(path)):
                 check_signing_protection(
@@ -804,41 +798,20 @@ def pq_registration(
 
     registrations: list[dict[str, Any]] = []
     if registrants:
-        full_keys = devnet_leanxmss_leaves is None
-        builds = 2 if build_twice else 1
-        built_files: list[str] = []  # not those of existing keystores
-        gpu, gpu_seconds = '', [0.0]
-        if use_gpu and full_keys and (keystore_folder is not None or role == 'validator'):
-            gpu, gpu_seconds = time_required_gpu(
-                *([leanxmss_key_gpu_seconds] if keystore_folder is not None else []),
-                *([vrf_root_gpu_seconds] if role == 'validator' else []))
         if keystore_folder is not None:
-            exported = export_leanxmss_keystores(
-                registrant_list, password, keystore_folder, time.time(), gpu=(gpu, gpu_seconds[0]) if gpu else None)
+            exported = export_leanxmss_keystores(registrant_list, password, keystore_folder, time.time())
             if exported is None:  # it has said why
                 raise ValidationError("No leanXMSS keystores were created.")
             keystore_filefolders = exported
-            built_files = leanxmss_files(exported)
-
-        # A full validator's VRF tree takes minutes on the CPU: time it as a leanXMSS key is, and run one at a time
-        key_seconds = None
-        if role == 'validator' and full_keys:
-            key_seconds = (gpu_seconds[-1] if gpu else leanxmss_key_seconds(max_threads, vrf=True)) * builds
-            if gpu:
-                click.echo(load_text(['msg_gpu_vrf'], func=FUNC_NAME).format(
-                    device=gpu, num_keys=len(registrants), time=format_duration(key_seconds * len(registrants))))
-        try:
-            registrations = run_key_jobs(_pq_registration_builder, [{
-                'credential': credential,
-                'keystore_filefolder': keystore_filefolder,
-                'bls_pubkey': pubkey,
-                'sweep_threshold': threshold,
-            } for (credential, pubkey, threshold), keystore_filefolder in zip(registrants, keystore_filefolders)],
-                load_text(['msg_registration_creation'], func=FUNC_NAME), key_seconds,
-                # A full key takes GB_PER_LEANXMSS_KEY of memory, and a pruned one uses max_threads itself
-                workers=1 if full_keys or max_threads else None)
-        except KeysDifferError as e:
-            raise keys_differ_error(built_files) from e
+        registrations = run_key_jobs(_pq_registration_builder, [{
+            'credential': credential,
+            'keystore_filefolder': keystore_filefolder,
+            'bls_pubkey': pubkey,
+            'sweep_threshold': threshold,
+        } for (credential, pubkey, threshold), keystore_filefolder in zip(registrants, keystore_filefolders)],
+            load_text(['msg_registration_creation'], func=FUNC_NAME),
+            # A full key takes GB_PER_LEANXMSS_KEY of memory, and a pruned one uses max_threads itself
+            workers=1 if devnet_leanxmss_leaves is None or max_threads else None)
     # Consolidations carry no PQ material: nothing to build or sign
     consolidations = [pq_consolidation_entry(pubkey, target, chain_setting) for pubkey, target in consolidation_pairs]
     # Registrations first: the consensus layer ignores a consolidation into a target not yet registered

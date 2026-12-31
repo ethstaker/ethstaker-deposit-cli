@@ -126,7 +126,6 @@
     },
     "arg_use_gpu": {
       "help": "Menghitung kunci leanXMSS penuh dan pohon VRF validator di GPU, bukan di CPU. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya. Kunci devnet yang dipangkas dibuat di CPU."
-    },
-    "msg_gpu_vrf": "\nMembuat pohon VRF untuk setiap validator di {device} memakan waktu sekitar {time} untuk {num_keys} kunci, satu per satu. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya."
+    }
   }
 }

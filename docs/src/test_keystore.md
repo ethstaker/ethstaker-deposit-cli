@@ -5,7 +5,7 @@
 ## Description
 Will verify access to the provided keystore file by attempting to decrypt it with the provided keystore password.
 
-Both BLS keystores and [leanXMSS keystores](leanxmss_keystores.md) are supported. The checksum of a leanXMSS keystore also covers its public key, so a changed public key gives the same error as a wrong password. The `.xmsscache` file next to a leanXMSS keystore is not checked.
+Both BLS keystores and [leanXMSS keystores](leanxmss_keystores.md) are supported. The checksum of a leanXMSS keystore also covers its public key, VRF root, chain id and role, so a change to one of them gives the same error as a wrong password. The `.xmsscache` file next to a leanXMSS keystore is not checked.
 
 
 ## Optional Arguments

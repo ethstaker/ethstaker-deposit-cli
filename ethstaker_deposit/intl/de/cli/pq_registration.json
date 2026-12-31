@@ -126,7 +126,6 @@
     },
     "arg_use_gpu": {
       "help": "Berechnet vollständige leanXMSS-Schlüssel und Validator-VRF-Bäume auf der GPU statt auf der CPU. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
-    },
-    "msg_gpu_vrf": "\nDas Erzeugen des VRF-Baums jedes Validators auf {device} dauert etwa {time} für {num_keys} Schlüssel, ein Baum nach dem anderen. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest."
+    }
   }
 }

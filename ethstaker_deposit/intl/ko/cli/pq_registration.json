@@ -126,7 +126,6 @@
     },
     "arg_use_gpu": {
       "help": "전체 leanXMSS 키와 검증자 VRF 트리를 CPU 대신 GPU에서 계산합니다. GPU 계산 결과 중 일부 샘플만 eth-xmss-vrf와 교차 검증됩니다. --build-twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다. 제한된 devnet 키는 CPU에서 생성됩니다."
-    },
-    "msg_gpu_vrf": "\n{device}에서 각 검증자의 VRF 트리를 생성하는 데 키 {num_keys}개에 약 {time}이 걸립니다. 한 번에 트리 하나씩 처리합니다. GPU 계산 결과 중 일부 샘플만 eth-xmss-vrf와 교차 검증됩니다. --build-twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다."
+    }
   }
 }

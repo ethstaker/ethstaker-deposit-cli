@@ -4,7 +4,7 @@ from typing import Any
 
 from eth_utils import decode_hex
 
-from ethstaker_deposit.credentials import Credential, build_and_compare
+from ethstaker_deposit.credentials import Credential
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     HARDENED_OFFSET,
@@ -12,7 +12,6 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     leanxmss_available,
     leanxmss_key_from_cache,
     pruned_b,
-    vrf_root,
 )
 from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
 from ethstaker_deposit.settings import (
@@ -230,9 +229,8 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
                           sweep_threshold: int = 0) -> dict[str, Any]:
     """
     The EIP-8483 registration of `credential`'s leanXMSS key, saved at `keystore_filefolder`, for `bls_pubkey`, with
-    a validator's `sweep_threshold` in ETH, 0 for none. The keystore must have been verified: its pubkey is trusted. A
-    full key is loaded from its tree cache in seconds; a validator's VRF tree is built, which takes minutes for a full
-    one on the CPU, and seconds on a GPU.
+    a validator's `sweep_threshold` in ETH, 0 for none. The keystore must have been verified: its pubkey and VRF root
+    are trusted. A full key is loaded from its tree cache in seconds.
     """
     exv = _require_library()
     chain_setting = credential.chain_setting
@@ -242,7 +240,9 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
         raise ValidationError("No ERC-8517 seed: chain id or index out of its range.")
     role = 'builder' if credential.is_builder else 'validator'
 
-    xmss_pubkey = bytes.fromhex(LeanXmssKeystore.from_file(keystore_filefolder).pubkey)
+    keystore = LeanXmssKeystore.from_file(keystore_filefolder)
+    xmss_pubkey = bytes.fromhex(keystore.pubkey)
+    vrf = None if keystore.vrf_root is None else bytes.fromhex(keystore.vrf_root)
     if devnet_leanxmss_leaves is not None:
         xmss_key = exv.XmssSecretKey.from_seed(
             derive_xmss_seed(credential.pq_seed), pruned_b(devnet_leanxmss_leaves), threads=credential.max_threads)
@@ -253,14 +253,6 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
     else:
         with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
             xmss_key = leanxmss_key_from_cache(credential.pq_seed, xmss_pubkey, f.read())
-
-    vrf = None
-    if role == 'validator':
-        seed = credential.pq_seed
-        vrf = build_and_compare(
-            lambda on_progress: vrf_root(
-                seed, devnet_leanxmss_leaves, credential.max_threads, on_progress, credential.use_gpu),
-            credential.build_twice)
 
     pop_message = compute_pop_message(role=role, chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
     # EIP-8483 accepts any leaf: one of the leaves reserved for occasional signers, from the message (ERC-8570)
