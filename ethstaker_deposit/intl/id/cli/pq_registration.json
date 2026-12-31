@@ -106,6 +106,7 @@
     "err_from_json_start_index": "--start_index tidak dapat digabungkan dengan file --from_json yang memberikan index untuk entrinya: keduanya adalah dua cara berbeda untuk memilih indeks.",
     "err_from_json_role": "--role {role} bertentangan dengan peran \"{json_role}\" dari file --from_json.",
     "err_from_json_chain_id": "File --from_json ditujukan untuk chain ID {json_chain_id}, tetapi jaringan yang dipilih {network} memiliki chain ID {chain_id}.",
+    "err_from_json_unknown_chain": "File --from_json ditujukan untuk chain ID {chain_id}, yang bukan jaringan bawaan. Jelaskan jaringannya dengan --devnet_chain_setting.",
     "from_json_errors": {
       "not_object": "diharapkan objek JSON.",
       "unexpected_key": "kunci tidak terduga. Kunci yang diizinkan: {allowed}.",

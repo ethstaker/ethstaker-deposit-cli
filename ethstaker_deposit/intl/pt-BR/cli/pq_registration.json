@@ -106,6 +106,7 @@
     "err_from_json_start_index": "--start_index não pode ser combinado com um arquivo --from_json que informa um índice para suas entradas: são duas formas diferentes de escolher os índices.",
     "err_from_json_role": "--role {role} conflita com a função \"{json_role}\" do arquivo --from_json.",
     "err_from_json_chain_id": "O arquivo --from_json é para o chain ID {json_chain_id}, mas a rede selecionada {network} tem chain ID {chain_id}.",
+    "err_from_json_unknown_chain": "O arquivo --from_json é para o chain ID {chain_id}, que não corresponde a nenhuma rede integrada. Descreva a rede com --devnet_chain_setting.",
     "from_json_errors": {
       "not_object": "esperado um objeto JSON.",
       "unexpected_key": "chave inesperada. Chaves permitidas: {allowed}.",

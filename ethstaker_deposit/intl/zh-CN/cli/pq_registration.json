@@ -106,6 +106,7 @@
     "err_from_json_start_index": "当 --from_json 文件为其条目给出索引时，不能同时使用 --start_index：这是选择索引的两种不同方式。",
     "err_from_json_role": "--role {role} 与 --from_json 文件的角色 \"{json_role}\" 冲突。",
     "err_from_json_chain_id": "--from_json 文件针对链 ID {json_chain_id}，但所选网络 {network} 的链 ID 为 {chain_id}。",
+    "err_from_json_unknown_chain": "--from_json 文件针对链 ID {chain_id}，但它不是内置网络。请使用 --devnet_chain_setting 描述该网络。",
     "from_json_errors": {
       "not_object": "应为 JSON 对象。",
       "unexpected_key": "意外的键。允许的键：{allowed}。",
