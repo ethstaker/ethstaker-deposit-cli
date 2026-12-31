@@ -5,6 +5,7 @@ import platform
 import re
 import signal
 import sys
+import tempfile
 import time
 from multiprocessing import Pipe, Process
 from typing import Any
@@ -392,10 +393,17 @@ def leanxmss_unavailable() -> str | None:
 
 
 def check_before_new_mnemonic(chain_setting: BaseChainSetting, unsafe_create_bls_deposit_late: bool,
-                              devnet_leanxmss_leaves: int | None, use_gpu: bool) -> None:
+                              devnet_leanxmss_leaves: int | None, use_gpu: bool, output_folder: str) -> None:
     '''
     Raises for what would otherwise stop the run only after a new mnemonic was written down and typed back.
     '''
+    if not os.path.isdir(output_folder):  # it is created in its parent
+        output_folder = os.path.dirname(output_folder)
+    try:
+        with tempfile.TemporaryFile(dir=output_folder):
+            pass
+    except OSError as e:
+        raise ValidationError(f'Cannot write to {output_folder}: {e.strerror}') from e
     validate_leanxmss_leaves_chain(chain_setting, devnet_leanxmss_leaves)
     unavailable = leanxmss_unavailable()
     if unavailable is not None:
@@ -449,9 +457,17 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
         return _export_leanxmss_keystores(credentials, password, folder, timestamp, gpu)
     except KeystoreCheckError as e:
         raise ValidationError(f"{load_text(['err_verify_keystores'])}\n{e}") from e
-    except KeysDifferError as e:
-        keystores = [credential.keystore_path(folder, timestamp, pq=True) for credential in credentials.credentials]
-        raise keys_differ_error([*run_files, *leanxmss_files(keystores)]) from e
+    except (GpuError, KeysDifferError) as e:
+        files = leanxmss_files(
+            credential.keystore_path(folder, timestamp, pq=True) for credential in credentials.credentials)
+        if isinstance(e, KeysDifferError):
+            raise keys_differ_error([*run_files, *files]) from e
+        # Not deleted: the GPU may only have been lost, after it built these well
+        built = [path for path in files if os.path.exists(path)]
+        if not built:
+            raise
+        raise ValidationError(
+            f"{e}\n{load_text(['err_gpu_built_before'])}\n" + '\n'.join(built)) from e
 
 
 def _echo_cpu_gpu_times(cpu_seconds: float, gpu_seconds: float, use_gpu: bool) -> None:

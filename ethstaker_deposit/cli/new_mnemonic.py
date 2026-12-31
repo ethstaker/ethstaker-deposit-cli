@@ -1,3 +1,5 @@
+import os
+
 import click
 import pyperclip
 from typing import (
@@ -15,6 +17,7 @@ from ethstaker_deposit.utils.click import (
     jit_option,
 )
 from ethstaker_deposit.utils.constants import (
+    DEFAULT_VALIDATOR_KEYS_FOLDER_NAME,
     MNEMONIC_LANG_OPTIONS,
     WORD_LISTS_PATH,
 )
@@ -90,7 +93,8 @@ def present_new_mnemonic(mnemonic_language: str, presentation: str | None = None
 @generate_keys_arguments_decorator
 def new_mnemonic(ctx: click.Context, mnemonic_language: str, **kwargs: Any) -> None:
     check_before_new_mnemonic(kwargs['chain_setting'], kwargs['unsafe_create_bls_deposit_late'],
-                              kwargs['devnet_leanxmss_leaves'], kwargs['use_gpu'])
+                              kwargs['devnet_leanxmss_leaves'], kwargs['use_gpu'],
+                              os.path.join(kwargs['folder'], DEFAULT_VALIDATOR_KEYS_FOLDER_NAME))
     mnemonic = present_new_mnemonic(mnemonic_language)
     # Do NOT use mnemonic_password.
     ctx.obj = {'mnemonic': mnemonic, 'mnemonic_password': '', 'new_mnemonic': True}

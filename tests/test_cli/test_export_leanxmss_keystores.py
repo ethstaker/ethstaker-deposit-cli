@@ -275,7 +275,12 @@ def test_run_key_jobs_one_key_at_a_time(monkeypatch) -> None:
     def pool(workers=None, initializer=None, initargs=()):
         pools.append(workers)
         return ThreadPool(workers, initializer, initargs)
+
+    def executor(workers=None, initializer=None):
+        pools.append(workers)
+        return concurrent.futures.ThreadPoolExecutor(workers, initializer=initializer)
     monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', pool)
+    monkeypatch.setattr(credentials_module.concurrent.futures, 'ProcessPoolExecutor', executor)
     monkeypatch.setattr(credentials_module.signal, 'signal', lambda *args: None)  # main thread only
     lowered: list[None] = []
     monkeypatch.setattr(credentials_module, 'lower_priority', lambda: lowered.append(None))
@@ -418,6 +423,16 @@ def _die(_: object) -> None:
 def test_killed_worker_ends_the_run(key_seconds) -> None:
     with pytest.raises(ValidationError, match='ran out of memory'):
         credentials_module.run_key_jobs(_die, [{}], 'label', key_seconds, workers=1)
+
+
+def _fail(_: object) -> None:
+    raise ValueError('the job failed')
+
+
+@pytest.mark.parametrize('key_seconds', [None, 3600])
+def test_failed_job_ends_the_run(key_seconds) -> None:
+    with pytest.raises(ValueError, match='the job failed'):
+        credentials_module.run_key_jobs(_fail, [{}] * 4, 'label', key_seconds)
 
 
 @pytest.mark.parametrize('key_seconds', [None, 3600])
