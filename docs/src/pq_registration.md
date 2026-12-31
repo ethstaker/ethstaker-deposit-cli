@@ -228,7 +228,14 @@ These addresses are the same on every network. Check that the contract is deploy
 
 There is no fee besides gas. Send no ETH with the call: the contract reverts if you do.
 
-Before you send, check that the validator or builder is in the beacon state; a validator whose deposit is still pending is not. The consensus layer ignores a request for a public key it does not know: the transaction still succeeds and emits its log, but the request is not retried, and you have to send it again later. Afterwards, verify on the consensus layer that the registration was recorded: a successful transaction does not prove it.
+Before you send, check that the validator or builder:
+
+- is in the beacon state; a validator whose deposit is still pending is not. Send the request later, once it is.
+- has not started to exit. A validator or builder that has can no longer register. A registration that a validator made before it started to exit is kept.
+
+The consensus layer ignores the request otherwise: the transaction still succeeds and emits its log, but the request is not retried.
+
+Afterwards, verify on the consensus layer that the registration was recorded: a successful transaction does not prove it.
 
 ```sh
 CONTRACT=0x8b60B223EedAaffD3d87794C0233a8cB540a8483
