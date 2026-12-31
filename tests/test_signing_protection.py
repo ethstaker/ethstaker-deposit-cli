@@ -146,8 +146,96 @@ def test_pop_leaf_skips_a_used_leaf_and_keeps_other_records(tmp_path: Path) -> N
     assert second != first
     rehashed = hashlib.sha256(hashlib.sha256(MESSAGE).digest()).digest()
     assert second == int.from_bytes(rehashed, 'big') % POP_LEAF_REGION
-    interchange['data'][0]['used_leaf_ranges'].append({'first': str(second), 'last': str(second)})
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': '0', 'last': '9'}] + [
+        {'first': str(leaf), 'last': str(leaf)} for leaf in sorted((first, second))]
     assert _read(path) == interchange
+
+
+def test_pop_leaf_sorts_and_merges_used_leaf_ranges(tmp_path: Path) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    interchange = _read(path)
+    leaf = int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % POP_LEAF_REGION
+    end = 2**32 - 1
+    # Unsorted, nested, overlapping, and on both sides of the new leaf. Leaf 40001 is unused, and must stay so
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': str(first), 'last': str(last)} for first, last in [
+        (40_002, end), (50_000, 50_001), (leaf + 1, leaf + 5), (leaf + 3, 40_000), (leaf - 2, leaf - 1)]]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    assert use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE) == leaf
+    assert _read(path)['data'][0]['used_leaf_ranges'] == [
+        {'first': str(leaf - 2), 'last': '40000'}, {'first': '40002', 'last': str(end)}]
+
+
+def test_pop_leaf_merges_the_entries_of_each_key(tmp_path: Path) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    interchange = _read(path)
+    leaf = int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % POP_LEAF_REGION
+    other = '0x' + bytes(40).hex()
+    block, same_slot = {'slot': '5', 'signing_root': '0x01'}, {'slot': '5', 'signing_root': '0x02'}
+    vote, later_vote = {'source_epoch': '1', 'target_epoch': '2'}, {'source_epoch': '2', 'target_epoch': '3'}
+
+    def entry(pubkey: str, ranges: list[tuple[int, int]], blocks: list[dict], attestations: list[dict]) -> dict:
+        return {'pubkey': pubkey, 'used_leaf_ranges': [{'first': str(a), 'last': str(b)} for a, b in ranges],
+                'signed_blocks': blocks, 'signed_attestations': attestations}
+
+    pubkey = '0x' + PUBKEY.hex()
+    interchange['data'] = [
+        entry(pubkey, [(40_000, 40_001)], [block], [vote]),
+        entry(other, [(7, 8)], [], [later_vote]),
+        # The first message's leaf is used only here
+        entry('0x' + PUBKEY.hex().upper(), [(leaf, leaf), (40_002, 40_003)], [same_slot, block], [later_vote, vote]),
+        entry(other, [(0, 6)], [block], [later_vote]),
+    ]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    second = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
+    assert second != leaf
+    # A record of the same slot with another signing root is no duplicate
+    assert _read(path)['data'] == [
+        entry(pubkey, [(used, used) for used in sorted((leaf, second))] + [(40_000, 40_003)],
+              [block, same_slot], [vote, later_vote]),
+        entry(other, [(0, 8)], [block], [later_vote]),
+    ]
+
+
+def test_pop_leaf_keeps_fields_that_eip_8559_does_not_define(tmp_path: Path) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    interchange = _read(path)
+    leaf = int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % POP_LEAF_REGION
+    [plain] = interchange['data']
+    interchange['new'] = interchange['metadata']['new'] = {'a': 1}
+    block = {'slot': '5', 'new': 1}
+    plain['used_leaf_ranges'] = [
+        {'first': '40000', 'last': '40001'}, {'first': '40002', 'last': '40003', 'new': 1},
+        {'first': '40004', 'last': '40005', 'new': 1}, {'first': '40006', 'last': '40007', 'new': True}]
+    # The first message's leaf is used only in the entry that stays apart
+    new = {**plain, 'used_leaf_ranges': [{'first': str(leaf), 'last': str(leaf)}], 'signed_blocks': [block], 'new': [1]}
+    same = {**new, 'used_leaf_ranges': [{'first': str(leaf + 1), 'last': str(leaf + 1)}]}
+    other_value = {**new, 'new': [2]}
+    interchange['data'] = [plain, new, other_value, same]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    second = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
+    assert second not in (leaf, leaf + 1)
+    interchange['data'] = [
+        {**plain, 'used_leaf_ranges': [
+            {'first': str(second), 'last': str(second)}, {'first': '40000', 'last': '40001'},
+            {'first': '40002', 'last': '40005', 'new': 1}, {'first': '40006', 'last': '40007', 'new': True}]},
+        {**new, 'used_leaf_ranges': [{'first': str(leaf), 'last': str(leaf + 1)}]},
+        other_value,
+    ]
+    # As text: 1 and true are equal in Python
+    assert json.dumps(_read(path), sort_keys=True) == json.dumps(interchange, sort_keys=True)
+
+
+@pytest.mark.parametrize('key', ['signed_blocks', 'signed_attestations'])
+@pytest.mark.parametrize('records', ['null', '{"slot": "5"}', '"5"'])
+def test_pop_leaf_refuses_malformed_signed_records(tmp_path: Path, key: str, records: str) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    content = path.read_text(encoding='utf-8')
+    assert content.count(f'"{key}": []') == 1
+    _assert_refused_and_unchanged(path, content.replace(f'"{key}": []', f'"{key}": {records}'))
 
 
 def test_pop_leaf_differs_by_message_above_a_used_range(tmp_path: Path) -> None:
@@ -271,7 +359,8 @@ def test_pop_leaf_is_never_given_to_two_processes(tmp_path: Path) -> None:
         leaves = pool.map(_take_leaf, [path] * 8, chunksize=1)
     assert len(set(leaves)) == 8
     with open(path, encoding='utf-8') as f:
-        assert sorted(int(r['first']) for r in json.load(f)['data'][0]['used_leaf_ranges']) == sorted(leaves)
+        ranges = json.load(f)['data'][0]['used_leaf_ranges']
+    assert [leaf for r in ranges for leaf in range(int(r['first']), int(r['last']) + 1)] == sorted(leaves)
 
 
 def test_write_syncs_temp_file_before_replace_and_parent_dir_after(tmp_path: Path, monkeypatch) -> None:

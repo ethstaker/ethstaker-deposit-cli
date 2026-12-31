@@ -135,8 +135,9 @@ def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_m
     Record and return the leaf at which to sign the EIP-8483 proof of possession `pop_message`, in the EIP-8559 file at
     `path`. The leaf is SHA-256(message) modulo the size of the reserved region, leaves 0 to 2^15 - 2^10 - 1: another
     message very likely gets another leaf. A leaf the file records as used is never signed at again: the hash is hashed
-    again until it gives an unused one. The file is created if missing; its other records are kept. Call it before
-    signing at that leaf. Another process calling it for the same file waits, so that no two get the same leaf.
+    again until it gives an unused one. The file is created if missing; its other records are kept, with the
+    entries of each key merged. Call it before signing at that leaf. Another process calling it for the same file
+    waits, so that no two get the same leaf.
     '''
     path = os.path.realpath(path)  # _write would replace a link, and the file it points to would lack the leaf
     with _locked(path):
@@ -167,6 +168,50 @@ def _parse_used_leaf_ranges(leaf_ranges: Any) -> list[tuple[int, int]]:
     return used
 
 
+def _other_fields(record: dict[str, Any], *known: str) -> str:
+    return json.dumps({key: value for key, value in record.items() if key not in known}, sort_keys=True)
+
+
+def _merge_leaf_ranges(leaf_ranges: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    '''
+    The same leaves as sorted ranges, merged where they overlap or touch. Ranges whose other fields differ stay apart.
+    '''
+    merged: list[dict[str, Any]] = []
+    for leaf_range in sorted(leaf_ranges, key=lambda r: (int(r['first']), int(r['last']))):
+        first, last = int(leaf_range['first']), int(leaf_range['last'])
+        if (merged and first <= int(merged[-1]['last']) + 1
+                and _other_fields(leaf_range, 'first', 'last') == _other_fields(merged[-1], 'first', 'last')):
+            merged[-1]['last'] = str(max(int(merged[-1]['last']), last))
+        else:
+            merged.append({**leaf_range, 'first': str(first), 'last': str(last)})
+    return merged
+
+
+def _merge_entries(data: Any) -> list[dict[str, Any]]:
+    '''
+    The entries of `data`, with those of the same key merged into its first one, which has all their used leaves, signed
+    blocks and signed attestations. Entries with different fields that EIP-8559 does not define stay apart: a later
+    version may define them, and only it can tell how to merge them.
+    '''
+    groups: dict[tuple[bytes, str], list[dict[str, Any]]] = {}
+    for item in data:
+        pubkey = _decode_0x_hex(item['pubkey'])
+        _parse_used_leaf_ranges(item['used_leaf_ranges'])  # refuses malformed ranges
+        for key in ('signed_blocks', 'signed_attestations'):
+            if not isinstance(item[key], list):
+                raise ValueError(f'{key} is not a list')
+        other_fields = _other_fields(item, 'pubkey', 'used_leaf_ranges', 'signed_blocks', 'signed_attestations')
+        groups.setdefault((pubkey, other_fields), []).append(item)
+    for items in groups.values():
+        items[0]['used_leaf_ranges'] = _merge_leaf_ranges(
+            [leaf_range for item in items for leaf_range in item['used_leaf_ranges']])
+        for key in ('signed_blocks', 'signed_attestations'):
+            # Only exact duplicates: two records of one slot or epoch with different signing roots both matter
+            items[0][key] = list({json.dumps(record, sort_keys=True): record
+                                  for item in items for record in item[key]}.values())
+    return [items[0] for items in groups.values()]
+
+
 def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes,
                   record: bool = True) -> int:
     if not os.path.exists(path):
@@ -175,15 +220,16 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
         with open(path, encoding='utf-8') as f:
             interchange = json.load(f, object_pairs_hook=object_without_duplicates)
         metadata = interchange['metadata']
-        items = [item for item in interchange['data'] if _decode_0x_hex(item['pubkey']) == pubkey]
+        interchange['data'] = _merge_entries(interchange['data'])
+        entries = [entry for entry in interchange['data'] if _decode_0x_hex(entry['pubkey']) == pubkey]
         valid = (metadata['interchange_format_version'] == INTERCHANGE_FORMAT_VERSION
                  and _decode_0x_hex(metadata['genesis_validators_root']) == genesis_validators_root
-                 and len(items) > 0)
-        used = [leaf_range for item in items for leaf_range in _parse_used_leaf_ranges(item['used_leaf_ranges'])]
+                 and len(entries) > 0)
     except (OSError, AttributeError, KeyError, OverflowError, RecursionError, TypeError, ValueError) as e:
         raise ValidationError(f"{path} is not a valid EIP-8559 signing protection file: {e}") from e
     if not valid:
         raise ValidationError(f"{path} is not the EIP-8559 signing protection file of this key on this chain.")
+    used = [leaf_range for entry in entries for leaf_range in _parse_used_leaf_ranges(entry['used_leaf_ranges'])]
     used_leaves = {leaf for first, last in used for leaf in range(first, min(last + 1, POP_LEAF_REGION))}
     if len(used_leaves) == POP_LEAF_REGION:
         raise ValidationError(f"No unused leaf left in {path}: the key's leaves 0 to {POP_LEAF_REGION - 1} are used.")
@@ -192,6 +238,7 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
     while (leaf := int.from_bytes(digest, 'big') % POP_LEAF_REGION) in used_leaves:
         digest = SHA256(digest)
     if record:
-        items[0]['used_leaf_ranges'].append({'first': str(leaf), 'last': str(leaf)})
+        entries[0]['used_leaf_ranges'] = _merge_leaf_ranges(
+            [*entries[0]['used_leaf_ranges'], {'first': str(leaf), 'last': str(leaf)}])
         _write(path, interchange)
     return leaf
