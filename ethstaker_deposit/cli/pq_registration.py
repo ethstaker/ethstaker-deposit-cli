@@ -47,7 +47,6 @@ from ethstaker_deposit.pq_registration import (
     MIN_EFFECTIVE_BALANCE,
     MIN_SWEEP_THRESHOLD,
     REWARD_APR_PERCENT,
-    XMSS_MAX_LEAVES,
     SWEEP_DAYS,
     _pq_registration_builder,
     _require_library,
@@ -795,8 +794,7 @@ def pq_registration(
             if os.path.exists(signing_protection_path(path)):
                 check_signing_protection(
                     signing_protection_path(path), require_genesis_validators_root(chain_setting),
-                    bytes.fromhex(LeanXmssKeystore.from_file(path).pubkey),
-                    (devnet_leanxmss_leaves or XMSS_MAX_LEAVES) - 1)
+                    bytes.fromhex(LeanXmssKeystore.from_file(path).pubkey))
 
     # After the input checks, so an error leaves no folder, and before the keys are built, which can take hours, so
     # a warning about it comes first

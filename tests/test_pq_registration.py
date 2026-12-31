@@ -37,7 +37,6 @@ from ethstaker_deposit.settings import (
     get_chain_setting,
     get_devnet_chain_setting,
 )
-from ethstaker_deposit.signing_protection import use_pop_leaf
 from ethstaker_deposit.utils.crypto import keccak256
 from ethstaker_deposit.utils.export_data import export_pq_registration_data_json
 
@@ -217,6 +216,11 @@ def test_pruned_leaves_forbidden_on_all_builtin_chains() -> None:
             validate_pq_registration_setting(renamed, 2**16)
 
 
+def test_pruned_leaves_below_2_16_refused() -> None:
+    with pytest.raises(ValidationError, match='from 2\\^16 to 2\\^32'):
+        validate_pq_registration_setting(_make_devnet(), 2**15)
+
+
 def test_pruned_leaves_allowed_on_ephemery() -> None:
     ephemery = get_chain_setting('ephemery')._replace(CHAIN_ID=39438168, GENESIS_VALIDATORS_ROOT=b'\x11' * 32)
     assert validate_pq_registration_setting(ephemery, 2**20) == 39438168
@@ -342,15 +346,11 @@ def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch, use_gpu: bo
     monkeypatch.setattr(pq_registration_module, 'leanxmss_key_from_cache',
                         lambda *args: loads.append(args) or key)
     monkeypatch.setattr(pq_registration_module, 'vrf_root', lambda *args: vrfs.append(args) or vrf)
-    leaf_calls: list[tuple] = []
-    monkeypatch.setattr(pq_registration_module, 'use_pop_leaf',
-                        lambda *args: leaf_calls.append(args) or use_pop_leaf(*args))
 
     keystore = credential.save_signing_keystore('password', str(tmp_path), 0, pq=True)
     entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY)
     assert loads == [(credential.pq_seed, pubkey, cache)]
     assert vrfs == [(credential.pq_seed, None, None, credentials_module.report_progress, use_gpu)]
-    assert [call[-1] for call in leaf_calls] == [2**32 - 1]  # the full key's last leaf
     assert entry['xmss_pubkey'] == '0x' + pubkey.hex() and entry['vrf_root'] == '0x' + vrf.hex()
     assert 'pruned_range' not in entry
     assert verify_pq_registration_entry(entry, _make_devnet()) is True

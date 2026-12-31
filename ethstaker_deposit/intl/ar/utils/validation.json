@@ -11,7 +11,7 @@
     "err_not_positive_integer": "هذه ليست قيمة صحيحة موجبة. يرجى إعادة الكتابة."
   },
   "validate_devnet_leanxmss_leaves": {
-    "err_not_power_of_two": "يجب أن يكون عدد الأوراق من قوى العدد 2، مثل 16. يرجى إعادة الكتابة."
+    "err_not_power_of_two": "يجب أن يكون عدد الأوراق من قوى العدد 2 وألا يقل عن 65536. يرجى إعادة الكتابة."
   },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "عنوان السحب المُعطى ليس بصيغة سداسية عشرية مشفّرة.",

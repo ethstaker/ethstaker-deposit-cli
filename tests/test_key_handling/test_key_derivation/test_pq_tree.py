@@ -129,12 +129,12 @@ def test_library_reports_progress(build) -> None:
     assert [done for done, _ in calls] == sorted({done for done, _ in calls}) and {t for _, t in calls} == {total}
 
 
-@pytest.mark.parametrize('leaves, b', [(1, 0), (2, 1), (16, 4), (2**32, 32)])
+@pytest.mark.parametrize('leaves, b', [(2**16, 16), (2**20, 20), (2**32, 32)])
 def test_pruned_b(leaves: int, b: int) -> None:
     assert pruned_b(leaves) == b
 
 
-@pytest.mark.parametrize('leaves', [-1, 0, 3, 20, 2**32 - 1, 2**33])
+@pytest.mark.parametrize('leaves', [-1, 0, 1, 2**15, 2**16 - 1, 2**16 + 1, 2**32 - 1, 2**33])
 def test_pruned_b_refuses(leaves: int) -> None:
     with pytest.raises(ValueError, match='must be a power of two'):
         pruned_b(leaves)

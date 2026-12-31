@@ -111,12 +111,13 @@ def test_validate_int_range(num: Any, low: int, high: int, valid: bool) -> None:
             validate_int_range(num, low, high)
 
 
-@pytest.mark.parametrize('num', [1, '16', 2**32])
+@pytest.mark.parametrize('num', ['65536', 2**20, 2**32])
 def test_validate_devnet_leanxmss_leaves(num: Any) -> None:
     assert validate_devnet_leanxmss_leaves(num) == int(num)
 
 
-@pytest.mark.parametrize('num, error', [('20', 'power of two'), (0, 'positive integer'), (2**33, 'positive integer')])
+@pytest.mark.parametrize('num, error', [
+    ('65537', 'at least 65536'), (2**15, 'at least 65536'), (0, 'positive integer'), (2**33, 'positive integer')])
 def test_validate_devnet_leanxmss_leaves_refuses(num: Any, error: str) -> None:
     with pytest.raises(ValidationError, match=error):
         validate_devnet_leanxmss_leaves(num)

@@ -49,6 +49,7 @@ def leanxmss_available() -> bool:
 # ERC-8519 tree cache: version | level L | the 2**(32 - L) nodes of level L, node 0 first
 TREE_CACHE_VERSION = 1
 LEANXMSS_TREE_HEIGHT = 32
+LEANXMSS_MIN_PRUNED_B = 16
 LEANXMSS_NODE_SIZE = 20
 # The library's own tree cache starts with the key's first and last leaf index, little endian: all of them for a full
 # key
@@ -58,11 +59,13 @@ _FULL_KEY_LEAVES = (0).to_bytes(4, 'little') + (2**32 - 1).to_bytes(4, 'little')
 def pruned_b(devnet_leaves: int) -> int:
     """
     The library's `log_lifetime` of a leanXMSS key pruned to `devnet_leaves` leaves, 0 to 2**b - 1. Raise ValueError
-    unless they are a power of two, up to 2**32: eth-xmss-vrf prunes to no other number of leaves.
+    unless they are a power of two from 2**16 to 2**32: eth-xmss-vrf prunes to powers of two only, and ERC-8570 leaves
+    a validator client no leaves in a key of 2**15 or fewer.
     """
     b = devnet_leaves.bit_length() - 1
-    if not 0 <= b <= LEANXMSS_TREE_HEIGHT or devnet_leaves != 1 << b:
-        raise ValueError(f"The number of leanXMSS leaves must be a power of two up to 2^32. Got {devnet_leaves}.")
+    if not LEANXMSS_MIN_PRUNED_B <= b <= LEANXMSS_TREE_HEIGHT or devnet_leaves != 1 << b:
+        raise ValueError(
+            f"The number of leanXMSS leaves must be a power of two from 2^16 to 2^32. Got {devnet_leaves}.")
     return b
 
 
@@ -72,7 +75,7 @@ def leanxmss_key(account_seed: bytes, devnet_leaves: int | None = None,
                  use_gpu: bool = False) -> tuple[bytes, bytes | None]:
     """
     Return the leanXMSS public key of an ERC-8517 account seed and its ERC-8519 tree cache. The full key hashes all
-    2**32 one-time keys, which takes hours. With `devnet_leaves`, a power of two, the key is pruned to leaves 0 to
+    2**32 one-time keys, which takes hours. With `devnet_leaves`, see pruned_b, the key is pruned to leaves 0 to
     `devnet_leaves - 1` and builds in seconds, but its public key is not the full key's, and it has no tree cache: an
     ERC-8519 tree cache holds a whole level of the full tree. Uses every CPU, or up to `max_threads` threads, or for a
     full key the GPU with `use_gpu`.

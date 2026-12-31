@@ -57,7 +57,6 @@ SWEEP_DAYS = 6  # 5.5 days for 634,240 validators at 16 withdrawals a slot, in D
 UNSWEPT_REWARDS = REWARD_APR_PERCENT / 100 * SWEEP_DAYS / 365
 # How far a balance can sit above an effective balance before it rises: 1.25 ETH, the upward hysteresis threshold
 HYSTERESIS_UPWARD = 1.25
-XMSS_MAX_LEAVES = 2**32
 
 VALIDATOR_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH + VRF_ROOT_LENGTH  # 80
 BUILDER_PQ_DATA_LENGTH = XMSS_PUBKEY_LENGTH  # 40
@@ -265,9 +264,8 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
 
     pop_message = compute_pop_message(role=role, chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
     # EIP-8483 accepts any leaf: one of the leaves reserved for occasional signers, from the message (ERC-8570)
-    last_leaf = XMSS_MAX_LEAVES - 1 if devnet_leanxmss_leaves is None else devnet_leanxmss_leaves - 1
     leaf = use_pop_leaf(signing_protection_path(keystore_filefolder), require_genesis_validators_root(chain_setting),
-                        xmss_pubkey, pop_message, last_leaf)
+                        xmss_pubkey, pop_message)
     signature = bytes(xmss_key.sign(pop_message, leaf))
     if not verify_xmss_signature(xmss_pubkey, pop_message, signature):
         raise ValidationError("Generated EIP-8483 leanXMSS proof of possession failed verification.")
