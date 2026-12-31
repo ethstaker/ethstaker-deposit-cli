@@ -30,10 +30,11 @@ PASSPHRASE = 'TREZOR'
 
 
 @pytest.mark.parametrize('path, account_seed', [
-    ('m/5326/3600/1/0/0', '78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1'),
-    ('m/5326/3600/1/0/1', '6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1'),
-    ('m/5326/3600/1/1/0', 'c7e588290de2bacb01c12a2fdab2e5cb7d92d3eaa0ca7dd4964cc5dadc0004c6'),
-    ('m/5326/3600/560048/0/0', '0c605f1757ec93579bd21b36fc405485831805b12c83f7192a6d8e2e2288f029'),
+    ('m/5326/3600/1/0/0/0', 'ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee'),
+    ('m/5326/3600/1/0/1/0', '608358cb660b25413ae950b20d1b48a247e48b4639cb367d9d7e0864949217ac'),
+    ('m/5326/3600/1/1/0/0', '470b58a1f4c83393bb23a1624580572e97498ee71db90638020242ba5e32dfb8'),
+    ('m/5326/3600/560048/0/0/0', '18a45e80de0890e3fd960d7c292d99d1f1e47c2f718ca3519a3882765a58374e'),
+    ('m/5326/3600/1/0/0/1', '43068227ffb4a0eccf2aa741137bcfce1def34d269be0061751daabdf7e4572e'),
 ])
 def test_mnemonic_and_path_to_pq_seed(path: str, account_seed: str) -> None:
     assert mnemonic_and_path_to_pq_seed(mnemonic=MNEMONIC, path=path, password=PASSPHRASE).hex() == account_seed
@@ -44,15 +45,15 @@ def test_mnemonic_and_path_to_pq_seed(path: str, account_seed: str) -> None:
         'c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04',  # noqa: E501
         '677bd6e9a2326115c3ab6bba3b781135e055220703b4049b3a68f3b44e3bc6ce',
         '608452b43eb5cffb4c40cad053235bd7daae1dcab03c53ccdfea69a7e92982ce',
-        'm/5326/3600/1/0/0',
-        '78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1',
+        'm/5326/3600/1/0/0/0',
+        'ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee',
     ),
     (
         '3141592653589793238462643383279502884197169399375105820974944592',
         '4c6871abf495324e1cc4cf7822d24dcfca7e268cd86fb81c79447a3bfe33d433',
         '3f1a9d39e9ecb890cc8f41786055e60eef457d02d00c3f330379057556eb5965',
-        'm/5326/3600/2147483647/0/2147483647',
-        '467efb6bfc0ee03abf8895395464b3b44600de04dd19d1454ca105ddccc3d0c6',
+        'm/5326/3600/2147483647/0/2147483647/2147483647',
+        'ee80d82949019113c4bac1dc6179d02ab0dcf2c2a57cf22a7e34af531d97097e',
     ),
 ])
 def test_seed_to_pq_seed(seed: str, master_key: str, master_chain_code: str, path: str, account_seed: str) -> None:
@@ -76,23 +77,23 @@ def test_child_node_index_range(index: int) -> None:
 
 
 @pytest.mark.parametrize('account_seed, xmss_seed', [
-    ('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1',
-     'aa81fb7ad2abaadad451a643181480e0c96b3edbfd71a09aea5fe5032072227e'),
-    ('6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1',
-     '635f163bd9e56ed4bfd6728a222848d9b165dc239f14addaa92f0831549555bb'),
-    ('c7e588290de2bacb01c12a2fdab2e5cb7d92d3eaa0ca7dd4964cc5dadc0004c6',
-     '00d635c0a0c0ff0790158dde24c629ccfdf0e91ee5d3d871fc902a470b68c203'),
-    ('0c605f1757ec93579bd21b36fc405485831805b12c83f7192a6d8e2e2288f029',
-     '0e3230b57757ab5f11b934431ddf1e487ef36d66bbd334b00aec0e70f95345ea'),
-    ('467efb6bfc0ee03abf8895395464b3b44600de04dd19d1454ca105ddccc3d0c6',
-     '3379ba16de185155bdb07f291453a6bd7892c2ec2bd18ee4133d849a38b29ca6'),
+    ('ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee',
+     'ba3b36677abd2e43ea745ce0e5edb213f30ed7d9e57d12af13108bfca66f4143'),
+    ('608358cb660b25413ae950b20d1b48a247e48b4639cb367d9d7e0864949217ac',
+     'c8d90e161986b65ba4006bde8028cdb6d6e4a48fa7d5deaea918a41024d93da4'),
+    ('470b58a1f4c83393bb23a1624580572e97498ee71db90638020242ba5e32dfb8',
+     '52789e0af71ff8a311bb238c676102c07041405c3459462593751183b1914791'),
+    ('18a45e80de0890e3fd960d7c292d99d1f1e47c2f718ca3519a3882765a58374e',
+     '77b9c9d51131b2838a1925b1a96b13a8d4365ab2d7422d2ce09cad8b0164101a'),
+    ('ee80d82949019113c4bac1dc6179d02ab0dcf2c2a57cf22a7e34af531d97097e',
+     'a25e5720b4f13345f1dff03ef8ecb7498fe88160f0789260a253b24464345d24'),
 ])
 def test_derive_xmss_seed(account_seed: str, xmss_seed: str) -> None:
     assert derive_xmss_seed(bytes.fromhex(account_seed)).hex() == xmss_seed
 
 
 def test_leanxmss_key_devnet() -> None:
-    account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
+    account_seed = bytes.fromhex('ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee')
     pubkey, cache = leanxmss_key(account_seed, 2**16)
     assert len(pubkey) == 40
     assert cache is None  # an ERC-8519 tree cache holds a whole level of the full tree
@@ -198,14 +199,14 @@ def test_leanxmss_key_full() -> None:
 
 @pytest.mark.parametrize('account_seed, vrf_seed', [
     # Official ERC-8517 Test Cases 0, 1, 3, 4 (validator accounts)
-    ('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1',
-     'e5048c4e07939596458c5b78ce63143c8ba44d228254ab5d8e8325349d740b42'),
-    ('6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1',
-     '8d3511f06d95a8e1a6ec04693bb5ad23c6315981472872529f70ef95795f528b'),
-    ('0c605f1757ec93579bd21b36fc405485831805b12c83f7192a6d8e2e2288f029',
-     '170aed89e7a5927d5d51f4879f26c35f20fc09fdc4d921bae4e9decd336b8e53'),
-    ('467efb6bfc0ee03abf8895395464b3b44600de04dd19d1454ca105ddccc3d0c6',
-     '44c79c2244df1d8e6b4b30393e223681ed1e6f60c8d74640a63dcd7841b49ca6'),
+    ('ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee',
+     'e1519a65ee50baa9d450c011348cc35676a172de941b5f38b627e104001ede12'),
+    ('608358cb660b25413ae950b20d1b48a247e48b4639cb367d9d7e0864949217ac',
+     '0456e2076e24bd7881540204d23594b8531e75fdbcd63e03013b56b90efc3149'),
+    ('18a45e80de0890e3fd960d7c292d99d1f1e47c2f718ca3519a3882765a58374e',
+     '895afc24e4eb57281c848149244f667446b10ad73f327e0eb5e60471563b4fed'),
+    ('ee80d82949019113c4bac1dc6179d02ab0dcf2c2a57cf22a7e34af531d97097e',
+     '835f93ded2fcbf3503f479e018dcaa9a0746e637696a2c2b9530131665701239'),
 ])
 def test_derive_vrf_seed(account_seed: str, vrf_seed: str) -> None:
     assert derive_vrf_seed(bytes.fromhex(account_seed)).hex() == vrf_seed

@@ -116,7 +116,7 @@ def test_notice_is_translated_but_not_the_quote(tmp_path: Path) -> None:
 ])
 def test_different_leanxmss_keys_delete_the_output(
         tmp_path: Path, monkeypatch, threads, command: str, folder: str) -> None:
-    earlier = tmp_path / folder / 'keystore-m_5326_3600_560048_0_0-1.json'
+    earlier = tmp_path / folder / 'keystore-m_5326_3600_560048_0_0_0-1.json'
     earlier.parent.mkdir()
     earlier.write_text('of an earlier run', encoding='utf-8')
     # The second build of the second key, with the files of the first written: --max-threads builds one at a time

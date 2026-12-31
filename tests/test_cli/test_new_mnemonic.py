@@ -81,7 +81,7 @@ def test_new_mnemonic_withdrawal_address(monkeypatch) -> None:
     assert_leanxmss_keystores(
         validator_keys_folder_path,
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        'MyPasswordIs', ['m/5326/3600/560048/0/0'])
+        'MyPasswordIs', ['m/5326/3600/560048/0/0/0'])
 
     # Verify file permissions
     if os.name == 'posix':
@@ -881,7 +881,7 @@ def test_new_mnemonic_custom_testnet(monkeypatch) -> None:
     assert_leanxmss_keystores(
         validator_keys_folder_path,
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        'MyPasswordIs', ['m/5326/3600/1337/0/0'])
+        'MyPasswordIs', ['m/5326/3600/1337/0/0/0'])
 
     # Verify file permissions
     if os.name == 'posix':

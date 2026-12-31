@@ -32,6 +32,7 @@ from ethstaker_deposit.credentials import (
     format_duration,
     keys_differ_error,
     leanxmss_key_seconds,
+    pq_seed_path,
     run_key_jobs,
 )
 from ethstaker_deposit.exceptions import KeysDifferError, ValidationError
@@ -410,7 +411,8 @@ def _refuse_existing_accounts(folder: str, chain_id: int | None, role: str, indi
     leaves it does not know.
     '''
     for index in indices:
-        pattern = f'keystore-m_5326_3600_{chain_id}_{1 if role == "builder" else 0}_{index}-*.json'
+        path = pq_seed_path(chain_id, role == 'builder', index)
+        pattern = f'keystore-{path.replace("/", "_")}-*.json'
         for name in glob.glob(pattern, root_dir=folder):
             raise ValidationError(load_text(['err_pq_keystore_exists'], func=FUNC_NAME).format(
                 path=os.path.join(folder, name), index=index))
