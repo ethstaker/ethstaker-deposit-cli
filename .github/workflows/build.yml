@@ -63,7 +63,6 @@ jobs:
           then
             BUILD_SYSTEM=darwin
             BUILD_CONFIGS_PATH=./build_configs/macos
-            brew install coreutils
           fi
           BUILD_ARCHITECTURE=amd64
           if [[ $MATRIX_OS == *arm* ]] || [[ $MATRIX_OS == macos-latest ]] ;
