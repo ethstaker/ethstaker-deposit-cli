@@ -18,25 +18,27 @@ This guide will walk you through the steps to download and set up the `ethstaker
     - **MacOS**: Look for a file with `darwin` in the name.
     - **Linux**: Look for a file with `linux` in the name.
 
-3. Extract the contents of the zipped file
-
-4. Open a terminal or command prompt and navigate to the extracted folder
-
 For other installation options, including building with python or virtualenv and docker image instructions, go [here](other_install_options.md)
 
 
-## Step 2: Verify the Installation
+## Step 2: Verify and Extract the Download
 
 1. Make sure you have [the GitHub CLI installed](https://cli.github.com/).
 
-2. Verify the attestation against the corresponding file but be sure to replace the contents with the exact file name:
+2. Open a terminal or command prompt and navigate to the folder that holds the file you downloaded. Do not extract it yet.
+
+3. Verify the attestation of the file. Replace the file name with the exact one, and `v*.*.*` with the version you downloaded, such as `v1.4.0`:
 ```sh
-gh attestation verify ethstaker_deposit-cli-*******-***.*** --repo ethstaker/ethstaker-deposit-cli
+gh attestation verify ethstaker_deposit-cli-*******-***.*** --repo ethstaker/ethstaker-deposit-cli --source-ref refs/tags/v*.*.*
 ```
+
+`--source-ref` makes sure that the file was built for that version. Without it, the command also accepts test builds of this repository. The notes of newer releases have this command with the commit of the release added as `--source-digest`, which is stricter still.
 
 This step requires you to be online. If you want to perform this offline, follow [these instructions from GitHub](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/verifying-attestations-offline).
 
-3. You should see `✓ Verification succeeded!` in the output **otherwise do not continue**.
+4. You should see `✓ Verification succeeded!` in the output **otherwise do not continue**.
+
+5. Extract the file, and navigate to the extracted folder.
 
 ## Step 3: Usage
 
