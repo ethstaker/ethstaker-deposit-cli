@@ -4,7 +4,7 @@
 
 **[new-mnemonic](new_mnemonic.md)**, **[existing-mnemonic](existing_mnemonic.md)** and **[builder](builder.md)** also create a post-quantum leanXMSS keystore for each validator or builder, after its BLS keystore and the deposit data file are written. The keystore holds the [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) account seed of the validator or builder, derived from your mnemonic, its leanXMSS public key, and for a validator the root of its VRF tree. Registering that key on chain is done separately, with **[pq-registration](pq_registration.md)**.
 
-leanXMSS keystores are encrypted with the same password as the BLS keystores, and use pbkdf2 instead of scrypt when `--pbkdf2` is given. The same mnemonic always gives the same leanXMSS keys, so the keystores can be created again with **[existing-mnemonic](existing_mnemonic.md)**.
+leanXMSS keystores are encrypted with the same password as the BLS keystores, and use pbkdf2 instead of scrypt when `--pbkdf2` is given. The same mnemonic always gives the same leanXMSS keys for a chain ID, so the keystores can be created again with **[existing-mnemonic](existing_mnemonic.md)**. That includes any other network with that chain ID, such as a shadow fork: use a different mnemonic there, see [Networks that share a chain ID](leanxmss_leaf_reuse.md#networks-that-share-a-chain-id).
 
 ## When leanXMSS keystores are created
 
