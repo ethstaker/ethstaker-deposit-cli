@@ -1,6 +1,7 @@
 import concurrent.futures
 import json
 import re
+import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -226,20 +227,21 @@ def test_cpu_time_is_for_both_builds(monkeypatch, capsys, build_twice: bool, tim
 
 
 def test_both_builds_are_shown_as_one_key(monkeypatch, capsys, threads) -> None:
-    shown = []
+    shown, loop_turn = [], threading.Event()
 
     def job(index):
         def build(on_progress):
             for done in range(5):
                 on_progress(done, 4)
                 shown.append(credentials_module._keys_built.value)
-                time.sleep(0.02)
+                for _ in range(2):  # a whole turn of the progress loop, however slow, shows this step
+                    loop_turn.clear()
+                    assert loop_turn.wait(30)
             return index
         return credentials_module.build_and_compare(build, twice=True)
 
-    real_sleep = time.sleep
     monkeypatch.setattr(credentials_module, 'time', SimpleNamespace(
-        sleep=lambda seconds: real_sleep(0.001), monotonic=time.monotonic))
+        sleep=lambda seconds: loop_turn.set(), monotonic=time.monotonic))
     assert credentials_module.run_key_jobs(job, [0, 1], 'label', 3600, build_twice=True) == [0, 1]
     half = [0, 0.125, 0.25, 0.375, 0.5]
     assert shown == [key + built + second for key in (0, 1) for second in (0, 0.5) for built in half]
