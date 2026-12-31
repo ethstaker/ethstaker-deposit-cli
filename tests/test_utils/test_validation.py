@@ -729,6 +729,13 @@ def test_validate_keystore_file_dispatches_v4_and_v5(tmp_path) -> None:
     with pytest.raises(ValidationError, match='4 was expected'):
         validate_keystore_file(str(v5_path))
 
+    # 31.9999999999999999 is not read as 32.0, which JSON Schema counts as an integer
+    rounded_path = tmp_path / 'rounded.json'
+    rounded_path.write_text(json.dumps({**json.loads(v5_path.read_text()), 'xmss_log_lifetime': 32}).replace(
+        '"xmss_log_lifetime": 32', '"xmss_log_lifetime": 31.9999999999999999'))
+    with pytest.raises(ValidationError, match='31.9999999999999999'):
+        validate_keystore_file(str(rounded_path), LeanXmssKeystore)
+
     # Tuple dispatch accepts both v4 and v5 and returns the matching Keystore subclass
     loaded_v5 = validate_keystore_file(str(v5_path), (Keystore, LeanXmssKeystore))
     assert isinstance(loaded_v5, LeanXmssKeystore)

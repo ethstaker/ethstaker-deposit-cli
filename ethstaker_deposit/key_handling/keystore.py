@@ -86,7 +86,7 @@ class KeystoreCrypto(BytesDataclass):
         return cls(kdf=kdf, checksum=checksum, cipher=cipher)
 
 
-def _exact_number(text: str) -> float | str:
+def exact_number(text: str) -> float | str:
     """
     A `parse_float` for json.load that does not round 31.9999999999999999 to 32.0, which JSON Schema counts as an
     integer: a number that is no float exactly stays text, which the schema refuses.
@@ -132,7 +132,7 @@ class Keystore(BytesDataclass):
     @classmethod
     def from_file(cls, path: str) -> Self:
         with open(path, encoding='utf-8') as f:
-            return cls.from_json(json.load(f, parse_float=_exact_number))
+            return cls.from_json(json.load(f, parse_float=exact_number))
 
     def _pubkey(self, secret: bytes) -> str:
         return bls.SkToPk(int.from_bytes(secret, 'big')).hex()

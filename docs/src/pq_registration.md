@@ -36,7 +36,7 @@ Requires `eth-xmss-vrf`, which ships wheels for Linux (`x86_64`, `aarch64`), mac
 - `--keystore_password`: password of the keystores. In build mode it encrypts the new keystores; in reuse mode it decrypts the existing ones. It is asked for only when a validator or builder registers: a run of consolidations writes no keystore and needs neither it nor `--mnemonic`.
 - `--folder`: parent directory where `validator_keys/` (or `builder_keys/`) is created for the keystores and tree caches, in build mode.
 - `--pq_registrations_folder`: parent directory where `pq_registrations/` is created. Defaults to `--folder`.
-- `--pq_keystores_folder`: turns on reuse mode. A folder holding one `keystore-m_5326_3600_<chain_id>_<role>_<index>_0-*.json` keystore, with its `.xmsscache`, for each account to register, such as the `validator_keys` folder of `new-mnemonic`. The keystores are checked against `--mnemonic` before use. Devnet keystores need the same `--devnet_leanxmss_leaves` they were built with.
+- `--pq_keystores_folder`: turns on reuse mode. A folder holding one `keystore-m_5326_3600_<chain_id>_<role>_<index>_0-*.json` keystore, with its `.xmsscache`, for each account to register, such as the `validator_keys` folder of `new-mnemonic`. The keystores are checked against `--mnemonic` before use, and a run in which no validator registers is refused, as it would not check them. A link to a keystore stands for the keystore itself: the signing protection file next to that one is used. Devnet keystores need the same `--devnet_leanxmss_leaves` they were built with.
 
 ## Using a new mnemonic
 

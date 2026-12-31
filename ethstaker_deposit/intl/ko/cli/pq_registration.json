@@ -83,6 +83,7 @@
     "err_pq_keystore_missing": "leanXMSS 키스토어를 찾을 수 없습니다: {path}",
     "err_pq_keystore_ambiguous": "leanXMSS 키스토어가 둘 이상 있습니다. 하나만 남기십시오: {path}",
     "err_pq_keystore_exists": "계정 인덱스 {index}의 leanXMSS 키스토어가 이미 있습니다: {path}\n같은 니모닉과 같은 인덱스는 항상 같은 PQ 키를 생성하며, 합의 레이어는 다른 검증자나 빌더가 이미 등록한 PQ 키의 등록을 무시합니다.\n- 다른 검증자나 빌더에는 --start_index 또는 --from_json 파일에서 아직 사용하지 않은 인덱스를 사용하십시오.\n- 이 키로 다시 서명하려면 --pq_keystores_folder를 사용하십시오. 단, 키를 아직 검증자 클라이언트나 서명 도구로 가져오지 않은 경우에만 가능합니다.\n- 다른 니모닉에는 다른 --folder를 사용하십시오.",
+    "err_keystores_unused": "이번 실행에서 등록하는 검증자가 없으므로 --pq_keystores_folder의 키스토어가 사용되지 않습니다. 올바른 니모닉인지 확인하십시오. 잘못된 니모닉이면 어떤 공개 키도 --consolidation_targets와 일치하지 않습니다. 통합만 생성하려면 --pq_keystores_folder를 빼십시오.",
     "err_verify_keystores": "leanXMSS 키스토어를 검증하지 못했습니다: --keystore_password가 틀렸거나, 이 니모닉의 키스토어가 아니거나, 트리 캐시가 일치하지 않습니다.",
     "msg_consolidation_reordered": "\n출력 파일은 모든 등록을 통합보다 먼저 나열하므로 입력 순서와 다릅니다. 대상이 아직 등록되지 않았으면 통합은 무시되고, 대신 원본 검증자가 종료됩니다.",
     "msg_consolidation_order": "\n통합보다 먼저 등록을 제출하고 포함될 때까지 기다리십시오. 처리 시점에 대상이 활성 상태이고 이미 등록되어 있지 않으면 통합은 무시되고, 대신 원본 검증자가 종료됩니다.",

@@ -28,7 +28,7 @@ from py_ecc.bls import G2ProofOfPossession as bls
 
 from ethstaker_deposit.exceptions import ValidationError
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import pruned_b
-from ethstaker_deposit.key_handling.keystore import Keystore
+from ethstaker_deposit.key_handling.keystore import Keystore, exact_number
 from ethstaker_deposit.utils.intl import load_text
 from ethstaker_deposit.utils.ssz import (
     BLSToExecutionChange,
@@ -584,7 +584,7 @@ def validate_keystore_file(
     try:
         classes = keystore_class if isinstance(keystore_class, tuple) else (keystore_class,)
         with open(file_path, encoding='utf-8') as f:
-            data = json.load(f)
+            data = json.load(f, parse_float=exact_number)
         version = data.get('version') if isinstance(data, dict) else None
         saved_keystore = next((cls for cls in classes if cls.version == version), classes[0]).from_json(data)
     except FileNotFoundError:
