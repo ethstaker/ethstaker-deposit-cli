@@ -52,6 +52,8 @@ def assert_leanxmss_keystores(folder_path: str, mnemonic: str, password: str, ex
         assert keystore.version == 5 and keystore.scheme == 'leanxmss'
         account_seed = mnemonic_and_path_to_pq_seed(mnemonic=mnemonic, path=keystore.path, password='')
         assert keystore.pubkey == leanxmss_key(account_seed, leaves)[0].hex()
+        assert keystore.xmss_log_lifetime == leaves.bit_length() - 1
+        assert keystore.vrf_log_lifetime == (leaves.bit_length() - 1 if keystore.role == 0 else None)
         assert keystore.vrf_root == (vrf_tree(account_seed, leaves)[0].hex() if keystore.role == 0 else None)
         assert not os.path.exists(LeanXmssKeystore.cache_path(keystore_file))  # pruned keys have no tree cache
         assert not os.path.exists(LeanXmssKeystore.vrf_cache_path(keystore_file))

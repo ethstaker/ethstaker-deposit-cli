@@ -315,8 +315,32 @@ def test_keystore_of_another_network_or_role_is_refused(tmp_path, chain_id, role
         hex_withdrawal_address=WITHDRAWAL_ADDRESS, devnet_leanxmss_leaves=2**16)
     path = str(tmp_path / 'keystore.json')
     LeanXmssPbkdf2Keystore.encrypt(secret=credential.pq_seed, password='password', pubkey='00' * 40,
-                                   chain_id=chain_id, role=role, vrf_root=vrf_root).save(path)
+                                   chain_id=chain_id, role=role, vrf_root=vrf_root, xmss_log_lifetime=16,
+                                   vrf_log_lifetime=None if role else 16).save(path)
     assert credential.verify_keystore(path, 'password', pq=True) == valid
+
+
+@pytest.mark.parametrize('leaves, lifetimes, error', [
+    (2**16, {'xmss_log_lifetime': 16, 'vrf_log_lifetime': 16}, None),
+    (2**17, {'xmss_log_lifetime': 16, 'vrf_log_lifetime': 16}, 'its xmss_log_lifetime is 16'),
+    (2**16, {'xmss_log_lifetime': 16}, 'its vrf_log_lifetime is 32'),
+    (2**16, {}, 'its xmss_log_lifetime is 32'),
+    (None, {'xmss_log_lifetime': 16, 'vrf_log_lifetime': 16}, 'its xmss_log_lifetime is 16'),
+    (None, {'vrf_log_lifetime': 0}, 'its vrf_log_lifetime is 0'),
+])
+def test_keystore_of_other_lifetimes_is_refused(tmp_path, leaves, lifetimes: dict[str, int], error) -> None:
+    # ERC-8519: a pruned key only when the user asks for one
+    credential = Credential(
+        mnemonic=MNEMONIC, mnemonic_password='', index=0, amount=32 * ETH2GWEI, chain_setting=HoodiSetting,
+        hex_withdrawal_address=WITHDRAWAL_ADDRESS, devnet_leanxmss_leaves=leaves)
+    path = str(tmp_path / 'keystore.json')
+    LeanXmssPbkdf2Keystore.encrypt(secret=credential.pq_seed, password='password', pubkey='00' * 40,
+                                   chain_id=560048, role=0, vrf_root='00' * 40, **lifetimes).save(path)
+    if error is None:
+        assert credential.verify_keystore(path, 'password', pq=True)
+    else:
+        with pytest.raises(ValidationError, match=error):
+            credential.verify_keystore(path, 'password', pq=True)
 
 
 @pytest.mark.parametrize('pq, salts', [(False, 1), (True, 2)])

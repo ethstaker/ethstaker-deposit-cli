@@ -150,9 +150,9 @@ FULL_KEY_LEAVES = bytes.fromhex('00000000ffffffff')
 def test_tree_cache_format(level: int, node_size: int) -> None:
     nodes = os.urandom(node_size * 2**(32 - level))
     cache = tree_cache_from_library(FULL_KEY_LEAVES + nodes, node_size)
-    # ERC-8519: version 1, the level, then its 2^(32 - level) nodes
-    assert cache == bytes([1, level]) + nodes
-    assert len(cache) == 2 + node_size * 2**(32 - level)
+    # ERC-8519: version 1, the level, the first and last leaf, then its 2^(32 - level) nodes
+    assert cache == bytes([1, level]) + FULL_KEY_LEAVES + nodes
+    assert len(cache) == 10 + node_size * 2**(32 - level)
     assert tree_cache_to_library(cache, node_size) == FULL_KEY_LEAVES + nodes
 
 
@@ -170,10 +170,15 @@ def test_tree_cache_from_library_refuses(library_cache: bytes) -> None:
 @pytest.mark.parametrize('cache', [
     b'',
     b'\x01',
-    bytes([2, 32]) + bytes(N),  # unknown version
-    bytes([1, 33]) + bytes(N),  # no such level
-    bytes([1, 32]) + bytes(N * 2),  # length of level 31
-    bytes([1, 31]) + bytes(N),  # length of level 32
+    bytes([1, 32]) + FULL_KEY_LEAVES,  # no node
+    bytes([2, 32]) + FULL_KEY_LEAVES + bytes(N),  # unknown version
+    bytes([1, 33]) + FULL_KEY_LEAVES + bytes(N),  # no such level
+    bytes([1, 32]) + FULL_KEY_LEAVES + bytes(N * 2),  # length of level 31
+    bytes([1, 31]) + FULL_KEY_LEAVES + bytes(N),  # length of level 32
+    bytes([1, 32]) + bytes(N),  # no leaves, as before ERCs PR 2458
+    bytes([1, 32]) + bytes.fromhex('01000000ffffffff') + bytes(N),  # not from leaf 0
+    # ERC-8519's cache of a key pruned to leaves 0 to 3
+    bytes.fromhex('010d0000000003000000de475bc0e98c313618e30e17cb34f32e5701ae3e'),
 ])
 def test_tree_cache_to_library_refuses(cache: bytes) -> None:
     with pytest.raises(ValueError):
@@ -188,9 +193,9 @@ def test_vrf_tree_full() -> None:
     root, cache = vrf_tree(account_seed)
     assert root.hex() == '52ab4f181f3a989d155dbe786814ad2be2f74e5321ce908cc2ab1c5df996f3f2dc01c333f8dffd3f'
     assert cache is not None
-    assert (cache[:8].hex(), len(cache)) == ('0110edc3f6c1553e', 2621442)
+    assert (cache[:16].hex(), len(cache)) == ('011000000000ffffffffedc3f6c1553e', 2621450)
     # SHA-256 of the binary .vrfcache file as written
-    assert hashlib.sha256(cache).hexdigest() == 'f7390d387f29de48acda891cfda6a8084e19d91ec4755b8e3535784527c6a7a6'
+    assert hashlib.sha256(cache).hexdigest() == '240ee01a47cc696cee78fb03c58b9dbb009cfb6a282137fcfe490da69896eb9f'
     check_vrf_cache(account_seed, root, cache)
     with pytest.raises(ValueError):
         check_vrf_cache(account_seed, root, cache[:-1] + bytes([cache[-1] ^ 1]))
@@ -207,10 +212,10 @@ def test_leanxmss_key_full() -> None:
     pubkey, cache = leanxmss_key(account_seed)
     assert pubkey.hex() == 'ab64f6242ab6f940b5aef800a76804a47858437b985486d0f4e0a1d95a0e2042faa5c5693cd3702c'
     assert cache is not None
-    assert cache[:8].hex() == '010d6a11ced2ab94'
-    assert len(cache) == 10485762
+    assert cache[:16].hex() == '010d00000000ffffffff6a11ced2ab94'
+    assert len(cache) == 10485770
     # SHA-256 of the binary .xmsscache file as written, so `sha256sum` on the file gives the same: no text formatting
-    assert hashlib.sha256(cache).hexdigest() == '21a36f2e6d0a690b1fe39759feb15af7b7e04fda2a3d296111c719d4edf1ed9b'
+    assert hashlib.sha256(cache).hexdigest() == '447556c98e19b4688da1828dee7175131cb2bba8b0e275d33b438f7c37d22ace'
     leanxmss_key_from_cache(account_seed, pubkey, cache)
     with pytest.raises(ValueError):
         leanxmss_key_from_cache(account_seed, pubkey, cache[:-1] + bytes([cache[-1] ^ 1]))

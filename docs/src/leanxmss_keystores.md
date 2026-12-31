@@ -44,7 +44,7 @@ After writing the files of a key, and before building the next, the command read
 
 ## Devnet keys
 
-`--devnet_leanxmss_leaves N` builds keys pruned to leaves `0` to `N - 1`, in seconds instead of hours. `N` must be a power of two, from `65536` (`2^16`) to `2^32`: [ERC-8570](https://github.com/ethereum/ERCs/pull/2401) supports no smaller keys, as they have no leaves for a validator client. Do not build keys of one mnemonic for the same chain id with two different `N`: eth-xmss-vrf requires that a key's seed is used with one only. It can also be set with the `DEVNET_LEANXMSS_LEAVES` environment variable. The public keys of pruned keys are not those of the full keys, so they only work on a devnet set up for pruned keys. Their keystores say `DEVNET ONLY` in their description, and they get no `.xmsscache` file. Pruned keys are refused on Ethereum mainnet.
+`--devnet_leanxmss_leaves N` builds keys pruned to leaves `0` to `N - 1`, in seconds instead of hours. `N` must be a power of two, from `65536` (`2^16`) to `2^32`: [ERC-8570](https://github.com/ethereum/ERCs/pull/2401) supports no smaller keys, as they have no leaves for a validator client. Do not build keys of one mnemonic for the same chain id with two different `N`: eth-xmss-vrf requires that a key's seed is used with one only. It can also be set with the `DEVNET_LEANXMSS_LEAVES` environment variable. The public keys of pruned keys are not those of the full keys, so they only work on a devnet set up for pruned keys. Their keystores say `DEVNET ONLY` in their description and hold the size of their trees, see [leanXMSS keystore file](keystore_file.md#leanxmss-keystore-file), and they get no `.xmsscache` or `.vrfcache` file. Pruned keys are refused on Ethereum mainnet.
 
 ### Ephemery
 

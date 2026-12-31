@@ -26,6 +26,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     check_vrf_cache,
     leanxmss_key,
     leanxmss_key_from_cache,
+    pruned_b,
     vrf_tree,
 )
 from ethstaker_deposit.key_handling.keystore import (
@@ -152,6 +153,14 @@ class Credential:
     @property
     def _pq_role(self) -> int:
         return 1 if self.is_builder else 0
+
+    @property
+    def _log_lifetimes(self) -> dict[str, int]:
+        # For a full key ERC-8519 has them optional
+        if self.devnet_leanxmss_leaves is None:
+            return {}
+        b = pruned_b(self.devnet_leanxmss_leaves)
+        return {'xmss_log_lifetime': b} if self.is_builder else {'xmss_log_lifetime': b, 'vrf_log_lifetime': b}
 
     @property
     def signing_pk(self) -> bytes:
@@ -319,10 +328,9 @@ class Credential:
                 self.build_twice)
             pubkey = pubkey_bytes.hex()
             fields = {'chain_id': self.chain_setting.CHAIN_ID, 'role': self._pq_role,
-                      'vrf_root': None if root is None else root.hex()}
+                      'vrf_root': None if root is None else root.hex(), **self._log_lifetimes}
             if self.devnet_leanxmss_leaves is not None:
-                description = (f'DEVNET ONLY: leanXMSS key pruned to leaves 0 to {self.devnet_leanxmss_leaves - 1}. '
-                               'It is not a key of the specification.')
+                description = f'DEVNET ONLY: leanXMSS key pruned to leaves 0 to {self.devnet_leanxmss_leaves - 1}.'
         signing_keystore = keystore.encrypt(
             secret=secret,
             password=password,
@@ -359,10 +367,16 @@ class Credential:
                               decryption_key: bytes | None = None, pq: bool = False) -> bool:
         if pq:
             saved_keystore = LeanXmssKeystore.from_file(keystore_filefolder)
-            # The checksum covers the pubkey, the VRF root, the chain id and the role
+            # The checksum covers every field used here
             secret_bytes = saved_keystore.decrypt(password, kdf_salt, decryption_key)
             if (saved_keystore.chain_id, saved_keystore.role) != (self.chain_setting.CHAIN_ID, self._pq_role):
                 return False
+            for name in ('xmss_log_lifetime', 'vrf_log_lifetime'):
+                saved = getattr(saved_keystore, name)
+                saved = 32 if saved is None else saved
+                if saved != self._log_lifetimes.get(name, 32):
+                    raise ValidationError(f'--devnet_leanxmss_leaves does not match the keystore '
+                                          f'{keystore_filefolder}: its {name} is {saved}.')
             if self.devnet_leanxmss_leaves is None:  # pruned devnet keys have no tree cache
                 with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
                     leanxmss_key_from_cache(secret_bytes, bytes.fromhex(saved_keystore.pubkey), f.read())

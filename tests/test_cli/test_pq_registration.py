@@ -183,19 +183,18 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
     assert all(verify_pq_registration_entry(entry, _devnet_setting(31337)) for entry in reused)
 
 
-# The leaves are checked against the keystore while building, after the output folder is made and checked
-@pytest.mark.parametrize('args, error, folder_made', [
-    (['--start_index', '5'], 'No leanXMSS keystore found', False),
-    (['--keystore_password', 'wrongpassword'], 'Failed to verify the leanXMSS keystores', False),
-    (['--devnet_leanxmss_leaves', '131072'], 'does not match the keystore', True),
+@pytest.mark.parametrize('args, error', [
+    (['--start_index', '5'], 'No leanXMSS keystore found'),
+    (['--keystore_password', 'wrongpassword'], 'Failed to verify the leanXMSS keystores'),
+    (['--devnet_leanxmss_leaves', '131072'], 'its xmss_log_lifetime is 16'),
 ])
-def test_reuse_errors(tmp_path: Path, args: list[str], error: str, folder_made: bool) -> None:
+def test_reuse_errors(tmp_path: Path, args: list[str], error: str) -> None:
     keystores, _ = _build_validators(tmp_path)
     res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(keystores),
                   '--pq_registrations_folder', str(tmp_path), *args)
     assert res.exit_code != 0
     assert error in str(res.exception) + res.output
-    assert (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists() == folder_made
+    assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
 def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:

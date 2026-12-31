@@ -73,7 +73,8 @@ def _vector(file_name: str) -> dict:
 
 
 @pytest.mark.parametrize('field, value', [
-    ('pubkey', '00' * 40), ('vrf_root', '00' * 40), ('chain_id', 560048), ('role', 1), ('iv', '00' * 16)])
+    ('pubkey', '00' * 40), ('vrf_root', '00' * 40), ('chain_id', 560048), ('role', 1), ('iv', '00' * 16),
+    ('xmss_log_lifetime', 31), ('vrf_log_lifetime', 0)])
 def test_decrypt_refuses_modified_fields(field: str, value) -> None:
     # ERC-8519: the checksum covers these fields, so one changed without the password is refused
     keystore = {**_vector('pbkdf2.json'), 'path': ''}  # it would conflict with the chain id and role
@@ -114,6 +115,9 @@ def test_conflicting_path_refused(path: str) -> None:
     ('pbkdf2.json', {'role': None}),
     ('pbkdf2.json', {'role': 2}),
     ('pbkdf2.json', {'role': False}),
+    ('builder.json', {'vrf_log_lifetime': 32}),  # a builder has no VRF tree
+    *(('pbkdf2.json', {name: value}) for name in ('xmss_log_lifetime', 'vrf_log_lifetime')
+      for value in (-1, 33, 1.5, True, '32')),
 ])
 def test_schema_refuses_fields(file_name: str, changes: dict) -> None:
     keystore = {**_vector(file_name), **changes}
@@ -124,6 +128,55 @@ def test_schema_refuses_fields(file_name: str, changes: dict) -> None:
 def test_integers_written_as_floats() -> None:
     keystore = LeanXmssKeystore.from_json({**_vector('builder.json'), 'chain_id': 1.0, 'role': 1.0})
     assert keystore.decrypt(test_vector_password) == test_vector_secrets[1]
+
+
+@pytest.mark.parametrize('name', ['xmss_log_lifetime', 'vrf_log_lifetime'])
+@pytest.mark.parametrize('number, valid', [
+    ('32', True), ('32.0', True), ('3.2e1', True),
+    ('31.9999999999999999', False), ('1e99999999999999999999', False), ('1e-99999999999999999999', False)])
+def test_exact_log_lifetimes(tmp_path, name: str, number: str, valid: bool) -> None:
+    # ERC-8519: an explicit 32 is the same as none, however it is written, but not what a float rounds to it
+    path = tmp_path / 'keystore.json'
+    path.write_text(json.dumps({**_vector('pbkdf2.json'), name: 0}).replace(f'"{name}": 0', f'"{name}": {number}'))
+    if valid:
+        assert LeanXmssKeystore.from_file(str(path)).decrypt(test_vector_password) == test_vector_secrets[0]
+    else:
+        with pytest.raises(JSValidationError):
+            LeanXmssKeystore.from_file(str(path))
+
+
+# ERC-8519's pruned keys: its PBKDF2 keystores with these changes
+@pytest.mark.parametrize('file_name, fields, salt, iv, message, checksum, secret', [
+    ('pbkdf2.json', {
+        'xmss_log_lifetime': 2, 'vrf_log_lifetime': 3,
+        'pubkey': 'e286c0b665d14c236e86e5bb44eecb2d059c40fb31264802dba2ecbe51cb73385e36bc95a8d91b54',
+        'vrf_root': '365fafdde7525be731d78ac0bfdafb8cb593515d31a6052319eda46c5613efdb41fd9cb5c8cf4654',
+    }, '12' * 32, '13' * 16, '07bd9f1d5e28ee0b3bc1ec6865b5ef2e6320361067cfdeab6e332c20cdf03ff2',
+     '68769b65992a311387fa0bc46feba4349910523be351662223691c6e280974b1', bytes([0x11] * 32)),
+    ('builder.json', {
+        'xmss_log_lifetime': 0,
+        'pubkey': 'd96d94d22b79eb7a912ac4a314495a0e1e27800e7d421b3b5c20c4cff0c6dbcdac4ecc0907c54180',
+    }, '23' * 32, '24' * 16, '72010aeaf8bdf023d464fb08fe87db25225381b7ac198ce564b00f21bb3375dd',
+     '61e58cf2fa46719562c9c353a4ce280d6ef065231f5683a29050d31bea1a7012', bytes([0x22] * 32)),
+    ('pbkdf2.json', {
+        'vrf_log_lifetime': 0,
+        'vrf_root': '382188edb4f959de81718ddfd64528126d5283799071f4ea6ed4f7bab0c5593969cc997906c03978',
+    }, None, None, None, 'b861fe008358583660b41aea10c51285759e6b6149ff4a5a7cb7be8f8f61ab1e', test_vector_secrets[0]),
+])
+def test_pruned_vectors(file_name: str, fields: dict, salt, iv, message, checksum: str, secret: bytes) -> None:
+    keystore = {**_vector(file_name), 'chain_id': 12345, 'path': '', **fields}
+    crypto = keystore['crypto']
+    if salt is not None:
+        crypto['kdf']['params']['salt'], crypto['cipher']['params']['iv'] = salt, iv
+        crypto['cipher']['message'] = message
+    crypto['checksum']['message'] = checksum
+    loaded = LeanXmssKeystore.from_json(keystore)
+    assert loaded.decrypt(test_vector_password) == secret
+    assert json.loads(loaded.as_json()).items() >= fields.items()
+    loaded.vrf_log_lifetime = None  # written as it was read, and covered by the checksum
+    loaded.xmss_log_lifetime = None
+    with pytest.raises(ValueError, match='Wrong password, or the keystore was modified'):
+        loaded.decrypt(test_vector_password)
 
 
 def test_schemas_do_not_cross_load() -> None:

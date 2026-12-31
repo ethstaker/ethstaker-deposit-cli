@@ -161,8 +161,9 @@ KEYSTORE_JSON_SCHEMA: dict[str, Any] = {
 }
 
 
-# ERC-8519: EIP-2335 with a 64-byte decryption key, AES-256, version 5, `scheme`, `chain_id`, `role` and, for
-# validators only, `vrf_root`. LeanXmssKeystore.from_json also compares `path` with `chain_id` and `role`
+# ERC-8519: EIP-2335 with a 64-byte decryption key, AES-256, version 5, `scheme`, `chain_id`, `role`,
+# for validators only, `vrf_root`, and for devnets the log lifetimes of pruned trees. LeanXmssKeystore.from_json also
+# compares `path` with `chain_id` and `role`
 # https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md#json-schema
 LEANXMSS_KEYSTORE_JSON_SCHEMA = deepcopy(KEYSTORE_JSON_SCHEMA)
 _leanxmss = LEANXMSS_KEYSTORE_JSON_SCHEMA["definitions"]["Keystore"]
@@ -174,10 +175,12 @@ _leanxmss["properties"]["pubkey"] = {"type": "string", "pattern": "^[0-9a-f]{80}
 _leanxmss["properties"]["chain_id"] = {"type": "integer", "minimum": 1, "maximum": 2**31 - 1}
 _leanxmss["properties"]["role"] = {"type": "integer", "enum": [0, 1]}
 _leanxmss["properties"]["vrf_root"] = {"type": "string", "pattern": "^[0-9a-f]{80}$", "maxLength": 80}
+for _field in ("xmss_log_lifetime", "vrf_log_lifetime"):
+    _leanxmss["properties"][_field] = {"type": "integer", "minimum": 0, "maximum": 32}
 _leanxmss["properties"]["path"] = {"type": "string", "pattern": "^(m/5326/3600(/[0-9]+){4})?$"}
 _leanxmss["properties"]["version"] = {"const": 5}
 _leanxmss["required"] = ["crypto", "scheme", "chain_id", "role", "pubkey", "path", "uuid", "version"]
 _leanxmss["if"] = {"properties": {"role": {"const": 0}}}
 _leanxmss["then"] = {"required": ["vrf_root"]}
-_leanxmss["else"] = {"not": {"required": ["vrf_root"]}}
+_leanxmss["else"] = {"properties": {"vrf_root": False, "vrf_log_lifetime": False}}
 _leanxmss["title"] = "ERC-8519 Keystore Schema (v5)"
