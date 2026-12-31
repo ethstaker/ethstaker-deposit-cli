@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9c04b104.js";
+            window.path_to_searchindex_js = "searchindex-ad8ed9e5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-983177cb.js"></script>
@@ -1122,7 +1122,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <h2 id="options"><a class="header" href="#options">Options</a></h2>
 <ul>
 <li><code>--role</code>: <code>validator</code> (default, 80-byte <code>pq_data</code> with VRF root, 2394-byte <code>calldata</code>) or <code>builder</code> (40-byte <code>pq_data</code>, 2352-byte <code>calldata</code>). With <code>--from_json</code>, the role comes from the file, and a different <code>--role</code> is an error.</li>
-<li><code>--from_json</code>: a JSON file that describes the whole batch, instead of <code>--bls_pubkeys</code>, <code>--num_keys</code>, <code>--sweep_thresholds</code> and <code>--consolidation_targets</code>. It must give the <code>chain_id</code> of the network. See <a href="#batch-file---from_json">Batch file</a>.</li>
+<li><code>--from_json</code>: a JSON file that describes the whole batch, instead of <code>--bls_pubkeys</code>, <code>--num_keys</code>, <code>--sweep_thresholds</code> and <code>--consolidation_targets</code>. Its <code>chain_id</code> selects the network, so <code>--chain</code> is not needed. See <a href="#batch-file---from_json">Batch file</a>.</li>
 <li><code>--chain</code> / <code>--devnet_chain_setting</code>: target network (<code>--devnet_chain_setting</code> overrides <code>--chain</code>). A <code>--devnet_chain_setting</code> must include <code>chain_id</code>, the EIP-155 chain ID, between <code>1</code> and <code>2^31 - 1</code> for ERC-8517 derivation, and <code>genesis_validator_root</code> for the signing protection files. <code>--chain ephemery</code> does not work, as its chain ID changes with each reset: use <code>--devnet_chain_setting</code>, as shown in <a href="#ephemery">Ephemery</a>.</li>
 <li><code>--mnemonic</code> / <code>--mnemonic_language</code> / <code>--mnemonic_password</code>: BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching <code>m/12381/3600/&lt;index&gt;/0/0</code> BLS pubkeys are too, unless <code>--bls_pubkeys</code> or <code>--from_json</code> is given. In that case any valid mnemonic can be used, including a <a href="#using-a-new-mnemonic">new one</a>. Best left out, so that the command asks for the mnemonic and it stays out of your shell history. In build mode it is asked for twice, as a typing error can go unnoticed otherwise.</li>
 <li><code>--bls_pubkeys</code>: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from <code>--mnemonic</code> (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey, and a pubkey given twice is refused.</li>
@@ -1170,7 +1170,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </thead>
 <tbody>
 <tr><td><code>role</code></td><td>string</td><td>Required. <code>"validator"</code> or <code>"builder"</code>, exactly (lower case).</td></tr>
-<tr><td><code>chain_id</code></td><td>integer</td><td>Required. The EIP-155 chain ID of the network the file is for, such as <code>560048</code> for Hoodi or <code>1</code> for mainnet. If it differs from the chain ID of <code>--chain</code> or <code>--devnet_chain_setting</code>, the command refuses the file, once the network is chosen.</td></tr>
+<tr><td><code>chain_id</code></td><td>integer</td><td>Required. The EIP-155 chain ID of the network the file is for, such as <code>560048</code> for Hoodi or <code>1</code> for mainnet. It selects the built-in network, without a prompt. For any other network, give <code>--devnet_chain_setting</code>. If <code>--chain</code> or <code>--devnet_chain_setting</code> is given and has a different chain ID, the command refuses the file.</td></tr>
 <tr><td><code>data</code></td><td>array</td><td>Required. At least one entry.</td></tr>
 </tbody>
 </table>
@@ -1245,7 +1245,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
   ]
 }
 </code></pre>
-<pre><code class="language-sh">./deposit.sh pq-registration --chain hoodi --from_json batch.json
+<pre><code class="language-sh">./deposit.sh pq-registration --from_json batch.json
 </code></pre>
 <h2 id="registrations-and-consolidations"><a class="header" href="#registrations-and-consolidations">Registrations and consolidations</a></h2>
 <p>Each validator gets one of two requests:</p>
