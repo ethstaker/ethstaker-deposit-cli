@@ -61,11 +61,11 @@ def xmss_keygen(xmss_seed: bytes, b: int, on_progress: OnProgress | None = None)
     return _build(_gpu().xmss_keygen, xmss_seed, b, on_progress=on_progress)
 
 
-def vrf_keygen(vrf_seed: bytes, last: int, on_progress: OnProgress | None = None) -> bytes:
+def vrf_keygen(vrf_seed: bytes, last: int, on_progress: OnProgress | None = None) -> tuple[bytes, bytes]:
     """
-    The root of the VRF tree of `vrf_seed` over leaves 0 to `last`.
+    The root and eth-xmss-vrf tree cache of the VRF tree of `vrf_seed` over leaves 0 to `last`.
     """
-    return _build(_gpu().vrf_keygen, vrf_seed, 0, last, on_progress=on_progress)[0]
+    return _build(_gpu().vrf_keygen, vrf_seed, 0, last, on_progress=on_progress)
 
 
 def leanxmss_key_gpu_seconds() -> float:

@@ -23,9 +23,10 @@ from ethstaker_deposit.key_handling.key_derivation.path import (
     mnemonic_and_path_to_pq_seed,
 )
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
+    check_vrf_cache,
     leanxmss_key,
     leanxmss_key_from_cache,
-    vrf_root,
+    vrf_tree,
 )
 from ethstaker_deposit.key_handling.keystore import (
     Keystore,
@@ -302,16 +303,17 @@ class Credential:
 
     def signing_keystore(self, password: str, kdf_salt: bytes | None = None,
                          decryption_key: bytes | None = None,
-                         pq: bool = False) -> tuple[Keystore, bytes | None]:
+                         pq: bool = False) -> tuple[Keystore, bytes | None, bytes | None]:
         '''
-        Returns the signing keystore and, with `pq` for a full key, the ERC-8519 tree cache of its leanXMSS key.
+        Returns the signing keystore and, with `pq` for a full key, the ERC-8519 tree caches of its leanXMSS key and,
+        for a validator, of its VRF tree.
         '''
         keystore, secret, path = self._keystore_target(pq)
-        pubkey, cache, description = None, None, ''
+        pubkey, cache, vrf_cache, description = None, None, None, ''
         fields: dict[str, Any] = {}
         if pq:
             # One build gives them all: a full leanXMSS key takes hours
-            pubkey_bytes, cache, root = build_and_compare(
+            pubkey_bytes, cache, root, vrf_cache = build_and_compare(
                 lambda on_progress: _build_leanxmss(secret, not self.is_builder, self.devnet_leanxmss_leaves,
                                                     self.max_threads, on_progress, self.use_gpu),
                 self.build_twice)
@@ -330,7 +332,7 @@ class Credential:
             pubkey=pubkey,
             description=description,
             **fields)
-        return signing_keystore, cache
+        return signing_keystore, cache, vrf_cache
 
     def keystore_path(self, folder: str, timestamp: float, pq: bool = False) -> str:
         path = self._keystore_target(pq)[2].replace('/', '_')
@@ -339,12 +341,14 @@ class Credential:
     def save_signing_keystore(self, password: str, folder: str, timestamp: float,
                               kdf_salt: bytes | None = None,
                               decryption_key: bytes | None = None, pq: bool = False) -> str:
-        keystore, cache = self.signing_keystore(password, kdf_salt, decryption_key, pq)
+        keystore, cache, vrf_cache = self.signing_keystore(password, kdf_salt, decryption_key, pq)
         filefolder = self.keystore_path(folder, timestamp, pq)
         keystore.save(filefolder)
-        if cache is not None:
-            with open_sensitive(LeanXmssKeystore.cache_path(filefolder), 'wb') as f:
-                f.write(cache)
+        for path, content in ((LeanXmssKeystore.cache_path(filefolder), cache),
+                              (LeanXmssKeystore.vrf_cache_path(filefolder), vrf_cache)):
+            if content is not None:
+                with open_sensitive(path, 'wb') as f:
+                    f.write(content)
         if pq:
             create_signing_protection(signing_protection_path(filefolder),
                                       require_genesis_validators_root(self.chain_setting),
@@ -362,6 +366,11 @@ class Credential:
             if self.devnet_leanxmss_leaves is None:  # pruned devnet keys have no tree cache
                 with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
                     leanxmss_key_from_cache(secret_bytes, bytes.fromhex(saved_keystore.pubkey), f.read())
+                vrf_cache_path = LeanXmssKeystore.vrf_cache_path(keystore_filefolder)
+                # A signer builds the VRF tree in minutes without it, and a registration does not need it
+                if saved_keystore.vrf_root is not None and os.path.exists(vrf_cache_path):
+                    with open(vrf_cache_path, 'rb') as f:
+                        check_vrf_cache(secret_bytes, bytes.fromhex(saved_keystore.vrf_root), f.read())
         else:
             secret_bytes = Keystore.from_file(keystore_filefolder).decrypt(password, kdf_salt, decryption_key)
         return secret_bytes == self._keystore_target(pq)[1]
@@ -511,19 +520,19 @@ VRF_TREE_PERMILLE = 15
 
 def _build_leanxmss(account_seed: bytes, vrf: bool, devnet_leaves: int | None, max_threads: int | None,
                     on_progress: Callable[[int, int], None],
-                    use_gpu: bool = False) -> tuple[bytes, bytes | None, bytes | None]:
+                    use_gpu: bool = False) -> tuple[bytes, bytes | None, bytes | None, bytes | None]:
     '''
     The leanXMSS public key of `account_seed` and its tree cache, see leanxmss_key, and with `vrf`, for a validator,
-    the root of its VRF tree.
+    the root of its VRF tree and that tree's cache, see vrf_tree.
     '''
     key_permille = 1000 - VRF_TREE_PERMILLE if vrf else 1000
     pubkey, cache = leanxmss_key(account_seed, devnet_leaves, max_threads,
                                  lambda done, total: on_progress(key_permille * done, 1000 * total), use_gpu)
-    root = vrf_root(
+    root, vrf_cache = vrf_tree(
         account_seed, devnet_leaves, max_threads,
         lambda done, total: on_progress(key_permille * total + VRF_TREE_PERMILLE * done, 1000 * total),
-        use_gpu) if vrf else None
-    return pubkey, cache, root
+        use_gpu) if vrf else (None, None)
+    return pubkey, cache, root, vrf_cache
 
 
 # Shown when the second build of a leanXMSS key starts. Not translated

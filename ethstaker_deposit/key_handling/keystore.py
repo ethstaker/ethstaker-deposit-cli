@@ -272,6 +272,13 @@ class LeanXmssKeystore(Keystore):
         """
         return os.path.splitext(keystore_path)[0] + '.xmsscache'
 
+    @staticmethod
+    def vrf_cache_path(keystore_path: str) -> str:
+        """
+        Path of the VRF cache file written next to a validator's keystore at `keystore_path`.
+        """
+        return os.path.splitext(keystore_path)[0] + '.vrfcache'
+
     def _checksum(self, checksum_key: bytes) -> bytes:
         return SHA256(checksum_key + self.crypto.cipher.params['iv'] + self.crypto.cipher.message
                       + bytes.fromhex(self.pubkey) + bytes.fromhex(self.vrf_root or '')

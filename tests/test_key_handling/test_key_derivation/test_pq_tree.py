@@ -11,6 +11,7 @@ from ethstaker_deposit.key_handling.key_derivation.path import (
 )
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     LEANXMSS_NODE_SIZE as N,
+    VRF_NODE_SIZE,
     derive_child_node,
     derive_master_node,
     derive_vrf_seed,
@@ -20,7 +21,8 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     pruned_b,
     tree_cache_from_library,
     tree_cache_to_library,
-    vrf_root,
+    check_vrf_cache,
+    vrf_tree,
 )
 from ethstaker_deposit.utils.cpu import lower_priority
 
@@ -108,19 +110,19 @@ def test_max_threads_reaches_the_library(monkeypatch, max_threads: int | None) -
     def from_seed(*args, threads, on_progress):
         assert on_progress is None
         used.append(threads)
-        return SimpleNamespace(public_key=bytes(40), cache_to_bytes=lambda: FULL_KEY_LEAVES + bytes(N))
+        return SimpleNamespace(public_key=bytes(40), cache_to_bytes=lambda: FULL_KEY_LEAVES + bytes(VRF_NODE_SIZE))
 
-    keys = leanxmss_key(seed, 2**16, max_threads)[0], vrf_root(seed, 2**16, max_threads)
-    assert keys == (leanxmss_key(seed, 2**16)[0], vrf_root(seed, 2**16))  # the same keys with any number of threads
+    keys = leanxmss_key(seed, 2**16, max_threads)[0], vrf_tree(seed, 2**16, max_threads)
+    assert keys == (leanxmss_key(seed, 2**16)[0], vrf_tree(seed, 2**16))  # the same keys with any number of threads
     for name in ('XmssSecretKey', 'VrfSecretKey'):
         monkeypatch.setattr(eth_xmss_vrf, name, SimpleNamespace(from_seed=from_seed))
     for leaves in (2**16, None):
         leanxmss_key(seed, leaves, max_threads)
-        vrf_root(seed, leaves, max_threads)
+        vrf_tree(seed, leaves, max_threads)
     assert used == [max_threads] * 4
 
 
-@pytest.mark.parametrize('build', [leanxmss_key, vrf_root])
+@pytest.mark.parametrize('build', [leanxmss_key, vrf_tree])
 def test_library_reports_progress(build) -> None:
     calls: list[tuple[int, int]] = []
     assert build(bytes(32), 2**16, None, lambda *args: calls.append(args)) == build(bytes(32), 2**16)
@@ -143,14 +145,15 @@ def test_pruned_b_refuses(leaves: int) -> None:
 FULL_KEY_LEAVES = bytes.fromhex('00000000ffffffff')
 
 
-@pytest.mark.parametrize('level', [32, 31, 30, 22])
-def test_tree_cache_format(level: int) -> None:
-    nodes = os.urandom(N * 2**(32 - level))
-    cache = tree_cache_from_library(FULL_KEY_LEAVES + nodes)
-    # ERC-8519: version 1, the level, then its 2^(32 - level) nodes of N octets
+@pytest.mark.parametrize('node_size', [N, VRF_NODE_SIZE])
+@pytest.mark.parametrize('level', [32, 31, 30, 16])
+def test_tree_cache_format(level: int, node_size: int) -> None:
+    nodes = os.urandom(node_size * 2**(32 - level))
+    cache = tree_cache_from_library(FULL_KEY_LEAVES + nodes, node_size)
+    # ERC-8519: version 1, the level, then its 2^(32 - level) nodes
     assert cache == bytes([1, level]) + nodes
-    assert len(cache) == 2 + N * 2**(32 - level)
-    assert tree_cache_to_library(cache) == FULL_KEY_LEAVES + nodes
+    assert len(cache) == 2 + node_size * 2**(32 - level)
+    assert tree_cache_to_library(cache, node_size) == FULL_KEY_LEAVES + nodes
 
 
 @pytest.mark.parametrize('library_cache', [
@@ -161,7 +164,7 @@ def test_tree_cache_format(level: int) -> None:
 ])
 def test_tree_cache_from_library_refuses(library_cache: bytes) -> None:
     with pytest.raises(ValueError):
-        tree_cache_from_library(library_cache)
+        tree_cache_from_library(library_cache, N)
 
 
 @pytest.mark.parametrize('cache', [
@@ -174,7 +177,23 @@ def test_tree_cache_from_library_refuses(library_cache: bytes) -> None:
 ])
 def test_tree_cache_to_library_refuses(cache: bytes) -> None:
     with pytest.raises(ValueError):
-        tree_cache_to_library(cache)
+        tree_cache_to_library(cache, N)
+
+
+@pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),
+                    reason='builds a full VRF tree, which takes minutes: set LEANXMSS_FULL_KEYGEN_TEST=1')
+def test_vrf_tree_full() -> None:
+    # The vrf_root and VRF cache of ERC-8519's validator keystores, whose secret is ERC-8517 test case 0
+    account_seed = bytes.fromhex('ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee')
+    root, cache = vrf_tree(account_seed)
+    assert root.hex() == '52ab4f181f3a989d155dbe786814ad2be2f74e5321ce908cc2ab1c5df996f3f2dc01c333f8dffd3f'
+    assert cache is not None
+    assert (cache[:8].hex(), len(cache)) == ('0110edc3f6c1553e', 2621442)
+    # SHA-256 of the binary .vrfcache file as written
+    assert hashlib.sha256(cache).hexdigest() == 'f7390d387f29de48acda891cfda6a8084e19d91ec4755b8e3535784527c6a7a6'
+    check_vrf_cache(account_seed, root, cache)
+    with pytest.raises(ValueError):
+        check_vrf_cache(account_seed, root, cache[:-1] + bytes([cache[-1] ^ 1]))
 
 
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),

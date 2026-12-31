@@ -51,6 +51,7 @@ TREE_CACHE_VERSION = 1
 LEANXMSS_TREE_HEIGHT = 32
 LEANXMSS_MIN_PRUNED_B = 16
 LEANXMSS_NODE_SIZE = 20
+VRF_NODE_SIZE = 40
 # The library's own tree cache starts with the key's first and last leaf index, little endian: all of them for a full
 # key
 _FULL_KEY_LEAVES = (0).to_bytes(4, 'little') + (2**32 - 1).to_bytes(4, 'little')
@@ -89,48 +90,53 @@ def leanxmss_key(account_seed: bytes, devnet_leaves: int | None = None,
                                        on_progress=on_progress).public_key, None
     if use_gpu:
         pubkey, cache = xmss_keygen(xmss_seed, LEANXMSS_TREE_HEIGHT, on_progress)
-        return pubkey, tree_cache_from_library(cache)
+        return pubkey, tree_cache_from_library(cache, LEANXMSS_NODE_SIZE)
     key = XmssSecretKey.from_seed(xmss_seed, LEANXMSS_TREE_HEIGHT, threads=max_threads, on_progress=on_progress)
-    return key.public_key, tree_cache_from_library(key.cache_to_bytes())
+    return key.public_key, tree_cache_from_library(key.cache_to_bytes(), LEANXMSS_NODE_SIZE)
 
 
-def vrf_root(account_seed: bytes, devnet_leaves: int | None = None, max_threads: int | None = None,
-             on_progress: Callable[[int, int], None] | None = None, use_gpu: bool = False) -> bytes:
+def vrf_tree(account_seed: bytes, devnet_leaves: int | None = None, max_threads: int | None = None,
+             on_progress: Callable[[int, int], None] | None = None,
+             use_gpu: bool = False) -> tuple[bytes, bytes | None]:
     """
-    The root of the VRF tree of an ERC-8517 account seed. The full tree covers all 2**32 leaves, which takes minutes;
-    with `devnet_leaves`, it is pruned to leaves 0 to `devnet_leaves - 1`, as the leanXMSS key is. Uses every CPU, or
-    up to `max_threads` threads, or the GPU, and calls `on_progress`, as leanxmss_key does.
+    The root of the VRF tree of an ERC-8517 account seed and its ERC-8519 tree cache. The full tree covers all 2**32
+    leaves, which takes minutes; with `devnet_leaves`, it is pruned to leaves 0 to `devnet_leaves - 1`, as the leanXMSS
+    key is, and has no tree cache. Uses every CPU, or up to `max_threads` threads, or the GPU, and calls `on_progress`,
+    as leanxmss_key does.
     """
     from eth_xmss_vrf import VrfSecretKey  # not available on every platform
 
     vrf_seed = derive_vrf_seed(account_seed)
     last = (2**32 if devnet_leaves is None else devnet_leaves) - 1
     if use_gpu and devnet_leaves is None:
-        return vrf_keygen(vrf_seed, last, on_progress)
-    return VrfSecretKey.from_seed(vrf_seed, 0, last, threads=max_threads, on_progress=on_progress).public_key
+        root, cache = vrf_keygen(vrf_seed, last, on_progress)
+        return root, tree_cache_from_library(cache, VRF_NODE_SIZE)
+    key = VrfSecretKey.from_seed(vrf_seed, 0, last, threads=max_threads, on_progress=on_progress)
+    return key.public_key, (
+        tree_cache_from_library(key.cache_to_bytes(), VRF_NODE_SIZE) if devnet_leaves is None else None)
 
 
-def tree_cache_from_library(library_cache: bytes) -> bytes:
+def tree_cache_from_library(library_cache: bytes, node_size: int) -> bytes:
     """
     The ERC-8519 tree cache of a full key's eth-xmss-vrf tree cache: its leaf indices replaced by version and level.
     """
     nodes = library_cache[len(_FULL_KEY_LEAVES):]
-    count = len(nodes) // LEANXMSS_NODE_SIZE
+    count = len(nodes) // node_size
     level = LEANXMSS_TREE_HEIGHT - (count.bit_length() - 1)
     if (library_cache[:len(_FULL_KEY_LEAVES)] != _FULL_KEY_LEAVES or not 0 <= level <= LEANXMSS_TREE_HEIGHT
-            or len(nodes) != LEANXMSS_NODE_SIZE * 2**(LEANXMSS_TREE_HEIGHT - level)):
-        raise ValueError("Not the tree cache of a full leanXMSS key")
+            or len(nodes) != node_size * 2**(LEANXMSS_TREE_HEIGHT - level)):
+        raise ValueError("Not the tree cache of a full leanXMSS key or VRF tree")
     return bytes([TREE_CACHE_VERSION, level]) + nodes
 
 
-def tree_cache_to_library(cache: bytes) -> bytes:
+def tree_cache_to_library(cache: bytes, node_size: int) -> bytes:
     """
     The eth-xmss-vrf tree cache of a full key's ERC-8519 tree cache, refusing a version it does not know or a length
     that does not match its level, as ERC-8519 requires.
     """
     if (len(cache) < 2 or cache[0] != TREE_CACHE_VERSION or cache[1] > LEANXMSS_TREE_HEIGHT
-            or len(cache) != 2 + LEANXMSS_NODE_SIZE * 2**(LEANXMSS_TREE_HEIGHT - cache[1])):
-        raise ValueError("Not an ERC-8519 leanXMSS tree cache")
+            or len(cache) != 2 + node_size * 2**(LEANXMSS_TREE_HEIGHT - cache[1])):
+        raise ValueError("Not an ERC-8519 tree cache")
     return _FULL_KEY_LEAVES + cache[2:]
 
 
@@ -143,4 +149,15 @@ def leanxmss_key_from_cache(account_seed: bytes, pubkey: bytes, cache: bytes) ->
     """
     from eth_xmss_vrf import XmssSecretKey  # not available on every platform
 
-    return XmssSecretKey.from_cache_bytes(derive_xmss_seed(account_seed), pubkey, tree_cache_to_library(cache))
+    return XmssSecretKey.from_cache_bytes(
+        derive_xmss_seed(account_seed), pubkey, tree_cache_to_library(cache, LEANXMSS_NODE_SIZE))
+
+
+def check_vrf_cache(account_seed: bytes, root: bytes, cache: bytes) -> None:
+    """
+    Raise ValueError unless `cache` is an ERC-8519 tree cache of a full VRF tree whose nodes give `root`. eth-xmss-vrf
+    only loads level 16, the level it writes. `root` must be authentic, as `pubkey` in leanxmss_key_from_cache.
+    """
+    from eth_xmss_vrf import VrfSecretKey  # not available on every platform
+
+    VrfSecretKey.from_cache_bytes(derive_vrf_seed(account_seed), root, tree_cache_to_library(cache, VRF_NODE_SIZE))

@@ -10,13 +10,15 @@ import pytest
 from ethstaker_deposit.key_handling.key_derivation import pq_gpu, pq_tree
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     LEANXMSS_NODE_SIZE,
+    VRF_NODE_SIZE,
     leanxmss_key,
     tree_cache_from_library,
-    vrf_root,
+    vrf_tree,
 )
 
 ACCOUNT_SEED = bytes.fromhex('ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee')  # ERC-8517 case 0
 LIBRARY_CACHE = bytes.fromhex('00000000ffffffff') + bytes(LEANXMSS_NODE_SIZE)
+LIBRARY_VRF_CACHE = bytes.fromhex('00000000ffffffff') + bytes(VRF_NODE_SIZE)
 
 
 class LibraryError(Exception):
@@ -38,7 +40,7 @@ class FakeKeygen:
 
     def vrf_keygen(self, *args, on_progress):
         self.calls.append((*args, on_progress))
-        return b'\x02' * 40, b'cache'
+        return b'\x02' * 40, LIBRARY_VRF_CACHE
 
 
 @pytest.fixture
@@ -58,14 +60,15 @@ def test_gpu_builds_full_keys_only(library) -> None:
         pass
 
     assert leanxmss_key(ACCOUNT_SEED, on_progress=on_progress, use_gpu=True) == (
-        b'\x01' * 40, tree_cache_from_library(LIBRARY_CACHE))
-    assert vrf_root(ACCOUNT_SEED, on_progress=on_progress, use_gpu=True) == b'\x02' * 40
+        b'\x01' * 40, tree_cache_from_library(LIBRARY_CACHE, LEANXMSS_NODE_SIZE))
+    assert vrf_tree(ACCOUNT_SEED, on_progress=on_progress, use_gpu=True) == (
+        b'\x02' * 40, tree_cache_from_library(LIBRARY_VRF_CACHE, VRF_NODE_SIZE))
     calls = [(pq_tree.derive_xmss_seed(ACCOUNT_SEED), 32, on_progress),
              (pq_tree.derive_vrf_seed(ACCOUNT_SEED), 0, 2**32 - 1, on_progress)]
     assert pq_gpu._gpu().calls == calls  # one GpuKeygen for both
     # Pruned ones on the CPU
     assert leanxmss_key(ACCOUNT_SEED, 2**16, use_gpu=True) == leanxmss_key(ACCOUNT_SEED, 2**16)
-    assert vrf_root(ACCOUNT_SEED, 2**16, use_gpu=True) == vrf_root(ACCOUNT_SEED, 2**16)
+    assert vrf_tree(ACCOUNT_SEED, 2**16, use_gpu=True) == vrf_tree(ACCOUNT_SEED, 2**16)
     assert pq_gpu._gpu().calls == calls
 
 
@@ -124,7 +127,8 @@ def _compare_with_cpu() -> None:
         assert pq_gpu.xmss_keygen(ACCOUNT_SEED, b) == (bytes(key.public_key), key.cache_to_bytes())
     last = 2**20 - 1  # up to 2**18 leaves, the CPU builds it
     vrf_key = eth_xmss_vrf.VrfSecretKey.from_seed(ACCOUNT_SEED, 0, last)
-    assert pq_gpu.vrf_keygen(ACCOUNT_SEED, last) == bytes(vrf_key.public_key)
+    assert pq_gpu.vrf_keygen(ACCOUNT_SEED, last) == (
+        bytes(vrf_key.public_key), vrf_key.cache_to_bytes())
 
 
 def test_small_keys_and_vrf_tree_equal_those_of_the_cpu() -> None:
@@ -146,6 +150,8 @@ def test_full_key_and_vrf_tree_on_the_gpu() -> None:
     assert pubkey.hex() == 'ab64f6242ab6f940b5aef800a76804a47858437b985486d0f4e0a1d95a0e2042faa5c5693cd3702c'
     assert cache is not None
     assert hashlib.sha256(cache).hexdigest() == '21a36f2e6d0a690b1fe39759feb15af7b7e04fda2a3d296111c719d4edf1ed9b'
-    # The vrf_root of ERC-8519's validator keystores
-    assert vrf_root(ACCOUNT_SEED, use_gpu=True).hex() == (
-        '52ab4f181f3a989d155dbe786814ad2be2f74e5321ce908cc2ab1c5df996f3f2dc01c333f8dffd3f')
+    # The vrf_root of ERC-8519's validator keystores, and its VRF cache
+    root, vrf_cache = vrf_tree(ACCOUNT_SEED, use_gpu=True)
+    assert root.hex() == '52ab4f181f3a989d155dbe786814ad2be2f74e5321ce908cc2ab1c5df996f3f2dc01c333f8dffd3f'
+    assert vrf_cache is not None
+    assert hashlib.sha256(vrf_cache).hexdigest() == 'f7390d387f29de48acda891cfda6a8084e19d91ec4755b8e3535784527c6a7a6'
