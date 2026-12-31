@@ -86,13 +86,10 @@ def fake_gpu(monkeypatch, hours: float) -> None:
     monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', lambda: hours * 3600)
 
 
-@pytest.mark.parametrize('timed_before', [False, True])
-def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports, timed_before) -> None:
+def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', None)  # the CPU is not timed
-    if not timed_before:
-        fake_gpu(monkeypatch, 1 / 12)
-    generate_keys.export_leanxmss_keystores(credential_list(3, use_gpu=True), 'password', 'folder', 0,
-                                            gpu=('Fast GPU', 300) if timed_before else None)
+    fake_gpu(monkeypatch, 1 / 12)
+    generate_keys.export_leanxmss_keystores(credential_list(3, use_gpu=True), 'password', 'folder', 0)
     output = capsys.readouterr().out
     assert 'on Fast GPU takes about 15 min for 3 key(s)' in output
     assert 'up to about 1 GB of RAM' in output
@@ -283,7 +280,6 @@ def test_run_key_jobs_one_key_at_a_time(monkeypatch) -> None:
     lowered: list[None] = []
     monkeypatch.setattr(credentials_module, 'lower_priority', lambda: lowered.append(None))
     monkeypatch.setattr(credentials_module, '_leanxmss_baseline', lambda max_threads: 0.001 * (max_threads or 1))
-    monkeypatch.setattr(credentials_module, '_vrf_baseline', lambda max_threads: 0.002 * (max_threads or 1))
 
     def job(kwargs):
         return f"keystore-{kwargs['index']}"
@@ -294,16 +290,14 @@ def test_run_key_jobs_one_key_at_a_time(monkeypatch) -> None:
 
     # The baseline runs as the builds do, scaled from its 2^22 leaves to 2^32
     assert credentials_module.leanxmss_key_seconds() == pytest.approx(0.001 * 1024)
-    assert credentials_module.leanxmss_key_seconds(vrf=True) == pytest.approx(0.002 * 1024)
     assert credentials_module.leanxmss_key_seconds(3) == pytest.approx(0.003 * 1024)
-    assert credentials_module.leanxmss_key_seconds(3, vrf=True) == pytest.approx(0.006 * 1024)
-    assert pools == [1] * 5 and len(lowered) == 5
+    assert pools == [1] * 3 and len(lowered) == 3
 
     # Without a time per job, a job per CPU, or as many as asked for
     assert credentials_module.run_key_jobs(job, [{'index': i} for i in range(3)], 'label') == [
         f'keystore-{i}' for i in range(3)]
     assert credentials_module.run_key_jobs(job, [{'index': 7}], 'label', workers=1) == ['keystore-7']
-    assert pools == [1] * 5 + [None, 1] and len(lowered) == 5
+    assert pools == [1] * 3 + [None, 1] and len(lowered) == 3
 
 
 def test_run_key_jobs_shows_what_is_built(monkeypatch, capsys) -> None:
@@ -365,6 +359,26 @@ def test_benchmark_shows_what_is_built(monkeypatch, capsys) -> None:
     monkeypatch.setattr(credentials_module, '_leanxmss_baseline', baseline)
     assert credentials_module.leanxmss_key_seconds() == 1024
     assert updates == [0.25, 0.5, 1]
+
+
+@pytest.mark.parametrize('vrf, progress', [
+    (True, [0, 0.4925, 0.985, 0.985, 0.9925, 1]), (False, [0, 0.5, 1])])
+def test_key_and_vrf_tree_are_shown_as_one_key(monkeypatch, vrf: bool, progress: list[float]) -> None:
+    def build(result):
+        def built(seed, leaves, max_threads, on_progress, use_gpu):
+            assert (seed, leaves, max_threads, use_gpu) == (b'seed', None, 3, True)
+            for done in range(3):
+                on_progress(done, 2)
+            return result
+        return built
+
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', build((b'pubkey', b'cache')))
+    monkeypatch.setattr(credentials_module, 'vrf_root', build(b'root'))
+    shown: list[float] = []
+    assert credentials_module._build_leanxmss(
+        b'seed', vrf, None, 3, lambda done, total: shown.append(done / total), True) == (
+        b'pubkey', b'cache', b'root' if vrf else None)
+    assert shown == progress  # exactly 1 at the end: report_progress counts whole keys
 
 
 def test_report_progress_outside_a_key_worker() -> None:

@@ -422,13 +422,11 @@ def leanxmss_files(keystore_paths: Iterable[str]) -> list[str]:
 
 def export_leanxmss_keystores(credentials: CredentialList, password: str, folder: str,
                               timestamp: float, bls_written: bool = False,
-                              gpu: tuple[str, float] | None = None,
                               run_files: Sequence[str] = ()) -> list[str] | None:
     '''
     Writes and checks the ERC-8519 leanXMSS keystores, last, as building full leanXMSS keys takes hours, or minutes
     each on a GPU. Returns their paths, or None when this machine or chain cannot have them.
     `bls_written` says the BLS keystores and deposit data are written already, which the user is told.
-    `gpu` is the name of the GPU and the seconds it takes to build one key, when already timed.
     `run_files` are the files this run has written so far: they are deleted, with the leanXMSS ones, if two builds of a
     key differ.
     '''
@@ -442,7 +440,8 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
     require_genesis_validators_root(credentials.credentials[0].chain_setting)  # before hours of key building
     if bls_written and credentials.credentials[0].devnet_leanxmss_leaves is None:
         click.echo(load_text(['msg_bls_written']))
-    if gpu is None and credentials.credentials[0].use_gpu and credentials.credentials[0].devnet_leanxmss_leaves is None:
+    gpu = None
+    if credentials.credentials[0].use_gpu and credentials.credentials[0].devnet_leanxmss_leaves is None:
         name, [gpu_seconds] = time_required_gpu(leanxmss_key_gpu_seconds)
         gpu = name, gpu_seconds
     try:

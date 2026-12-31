@@ -6,7 +6,7 @@ from dataclasses import (
 )
 import json
 import os
-from jsonschema import validate as js_validate
+from jsonschema import ValidationError as JSValidationError, validate as js_validate
 
 from py_ecc.bls import G2ProofOfPossession as bls
 from secrets import randbits
@@ -15,7 +15,8 @@ from typing import Any, ClassVar, Self
 from unicodedata import normalize
 from uuid import uuid4
 
-from ethstaker_deposit.key_handling.key_derivation.pq_tree import leanxmss_key
+from ethstaker_deposit.key_handling.key_derivation.path import path_to_nodes
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import HARDENED_OFFSET, leanxmss_key
 from ethstaker_deposit.utils.crypto import (
     AES_CTR,
     PBKDF2,
@@ -56,7 +57,9 @@ class BytesDataclass:
                 self.__setattr__(field.name, encode_bytes(self.__getattribute__(field.name)))
 
     def as_json(self) -> str:
-        return json.dumps(asdict(self), default=lambda x: x.hex())
+        # None: the vrf_root of a builder's ERC-8519 keystore, which must not have that field
+        return json.dumps({key: value for key, value in asdict(self).items() if value is not None},
+                          default=lambda x: x.hex())
 
 
 @dataclass
@@ -157,12 +160,14 @@ class Keystore(BytesDataclass):
                 aes_iv: bytes | None = None,
                 decryption_key: bytes | None = None,
                 pubkey: str | None = None,
-                description: str = '') -> Self:
+                description: str = '',
+                **fields: Any) -> Self:
         """
         Encrypt a secret as an EIP 2335 Keystore (or ERC-8519, for LeanXmssKeystore).
-        `pubkey` defaults to the public key of `secret`.
+        `pubkey` defaults to the public key of `secret`. `fields` are other fields of the keystore: `chain_id`, `role`
+        and `vrf_root` of a LeanXmssKeystore.
         """
-        keystore = cls()
+        keystore = cls(**fields)
         keystore.uuid = str(uuid4())
         decryption_key = keystore._get_decryption_key(password, kdf_salt=kdf_salt, decryption_key=decryption_key)
         keystore.crypto.cipher.params['iv'] = aes_iv if aes_iv is not None else randbits(128).to_bytes(16, 'big')
@@ -230,8 +235,9 @@ class ScryptKeystore(Keystore):
 class LeanXmssKeystore(Keystore):
     """
     Implement an ERC-8519 keystore: EIP 2335 with a 64-byte decryption key, AES-256 and version 5,
-    encrypting an ERC-8517 account seed. Its checksum also covers `pubkey`, so that `pubkey` cannot be changed
-    without the password: decrypt verifies `pubkey` with the password, and never rebuilds the leanXMSS key.
+    encrypting an ERC-8517 account seed. Its checksum also covers `pubkey`, `vrf_root`, `chain_id` and `role`, so that
+    they cannot be changed without the password: decrypt verifies them with the password, and never rebuilds the
+    leanXMSS key or the VRF tree. `path` is not covered.
 
     Ref: https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md
     """
@@ -240,6 +246,21 @@ class LeanXmssKeystore(Keystore):
 
     version: int = 5
     scheme: str = 'leanxmss'
+    chain_id: int = 0
+    role: int = 0  # 0 for a validator, 1 for a builder
+    vrf_root: str | None = None  # of a validator
+
+    @classmethod
+    def from_json(cls, json_dict: dict[Any, Any]) -> Self:
+        keystore = super().from_json(json_dict)
+        # JSON Schema counts 1.0 as an integer
+        keystore.chain_id, keystore.role = int(keystore.chain_id), int(keystore.role)
+        if keystore.path:
+            _, _, chain_id, role, account, generation = path_to_nodes(keystore.path)
+            if (chain_id, role) != (keystore.chain_id, keystore.role) or max(account, generation) >= HARDENED_OFFSET:
+                raise JSValidationError(f'{keystore.path!r} is not an ERC-8517 path of chain_id {keystore.chain_id} '
+                                        f'and role {keystore.role}')
+        return keystore
 
     def _pubkey(self, secret: bytes) -> str:
         return leanxmss_key(secret)[0].hex()  # hours: callers that already know the pubkey pass it to encrypt
@@ -252,7 +273,9 @@ class LeanXmssKeystore(Keystore):
         return os.path.splitext(keystore_path)[0] + '.xmsscache'
 
     def _checksum(self, checksum_key: bytes) -> bytes:
-        return SHA256(checksum_key + self.crypto.cipher.message + bytes.fromhex(self.pubkey))
+        return SHA256(checksum_key + self.crypto.cipher.params['iv'] + self.crypto.cipher.message
+                      + bytes.fromhex(self.pubkey) + bytes.fromhex(self.vrf_root or '')
+                      + self.chain_id.to_bytes(4, 'big') + self.role.to_bytes(4, 'big'))
 
 
 @dataclass

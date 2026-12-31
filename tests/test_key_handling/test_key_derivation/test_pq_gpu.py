@@ -96,16 +96,15 @@ def test_driver_noise_is_hidden_only_while_the_gpu_opens(library, capfd) -> None
     assert capfd.readouterr().err == 'an error'
 
 
-@pytest.mark.parametrize('timer, sizes, clock, seconds', [
+@pytest.mark.parametrize('sizes, clock, seconds', [
     # 1.5 seconds of each leanXMSS key are its check on the CPU
-    (pq_gpu.leanxmss_key_gpu_seconds, [13, 22, 24], [100, 102, 102, 105.5], 0.5 * 2**10),
-    (pq_gpu.leanxmss_key_gpu_seconds, [13, 22], [100, 160], 60 * 2**10),  # a slow GPU
-    (pq_gpu.vrf_root_gpu_seconds, [2**20 - 1, 2**28 - 1], [100, 102], 2 * 2**4),
+    ([13, 22, 24], [100, 102, 102, 105.5], 0.5 * 2**10),
+    ([13, 22], [100, 160], 60 * 2**10),  # a slow GPU
 ])
-def test_speed_test_is_scaled_to_a_full_key(monkeypatch, library, timer, sizes, clock, seconds) -> None:
+def test_speed_test_is_scaled_to_a_full_key(monkeypatch, library, sizes, clock, seconds) -> None:
     ticks = iter(clock)
     monkeypatch.setattr(pq_gpu, 'time', SimpleNamespace(perf_counter=lambda: next(ticks)))
-    assert timer() == seconds
+    assert pq_gpu.leanxmss_key_gpu_seconds() == seconds
     assert [call[-2] for call in pq_gpu._gpu().calls] == sizes
 
 

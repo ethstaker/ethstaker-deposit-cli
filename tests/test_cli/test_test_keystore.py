@@ -71,13 +71,16 @@ def test_exit_transaction_keystore() -> None:
 @pytest.mark.parametrize('keystore_cls', [LeanXmssScryptKeystore, LeanXmssPbkdf2Keystore])
 def test_test_keystore_leanxmss_v5(tmp_path, keystore_cls) -> None:
     keystore_password = 'solo-stakers'
-    secret = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
-    pubkey = 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
+    secret = bytes.fromhex('ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee')
+    pubkey = 'a0269a5e0a6e89aa7d01e5b71fa2d2b1796734a007d57ef201f937965ddd48441e9ab761923d6b4f'
     keystore = keystore_cls.encrypt(
         secret=secret,
         password=keystore_password,
-        path='m/5326/3600/1/0/0',
+        path='m/5326/3600/1/0/0/0',
         pubkey=pubkey,
+        chain_id=1,
+        role=0,
+        vrf_root='00' * 40,
     )
     keystore_path = tmp_path / 'keystore-leanxmss.json'
     keystore.save(str(keystore_path))

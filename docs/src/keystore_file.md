@@ -10,7 +10,9 @@ In the context of staking on the Ethereum blockchain, the keystore file is used 
 
 Next to each validator or builder keystore, these commands also create a post-quantum keystore, as described in [leanXMSS Keystores](leanxmss_keystores.md), `keystore-m_5326_3600_<chain_id>_<role>_<index>_0-<timestamp>.json`, when the network and the platform support it. Its format is defined in [ERC-8519: Post-Quantum Validator Keystore](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md): an ERC-2335 keystore with version `5`, which encrypts the [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) account seed of the validator or builder and holds its leanXMSS public key in clear.
 
-The checksum of a leanXMSS keystore also covers its public key, as ERC-8519 specifies. A public key changed without the password is therefore refused, like a wrong password: the two cannot be told apart.
+It also holds the chain id of its network in `chain_id`, its role in `role`, `0` for a validator and `1` for a builder, and for a validator the root of its VRF tree in `vrf_root`. A signer or registration tool compares the first two with its own network and role, and `pq-registration` takes the VRF root from the keystore. If the keystore has a `path`, its chain id and role must be the same.
+
+The checksum of a leanXMSS keystore also covers these fields and the public key, but not `path`, as ERC-8519 specifies. If one of them was changed without the password, the keystore is therefore refused, like a wrong password: the two cannot be told apart.
 
 Building the leanXMSS public key takes hours. A `.xmsscache` file with the same name as the keystore holds one level of the leanXMSS tree, in the tree cache format of ERC-8519, so that a signer does not have to build the whole tree again. It holds no secret and is not encrypted. A signer checks it against the public key of the keystore, and can rebuild the tree from the keystore without it. It holds level 13 of the tree, the level that ERC-8519 recommends: 2^19 nodes of 20 bytes, about 10 MiB per key.
 

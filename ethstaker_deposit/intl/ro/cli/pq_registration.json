@@ -126,7 +126,6 @@
     },
     "arg_use_gpu": {
       "help": "Calculează cheile leanXMSS complete și arborii VRF ai validatorilor pe GPU în loc de CPU. Doar eșantioane din calculele GPU-ului sunt verificate încrucișat cu eth-xmss-vrf: --build-twice detectează și erorile aleatorii din rest. Cheile devnet limitate sunt generate pe CPU."
-    },
-    "msg_gpu_vrf": "\nGenerarea arborelui VRF al fiecărui validator pe {device} durează aproximativ {time} pentru {num_keys} chei, câte un arbore pe rând. Doar eșantioane din calculele GPU-ului sunt verificate încrucișat cu eth-xmss-vrf: --build-twice detectează și erorile aleatorii din rest."
+    }
   }
 }

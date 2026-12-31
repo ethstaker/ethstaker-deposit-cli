@@ -10,7 +10,6 @@ import pytest
 from click.testing import CliRunner
 
 from ethstaker_deposit import credentials as credentials_module
-from ethstaker_deposit import pq_registration as pq_registration_module
 from ethstaker_deposit.cli import generate_keys, new_mnemonic
 from ethstaker_deposit.cli.generate_keys import PARANOID_QUOTE
 from ethstaker_deposit.credentials import SECOND_BUILD_TEXT, Credential, CredentialList
@@ -55,7 +54,7 @@ def files(folder: Path) -> list[str]:
 
 
 def pubkeys(folder: Path) -> dict[str, str]:
-    return {keystore['path']: keystore['pubkey'] for keystore in (
+    return {keystore['path']: keystore['pubkey'] + keystore.get('vrf_root', '') for keystore in (
         json.loads(path.read_text(encoding='utf-8')) for path in folder.rglob('keystore-*.json'))}
 
 
@@ -84,8 +83,8 @@ def test_builds_twice(tmp_path: Path, monkeypatch, threads, command: str) -> Non
     once.mkdir()
     twice.mkdir()
     keys = flip_result(monkeypatch, credentials_module, 'leanxmss_key', 0)
-    vrfs = flip_result(monkeypatch, pq_registration_module, 'vrf_root', 0)
-    has_vrf = command == 'pq-registration'
+    vrfs = flip_result(monkeypatch, credentials_module, 'vrf_root', 0)
+    has_vrf = command != 'builder'
 
     result = run(once, command)
     assert result.exit_code == 0, result.output
@@ -110,17 +109,18 @@ def test_notice_is_translated_but_not_the_quote(tmp_path: Path) -> None:
     assert 'Beide Durchläufe haben dieselben öffentlichen Schlüssel ergeben' in result.output
 
 
-@pytest.mark.parametrize('command, folder', [
-    ('new-mnemonic', 'validator_keys'), ('existing-mnemonic', 'validator_keys'), ('builder', 'builder_keys'),
-    ('pq-registration', 'validator_keys'),
+@pytest.mark.parametrize('command, folder, tree', [
+    ('new-mnemonic', 'validator_keys', 'leanxmss_key'), ('existing-mnemonic', 'validator_keys', 'leanxmss_key'),
+    ('builder', 'builder_keys', 'leanxmss_key'), ('pq-registration', 'validator_keys', 'leanxmss_key'),
+    ('existing-mnemonic', 'validator_keys', 'vrf_root'),
 ])
 def test_different_leanxmss_keys_delete_the_output(
-        tmp_path: Path, monkeypatch, threads, command: str, folder: str) -> None:
+        tmp_path: Path, monkeypatch, threads, command: str, folder: str, tree: str) -> None:
     earlier = tmp_path / folder / 'keystore-m_5326_3600_560048_0_0_0-1.json'
     earlier.parent.mkdir()
     earlier.write_text('of an earlier run', encoding='utf-8')
     # The second build of the second key, with the files of the first written: --max-threads builds one at a time
-    calls = flip_result(monkeypatch, credentials_module, 'leanxmss_key', 4)
+    calls = flip_result(monkeypatch, credentials_module, tree, 4)
     result = run(tmp_path, command, '--build-twice', '--max-threads', '1')
     assert result.exit_code == 1 and len(calls) == 4
     assert isinstance(result.exception, ValidationError) and ERROR in str(result.exception)
@@ -145,26 +145,16 @@ def test_different_bls_keys_write_nothing(tmp_path: Path, monkeypatch, threads) 
     assert files(tmp_path) == []
 
 
-def test_different_vrf_trees_delete_only_what_the_run_built(tmp_path: Path, monkeypatch, threads) -> None:
-    built, reused = tmp_path / 'built', tmp_path / 'reused'
-    built.mkdir()
-    reused.mkdir()
-    # The second build of the second validator's tree
-    with monkeypatch.context() as patch:
-        flip_result(patch, pq_registration_module, 'vrf_root', 4)
-        result = run(built, 'pq-registration', '--build-twice', '--max-threads', '1')
-    assert result.exit_code == 1 and ERROR in str(result.exception)
-    assert files(built) == []
-
-    assert run(reused, 'existing-mnemonic', '--chain', 'mainnet', '--devnet_chain_setting', DEVNET).exit_code == 0
-    before = files(reused)
-    flip_result(monkeypatch, pq_registration_module, 'vrf_root', 4)
-    result = run(tmp_path, 'pq-registration', '--build-twice', '--max-threads', '1',
-                 '--pq_keystores_folder', str(reused / 'validator_keys'))
-    assert result.exit_code == 1 and ERROR in str(result.exception)
-    assert 'Deleted' not in result.stderr
-    assert set(before) <= set(files(reused))
-    assert not list(tmp_path.rglob('pq_registration_data-*'))
+def test_existing_keystores_are_not_built_again(tmp_path: Path, monkeypatch, threads) -> None:
+    assert run(tmp_path, 'existing-mnemonic', '--chain', 'mainnet', '--devnet_chain_setting', DEVNET).exit_code == 0
+    keys, vrfs = (flip_result(monkeypatch, credentials_module, name, 0) for name in ('leanxmss_key', 'vrf_root'))
+    result = run(tmp_path, 'pq-registration', '--build-twice', '--pq_keystores_folder',
+                 str(tmp_path / 'validator_keys'))
+    assert result.exit_code == 0, result.output
+    assert (len(keys), len(vrfs)) == (0, 0)
+    [registrations] = tmp_path.rglob('pq_registration_data-*')
+    assert [entry['pq_data'][2:] for entry in json.loads(registrations.read_text(encoding='utf-8'))] == [
+        pubkeys(tmp_path)[f'm/5326/3600/31337/0/{index}/0'] for index in range(2)]
 
 
 def full_credentials(num_keys: int, build_twice: bool = True, use_gpu: bool = False) -> CredentialList:
@@ -174,7 +164,7 @@ def full_credentials(num_keys: int, build_twice: bool = True, use_gpu: bool = Fa
         for index in range(num_keys)])
 
 
-@pytest.mark.parametrize('flipped', [None, 'pubkey', 'cache'])
+@pytest.mark.parametrize('flipped', [None, 'pubkey', 'cache', 'vrf_root'])
 def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, threads, flipped: str | None) -> None:
     builds: list[bytes] = []
 
@@ -182,21 +172,29 @@ def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, threads, 
         assert use_gpu
         builds.append(account_seed)
         on_progress(1, 1)
-        time.sleep(1.5 if len(builds) == 1 else 0)  # run_key_jobs looks every second
         pubkey, cache = account_seed[:20] * 2, bytes([1, 32]) + bytes(20)
         if len(builds) == 4:
             pubkey, cache = (bytes(40) if flipped == 'pubkey' else pubkey), (b'' if flipped == 'cache' else cache)
         return pubkey, cache
 
+    def vrf_root(account_seed, devnet_leaves, max_threads, on_progress, use_gpu):
+        assert use_gpu and account_seed == builds[-1]
+        on_progress(1, 1)
+        time.sleep(1.5 if len(builds) == 1 else 0)  # run_key_jobs looks every second
+        root = account_seed[:20] * 2
+        return root[:-1] + b'\x00' if flipped == 'vrf_root' and len(builds) == 4 else root
+
     monkeypatch.setattr(credentials_module, 'leanxmss_key', leanxmss_key)
+    monkeypatch.setattr(credentials_module, 'vrf_root', vrf_root)
     monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', lambda *args: None)
+    monkeypatch.setattr(generate_keys, 'time_required_gpu', lambda *timers: ('GPU', [1800]))
     bls_file = tmp_path / 'keystore-m_12381.json'
     bls_file.touch()
     credentials = full_credentials(2, use_gpu=True)
 
     def export():
         return generate_keys.export_leanxmss_keystores(
-            credentials, 'password', str(tmp_path), 123, True, gpu=('GPU', 1800), run_files=[str(bls_file)])
+            credentials, 'password', str(tmp_path), 123, True, run_files=[str(bls_file)])
 
     if flipped is None:
         assert len(export()) == 2

@@ -149,6 +149,10 @@ class Credential:
         self.build_twice = build_twice  # its leanXMSS key and VRF tree, to compare the two
 
     @property
+    def _pq_role(self) -> int:
+        return 1 if self.is_builder else 0
+
+    @property
     def signing_pk(self) -> bytes:
         return bls.SkToPk(self.signing_sk)
 
@@ -304,16 +308,19 @@ class Credential:
         '''
         keystore, secret, path = self._keystore_target(pq)
         pubkey, cache, description = None, None, ''
+        fields: dict[str, Any] = {}
         if pq:
-            # One key build gives both: a full leanXMSS key takes hours
-            pubkey_bytes, cache = build_and_compare(
-                lambda on_progress: leanxmss_key(
-                    secret, self.devnet_leanxmss_leaves, self.max_threads, on_progress, self.use_gpu),
+            # One build gives them all: a full leanXMSS key takes hours
+            pubkey_bytes, cache, root = build_and_compare(
+                lambda on_progress: _build_leanxmss(secret, not self.is_builder, self.devnet_leanxmss_leaves,
+                                                    self.max_threads, on_progress, self.use_gpu),
                 self.build_twice)
             pubkey = pubkey_bytes.hex()
+            fields = {'chain_id': self.chain_setting.CHAIN_ID, 'role': self._pq_role,
+                      'vrf_root': None if root is None else root.hex()}
             if self.devnet_leanxmss_leaves is not None:
                 description = (f'DEVNET ONLY: leanXMSS key pruned to leaves 0 to {self.devnet_leanxmss_leaves - 1}. '
-                               'Its pubkey is not the specification\'s.')
+                               'It is not a key of the specification.')
         signing_keystore = keystore.encrypt(
             secret=secret,
             password=password,
@@ -321,7 +328,8 @@ class Credential:
             kdf_salt=kdf_salt,
             decryption_key=decryption_key,
             pubkey=pubkey,
-            description=description)
+            description=description,
+            **fields)
         return signing_keystore, cache
 
     def keystore_path(self, folder: str, timestamp: float, pq: bool = False) -> str:
@@ -347,8 +355,10 @@ class Credential:
                               decryption_key: bytes | None = None, pq: bool = False) -> bool:
         if pq:
             saved_keystore = LeanXmssKeystore.from_file(keystore_filefolder)
-            # The checksum covers the pubkey
+            # The checksum covers the pubkey, the VRF root, the chain id and the role
             secret_bytes = saved_keystore.decrypt(password, kdf_salt, decryption_key)
+            if (saved_keystore.chain_id, saved_keystore.role) != (self.chain_setting.CHAIN_ID, self._pq_role):
+                return False
             if self.devnet_leanxmss_leaves is None:  # pruned devnet keys have no tree cache
                 with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
                     leanxmss_key_from_cache(secret_bytes, bytes.fromhex(saved_keystore.pubkey), f.read())
@@ -473,7 +483,7 @@ def _init_key_worker(keys_built: Any) -> None:
 
 def report_progress(done: int, total: int) -> None:
     '''
-    The `on_progress` of a key or VRF tree build. Does nothing outside the worker of _key_pool.
+    The `on_progress` of a key build. Does nothing outside the worker of _key_pool.
     '''
     if _keys_built is not None:
         _keys_built.value = int(_keys_built.value) + done / total
@@ -484,7 +494,7 @@ T = TypeVar('T')
 
 def build_and_compare(build: Callable[[Callable[[int, int], None]], T], twice: bool) -> T:
     '''
-    The result of `build`, a key or VRF tree build that is given its `on_progress`. With `twice`, builds it again, each
+    The result of `build`, a key build that is given its `on_progress`. With `twice`, builds it again, each
     build being half of the progress, and raises KeysDifferError if the results differ.
     '''
     if not twice:
@@ -493,6 +503,27 @@ def build_and_compare(build: Callable[[Callable[[int, int], None]], T], twice: b
     if build(lambda done, total: report_progress(total + done, 2 * total)) != built:
         raise KeysDifferError
     return built
+
+
+# Of the time that a validator's leanXMSS key and VRF tree take, about what the VRF tree takes, on a CPU or a GPU
+VRF_TREE_PERMILLE = 15
+
+
+def _build_leanxmss(account_seed: bytes, vrf: bool, devnet_leaves: int | None, max_threads: int | None,
+                    on_progress: Callable[[int, int], None],
+                    use_gpu: bool = False) -> tuple[bytes, bytes | None, bytes | None]:
+    '''
+    The leanXMSS public key of `account_seed` and its tree cache, see leanxmss_key, and with `vrf`, for a validator,
+    the root of its VRF tree.
+    '''
+    key_permille = 1000 - VRF_TREE_PERMILLE if vrf else 1000
+    pubkey, cache = leanxmss_key(account_seed, devnet_leaves, max_threads,
+                                 lambda done, total: on_progress(key_permille * done, 1000 * total), use_gpu)
+    root = vrf_root(
+        account_seed, devnet_leaves, max_threads,
+        lambda done, total: on_progress(key_permille * total + VRF_TREE_PERMILLE * done, 1000 * total),
+        use_gpu) if vrf else None
+    return pubkey, cache, root
 
 
 # Shown when the second build of a leanXMSS key starts. Not translated
@@ -513,13 +544,7 @@ def keys_differ_error(run_files: Iterable[str] = ()) -> ValidationError:
 
 def _leanxmss_baseline(max_threads: int | None) -> float:
     start = time.monotonic()
-    leanxmss_key(bytes(32), LEANXMSS_BASELINE_LEAVES, max_threads, report_progress)
-    return time.monotonic() - start
-
-
-def _vrf_baseline(max_threads: int | None) -> float:
-    start = time.monotonic()
-    vrf_root(bytes(32), LEANXMSS_BASELINE_LEAVES, max_threads, report_progress)
+    _build_leanxmss(bytes(32), True, LEANXMSS_BASELINE_LEAVES, max_threads, report_progress)
     return time.monotonic() - start
 
 
@@ -550,15 +575,15 @@ def _require_alive(workers: Sequence[Any]) -> None:
         raise ValidationError(load_text(['err_worker_killed'], func='run_key_jobs'))
 
 
-def leanxmss_key_seconds(max_threads: int | None = None, vrf: bool = False) -> float:
+def leanxmss_key_seconds(max_threads: int | None = None) -> float:
     '''
-    The seconds one full leanXMSS key, or with `vrf` one full VRF tree, takes on this machine: a pruned one timed, with
-    a progress bar, on every CPU or up to `max_threads` threads, and scaled to all 2**32 leaves.
+    The seconds one full leanXMSS key and VRF tree take on this machine: pruned ones timed, with a progress bar, on
+    every CPU or up to `max_threads` threads, and scaled to all 2**32 leaves.
     '''
     keys_built = multiprocessing.Value('d', lock=False)
     with _key_pool(keys_built) as pool:
         workers_started = list(pool._pool)  # type: ignore[attr-defined]
-        baseline = pool.apply_async(_vrf_baseline if vrf else _leanxmss_baseline, (max_threads,))
+        baseline = pool.apply_async(_leanxmss_baseline, (max_threads,))
         with click.progressbar(length=1000, label=load_text(['msg_leanxmss_baseline']), show_eta=False) as bar:
             while not baseline.ready():
                 _require_alive(workers_started)
@@ -745,7 +770,8 @@ class CredentialList:
         kdf_salt = None
         is_pbkdf2 = self.credentials[0].use_pbkdf2
         # NOTE: we can re-use pbkdf2 too
-        reuse_kdf_key = not is_pbkdf2
+        # ERC-8519 may require a new salt for each leanXMSS keystore: https://github.com/ethereum/ERCs/pull/2452
+        reuse_kdf_key = not is_pbkdf2 and not pq
         if reuse_kdf_key:
             keystore = self.credentials[0]._keystore_target(pq)[0]()
             decryption_key = keystore._get_decryption_key(password=password)

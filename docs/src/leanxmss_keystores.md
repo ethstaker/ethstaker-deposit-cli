@@ -2,7 +2,7 @@
 
 ## Description
 
-**[new-mnemonic](new_mnemonic.md)**, **[existing-mnemonic](existing_mnemonic.md)** and **[builder](builder.md)** also create a post-quantum leanXMSS keystore for each validator or builder, after its BLS keystore and the deposit data file are written. The keystore holds the [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) account seed of the validator or builder, derived from your mnemonic, and its leanXMSS public key. Registering that key on chain is done separately, with **[pq-registration](pq_registration.md)**.
+**[new-mnemonic](new_mnemonic.md)**, **[existing-mnemonic](existing_mnemonic.md)** and **[builder](builder.md)** also create a post-quantum leanXMSS keystore for each validator or builder, after its BLS keystore and the deposit data file are written. The keystore holds the [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) account seed of the validator or builder, derived from your mnemonic, its leanXMSS public key, and for a validator the root of its VRF tree. Registering that key on chain is done separately, with **[pq-registration](pq_registration.md)**.
 
 leanXMSS keystores are encrypted with the same password as the BLS keystores, and use pbkdf2 instead of scrypt when `--pbkdf2` is given. The same mnemonic always gives the same leanXMSS keys, so the keystores can be created again with **[existing-mnemonic](existing_mnemonic.md)**.
 
@@ -16,7 +16,7 @@ The commands skip leanXMSS keystores, with a message saying why, when:
 
 ## Time and memory
 
-Building the public key of a leanXMSS key means building its whole tree of `2^32` leaves. This takes hours per key, and about 0.6 GB of memory: for example about 1.7 hours on a Ryzen 7 7700X, whose 8 cores and AVX-512 the leanXMSS library uses. Keys are built one after the other, each on all CPU cores, at the lowest CPU priority so that other programs on the computer, such as a validating node, go first. Before it starts, the command times a small pruned key on this computer, which can take a minute or longer with few or slow CPU cores, and shows its estimate of the time and memory needed. It then shows a progress bar of how much of the keys is built, with the estimated time remaining, which after a minute comes from the speed of the build itself. A build cannot be paused or resumed: if it is stopped, with Ctrl-C or `docker stop`, it starts again from the beginning.
+Building the public key of a leanXMSS key means building its whole tree of `2^32` leaves. This takes hours per key, and about 0.6 GB of memory: for example about 1.7 hours on a Ryzen 7 7700X, whose 8 cores and AVX-512 the leanXMSS library uses. Keys are built one after the other, each on all CPU cores, at the lowest CPU priority so that other programs on the computer, such as a validating node, go first. Before it starts, the command times a small pruned key on this computer, which can take a minute or longer with few or slow CPU cores, and shows its estimate of the time and memory needed. It then shows a progress bar of how much of the keys is built, with the estimated time remaining, which after a minute comes from the speed of the build itself. A validator's VRF tree is built right after its key, which adds 1 to 2% to the time, and its root goes into the keystore. A build cannot be paused or resumed: if it is stopped, with Ctrl-C or `docker stop`, it starts again from the beginning.
 
 `--max-threads N` builds each key with at most `N` CPU threads, to keep CPU cores free for other programs. The keys are the same, but take longer: on the Ryzen 7 7700X, about 2.4 hours with 8 of its 16 threads, 4.3 hours with 4 and 16 hours with 1. The time shown is measured with the same limit. BLS keystores, which take seconds, are not limited. `--max-threads` cannot be used with `--use-gpu`.
 
@@ -26,7 +26,7 @@ The BLS keystores and the deposit data file are written before the leanXMSS buil
 
 ## Building keys twice
 
-Bad RAM or an overheating CPU or GPU can give a wrong public key or VRF tree that still passes every check, as a tree cache is only checked against the root hashed from it. `--build-twice` builds each leanXMSS key twice, on the CPU or with `--use-gpu` on the GPU, and compares the public key and the tree cache before it writes the keystore. [`pq-registration`](pq_registration.md) also builds each VRF tree twice. The BLS keys and the ERC-8517 account seeds are derived from the mnemonic twice, which takes seconds. The time shown is for both builds. Pruned devnet keys are built twice too. If all keys are the same both times, the command says so at the end.
+Bad RAM or an overheating CPU or GPU can give a wrong public key or VRF tree that still passes every check, as a tree cache is only checked against the root hashed from it. `--build-twice` builds each leanXMSS key twice, on the CPU or with `--use-gpu` on the GPU, and compares the public key, the tree cache and a validator's VRF root before it writes the keystore. The BLS keys and the ERC-8517 account seeds are derived from the mnemonic twice, which takes seconds. The time shown is for both builds. Pruned devnet keys are built twice too. If all keys are the same both times, the command says so at the end.
 
 If the two differ, the command stops and deletes all files it created, including the BLS keystores and the deposit data file, so do not use any of them before the command has finished. The hardware of this computer is faulty: do not trust it for key generation. After `new-mnemonic`, run [`existing-mnemonic`](existing_mnemonic.md) on another computer, with the mnemonic you wrote down.
 
@@ -88,7 +88,7 @@ The command also helps to choose between CPU and GPU. Without `--use-gpu`, it ti
 
 **Only samples of the GPU's work are cross-checked.** The GPU hashes one level of each tree, and eth-xmss-vrf-gpu hashes the first, middle and last node of that level again on the CPU. This catches a GPU or driver that hashes wrongly every time: the command then stops, and does not write that key. A random fault in another node gives a wrong public key that still passes every check, and is only caught by [`--build-twice`](#building-keys-twice). To check all of the GPU's work, build a key without `--use-gpu` as well, and compare the `pubkey` of the two keystores.
 
-In [`pq-registration`](pq_registration.md), `--use-gpu` also hashes full validator VRF trees on the GPU (in both build and reuse modes), in seconds per tree instead of minutes.
+Validators' VRF trees are hashed on the GPU as well, in seconds per tree.
 
 ## Example Usage
 

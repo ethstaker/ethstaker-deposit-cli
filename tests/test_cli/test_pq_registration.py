@@ -396,71 +396,39 @@ def test_pq_registration_help() -> None:
 
 
 @pytest.mark.parametrize('max_threads', [None, 1])
-@pytest.mark.parametrize('role, key_seconds', [('validator', 900.0), ('builder', None)])
-def test_full_keys_time_vrf_jobs(
-        tmp_path: Path, monkeypatch, role: str, key_seconds: float | None, max_threads: int | None) -> None:
-    # Full keys take hours: the keystores and signing jobs are stood in for, to test how the jobs are run
-    from ethstaker_deposit.cli import pq_registration as command
-
-    exported, timed, runs = [], [], []
-    monkeypatch.setattr(command, 'export_leanxmss_keystores',
-                        lambda credentials, *args, gpu: exported.append(len(credentials.credentials)) or ['a', 'b'])
-    monkeypatch.setattr(command, 'leanxmss_key_seconds', lambda threads, vrf: timed.append((threads, vrf)) or 900.0)
-    monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, seconds, workers: runs.append(
-        ([(k['keystore_filefolder'], k['credential'].max_threads) for k in kwargs], seconds, workers)) or [{}, {}])
-    monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *args: 'file')
-    monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *args: True)
-
-    res = _invoke('--role', role, '--num_keys', '2', '--folder', str(tmp_path),
-                  '--pq_registrations_folder', str(tmp_path),
-                  *([] if max_threads is None else ['--max-threads', str(max_threads)]))
-    assert res.exit_code == 0, res.output
-    assert exported == [2]
-    assert timed == ([(max_threads, True)] if role == 'validator' else [])
-    # One key at a time, for its memory
-    assert runs == [([('a', max_threads), ('b', max_threads)], key_seconds, 1)]
-
-
-@pytest.mark.parametrize('role', ['validator', 'builder'])
+@pytest.mark.parametrize('use_gpu', [False, True])
 @pytest.mark.parametrize('reuse', [False, True])
-def test_full_keys_use_gpu_for_xmss_and_validator_vrf(tmp_path: Path, monkeypatch, role: str, reuse: bool) -> None:
-    from ethstaker_deposit.cli import pq_registration as command
+def test_full_keys_sign_one_at_a_time(
+        tmp_path: Path, monkeypatch, reuse: bool, use_gpu: bool, max_threads: int | None) -> None:
+    # Full keys take hours: the keystores and signing jobs are stood in for, to test how the jobs are run
+    from ethstaker_deposit.cli import generate_keys, pq_registration as command
     from ethstaker_deposit.credentials import CredentialList
 
-    timed, exported, runs = [], [], []
-    seconds = {command.leanxmss_key_gpu_seconds: 60.0, command.vrf_root_gpu_seconds: 120.0}
-    monkeypatch.setattr(command, 'time_required_gpu', lambda *timers: (
-        timed.append(timers) or 'Fast GPU', [seconds[timer] for timer in timers]))
-    monkeypatch.setattr(command, 'export_leanxmss_keystores', lambda credentials, *args, gpu: exported.append(
-        ([credential.use_gpu for credential in credentials.credentials], gpu)) or ['a', 'b'])
+    if use_gpu and max_threads is not None:
+        pytest.skip('--use-gpu and --max-threads exclude each other')
+    exported, runs = [], []
+    monkeypatch.setattr(command, 'export_leanxmss_keystores', lambda credentials, *args: exported.append(
+        [(credential.use_gpu, credential.max_threads) for credential in credentials.credentials]) or ['a', 'b'])
     monkeypatch.setattr(command, '_find_pq_keystores', lambda folder, creds: ['a', 'b'])
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, *args, **kwargs: True)
-    monkeypatch.setattr(command, 'leanxmss_key_seconds',
-                        lambda *args, **kwargs: pytest.fail('CPU timing should not run with --use-gpu'))
-    monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, seconds, workers: runs.append(
-        ([(k['keystore_filefolder'], k['credential'].use_gpu) for k in kwargs], seconds, workers)) or [{}, {}])
+    monkeypatch.setattr(generate_keys, 'time_gpu', lambda *args: pytest.fail('only export_leanxmss_keystores times it'))
+    monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, workers: runs.append(
+        ([k['keystore_filefolder'] for k in kwargs], workers)) or [{}, {}])
     monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *args: 'file')
     monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *args: True)
 
-    res = _invoke('--role', role, '--num_keys', '2', '--use-gpu', '--build-twice',
-                  '--pq_keystores_folder' if reuse else '--folder', str(tmp_path),
-                  '--pq_registrations_folder', str(tmp_path))
+    res = _invoke('--num_keys', '2', '--pq_keystores_folder' if reuse else '--folder', str(tmp_path),
+                  '--pq_registrations_folder', str(tmp_path), *(['--use-gpu'] if use_gpu else []),
+                  *([] if max_threads is None else ['--max-threads', str(max_threads)]))
     assert res.exit_code == 0, res.output
-    # Only what is built is timed: keys unless reused, and VRF trees of validators
-    timers = [*([] if reuse else [command.leanxmss_key_gpu_seconds]),
-              *([command.vrf_root_gpu_seconds] if role == 'validator' else [])]
-    assert timed == ([tuple(timers)] if timers else [])
-    assert exported == ([] if reuse else [([True, True], ('Fast GPU', 60.0))])
-    assert ('Building the VRF tree of each validator on Fast GPU takes about 8 min' in res.output) == (
-        role == 'validator')
-    # One at a time, as on the CPU
-    assert runs == [([('a', True), ('b', True)], 240.0 if role == 'validator' else None, 1)]  # both builds
+    assert exported == ([] if reuse else [[(use_gpu, max_threads)] * 2])
+    assert runs == [(['a', 'b'], 1)]  # for its memory
 
 
 def test_use_gpu_bypasses_pruned_and_consolidation_only(tmp_path: Path, monkeypatch) -> None:
-    from ethstaker_deposit.cli import pq_registration as command
+    from ethstaker_deposit.cli import generate_keys
 
-    monkeypatch.setattr(command, 'time_required_gpu', lambda *args: pytest.fail('GPU should not be opened'))
+    monkeypatch.setattr(generate_keys, 'time_required_gpu', lambda *args: pytest.fail('GPU should not be opened'))
     res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536', '--use-gpu', '--folder', str(tmp_path))
     assert res.exit_code == 0, res.output
     cons_dir = tmp_path / 'cons'
@@ -471,18 +439,15 @@ def test_use_gpu_bypasses_pruned_and_consolidation_only(tmp_path: Path, monkeypa
 
 def test_failed_gpu_speed_test_skips_signing(tmp_path: Path, monkeypatch, gpu_test_inline) -> None:
     from ethstaker_deposit.cli import generate_keys, pq_registration as command
-    from ethstaker_deposit.credentials import CredentialList
 
     def fail():
         raise generate_keys.GpuError('timing failed')
 
-    monkeypatch.setattr(command, '_find_pq_keystores', lambda folder, creds: ['ks0'])
-    monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, *args, **kwargs: True)
     monkeypatch.setattr(generate_keys, 'gpu_name', lambda: 'Fast GPU')
-    monkeypatch.setattr(command, 'vrf_root_gpu_seconds', fail)
+    monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', fail)
     monkeypatch.setattr(command, 'run_key_jobs', lambda *args, **kwargs: pytest.fail('signing should not run'))
 
-    res = _invoke('--num_keys', '1', '--use-gpu', '--pq_keystores_folder', str(tmp_path),
+    res = _invoke('--num_keys', '1', '--use-gpu', '--folder', str(tmp_path),
                   '--pq_registrations_folder', str(tmp_path))
     assert isinstance(res.exception, ValidationError) and 'timing failed' in str(res.exception)
 
@@ -780,9 +745,9 @@ def _stubbed_run(monkeypatch, tmp_path: Path, *args: str) -> tuple[list[tuple[st
 
     jobs: list[dict] = []
     monkeypatch.setattr(command, 'export_leanxmss_keystores',
-                        lambda credentials, *rest, gpu: [f'k{i}' for i in range(len(credentials.credentials))])
+                        lambda credentials, *rest: [f'k{i}' for i in range(len(credentials.credentials))])
     monkeypatch.setattr(command, 'run_key_jobs',
-                        lambda job, kwargs, label, seconds, workers: jobs.extend(kwargs) or [{}] * len(kwargs))
+                        lambda job, kwargs, label, workers: jobs.extend(kwargs) or [{}] * len(kwargs))
     monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *rest: 'file')
     monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *rest: True)
     res = _invoke('--devnet_leanxmss_leaves', '65536', '--folder', str(tmp_path), *args)

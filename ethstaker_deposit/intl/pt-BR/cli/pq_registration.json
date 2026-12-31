@@ -126,7 +126,6 @@
     },
     "arg_use_gpu": {
       "help": "Calcula as chaves leanXMSS completas e as árvores VRF dos validadores na GPU em vez da CPU. Apenas amostras dos cálculos da GPU são verificadas de forma cruzada com o eth-xmss-vrf: --build-twice também detecta erros aleatórios no restante. Chaves de devnet limitadas são geradas na CPU."
-    },
-    "msg_gpu_vrf": "\nGerar a árvore VRF de cada validador em {device} leva cerca de {time} para {num_keys} chave(s), uma árvore por vez. Apenas amostras dos cálculos da GPU são verificadas de forma cruzada com o eth-xmss-vrf: --build-twice também detecta erros aleatórios no restante."
+    }
   }
 }
