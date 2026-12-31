@@ -70,12 +70,18 @@ def vrf_keygen(vrf_seed: bytes, last: int, on_progress: OnProgress | None = None
 
 def leanxmss_key_gpu_seconds() -> float:
     """
-    The seconds a full leanXMSS key takes on the GPU, from a pruned one of 2**22 of its 2**32 leaves.
+    The seconds a full leanXMSS key takes on the GPU, from pruned ones of 2**22 and 2**24 of its 2**32 leaves.
     """
-    xmss_keygen(bytes(32), 10)  # the first build compiles the kernel for the GPU
-    start = time.perf_counter()
-    xmss_keygen(bytes(32), 22)
-    return (time.perf_counter() - start) * 2**10
+    def seconds(b: int) -> float:
+        start = time.perf_counter()
+        xmss_keygen(bytes(32), b)
+        return time.perf_counter() - start
+
+    xmss_keygen(bytes(32), 13)  # the first build compiles the kernel for the GPU. The CPU builds smaller keys
+    small = seconds(22)
+    if small > 20:  # a slow GPU: the check on the CPU, 1 to 2 seconds for a key of any size, matters little
+        return small * 2**10
+    return (seconds(24) - small) * 2**10 / 3  # 3 * 2**22 leaves more, without the time of that check
 
 
 def vrf_root_gpu_seconds() -> float:

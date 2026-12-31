@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import eth_xmss_vrf
 import pytest
-from Crypto.Hash import keccak  # noqa: S413
 
 from ethstaker_deposit.key_handling.key_derivation.path import (
     mnemonic_and_path_to_pq_seed,
@@ -180,41 +179,21 @@ def test_tree_cache_to_library_refuses(cache: bytes) -> None:
 @pytest.mark.skipif(not os.environ.get('LEANXMSS_FULL_KEYGEN_TEST'),
                     reason='builds a full leanXMSS key, which takes hours: set LEANXMSS_FULL_KEYGEN_TEST=1')
 def test_leanxmss_key_full() -> None:
-    # Pubkey and level-16 tree cache of the account seed of ERC-8517 test case 0, from ERC-8519's test vectors
-    # (https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md). eth-xmss-vrf writes level 10, which the ERC does
-    # not give: the level-10 hash is from a py-lean-pq 0.24.0b1 run, and its nodes hash up to the ERC's level 16
-    account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
+    # Pubkey and level-13 XMSS cache of ERC-8519's builder keystore, whose secret is ERC-8517 test case 2
+    # (https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md)
+    account_seed = bytes.fromhex('470b58a1f4c83393bb23a1624580572e97498ee71db90638020242ba5e32dfb8')
     # Hours on every core, outside the CLI's niced workers: the rest of this pytest session stays at nice 19 too
     lower_priority()
     pubkey, cache = leanxmss_key(account_seed)
-    assert pubkey.hex() == 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
+    assert pubkey.hex() == 'ab64f6242ab6f940b5aef800a76804a47858437b985486d0f4e0a1d95a0e2042faa5c5693cd3702c'
     assert cache is not None
-    # eth-xmss-vrf caches level 10: 2^22 nodes
-    assert cache[:2] == bytes([1, 10]) and len(cache) == 2 + N * 2**22
-    # SHA-256 of the binary .treecache file as written, so `sha256sum` on the file gives the same: no text formatting
-    assert hashlib.sha256(cache).hexdigest() == '20c760fc9f47220fde99f69c4422012639df049ca4e3a3e67f90efd0a1b3dfa2'
+    assert cache[:8].hex() == '010d6a11ced2ab94'
+    assert len(cache) == 10485762
+    # SHA-256 of the binary .xmsscache file as written, so `sha256sum` on the file gives the same: no text formatting
+    assert hashlib.sha256(cache).hexdigest() == '21a36f2e6d0a690b1fe39759feb15af7b7e04fda2a3d296111c719d4edf1ed9b'
     leanxmss_key_from_cache(account_seed, pubkey, cache)
     with pytest.raises(ValueError):
         leanxmss_key_from_cache(account_seed, pubkey, cache[:-1] + bytes([cache[-1] ^ 1]))
-    erc_cache = tree_cache_up(cache, pubkey, 16)
-    assert erc_cache[:8].hex() == '01101d4c6def6454'
-    assert len(erc_cache) == 1310722
-    assert hashlib.sha256(erc_cache).hexdigest() == '5f05df9687a55a3415c5cf9c716babe4d2a5804f08958e5629c13b062d6db14d'
-    assert tree_cache_up(erc_cache, pubkey, 32) == bytes([1, 32]) + pubkey[N:]  # the root: the hashing is right
-
-
-def tree_cache_up(cache: bytes, pubkey: bytes, level: int) -> bytes:
-    """
-    The ERC-8519 tree cache of `level` from one of a lower level: each node `j` of level `L` is
-    Truncate_N(Keccak-256(P | ADRS(TREE, 0, L, j) | left | right)), P the first half of `pubkey`.
-    """
-    public_param, nodes = pubkey[:N], [cache[i:i + N] for i in range(2, len(cache), N)]
-    for parent_level in range(cache[1] + 1, level + 1):
-        nodes = [keccak.new(digest_bits=256, data=public_param + bytes(9) + bytes([2])
-                            + (0).to_bytes(4, 'big') + parent_level.to_bytes(4, 'big') + j.to_bytes(4, 'big')
-                            + nodes[2 * j] + nodes[2 * j + 1]).digest()[:N]
-                 for j in range(len(nodes) // 2)]
-    return bytes([1, level]) + b''.join(nodes)
 
 
 @pytest.mark.parametrize('account_seed, vrf_seed', [

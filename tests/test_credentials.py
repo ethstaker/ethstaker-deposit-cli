@@ -223,7 +223,7 @@ def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypat
     )
     filepath = credential.save_signing_keystore('password', str(tmp_path), 123, pq=True)
     cache_path = LeanXmssKeystore.cache_path(filepath)
-    assert cache_path == filepath[:-len('.json')] + '.treecache'
+    assert cache_path == filepath[:-len('.json')] + '.xmsscache'
     with open(cache_path, 'rb') as file:
         assert file.read() == cache
     assert LeanXmssKeystore.from_file(filepath).pubkey == pubkey.hex()
