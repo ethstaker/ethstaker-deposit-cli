@@ -182,7 +182,7 @@
 <li><strong>Create the key</strong> with <a href="new_mnemonic.html">new-mnemonic</a>, <a href="existing_mnemonic.html">existing-mnemonic</a>, <a href="builder.html">builder</a> or <a href="pq_registration.html">pq-registration</a>. Do not import it yet.</li>
 <li><strong>Sign the pre-registration</strong> with <a href="pq_registration.html">pq-registration</a>. It records the leaf it signs at in this signing protection file.</li>
 <li><strong>Stop.</strong> Never run <code>pq-registration</code>, or any other tool that signs, with this key again.</li>
-<li><strong>Import the key and this file together</strong> into your validator client or signer: the keystore, its <code>.treecache</code>, and the signing protection file as <code>pq-registration</code> left it in step 2. Not a copy made before step 2: it lacks the used leaf.</li>
+<li><strong>Import the key and this file together</strong> into your validator client or signer: the keystore, its <code>.xmsscache</code>, and the signing protection file as <code>pq-registration</code> left it in step 2. Not a copy made before step 2: it lacks the used leaf.</li>
 <li><strong>From then on, only that validator client or signer signs</strong> with the key. The signing protection file left behind is out of date from its first signature on: never sign with it. To move the key to another validator client, export the signing protection file from the old one, and import it into the new one before the new one signs.</li>
 </ol>
 <p>A key that is not registered with <code>pq-registration</code> skips steps 2 and 3: import it with the signing protection file the command that created it wrote.</p>
