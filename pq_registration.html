@@ -345,7 +345,13 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </ul>
 <p>These addresses are the same on every network. Check that the contract is deployed first: <code>cast code --rpc-url "$RPC_URL" "$CONTRACT"</code> must not print <code>0x</code>. A transaction to an address without code can succeed without registering anything.</p>
 <p>There is no fee besides gas. Send no ETH with the call: the contract reverts if you do.</p>
-<p>Before you send, check that the validator or builder is in the beacon state; a validator whose deposit is still pending is not. The consensus layer ignores a request for a public key it does not know: the transaction still succeeds and emits its log, but the request is not retried, and you have to send it again later. Afterwards, verify on the consensus layer that the registration was recorded: a successful transaction does not prove it.</p>
+<p>Before you send, check that the validator or builder:</p>
+<ul>
+<li>is in the beacon state; a validator whose deposit is still pending is not. Send the request later, once it is.</li>
+<li>has not started to exit. A validator or builder that has can no longer register. A registration that a validator made before it started to exit is kept.</li>
+</ul>
+<p>The consensus layer ignores the request otherwise: the transaction still succeeds and emits its log, but the request is not retried.</p>
+<p>Afterwards, verify on the consensus layer that the registration was recorded: a successful transaction does not prove it.</p>
 <pre><code class="language-sh">CONTRACT=0x8b60B223EedAaffD3d87794C0233a8cB540a8483
 cast code --rpc-url "$RPC_URL" "$CONTRACT"
 CALLDATA=$(jq -r '.[0].calldata' pq_registrations/pq_registration_data-*.json)
