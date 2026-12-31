@@ -11,7 +11,7 @@
     "err_not_positive_integer": "Aceasta nu este o valoare întreagă pozitivă. Tastează din nou."
   },
   "validate_devnet_leanxmss_leaves": {
-    "err_not_power_of_two": "Numărul de frunze trebuie să fie o putere a lui doi, de exemplu 16. Tastează din nou."
+    "err_not_power_of_two": "Numărul de frunze trebuie să fie o putere a lui doi de cel puțin 65536. Tastează din nou."
   },
   "validate_withdrawal_address": {
     "err_invalid_ECDSA_hex_addr": "Adresa de retragere furnizată nu este codificată în format hexazecimal.",

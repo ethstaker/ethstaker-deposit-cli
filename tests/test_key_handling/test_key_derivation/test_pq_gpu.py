@@ -64,8 +64,8 @@ def test_gpu_builds_full_keys_only(library) -> None:
              (pq_tree.derive_vrf_seed(ACCOUNT_SEED), 0, 2**32 - 1, on_progress)]
     assert pq_gpu._gpu().calls == calls  # one GpuKeygen for both
     # Pruned ones on the CPU
-    assert leanxmss_key(ACCOUNT_SEED, 16, use_gpu=True) == leanxmss_key(ACCOUNT_SEED, 16)
-    assert vrf_root(ACCOUNT_SEED, 16, use_gpu=True) == vrf_root(ACCOUNT_SEED, 16)
+    assert leanxmss_key(ACCOUNT_SEED, 2**16, use_gpu=True) == leanxmss_key(ACCOUNT_SEED, 2**16)
+    assert vrf_root(ACCOUNT_SEED, 2**16, use_gpu=True) == vrf_root(ACCOUNT_SEED, 2**16)
     assert pq_gpu._gpu().calls == calls
 
 

@@ -94,11 +94,11 @@ def test_derive_xmss_seed(account_seed: str, xmss_seed: str) -> None:
 
 def test_leanxmss_key_devnet() -> None:
     account_seed = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')
-    pubkey, cache = leanxmss_key(account_seed, 16)
+    pubkey, cache = leanxmss_key(account_seed, 2**16)
     assert len(pubkey) == 40
     assert cache is None  # an ERC-8519 tree cache holds a whole level of the full tree
-    assert pubkey == leanxmss_key(account_seed, 16)[0]
-    assert pubkey != leanxmss_key(account_seed, 32)[0]
+    assert pubkey == leanxmss_key(account_seed, 2**16)[0]
+    assert pubkey != leanxmss_key(account_seed, 2**17)[0]
 
 
 @pytest.mark.parametrize('max_threads', [None, 1, 3])
@@ -110,11 +110,11 @@ def test_max_threads_reaches_the_library(monkeypatch, max_threads: int | None) -
         used.append(threads)
         return SimpleNamespace(public_key=bytes(40), cache_to_bytes=lambda: FULL_KEY_LEAVES + bytes(N))
 
-    keys = leanxmss_key(seed, 4096, max_threads)[0], vrf_root(seed, 4096, max_threads)
-    assert keys == (leanxmss_key(seed, 4096)[0], vrf_root(seed, 4096))  # the same keys with any number of threads
+    keys = leanxmss_key(seed, 2**16, max_threads)[0], vrf_root(seed, 2**16, max_threads)
+    assert keys == (leanxmss_key(seed, 2**16)[0], vrf_root(seed, 2**16))  # the same keys with any number of threads
     for name in ('XmssSecretKey', 'VrfSecretKey'):
         monkeypatch.setattr(eth_xmss_vrf, name, SimpleNamespace(from_seed=from_seed))
-    for leaves in (16, None):
+    for leaves in (2**16, None):
         leanxmss_key(seed, leaves, max_threads)
         vrf_root(seed, leaves, max_threads)
     assert used == [max_threads] * 4
@@ -129,12 +129,12 @@ def test_library_reports_progress(build) -> None:
     assert [done for done, _ in calls] == sorted({done for done, _ in calls}) and {t for _, t in calls} == {total}
 
 
-@pytest.mark.parametrize('leaves, b', [(1, 0), (2, 1), (16, 4), (2**32, 32)])
+@pytest.mark.parametrize('leaves, b', [(2**16, 16), (2**20, 20), (2**32, 32)])
 def test_pruned_b(leaves: int, b: int) -> None:
     assert pruned_b(leaves) == b
 
 
-@pytest.mark.parametrize('leaves', [-1, 0, 3, 20, 2**32 - 1, 2**33])
+@pytest.mark.parametrize('leaves', [-1, 0, 1, 2**15, 2**16 - 1, 2**16 + 1, 2**32 - 1, 2**33])
 def test_pruned_b_refuses(leaves: int) -> None:
     with pytest.raises(ValueError, match='must be a power of two'):
         pruned_b(leaves)

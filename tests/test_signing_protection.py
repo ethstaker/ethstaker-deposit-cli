@@ -94,7 +94,6 @@ def test_create_does_not_follow_a_planted_temporary_link(tmp_path: Path) -> None
 
 
 MESSAGE, OTHER_MESSAGE = b'\x11' * 40, b'\x22' * 40
-LAST_LEAF = 2**32 - 1
 
 
 @pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
@@ -103,7 +102,7 @@ def test_pop_leaf_is_recorded_in_the_file_a_link_points_to(tmp_path: Path) -> No
     real, link = tmp_path / 'real' / 'sp.json', tmp_path / 'sp.json'
     create_signing_protection(str(real), GVR, PUBKEY)
     link.symlink_to(real)
-    leaf = use_pop_leaf(str(link), GVR, PUBKEY, MESSAGE, LAST_LEAF)
+    leaf = use_pop_leaf(str(link), GVR, PUBKEY, MESSAGE)
     assert link.is_symlink()
     assert _read(real)['data'][0]['used_leaf_ranges'] == [{'first': str(leaf), 'last': str(leaf)}]
 
@@ -113,37 +112,37 @@ def _in_pop_region(leaf: int) -> bool:
 
 
 def test_pop_leaf_is_the_message_hash_modulo_the_region(tmp_path: Path) -> None:
-    leaf = use_pop_leaf(str(tmp_path / 'sp.json'), GVR, PUBKEY, MESSAGE, LAST_LEAF)
-    assert POP_LEAF_REGION == 2**15 - 1
-    assert leaf == int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % (2**15 - 1)
+    leaf = use_pop_leaf(str(tmp_path / 'sp.json'), GVR, PUBKEY, MESSAGE)
+    assert POP_LEAF_REGION == 2**15 - 2**10
+    assert leaf == int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % (2**15 - 2**10)
 
 
 def test_pop_leaf_is_the_same_for_the_same_message_in_every_copy(tmp_path: Path) -> None:
     missing, empty = tmp_path / 'missing.json', tmp_path / 'empty.json'
     create_signing_protection(str(empty), GVR, PUBKEY)
-    leaf = use_pop_leaf(str(missing), GVR, PUBKEY, MESSAGE, LAST_LEAF)
+    leaf = use_pop_leaf(str(missing), GVR, PUBKEY, MESSAGE)
     assert _in_pop_region(leaf)
     # A copy that does not know the first leaf picks the same leaf for the same message: never sign with such a copy
-    assert use_pop_leaf(str(empty), GVR, PUBKEY, MESSAGE, LAST_LEAF) == leaf
+    assert use_pop_leaf(str(empty), GVR, PUBKEY, MESSAGE) == leaf
     for path in (missing, empty):
         assert _read(path)['data'][0]['used_leaf_ranges'] == [{'first': str(leaf), 'last': str(leaf)}]
 
 
 def test_pop_leaf_differs_by_message(tmp_path: Path) -> None:
-    leaf = use_pop_leaf(str(tmp_path / 'a.json'), GVR, PUBKEY, MESSAGE, LAST_LEAF)
-    other = use_pop_leaf(str(tmp_path / 'b.json'), GVR, PUBKEY, OTHER_MESSAGE, LAST_LEAF)
+    leaf = use_pop_leaf(str(tmp_path / 'a.json'), GVR, PUBKEY, MESSAGE)
+    other = use_pop_leaf(str(tmp_path / 'b.json'), GVR, PUBKEY, OTHER_MESSAGE)
     assert _in_pop_region(other) and other != leaf
 
 
 def test_pop_leaf_skips_a_used_leaf_and_keeps_other_records(tmp_path: Path) -> None:
     path = tmp_path / 'sp.json'
-    first = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, LAST_LEAF)
+    first = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
     interchange = _read(path)
     interchange['data'][0]['used_leaf_ranges'].insert(0, {'first': '0', 'last': '9'})
     interchange['data'][0]['signed_attestations'] = [{'source_epoch': '1', 'target_epoch': '2'}]
     path.write_text(json.dumps(interchange), encoding='utf-8')
     # The same message again: its leaf is used, so never signed at again: the hash of its hash gives another
-    second = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, LAST_LEAF)
+    second = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
     assert second != first
     rehashed = hashlib.sha256(hashlib.sha256(MESSAGE).digest()).digest()
     assert second == int.from_bytes(rehashed, 'big') % POP_LEAF_REGION
@@ -162,32 +161,22 @@ def test_pop_leaf_differs_by_message_above_a_used_range(tmp_path: Path) -> None:
         interchange = _read(path)
         interchange['data'][0]['used_leaf_ranges'] = [{'first': '0', 'last': '19999'}]
         path.write_text(json.dumps(interchange), encoding='utf-8')
-        leaves.append(use_pop_leaf(str(path), GVR, PUBKEY, message, LAST_LEAF))
+        leaves.append(use_pop_leaf(str(path), GVR, PUBKEY, message))
     assert leaves[0] != leaves[1]
     assert all(20_000 <= leaf < POP_LEAF_REGION for leaf in leaves)
 
 
-@pytest.mark.parametrize('last_leaf', [2**15 - 1, LAST_LEAF])
-def test_pop_leaf_is_never_the_exit_leaf_or_above(tmp_path: Path, last_leaf: int) -> None:
+def test_pop_leaf_is_never_a_dedicated_leaf_or_above(tmp_path: Path) -> None:
     path = tmp_path / 'sp.json'
     create_signing_protection(str(path), GVR, PUBKEY)
     interchange = _read(path)
     # The validator client's own leaves, above the region, do not matter. Only leaf 7 is unused in it
     interchange['data'][0]['used_leaf_ranges'] = [
-        {'first': '0', 'last': '6'}, {'first': '8', 'last': str(2**15 - 2)}, {'first': '40000', 'last': str(2**32 - 1)}]
+        {'first': '0', 'last': '6'}, {'first': '8', 'last': '31743'}, {'first': '40000', 'last': str(2**32 - 1)}]
     path.write_text(json.dumps(interchange), encoding='utf-8')
-    assert use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, last_leaf) == 7
-    with pytest.raises(ValidationError, match='leaves 0 to 32766 are used'):
-        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, last_leaf)
-
-
-def test_pop_leaf_of_a_pruned_key_uses_all_its_leaves(tmp_path: Path) -> None:
-    path = tmp_path / 'sp.json'
-    leaves = [use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15) for _ in range(16)]
-    assert sorted(leaves) == list(range(16))
-    with pytest.raises(ValidationError, match='No unused leaf left'):
-        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15)
-    assert len(_read(path)['data'][0]['used_leaf_ranges']) == 16
+    assert use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE) == 7
+    with pytest.raises(ValidationError, match='leaves 0 to 31743 are used'):
+        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
 
 
 @pytest.mark.parametrize('gvr, pubkey, version', [
@@ -202,20 +191,20 @@ def test_pop_leaf_refuses_other_key_chain_or_version(tmp_path: Path, gvr: bytes,
     interchange['metadata']['interchange_format_version'] = version
     path.write_text(json.dumps(interchange), encoding='utf-8')
     with pytest.raises(ValidationError, match='not the EIP-8559 signing protection file of this key'):
-        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15)
+        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
 
 
 def test_pop_leaf_refuses_a_malformed_file(tmp_path: Path) -> None:
     path = tmp_path / 'sp.json'
     path.write_text('{"metadata": {}}', encoding='utf-8')
     with pytest.raises(ValidationError, match='not a valid EIP-8559 signing protection file'):
-        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15)
+        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
 
 
 def _assert_refused_and_unchanged(path: Path, content: str) -> None:
     path.write_text(content, encoding='utf-8')
     with pytest.raises(ValidationError, match='not a valid EIP-8559 signing protection file'):
-        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, 15)
+        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
     assert path.read_text(encoding='utf-8') == content
 
 
@@ -271,7 +260,7 @@ def _start_together(barrier: object) -> None:
 
 def _take_leaf(path: str) -> int:
     _barrier.wait()  # type: ignore[union-attr]
-    return use_pop_leaf(path, GVR, PUBKEY, MESSAGE, 15)
+    return use_pop_leaf(path, GVR, PUBKEY, MESSAGE)
 
 
 def test_pop_leaf_is_never_given_to_two_processes(tmp_path: Path) -> None:
@@ -310,7 +299,7 @@ def test_write_syncs_temp_file_before_replace_and_parent_dir_after(tmp_path: Pat
     assert events == expected
 
     events.clear()
-    use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, LAST_LEAF)
+    use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
     assert events == expected
 
 

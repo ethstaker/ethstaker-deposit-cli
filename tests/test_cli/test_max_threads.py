@@ -53,7 +53,7 @@ def test_limits_leanxmss_keys_only(
     result = CliRunner().invoke(cli, [
         '--language', 'english', '--ignore_connectivity', '--non_interactive', command, '--mnemonic', MNEMONIC,
         '--chain', 'hoodi', '--folder', str(tmp_path), '--keystore_password', 'MyPasswordIs',
-        '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa', '--devnet_leanxmss_leaves', '16',
+        '--withdrawal_address', '0x00000000219ab540356cBB839Cbe05303d7705Fa', '--devnet_leanxmss_leaves', '65536',
         '--num_builders' if command == 'builder' else '--num_validators', '1', *options])
     assert result.exit_code == 0, result.output
     # A leanXMSS key uses the threads itself, so one at a time; the BLS keystores still use every CPU

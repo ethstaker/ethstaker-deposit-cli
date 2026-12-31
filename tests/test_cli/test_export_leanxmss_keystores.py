@@ -227,7 +227,7 @@ def test_missing_nvidia_packages(tmp_path, driver, installed, missing) -> None:
 
 
 def test_devnet_keygen_warns_devnet_only(capsys, exports) -> None:
-    generate_keys.export_leanxmss_keystores(credential_list(1, devnet_leanxmss_leaves=16), 'password', 'folder', 0)
+    generate_keys.export_leanxmss_keystores(credential_list(1, devnet_leanxmss_leaves=2**16), 'password', 'folder', 0)
     output = capsys.readouterr().out
     assert 'DEVNET ONLY' in output and 'hours' not in output
     assert exports == [True]
@@ -242,7 +242,7 @@ def test_unsupported_chain_skips(capsys, exports) -> None:
 def test_devnet_without_genesis_validators_root_is_refused(exports) -> None:
     setting = MainnetSetting._replace(NETWORK_NAME='devnet', GENESIS_VALIDATORS_ROOT=None)
     with pytest.raises(ValidationError, match='genesis_validator_root'):
-        generate_keys.export_leanxmss_keystores(credential_list(1, setting, 16), 'password', 'folder', 0)
+        generate_keys.export_leanxmss_keystores(credential_list(1, setting, 2**16), 'password', 'folder', 0)
     assert exports == []
 
 
@@ -259,7 +259,7 @@ def test_failed_verification_raises(monkeypatch, exports) -> None:
 
     monkeypatch.setattr(CredentialList, 'export_keystores', export_keystores)
     with pytest.raises(ValidationError, match='Failed to verify the leanXMSS keystores.\nfolder/keystore.json'):
-        generate_keys.export_leanxmss_keystores(credential_list(1, devnet_leanxmss_leaves=16), 'password', 'f', 0)
+        generate_keys.export_leanxmss_keystores(credential_list(1, devnet_leanxmss_leaves=2**16), 'password', 'f', 0)
 
 
 @pytest.mark.parametrize('seconds, expected', [
@@ -372,7 +372,7 @@ def test_report_progress_outside_a_key_worker() -> None:
     assert credentials_module._keys_built is None
 
 
-@pytest.mark.parametrize('leaves, workers', [(None, 1), (16, None)])
+@pytest.mark.parametrize('leaves, workers', [(None, 1), (2**16, None)])
 def test_full_keys_are_checked_one_at_a_time(monkeypatch, leaves, workers) -> None:
     pools = []
 

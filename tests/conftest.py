@@ -10,7 +10,7 @@ from ethstaker_deposit import credentials as credentials_module
 from tests.shared_helpers import clean_folder
 
 
-TEST_LEANXMSS_LEAVES = 16
+TEST_LEANXMSS_LEAVES = 2**16  # ERC-8570 supports no pruned key of 2^15 leaves or fewer
 
 
 @pytest.fixture(autouse=True)

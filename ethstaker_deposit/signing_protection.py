@@ -16,10 +16,11 @@ from ethstaker_deposit.utils.file_handling import object_without_duplicates
 # Ref: https://eips.ethereum.org/EIPS/eip-8559
 INTERCHANGE_FORMAT_VERSION = '6'
 
-# Proofs of possession are signed in leaves 0 to 2^15 - 2, the OCCASIONAL range that ERC-8570 reserves for occasional
-# signers such as this tool. Leaf 2^15 - 1 is reserved for exits, and the leaves above it for validator clients
+# Proofs of possession are signed in leaves 0 to 2^15 - 2^10 - 1, the OCCASIONAL range that ERC-8570 reserves for
+# occasional signers such as this tool. The 2^10 leaves after it are reserved for messages with a leaf of their own,
+# such as exits, and those from 2^15 for validator clients
 # Ref: https://github.com/ethereum/ERCs/pull/2401
-POP_LEAF_REGION = 2**15 - 1
+POP_LEAF_REGION = 2**15 - 2**10
 
 
 def signing_protection_path(keystore_path: str) -> str:
@@ -129,25 +130,24 @@ def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey:
     })
 
 
-def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int) -> int:
+def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes) -> int:
     '''
     Record and return the leaf at which to sign the EIP-8483 proof of possession `pop_message`, in the EIP-8559 file at
-    `path`. The leaf is SHA-256(message) modulo the size of the reserved region, leaves 0 to 2^15 - 2, or all leaves of
-    a smaller, pruned key: another message very likely gets another leaf. A leaf the file records as used is never
-    signed at again: the hash is hashed again until it gives an unused one. The file is created if missing; its other
-    records are kept. Call it before signing at that leaf. Another process calling it for the same file waits, so that
-    no two get the same leaf.
+    `path`. The leaf is SHA-256(message) modulo the size of the reserved region, leaves 0 to 2^15 - 2^10 - 1: another
+    message very likely gets another leaf. A leaf the file records as used is never signed at again: the hash is hashed
+    again until it gives an unused one. The file is created if missing; its other records are kept. Call it before
+    signing at that leaf. Another process calling it for the same file waits, so that no two get the same leaf.
     '''
     path = os.path.realpath(path)  # _write would replace a link, and the file it points to would lack the leaf
     with _locked(path):
-        return _use_pop_leaf(path, genesis_validators_root, pubkey, pop_message, last_leaf)
+        return _use_pop_leaf(path, genesis_validators_root, pubkey, pop_message)
 
 
-def check_signing_protection(path: str, genesis_validators_root: bytes, pubkey: bytes, last_leaf: int) -> None:
+def check_signing_protection(path: str, genesis_validators_root: bytes, pubkey: bytes) -> None:
     '''
     Raises what use_pop_leaf would for the EIP-8559 file at `path`, without using a leaf.
     '''
-    _use_pop_leaf(path, genesis_validators_root, pubkey, b'', last_leaf, record=False)
+    _use_pop_leaf(path, genesis_validators_root, pubkey, b'', record=False)
 
 
 def _decode_0x_hex(value: str) -> bytes:
@@ -167,7 +167,7 @@ def _parse_used_leaf_ranges(leaf_ranges: Any) -> list[tuple[int, int]]:
     return used
 
 
-def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int,
+def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes,
                   record: bool = True) -> int:
     if not os.path.exists(path):
         create_signing_protection(path, genesis_validators_root, pubkey)
@@ -184,13 +184,12 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
         raise ValidationError(f"{path} is not a valid EIP-8559 signing protection file: {e}") from e
     if not valid:
         raise ValidationError(f"{path} is not the EIP-8559 signing protection file of this key on this chain.")
-    region = min(POP_LEAF_REGION, last_leaf + 1)
-    used_leaves = {leaf for first, last in used for leaf in range(first, min(last + 1, region))}
-    if len(used_leaves) == region:
-        raise ValidationError(f"No unused leaf left in {path}: the key's leaves 0 to {region - 1} are used.")
+    used_leaves = {leaf for first, last in used for leaf in range(first, min(last + 1, POP_LEAF_REGION))}
+    if len(used_leaves) == POP_LEAF_REGION:
+        raise ValidationError(f"No unused leaf left in {path}: the key's leaves 0 to {POP_LEAF_REGION - 1} are used.")
     # Not the next leaf up: with an outdated file, different messages would all get the first one above a used range
     digest = SHA256(pop_message)
-    while (leaf := int.from_bytes(digest, 'big') % region) in used_leaves:
+    while (leaf := int.from_bytes(digest, 'big') % POP_LEAF_REGION) in used_leaves:
         digest = SHA256(digest)
     if record:
         items[0]['used_leaf_ranges'].append({'first': str(leaf), 'last': str(leaf)})
