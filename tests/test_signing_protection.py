@@ -68,8 +68,8 @@ def _read(path: Path) -> dict:
 
 
 def test_path_shares_the_keystores_derivation_path_and_timestamp() -> None:
-    assert signing_protection_path(os.path.join('keys', 'keystore-m_5326_3600_1_0_7-1734567890.json')) == \
-        os.path.join('keys', 'signing_protection-m_5326_3600_1_0_7-1734567890.json')
+    assert signing_protection_path(os.path.join('keys', 'keystore-m_5326_3600_1_0_7_0-1734567890.json')) == \
+        os.path.join('keys', 'signing_protection-m_5326_3600_1_0_7_0-1734567890.json')
 
 
 def test_create_has_no_used_leaves(tmp_path: Path) -> None:

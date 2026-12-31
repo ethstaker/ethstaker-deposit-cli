@@ -86,6 +86,13 @@ def has_pq_seed_path(chain_id: int | None) -> bool:
     return chain_id is not None and 1 <= chain_id < 2**31
 
 
+def pq_seed_path(chain_id: int | None, is_builder: bool, index: int) -> str:
+    """
+    The ERC-8517 path of an account's first key, generation 0. Later generations are for key rotation.
+    """
+    return f'm/5326/3600/{chain_id}/{1 if is_builder else 0}/{index}/0'
+
+
 def validate_leanxmss_leaves_chain(chain_setting: BaseChainSetting, devnet_leanxmss_leaves: int | None) -> None:
     # Pruned leanXMSS keys are not the specification's: keep them off Ethereum mainnet
     if devnet_leanxmss_leaves is not None and chain_setting.CHAIN_ID == MainnetSetting.CHAIN_ID:
@@ -127,8 +134,7 @@ class Credential:
         self.pq_seed: bytes | None = None
         chain_id = chain_setting.CHAIN_ID
         if has_pq_seed_path(chain_id) and index < 2**31:
-            role = 1 if is_builder else 0
-            self.pq_seed_path = f'm/5326/{coin_type}/{chain_id}/{role}/{account}'
+            self.pq_seed_path = pq_seed_path(chain_id, bool(is_builder), index)
             self.pq_seed = mnemonic_and_path_to_pq_seed(
                 mnemonic=mnemonic, path=self.pq_seed_path, password=mnemonic_password)
         self.amount = amount

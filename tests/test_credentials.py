@@ -264,7 +264,7 @@ def test_full_leanxmss_keys_are_checked_before_the_next(tmp_path, monkeypatch, t
     if failing is None:
         assert len(credentials.export_keystores('password', str(tmp_path), 123, pq=True, leanxmss_seconds=1)) == 3
     else:
-        with pytest.raises(KeystoreCheckError, match='keystore-m_5326_3600_1_0_1-123.json'):
+        with pytest.raises(KeystoreCheckError, match='keystore-m_5326_3600_1_0_1_0-123.json'):
             credentials.export_keystores('password', str(tmp_path), 123, pq=True, leanxmss_seconds=1)
     assert events == seen
 
@@ -287,10 +287,12 @@ def test_leanxmss_keystore_is_checked_with_its_password(tmp_path, monkeypatch, l
 
 
 @pytest.mark.parametrize('chain_setting, index, is_builder, path, seed', [
-    (MainnetSetting, 1, False, 'm/5326/3600/1/0/1', '6f2f82f43e691d722ec3b2c3c6acd4e27e171089c32147e5b9287d18be9c34c1'),
-    (MainnetSetting, 0, True, 'm/5326/3600/1/1/0', 'c7e588290de2bacb01c12a2fdab2e5cb7d92d3eaa0ca7dd4964cc5dadc0004c6'),
-    (HoodiSetting, 0, False, 'm/5326/3600/560048/0/0',
-     '0c605f1757ec93579bd21b36fc405485831805b12c83f7192a6d8e2e2288f029'),
+    (MainnetSetting, 1, False, 'm/5326/3600/1/0/1/0',
+     '608358cb660b25413ae950b20d1b48a247e48b4639cb367d9d7e0864949217ac'),
+    (MainnetSetting, 0, True, 'm/5326/3600/1/1/0/0',
+     '470b58a1f4c83393bb23a1624580572e97498ee71db90638020242ba5e32dfb8'),
+    (HoodiSetting, 0, False, 'm/5326/3600/560048/0/0/0',
+     '18a45e80de0890e3fd960d7c292d99d1f1e47c2f718ca3519a3882765a58374e'),
     (EphemerySetting, 0, False, None, None),
     (MainnetSetting, 2**31, False, None, None),
 ])

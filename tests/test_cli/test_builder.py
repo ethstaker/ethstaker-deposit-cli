@@ -76,7 +76,7 @@ def test_builder_new_mnemonic(monkeypatch) -> None:
     assert_leanxmss_keystores(
         builder_keys_folder_path,
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        'MyPasswordIs', ['m/5326/3600/560048/1/0'])
+        'MyPasswordIs', ['m/5326/3600/560048/1/0/0'])
 
     # Verify file permissions
     if os.name == 'posix':
@@ -410,7 +410,7 @@ def test_builder_custom_devnet_chain() -> None:
     assert_leanxmss_keystores(
         builder_keys_folder_path,
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-        'MyPasswordIs', ['m/5326/3600/1337/1/0'])
+        'MyPasswordIs', ['m/5326/3600/1337/1/0/0'])
 
     clean_builder_folder(my_folder_path)
 

@@ -111,9 +111,9 @@ def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> N
     keystores, regs = _build_validators(tmp_path)
     # Each signing protection file has its lock file next to it, from recording the leaf
     assert [f.name.rsplit('-', 1)[0] + f.suffix for f in sorted(keystores.iterdir())] == [
-        'keystore-m_5326_3600_31337_0_0.json', 'keystore-m_5326_3600_31337_0_1.json',
-        'signing_protection-m_5326_3600_31337_0_0.json', 'signing_protection-m_5326_3600_31337_0_0.lock',
-        'signing_protection-m_5326_3600_31337_0_1.json', 'signing_protection-m_5326_3600_31337_0_1.lock']
+        'keystore-m_5326_3600_31337_0_0_0.json', 'keystore-m_5326_3600_31337_0_1_0.json',
+        'signing_protection-m_5326_3600_31337_0_0_0.json', 'signing_protection-m_5326_3600_31337_0_0_0.lock',
+        'signing_protection-m_5326_3600_31337_0_1_0.json', 'signing_protection-m_5326_3600_31337_0_1_0.lock']
     entries = _entries(regs)
     # Proofs of possession are signed in ERC-8570's OCCASIONAL range
     for keystore, entry in zip(sorted(keystores.glob('keystore-*.json')), entries):
@@ -339,7 +339,7 @@ def test_mnemonics_own_validator_must_use_another_account(tmp_path: Path, first_
 def test_existing_account_is_refused_before_a_new_mnemonic(tmp_path: Path, monkeypatch) -> None:
     keystores = tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME
     keystores.mkdir()
-    (keystores / 'keystore-m_5326_3600_31337_0_0-1.json').touch()
+    (keystores / 'keystore-m_5326_3600_31337_0_0_0-1.json').touch()
     res = _invoke_prompted(tmp_path, monkeypatch, ['--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--sweep_thresholds', 'none',
                                                    '--consolidation_targets', 'none'], [])
     assert res.exit_code == 1
@@ -522,7 +522,7 @@ def test_one_target_for_all_registers_the_target(tmp_path: Path) -> None:
                   '--consolidation_targets', target, '--sweep_thresholds', '96')
     assert res.exit_code == 0, res.output
     assert [f.name.rsplit('-', 1)[0] for f in (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).glob('keystore-*')] == [
-        'keystore-m_5326_3600_31337_0_0']
+        'keystore-m_5326_3600_31337_0_0_0']
     registration, *consolidations = _entries(tmp_path)
     assert registration['bls_pubkey'] == target and registration['sweep_threshold'] == 96
     assert [entry['bls_pubkey'] for entry in consolidations] == [_pubkey(1), _pubkey(2)]
@@ -910,7 +910,7 @@ def test_from_json_positional_indices_skip_consolidations(tmp_path: Path, monkey
     document = _validators({'pubkey': SAMPLE_BLS_PUBKEY},
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET},
                            {'pubkey': THIRD_BLS_PUBKEY, 'sweep_threshold': 8191})
-    expected = [('m/5326/3600/31337/0/5', SAMPLE_BLS_PUBKEY, 0), ('m/5326/3600/31337/0/7', THIRD_BLS_PUBKEY, 8191)]
+    expected = [('m/5326/3600/31337/0/5/0', SAMPLE_BLS_PUBKEY, 0), ('m/5326/3600/31337/0/7/0', THIRD_BLS_PUBKEY, 8191)]
     assert _registration_jobs(monkeypatch, tmp_path, '--start_index', '5',
                               '--from_json', _json_file(tmp_path, document)) == expected
     # The same as the options
@@ -925,12 +925,12 @@ def test_from_json_explicit_indices_in_any_order(tmp_path: Path, monkeypatch) ->
                            {'pubkey': SECOND_BLS_PUBKEY, 'consolidation_target': EXTERNAL_TARGET},
                            {'pubkey': SAMPLE_BLS_PUBKEY, 'index': 5})
     assert _registration_jobs(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document)) == [
-        ('m/5326/3600/31337/0/7', THIRD_BLS_PUBKEY, 8191), ('m/5326/3600/31337/0/5', SAMPLE_BLS_PUBKEY, 0)]
+        ('m/5326/3600/31337/0/7/0', THIRD_BLS_PUBKEY, 8191), ('m/5326/3600/31337/0/5/0', SAMPLE_BLS_PUBKEY, 0)]
 
 
 @pytest.mark.parametrize('data, path', [
-    ([{'pubkey': SAMPLE_BLS_PUBKEY, 'index': 3}], 'm/5326/3600/31337/1/3'),
-    ([{'pubkey': SAMPLE_BLS_PUBKEY}], 'm/5326/3600/31337/1/0'),
+    ([{'pubkey': SAMPLE_BLS_PUBKEY, 'index': 3}], 'm/5326/3600/31337/1/3/0'),
+    ([{'pubkey': SAMPLE_BLS_PUBKEY}], 'm/5326/3600/31337/1/0/0'),
 ])
 def test_from_json_builder(tmp_path: Path, monkeypatch, data: list[dict], path: str) -> None:
     document = {'role': 'builder', 'chain_id': 31337, 'data': data}
@@ -945,7 +945,7 @@ def test_from_json_signs_registrations_and_consolidations(tmp_path: Path) -> Non
                   '--from_json', _json_file(tmp_path, document))
     assert res.exit_code == 0, res.output
     assert [f.name.rsplit('-', 1)[0] for f in (tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).glob('keystore-*')] == [
-        'keystore-m_5326_3600_31337_0_3']
+        'keystore-m_5326_3600_31337_0_3_0']
     registration, consolidation = _entries(tmp_path)
     assert registration['bls_pubkey'] == _pubkey(3) and registration['sweep_threshold'] == 8191
     assert _calldata(registration)[128:130] == (8191).to_bytes(2, 'big')
@@ -1048,7 +1048,7 @@ def test_new_mnemonic_seeds_the_pq_keys(tmp_path: Path, monkeypatch, pubkeys: li
     assert entry['bls_pubkey'] == SAMPLE_BLS_PUBKEY
     assert verify_pq_registration_entry(entry, _devnet_setting(31337)) is True
     assert_leanxmss_keystores(str(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), NEW_MNEMONIC, PASSWORD,
-                              ['m/5326/3600/31337/0/0'])
+                              ['m/5326/3600/31337/0/0/0'])
 
 
 def test_new_mnemonic_refuses_a_mnemonic_password(tmp_path: Path, monkeypatch) -> None:
@@ -1072,7 +1072,7 @@ def test_mnemonic_source_asked_only_when_pubkeys_given(tmp_path: Path, monkeypat
     # The banner, which clears the screen, comes before the keys are derived, so their progress stays visible
     assert res.output.index('Creating your post-quantum registration files') < res.output.index('Creating your keys')
     assert_leanxmss_keystores(str(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), MNEMONIC_24, PASSWORD,
-                              ['m/5326/3600/31337/0/0'])
+                              ['m/5326/3600/31337/0/0/0'])
 
 
 def test_existing_mnemonic_is_typed_twice(tmp_path: Path, monkeypatch) -> None:
@@ -1086,7 +1086,7 @@ def test_existing_mnemonic_is_typed_twice(tmp_path: Path, monkeypatch) -> None:
     assert 'That is not a valid mnemonic' in res.output
     assert 'The two mnemonics you entered do not match' in res.output
     assert_leanxmss_keystores(str(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), MNEMONIC_24, PASSWORD,
-                              ['m/5326/3600/31337/0/0'])
+                              ['m/5326/3600/31337/0/0/0'])
 
 
 @pytest.mark.parametrize('args, error', [
@@ -1168,7 +1168,7 @@ def test_password_is_asked_before_the_mnemonic(tmp_path: Path, monkeypatch) -> N
     assert 'do not match' in res.output
     assert res.output.index('Repeat your keystore password') < res.output.index('Please enter your mnemonic')
     assert_leanxmss_keystores(str(tmp_path / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME), MNEMONIC_24, PASSWORD,
-                              ['m/5326/3600/31337/0/0'])
+                              ['m/5326/3600/31337/0/0/0'])
 
 
 @pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
