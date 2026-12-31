@@ -13,6 +13,7 @@ Nothing but you keeps a leanXMSS key from signing twice at one leaf. A validator
 3. **Stop.** Never run `pq-registration`, or any other tool that signs, with this key again.
 4. **Import the key and this file together** into your validator client or signer: the keystore, its `.xmsscache`, a validator's `.vrfcache`, and the signing protection file as `pq-registration` left it in step 2. Not a copy made before step 2: it lacks the used leaf.
 5. **From then on, only that validator client or signer signs** with the key. The signing protection file left behind is out of date from its first signature on: never sign with it. To move the key to another validator client, export the signing protection file from the old one, and import it into the new one before the new one signs.
+6. **Never restore that validator client or signer from a backup or snapshot** of its database, disk or virtual machine, and never run a copy of it. It would not know the leaves used since then, and could sign at them again. If you lost it and have no signing protection file exported after its last signature, do not sign with the key again.
 
 A key that is not registered with `pq-registration` skips steps 2 and 3: import it with the signing protection file the command that created it wrote.
 
