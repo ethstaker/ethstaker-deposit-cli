@@ -198,6 +198,36 @@ def test_pop_leaf_merges_the_entries_of_each_key(tmp_path: Path) -> None:
     ]
 
 
+def test_pop_leaf_keeps_fields_that_eip_8559_does_not_define(tmp_path: Path) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    interchange = _read(path)
+    leaf = int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % POP_LEAF_REGION
+    [plain] = interchange['data']
+    interchange['new'] = interchange['metadata']['new'] = {'a': 1}
+    block = {'slot': '5', 'new': 1}
+    plain['used_leaf_ranges'] = [
+        {'first': '40000', 'last': '40001'}, {'first': '40002', 'last': '40003', 'new': 1},
+        {'first': '40004', 'last': '40005', 'new': 1}, {'first': '40006', 'last': '40007', 'new': True}]
+    # The first message's leaf is used only in the entry that stays apart
+    new = {**plain, 'used_leaf_ranges': [{'first': str(leaf), 'last': str(leaf)}], 'signed_blocks': [block], 'new': [1]}
+    same = {**new, 'used_leaf_ranges': [{'first': str(leaf + 1), 'last': str(leaf + 1)}]}
+    other_value = {**new, 'new': [2]}
+    interchange['data'] = [plain, new, other_value, same]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    second = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
+    assert second not in (leaf, leaf + 1)
+    interchange['data'] = [
+        {**plain, 'used_leaf_ranges': [
+            {'first': str(second), 'last': str(second)}, {'first': '40000', 'last': '40001'},
+            {'first': '40002', 'last': '40005', 'new': 1}, {'first': '40006', 'last': '40007', 'new': True}]},
+        {**new, 'used_leaf_ranges': [{'first': str(leaf), 'last': str(leaf + 1)}]},
+        other_value,
+    ]
+    # As text: 1 and true are equal in Python
+    assert json.dumps(_read(path), sort_keys=True) == json.dumps(interchange, sort_keys=True)
+
+
 @pytest.mark.parametrize('key', ['signed_blocks', 'signed_attestations'])
 @pytest.mark.parametrize('records', ['null', '{"slot": "5"}', '"5"'])
 def test_pop_leaf_refuses_malformed_signed_records(tmp_path: Path, key: str, records: str) -> None:
