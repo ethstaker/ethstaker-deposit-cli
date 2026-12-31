@@ -45,6 +45,12 @@ A successful call to this command will result in one or many [keystore files](ke
 
 From the [stop date for BLS deposits](new_mnemonic.md#stop-date-for-bls-deposits), no deposit data file is created for mainnet.
 
+## Where to send the deposit
+
+Send a builder deposit only to the builder deposit contract of [EIP-8282](https://eips.ethereum.org/EIPS/eip-8282), `0x0000bFF46984e3725691FA540a8C7589300D8282`. Check that it is deployed on your network first: `cast code --rpc-url "$RPC_URL" 0x0000bFF46984e3725691FA540a8C7589300D8282` must not print `0x`.
+
+**Never send it to the validator deposit contract.** That contract accepts the deposit, but the signature in this file is only valid for the builder deposit contract. The consensus layer drops the deposit and the ETH is **lost**. This also applies before the Glamsterdam upgrade: this file cannot be used to become a builder at the upgrade through the validator deposit contract.
+
 ## Example Usage
 
 ```sh

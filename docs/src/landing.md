@@ -92,6 +92,8 @@ Depositing to the wrong address **will** lose you your ETH.
   - Deposit address: [0xb97036A26259B7147018913bD58a774cf91acf25](https://gnosis-chiado.blockscout.com/address/0xb97036A26259B7147018913bD58a774cf91acf25)
   - [Gnosis Beacon Chain deposit UI](https://deposit.gnosischain.com/)
 
+The deposit addresses above are for validators. Send a deposit created with the `builder` command only to the [builder deposit contract](builder.md#where-to-send-the-deposit), `0x0000bFF46984e3725691FA540a8C7589300D8282`, and never to a validator deposit contract: the ETH would be lost.
+
 ## Contributing
 
 This project is open-source and welcomes contributions from the community. If you would like to contribute to the `ethstaker-deposit-cli`, please read the [Local Development Instructions](local_development.md), fork the project, and create a pull request with a description of the changes you have made and why.
