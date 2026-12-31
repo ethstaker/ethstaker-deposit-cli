@@ -17,8 +17,8 @@ jobs:
 
       - name: Setup mdBook
         env:
-          VERSION: v0.4.40
-          SHA256: 9ef07fd288ba58ff3b99d1c94e6d414d431c9a61fdb20348e5beb74b823d546b
+          VERSION: v0.5.4
+          SHA256: 3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7
         run: |
           curl -sSfL -o mdbook.tar.gz "https://github.com/rust-lang/mdBook/releases/download/${VERSION}/mdbook-${VERSION}-x86_64-unknown-linux-gnu.tar.gz"
           echo "${SHA256}  mdbook.tar.gz" | sha256sum -c
