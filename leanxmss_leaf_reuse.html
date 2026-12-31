@@ -214,6 +214,12 @@
 <li><strong>4 messages</strong>, <code>2^38</code> tries: about 8 hours on one CPU core, under a minute on one GPU.</li>
 </ul>
 <p>These are classical computers. Finding a randomizer that forges is a search, which a quantum computer speeds up to roughly the square root of the number of tries, by Grover's algorithm: about <code>2^36</code> steps for one leaf reused once. A leaf reused even once gives up much of the protection against quantum computers that leanXMSS keys exist to provide.</p>
+<h2 id="networks-that-share-a-chain-id"><a class="header" href="#networks-that-share-a-chain-id">Networks that share a chain ID</a></h2>
+<p>leanXMSS keys are derived for one chain ID, so the same mnemonic gives different keys on mainnet and on Hoodi. <strong>Networks with the same chain ID get the same keys</strong>: a shadow fork usually keeps the chain ID of the network it was forked from, and some devnets reuse the chain ID of another network. A validator or builder that runs on both signs different messages at the same leaves, and others can then forge its signatures on either network. Neither validator client knows what the other has signed, so nothing stops this.</p>
+<ul>
+<li>Use a different mnemonic for a shadow fork, or for any devnet whose chain ID another network uses.</li>
+<li>Never load the leanXMSS keystores of a mainnet or testnet validator or builder on a shadow fork of that network.</li>
+</ul>
 <h2 id="what-to-do"><a class="header" href="#what-to-do">What to do</a></h2>
 <ul>
 <li>Never let a leaf sign twice: follow <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a> for every key.</li>

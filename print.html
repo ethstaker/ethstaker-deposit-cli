@@ -1281,7 +1281,7 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 <div style="break-before: page; page-break-before: always;"></div><h1 id="leanxmss-keystores"><a class="header" href="#leanxmss-keystores">leanXMSS Keystores</a></h1>
 <h2 id="description-13"><a class="header" href="#description-13">Description</a></h2>
 <p><strong><a href="new_mnemonic.html">new-mnemonic</a></strong>, <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> and <strong><a href="builder.html">builder</a></strong> also create a post-quantum leanXMSS keystore for each validator or builder, after its BLS keystore and the deposit data file are written. The keystore holds the <a href="https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md">ERC-8517</a> account seed of the validator or builder, derived from your mnemonic, its leanXMSS public key, and for a validator the root of its VRF tree. Registering that key on chain is done separately, with <strong><a href="pq_registration.html">pq-registration</a></strong>.</p>
-<p>leanXMSS keystores are encrypted with the same password as the BLS keystores, and use pbkdf2 instead of scrypt when <code>--pbkdf2</code> is given. The same mnemonic always gives the same leanXMSS keys, so the keystores can be created again with <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong>.</p>
+<p>leanXMSS keystores are encrypted with the same password as the BLS keystores, and use pbkdf2 instead of scrypt when <code>--pbkdf2</code> is given. The same mnemonic always gives the same leanXMSS keys for a chain ID, so the keystores can be created again with <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong>. That includes any other network with that chain ID, such as a shadow fork: use a different mnemonic there, see <a href="leanxmss_leaf_reuse.html#networks-that-share-a-chain-id">Networks that share a chain ID</a>.</p>
 <h2 id="when-leanxmss-keystores-are-created"><a class="header" href="#when-leanxmss-keystores-are-created">When leanXMSS keystores are created</a></h2>
 <p>The commands skip leanXMSS keystores, with a message saying why, when:</p>
 <ul>
@@ -1390,6 +1390,12 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 <li><strong>4 messages</strong>, <code>2^38</code> tries: about 8 hours on one CPU core, under a minute on one GPU.</li>
 </ul>
 <p>These are classical computers. Finding a randomizer that forges is a search, which a quantum computer speeds up to roughly the square root of the number of tries, by Grover's algorithm: about <code>2^36</code> steps for one leaf reused once. A leaf reused even once gives up much of the protection against quantum computers that leanXMSS keys exist to provide.</p>
+<h2 id="networks-that-share-a-chain-id"><a class="header" href="#networks-that-share-a-chain-id">Networks that share a chain ID</a></h2>
+<p>leanXMSS keys are derived for one chain ID, so the same mnemonic gives different keys on mainnet and on Hoodi. <strong>Networks with the same chain ID get the same keys</strong>: a shadow fork usually keeps the chain ID of the network it was forked from, and some devnets reuse the chain ID of another network. A validator or builder that runs on both signs different messages at the same leaves, and others can then forge its signatures on either network. Neither validator client knows what the other has signed, so nothing stops this.</p>
+<ul>
+<li>Use a different mnemonic for a shadow fork, or for any devnet whose chain ID another network uses.</li>
+<li>Never load the leanXMSS keystores of a mainnet or testnet validator or builder on a shadow fork of that network.</li>
+</ul>
 <h2 id="what-to-do"><a class="header" href="#what-to-do">What to do</a></h2>
 <ul>
 <li>Never let a leaf sign twice: follow <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a> for every key.</li>
