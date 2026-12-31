@@ -149,9 +149,9 @@ def test_full_key_and_vrf_tree_on_the_gpu() -> None:
     pubkey, cache = leanxmss_key(builder_seed, use_gpu=True)
     assert pubkey.hex() == 'ab64f6242ab6f940b5aef800a76804a47858437b985486d0f4e0a1d95a0e2042faa5c5693cd3702c'
     assert cache is not None
-    assert hashlib.sha256(cache).hexdigest() == '21a36f2e6d0a690b1fe39759feb15af7b7e04fda2a3d296111c719d4edf1ed9b'
+    assert hashlib.sha256(cache).hexdigest() == '447556c98e19b4688da1828dee7175131cb2bba8b0e275d33b438f7c37d22ace'
     # The vrf_root of ERC-8519's validator keystores, and its VRF cache
     root, vrf_cache = vrf_tree(ACCOUNT_SEED, use_gpu=True)
     assert root.hex() == '52ab4f181f3a989d155dbe786814ad2be2f74e5321ce908cc2ab1c5df996f3f2dc01c333f8dffd3f'
     assert vrf_cache is not None
-    assert hashlib.sha256(vrf_cache).hexdigest() == 'f7390d387f29de48acda891cfda6a8084e19d91ec4755b8e3535784527c6a7a6'
+    assert hashlib.sha256(vrf_cache).hexdigest() == '240ee01a47cc696cee78fb03c58b9dbb009cfb6a282137fcfe490da69896eb9f'

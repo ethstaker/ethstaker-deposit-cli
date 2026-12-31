@@ -11,6 +11,7 @@ from jsonschema import ValidationError as JSValidationError, validate as js_vali
 from py_ecc.bls import G2ProofOfPossession as bls
 from secrets import randbits
 from string import hexdigits
+from decimal import Context, Decimal
 from typing import Any, ClassVar, Self
 from unicodedata import normalize
 from uuid import uuid4
@@ -85,6 +86,15 @@ class KeystoreCrypto(BytesDataclass):
         return cls(kdf=kdf, checksum=checksum, cipher=cipher)
 
 
+def _exact_number(text: str) -> float | str:
+    """
+    A `parse_float` for json.load that does not round 31.9999999999999999 to 32.0, which JSON Schema counts as an
+    integer: a number that is no float exactly stays text, which the schema refuses.
+    """
+    number = float(text)
+    return number if number == Decimal(text, Context(traps=[])) else text  # no traps: 1e-99999999999999999999
+
+
 @dataclass
 class Keystore(BytesDataclass):
     """
@@ -122,7 +132,7 @@ class Keystore(BytesDataclass):
     @classmethod
     def from_file(cls, path: str) -> Self:
         with open(path, encoding='utf-8') as f:
-            return cls.from_json(json.load(f))
+            return cls.from_json(json.load(f, parse_float=_exact_number))
 
     def _pubkey(self, secret: bytes) -> str:
         return bls.SkToPk(int.from_bytes(secret, 'big')).hex()
@@ -235,9 +245,9 @@ class ScryptKeystore(Keystore):
 class LeanXmssKeystore(Keystore):
     """
     Implement an ERC-8519 keystore: EIP 2335 with a 64-byte decryption key, AES-256 and version 5,
-    encrypting an ERC-8517 account seed. Its checksum also covers `pubkey`, `vrf_root`, `chain_id` and `role`, so that
-    they cannot be changed without the password: decrypt verifies them with the password, and never rebuilds the
-    leanXMSS key or the VRF tree. `path` is not covered.
+    encrypting an ERC-8517 account seed. Its checksum also covers `pubkey`, `vrf_root`, `chain_id`, `role` and
+    the log lifetimes, so that they cannot be changed without the password: decrypt verifies them with the password, and
+    never rebuilds the leanXMSS key or the VRF tree. `path` is not covered.
 
     Ref: https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md
     """
@@ -249,12 +259,17 @@ class LeanXmssKeystore(Keystore):
     chain_id: int = 0
     role: int = 0  # 0 for a validator, 1 for a builder
     vrf_root: str | None = None  # of a validator
+    # b of a tree pruned to leaves 0 to 2**b - 1, for devnets only. None: 32, the full tree
+    xmss_log_lifetime: int | None = None
+    vrf_log_lifetime: int | None = None  # of a validator
 
     @classmethod
     def from_json(cls, json_dict: dict[Any, Any]) -> Self:
         keystore = super().from_json(json_dict)
         # JSON Schema counts 1.0 as an integer
-        keystore.chain_id, keystore.role = int(keystore.chain_id), int(keystore.role)
+        for name in ('chain_id', 'role', 'xmss_log_lifetime', 'vrf_log_lifetime'):
+            if (value := getattr(keystore, name)) is not None:
+                setattr(keystore, name, int(value))
         if keystore.path:
             _, _, chain_id, role, account, generation = path_to_nodes(keystore.path)
             if (chain_id, role) != (keystore.chain_id, keystore.role) or max(account, generation) >= HARDENED_OFFSET:
@@ -280,9 +295,12 @@ class LeanXmssKeystore(Keystore):
         return os.path.splitext(keystore_path)[0] + '.vrfcache'
 
     def _checksum(self, checksum_key: bytes) -> bytes:
+        numbers = [self.chain_id, self.role, 32 if self.xmss_log_lifetime is None else self.xmss_log_lifetime]
+        if self.vrf_root is not None:
+            numbers.append(32 if self.vrf_log_lifetime is None else self.vrf_log_lifetime)
         return SHA256(checksum_key + self.crypto.cipher.params['iv'] + self.crypto.cipher.message
                       + bytes.fromhex(self.pubkey) + bytes.fromhex(self.vrf_root or '')
-                      + self.chain_id.to_bytes(4, 'big') + self.role.to_bytes(4, 'big'))
+                      + b''.join(number.to_bytes(4, 'big') for number in numbers))
 
 
 @dataclass
