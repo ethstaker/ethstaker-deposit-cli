@@ -2,6 +2,8 @@
 
 {{#include ./snippet/warning_message.md}}
 
+{{#include ./snippet/no_withdrawal_address.md}}
+
 ## Description
 Generates a BLS to execution address change message. This is used to add a withdrawal address to a validator that does not currently have one.
 

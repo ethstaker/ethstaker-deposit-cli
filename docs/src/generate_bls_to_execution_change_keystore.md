@@ -1,5 +1,7 @@
 # generate-bls-to-execution-change-keystore
 
+{{#include ./snippet/no_withdrawal_address.md}}
+
 <div class="warning">
 This command is associated with the a proposed solution to update withdrawal credentials for those who are missing their mnemonic. At this point this has not been approved or implemented and there is no guarantee credentials will be modified in the future.
 
