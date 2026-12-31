@@ -1,5 +1,6 @@
 import os
 import subprocess  # noqa: S404
+from collections.abc import Iterator
 from datetime import date
 from multiprocessing.pool import ThreadPool
 from unittest.mock import Mock
@@ -82,11 +83,21 @@ def gpu_test_inline(monkeypatch) -> None:
 
 
 @pytest.fixture
-def threads(monkeypatch) -> None:
+def threads(monkeypatch) -> Iterator[None]:
     '''
-    Threads stand in for the worker processes, which would not see a test's patches.
+    Threads stand in for the worker processes, which would not see a test's patches. Unlike those, they outlive their
+    pool: waits for them, or they would go on without the patches, for minutes, and change the next tests' progress.
     '''
     monkeypatch.setattr(credentials_module, '_keys_built', None)  # restores it: _init_key_worker sets it here
-    monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', ThreadPool)
+    pools: list[ThreadPool] = []
+
+    def pool(*args) -> ThreadPool:
+        pools.append(ThreadPool(*args))
+        return pools[-1]
+
+    monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', pool)
     monkeypatch.setattr(credentials_module.signal, 'signal', lambda *args: None)  # main thread only
     monkeypatch.setattr(credentials_module, 'lower_priority', lambda: None)
+    yield
+    for used in pools:
+        used.join()
