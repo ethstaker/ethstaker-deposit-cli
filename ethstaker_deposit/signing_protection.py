@@ -135,8 +135,9 @@ def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_m
     Record and return the leaf at which to sign the EIP-8483 proof of possession `pop_message`, in the EIP-8559 file at
     `path`. The leaf is SHA-256(message) modulo the size of the reserved region, leaves 0 to 2^15 - 2^10 - 1: another
     message very likely gets another leaf. A leaf the file records as used is never signed at again: the hash is hashed
-    again until it gives an unused one. The file is created if missing; its other records are kept. Call it before
-    signing at that leaf. Another process calling it for the same file waits, so that no two get the same leaf.
+    again until it gives an unused one. The file is created if missing; its other records are kept, with the used
+    leaves as sorted, merged ranges. Call it before signing at that leaf. Another process calling it for the same file
+    waits, so that no two get the same leaf.
     '''
     path = os.path.realpath(path)  # _write would replace a link, and the file it points to would lack the leaf
     with _locked(path):
@@ -167,6 +168,19 @@ def _parse_used_leaf_ranges(leaf_ranges: Any) -> list[tuple[int, int]]:
     return used
 
 
+def _merge_leaf_ranges(leaf_ranges: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    '''
+    The same leaves as sorted ranges that neither overlap nor touch.
+    '''
+    merged: list[tuple[int, int]] = []
+    for first, last in sorted(leaf_ranges):
+        if merged and first <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], last))
+        else:
+            merged.append((first, last))
+    return merged
+
+
 def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes,
                   record: bool = True) -> int:
     if not os.path.exists(path):
@@ -192,6 +206,7 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
     while (leaf := int.from_bytes(digest, 'big') % POP_LEAF_REGION) in used_leaves:
         digest = SHA256(digest)
     if record:
-        items[0]['used_leaf_ranges'].append({'first': str(leaf), 'last': str(leaf)})
+        items[0]['used_leaf_ranges'] = [{'first': str(first), 'last': str(last)}
+                                        for first, last in _merge_leaf_ranges([*used, (leaf, leaf)])]
         _write(path, interchange)
     return leaf

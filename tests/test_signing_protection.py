@@ -146,8 +146,24 @@ def test_pop_leaf_skips_a_used_leaf_and_keeps_other_records(tmp_path: Path) -> N
     assert second != first
     rehashed = hashlib.sha256(hashlib.sha256(MESSAGE).digest()).digest()
     assert second == int.from_bytes(rehashed, 'big') % POP_LEAF_REGION
-    interchange['data'][0]['used_leaf_ranges'].append({'first': str(second), 'last': str(second)})
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': '0', 'last': '9'}] + [
+        {'first': str(leaf), 'last': str(leaf)} for leaf in sorted((first, second))]
     assert _read(path) == interchange
+
+
+def test_pop_leaf_sorts_and_merges_used_leaf_ranges(tmp_path: Path) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    interchange = _read(path)
+    leaf = int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % POP_LEAF_REGION
+    end = 2**32 - 1
+    # Unsorted, nested, overlapping, and on both sides of the new leaf. Leaf 40001 is unused, and must stay so
+    interchange['data'][0]['used_leaf_ranges'] = [{'first': str(first), 'last': str(last)} for first, last in [
+        (40_002, end), (50_000, 50_001), (leaf + 1, leaf + 5), (leaf + 3, 40_000), (leaf - 2, leaf - 1)]]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    assert use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE) == leaf
+    assert _read(path)['data'][0]['used_leaf_ranges'] == [
+        {'first': str(leaf - 2), 'last': '40000'}, {'first': '40002', 'last': str(end)}]
 
 
 def test_pop_leaf_differs_by_message_above_a_used_range(tmp_path: Path) -> None:
@@ -271,7 +287,8 @@ def test_pop_leaf_is_never_given_to_two_processes(tmp_path: Path) -> None:
         leaves = pool.map(_take_leaf, [path] * 8, chunksize=1)
     assert len(set(leaves)) == 8
     with open(path, encoding='utf-8') as f:
-        assert sorted(int(r['first']) for r in json.load(f)['data'][0]['used_leaf_ranges']) == sorted(leaves)
+        ranges = json.load(f)['data'][0]['used_leaf_ranges']
+    assert [leaf for r in ranges for leaf in range(int(r['first']), int(r['last']) + 1)] == sorted(leaves)
 
 
 def test_write_syncs_temp_file_before_replace_and_parent_dir_after(tmp_path: Path, monkeypatch) -> None:

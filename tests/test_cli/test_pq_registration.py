@@ -178,8 +178,8 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
         leaf, next_leaf = _signed_leaf(entry_built), _signed_leaf(entry_reused)
         assert next_leaf != leaf
         assert entry_reused['signature'] != entry_built['signature']
-        assert _used_leaf_ranges(keystore) == [{'first': str(leaf), 'last': str(leaf)},
-                                               {'first': str(next_leaf), 'last': str(next_leaf)}]
+        assert _used_leaf_ranges(keystore) == [{'first': str(used), 'last': str(used)}
+                                               for used in sorted((leaf, next_leaf))]
     assert all(verify_pq_registration_entry(entry, _devnet_setting(31337)) for entry in reused)
 
 
@@ -210,7 +210,7 @@ def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
                   '--pq_registrations_folder', str(tmp_path))
     assert res.exit_code == 0, res.output
     # Of the first key's leaves 0 to 31743, only 31743 is unused
-    assert _used_leaf_ranges(first) == [{'first': '0', 'last': '31742'}, {'first': '31743', 'last': '31743'}]
+    assert _used_leaf_ranges(first) == [{'first': '0', 'last': '31743'}]
     [created] = _used_leaf_ranges(second)
     assert created['first'] == created['last'] and 0 <= int(created['first']) <= 31743
 
