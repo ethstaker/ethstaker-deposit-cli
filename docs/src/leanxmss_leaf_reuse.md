@@ -47,6 +47,13 @@ The times below are rough. A CPU core computes about `10^7` Keccak permutations 
 
 These are classical computers. Finding a randomizer that forges is a search, which a quantum computer speeds up to roughly the square root of the number of tries, by Grover's algorithm: about `2^36` steps for one leaf reused once. A leaf reused even once gives up much of the protection against quantum computers that leanXMSS keys exist to provide.
 
+## Networks that share a chain ID
+
+leanXMSS keys are derived for one chain ID, so the same mnemonic gives different keys on mainnet and on Hoodi. **Networks with the same chain ID get the same keys**: a shadow fork usually keeps the chain ID of the network it was forked from, and some devnets reuse the chain ID of another network. A validator or builder that runs on both signs different messages at the same leaves, and others can then forge its signatures on either network. Neither validator client knows what the other has signed, so nothing stops this.
+
+- Use a different mnemonic for a shadow fork, or for any devnet whose chain ID another network uses.
+- Never load the leanXMSS keystores of a mainnet or testnet validator or builder on a shadow fork of that network.
+
 ## What to do
 
 - Never let a leaf sign twice: follow [the only safeguard](signing_protection_file.md#the-only-safeguard) for every key.
