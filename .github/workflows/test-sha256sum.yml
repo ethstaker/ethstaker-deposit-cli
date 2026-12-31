@@ -1,0 +1,23 @@
+name: test-sha256sum
+on:
+  pull_request:
+permissions: {}
+jobs:
+  sha256sum:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-latest, macos-15-intel]
+    steps:
+      - name: Look for sha256sum without installing coreutils
+        run: |
+          sw_vers
+          brew list --versions coreutils || echo "coreutils is not installed"
+          type -a sha256sum
+      - name: Write a checksum the way build.yml does
+        run: |
+          echo test > archive.tar.gz
+          sha256sum archive.tar.gz | head -c 64 > archive.tar.gz.sha256
+          cat archive.tar.gz.sha256; echo
+          test "$(cat archive.tar.gz.sha256)" = "$(shasum -a 256 archive.tar.gz | cut -d' ' -f1)"
