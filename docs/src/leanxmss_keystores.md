@@ -26,7 +26,7 @@ The BLS keystores and the deposit data file are written before the leanXMSS buil
 
 ## Building keys twice
 
-Bad RAM or an overheating CPU or GPU can give a wrong public key or VRF tree that still passes every check, as a tree cache is only checked against the root hashed from it. `--build-twice` builds each leanXMSS key twice, on the CPU or with `--use-gpu` on the GPU, and compares the public key, a validator's VRF root and the tree caches before it writes the keystore. The BLS keys and the ERC-8517 account seeds are derived from the mnemonic twice, which takes seconds. The time shown is for both builds. Pruned devnet keys are built twice too. If all keys are the same both times, the command says so at the end.
+Bad RAM or an overheating CPU or GPU can give a wrong public key or VRF tree that still passes every check, as a tree cache is only checked against the root hashed from it. `--build-twice` builds each leanXMSS key twice, on the CPU or with `--use-gpu` on the GPU, and compares the public key, a validator's VRF root and the tree caches before it writes the keystore. The BLS keys and the ERC-8517 account seeds are derived from the mnemonic twice, which takes seconds. The time shown and the progress bar are for both builds of all keys. Pruned devnet keys are built twice too. If all keys are the same both times, the command says so at the end.
 
 If the two differ, the command stops and deletes all files it created, including the BLS keystores and the deposit data file, so do not use any of them before the command has finished. The hardware of this computer is faulty: do not trust it for key generation. After `new-mnemonic`, run [`existing-mnemonic`](existing_mnemonic.md) on another computer, with the mnemonic you wrote down.
 
