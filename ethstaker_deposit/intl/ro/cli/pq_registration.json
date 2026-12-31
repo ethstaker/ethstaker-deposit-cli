@@ -106,6 +106,7 @@
     "err_from_json_start_index": "--start_index nu poate fi combinat cu un fișier --from_json care dă un index intrărilor sale: acestea sunt două moduri diferite de a alege indexurile.",
     "err_from_json_role": "--role {role} este în conflict cu rolul \"{json_role}\" din fișierul --from_json.",
     "err_from_json_chain_id": "Fișierul --from_json este pentru chain ID {json_chain_id}, dar rețeaua selectată {network} are chain ID {chain_id}.",
+    "err_from_json_unknown_chain": "Fișierul --from_json este pentru chain ID {chain_id}, care nu corespunde niciunei rețele integrate. Descrie rețeaua cu --devnet_chain_setting.",
     "from_json_errors": {
       "not_object": "se așteaptă un obiect JSON.",
       "unexpected_key": "cheie neașteptată. Chei permise: {allowed}.",

@@ -106,6 +106,7 @@
     "err_from_json_start_index": "--start_index kann nicht mit einer --from_json-Datei kombiniert werden, die für ihre Einträge einen Index angibt: Das sind zwei verschiedene Arten, die Indizes zu wählen.",
     "err_from_json_role": "--role {role} widerspricht der Rolle \"{json_role}\" der --from_json-Datei.",
     "err_from_json_chain_id": "Die --from_json-Datei ist für die Chain-ID {json_chain_id}, aber das gewählte Netzwerk {network} hat die Chain-ID {chain_id}.",
+    "err_from_json_unknown_chain": "Die --from_json-Datei ist für die Chain-ID {chain_id}, die zu keinem integrierten Netzwerk gehört. Beschreiben Sie das Netzwerk mit --devnet_chain_setting.",
     "from_json_errors": {
       "not_object": "JSON-Objekt erwartet.",
       "unexpected_key": "unerwarteter Schlüssel. Erlaubte Schlüssel: {allowed}.",

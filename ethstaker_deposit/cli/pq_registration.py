@@ -52,7 +52,7 @@ from ethstaker_deposit.pq_registration import (
     validate_sweep_threshold,
     verify_pq_registration_data_json,
 )
-from ethstaker_deposit.settings import BaseChainSetting
+from ethstaker_deposit.settings import ALL_CHAINS, BaseChainSetting
 from ethstaker_deposit.signing_protection import (
     check_signing_protection,
     require_genesis_validators_root,
@@ -281,6 +281,19 @@ def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int] | None
     return role, entries, chain_id
 
 
+def _from_json_chain(ctx: click.Context) -> BaseChainSetting | None:
+    '''
+    The built-in network of a --from_json file, None without a file.
+    '''
+    from_json = ctx.params.get('from_json')
+    if from_json is None:
+        return None
+    for chain_setting in ALL_CHAINS.values():
+        if chain_setting.CHAIN_ID == from_json[2]:
+            return chain_setting
+    raise ValidationError(load_text(['err_from_json_unknown_chain'], func=FUNC_NAME).format(chain_id=from_json[2]))
+
+
 def _json_uses_start_index(from_json: tuple[str, list[JsonEntry], int]) -> bool:
     '''
     Whether --start_index assigns the indices of a --from_json file: it registers and gives no index.
@@ -417,7 +430,7 @@ def _refuse_existing_accounts(folder: str, chain_id: int | None, role: str, indi
     cls=JITCommand,
     help=lambda: load_text(['arg_pq_registration', 'help'], func=FUNC_NAME),
 )
-@chain_arguments_decorator(FUNC_NAME, __file__, 'arg_chain')
+@chain_arguments_decorator(FUNC_NAME, __file__, 'arg_chain', implied_chain=_from_json_chain)
 @jit_option(
     callback=captive_prompt_callback(
         lambda value, _: parse_role(value),

@@ -106,6 +106,7 @@
     "err_from_json_start_index": "--start_index, girdileri için dizin veren bir --from_json dosyasıyla birlikte kullanılamaz: bunlar dizinleri seçmenin iki farklı yoludur.",
     "err_from_json_role": "--role {role}, --from_json dosyasındaki \"{json_role}\" rolüyle çelişiyor.",
     "err_from_json_chain_id": "--from_json dosyası {json_chain_id} zincir kimliği için, ancak seçilen {network} ağının zincir kimliği {chain_id}.",
+    "err_from_json_unknown_chain": "--from_json dosyası {chain_id} zincir kimliği için, ancak bu kimlik yerleşik bir ağa ait değil. Ağı --devnet_chain_setting ile tanımlayın.",
     "from_json_errors": {
       "not_object": "bir JSON nesnesi bekleniyor.",
       "unexpected_key": "beklenmeyen anahtar. İzin verilen anahtarlar: {allowed}.",

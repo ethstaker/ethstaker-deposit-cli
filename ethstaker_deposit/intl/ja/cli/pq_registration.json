@@ -106,6 +106,7 @@
     "err_from_json_start_index": "エントリに index を指定している --from_json ファイルと --start_index は併用できません。これらはインデックスを選ぶ 2 つの異なる方法です。",
     "err_from_json_role": "--role {role} が --from_json ファイルのロール \"{json_role}\" と矛盾しています。",
     "err_from_json_chain_id": "--from_json ファイルはチェーン ID {json_chain_id} 用ですが、選択したネットワーク {network} のチェーン ID は {chain_id} です。",
+    "err_from_json_unknown_chain": "--from_json ファイルはチェーン ID {chain_id} 用ですが、これは組み込みのネットワークではありません。--devnet_chain_setting でネットワークを指定してください。",
     "from_json_errors": {
       "not_object": "JSON オブジェクトである必要があります。",
       "unexpected_key": "予期しないキーです。使用できるキー: {allowed}。",

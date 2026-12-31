@@ -146,7 +146,8 @@ def exact_chain_name(text: str) -> str:
 def chain_arguments_decorator_list(
     func: str = 'generate_keys_arguments_decorator', file_path: str = '',
         chain_text_key: str = 'chain',
-        check: Callable[[click.Context, BaseChainSetting], None] | None = None) -> list[Callable[[Any], Any]]:
+        check: Callable[[click.Context, BaseChainSetting], None] | None = None,
+        implied_chain: Callable[[click.Context], BaseChainSetting | None] | None = None) -> list[Callable[[Any], Any]]:
     chain_prompt_callback = captive_prompt_callback(
         lambda value, _: get_chain_setting(exact_chain_name(value)),
         choice_prompt_func(
@@ -158,6 +159,9 @@ def chain_arguments_decorator_list(
     )
 
     def resolve_chain(ctx: click.Context, param: Any, value: str | BaseChainSetting) -> BaseChainSetting:
+        if (implied_chain is not None and ctx.params.get('devnet_chain_setting') is None
+                and ctx.get_parameter_source(param.name) == click.ParameterSource.DEFAULT):
+            value = implied_chain(ctx) or value
         # Click may pass the typed default directly instead of a chain name.
         named_chain = value if isinstance(value, BaseChainSetting) else chain_prompt_callback(ctx, param, value)
         chain_setting = ctx.params.get('devnet_chain_setting') or named_chain
@@ -186,7 +190,8 @@ def chain_arguments_decorator_list(
 def chain_arguments_decorator(
         func: str = 'generate_keys_arguments_decorator', file_path: str = '',
         chain_text_key: str = 'chain',
-        check: Callable[[click.Context, BaseChainSetting], None] | None = None) -> Callable[[Any], Any]:
+        check: Callable[[click.Context, BaseChainSetting], None] | None = None,
+        implied_chain: Callable[[click.Context], BaseChainSetting | None] | None = None) -> Callable[[Any], Any]:
     '''
     Adds the options used to select a chain and normalizes them to one setting.
 
@@ -194,9 +199,11 @@ def chain_arguments_decorator(
     option decides whether it needs to prompt. The named-chain callback also
     resolves its value, leaving command functions with one chain_setting.
     `check` can raise a ValidationError to refuse that setting before any later prompt.
+    `implied_chain` can name the chain from another eager option when neither option is given: there is no prompt then.
     '''
     def decorator(function: Callable[..., Any]) -> Callable[..., Any]:
-        for option_decorator in reversed(chain_arguments_decorator_list(func, file_path, chain_text_key, check)):
+        for option_decorator in reversed(chain_arguments_decorator_list(
+                func, file_path, chain_text_key, check, implied_chain)):
             function = option_decorator(function)
         return function
     return decorator

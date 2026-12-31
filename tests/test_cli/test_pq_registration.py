@@ -722,6 +722,30 @@ def test_from_json_errors(tmp_path: Path, document, args: list[str], error: str)
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
+@pytest.mark.parametrize('chain_id, args, error', [
+    (560048, [], None),
+    (560048, ['--chain', 'hoodi'], None),
+    (560048, ['--chain', 'mainnet'], 'chain ID 560048, but the selected network mainnet has chain ID 1'),
+    (31337, [], 'chain ID 31337, which is not a built-in network'),
+    (31337, ['--devnet_chain_setting', DEVNET_JSON], None),
+])
+@pytest.mark.parametrize('non_interactive', [True, False])
+def test_from_json_selects_the_network(
+        tmp_path: Path, chain_id: int, args: list[str], error: str | None, non_interactive: bool) -> None:
+    document = {**CONSOLIDATION_ONLY, 'chain_id': chain_id}
+    res = CliRunner().invoke(cli, [
+        '--language', 'english', '--non_interactive' if non_interactive else '--ignore_connectivity',
+        'pq-registration', '--from_json', _json_file(tmp_path, document), '--folder', str(tmp_path), *args])
+    assert 'choose the (mainnet or testnet) network' not in res.output
+    if error is None:
+        assert res.exit_code == 0, res.output
+        assert [entry['chain_id'] for entry in _entries(tmp_path)] == [chain_id]
+    else:
+        assert res.exit_code == 1
+        assert error in str(res.exception)
+        assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
+
+
 def test_from_json_consolidations_match_options(tmp_path: Path) -> None:
     by_options, by_json = tmp_path / 'options', tmp_path / 'json'
     by_options.mkdir()

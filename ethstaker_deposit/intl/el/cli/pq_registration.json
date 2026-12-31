@@ -106,6 +106,7 @@
     "err_from_json_start_index": "Το --start_index δεν μπορεί να συνδυαστεί με αρχείο --from_json που δίνει δείκτη στις καταχωρίσεις του: πρόκειται για δύο διαφορετικούς τρόπους επιλογής των δεικτών.",
     "err_from_json_role": "Το --role {role} συγκρούεται με τον ρόλο \"{json_role}\" του αρχείου --from_json.",
     "err_from_json_chain_id": "Το αρχείο --from_json είναι για το chain ID {json_chain_id}, αλλά το επιλεγμένο δίκτυο {network} έχει chain ID {chain_id}.",
+    "err_from_json_unknown_chain": "Το αρχείο --from_json είναι για το chain ID {chain_id}, που δεν αντιστοιχεί σε ενσωματωμένο δίκτυο. Περιγράψτε το δίκτυο με το --devnet_chain_setting.",
     "from_json_errors": {
       "not_object": "αναμένεται αντικείμενο JSON.",
       "unexpected_key": "μη αναμενόμενο κλειδί. Επιτρεπόμενα κλειδιά: {allowed}.",

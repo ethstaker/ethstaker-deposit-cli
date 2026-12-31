@@ -106,6 +106,7 @@
     "err_from_json_start_index": "--start_index는 항목에 index를 지정하는 --from_json 파일과 함께 사용할 수 없습니다: 둘은 인덱스를 선택하는 서로 다른 방법입니다.",
     "err_from_json_role": "--role {role}이(가) --from_json 파일의 역할 \"{json_role}\"과(와) 충돌합니다.",
     "err_from_json_chain_id": "--from_json 파일은 체인 ID {json_chain_id}용이지만, 선택한 네트워크 {network}의 체인 ID는 {chain_id}입니다.",
+    "err_from_json_unknown_chain": "--from_json 파일은 체인 ID {chain_id}용이지만, 이는 내장 네트워크가 아닙니다. --devnet_chain_setting으로 네트워크를 지정하십시오.",
     "from_json_errors": {
       "not_object": "JSON 객체여야 합니다.",
       "unexpected_key": "예상치 못한 키입니다. 허용되는 키: {allowed}.",
