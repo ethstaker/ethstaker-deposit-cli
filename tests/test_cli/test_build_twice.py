@@ -218,13 +218,15 @@ def test_cpu_time_is_for_both_builds(monkeypatch, capsys, build_twice: bool, tim
     monkeypatch.setattr(config, 'language', 'en')  # an earlier test's run may have set another
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 3600)
     monkeypatch.setattr(generate_keys, 'idle_gpu_seconds', lambda: 600)
-    monkeypatch.setattr(credentials_module, 'run_key_jobs',
-                        lambda job, kwargs, label, key_seconds, **options: runs.append((key_seconds, options)) or [])
+    monkeypatch.setattr(credentials_module, 'run_key_jobs', lambda job, kwargs, label, key_seconds, **options:
+                        runs.append((label, key_seconds, options)) or [])
     generate_keys.export_leanxmss_keystores(full_credentials(3, build_twice), 'password', 'folder', 0)
     output = capsys.readouterr().out
     assert f'about {time_shown} for 3 key(s)' in output
     assert f'CPU: {time_shown}\nGPU: {"1 h 0 min" if build_twice else "30 min"}' in output
-    assert runs == [(7200 if build_twice else 3600, {'workers': None, 'build_twice': build_twice})]
+    label = 'keystore(s), both builds' if build_twice else 'keystore-*.json file(s)'
+    assert runs == [(f'Creating your {label}:\t', 7200 if build_twice else 3600,
+                     {'workers': None, 'build_twice': build_twice})]
 
 
 def test_both_builds_are_shown_as_one_key(monkeypatch, capsys, threads) -> None:

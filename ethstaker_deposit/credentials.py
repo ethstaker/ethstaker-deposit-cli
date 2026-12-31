@@ -795,13 +795,15 @@ class CredentialList:
             'pq': pq,
         } for credential in self.credentials]
         key_seconds, max_threads = None, self.credentials[0].max_threads
+        build_twice = pq and self.credentials[0].build_twice
         if pq and self.credentials[0].devnet_leanxmss_leaves is None:
             key_seconds = leanxmss_key_seconds(max_threads) if leanxmss_seconds is None else leanxmss_seconds
-            if self.credentials[0].build_twice:
+            if build_twice:
                 key_seconds *= 2
-        return run_key_jobs(_keystore_exporter, executor_kwargs, load_text(['msg_keystore_creation']), key_seconds,
+        label = load_text(['msg_keystore_creation_twice' if build_twice else 'msg_keystore_creation'])
+        return run_key_jobs(_keystore_exporter, executor_kwargs, label, key_seconds,
                             workers=1 if pq and max_threads else None,  # a key uses max_threads itself
-                            build_twice=pq and self.credentials[0].build_twice)
+                            build_twice=build_twice)
 
     def export_deposit_data_json(self, folder: str, timestamp: float) -> str:
         deposit_data = []
