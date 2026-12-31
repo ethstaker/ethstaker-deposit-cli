@@ -166,6 +166,48 @@ def test_pop_leaf_sorts_and_merges_used_leaf_ranges(tmp_path: Path) -> None:
         {'first': str(leaf - 2), 'last': '40000'}, {'first': '40002', 'last': str(end)}]
 
 
+def test_pop_leaf_merges_the_entries_of_each_key(tmp_path: Path) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    interchange = _read(path)
+    leaf = int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % POP_LEAF_REGION
+    other = '0x' + bytes(40).hex()
+    block, same_slot = {'slot': '5', 'signing_root': '0x01'}, {'slot': '5', 'signing_root': '0x02'}
+    vote, later_vote = {'source_epoch': '1', 'target_epoch': '2'}, {'source_epoch': '2', 'target_epoch': '3'}
+
+    def entry(pubkey: str, ranges: list[tuple[int, int]], blocks: list[dict], attestations: list[dict]) -> dict:
+        return {'pubkey': pubkey, 'used_leaf_ranges': [{'first': str(a), 'last': str(b)} for a, b in ranges],
+                'signed_blocks': blocks, 'signed_attestations': attestations}
+
+    pubkey = '0x' + PUBKEY.hex()
+    interchange['data'] = [
+        entry(pubkey, [(40_000, 40_001)], [block], [vote]),
+        entry(other, [(7, 8)], [], [later_vote]),
+        # The first message's leaf is used only here
+        entry('0x' + PUBKEY.hex().upper(), [(leaf, leaf), (40_002, 40_003)], [same_slot, block], [later_vote, vote]),
+        entry(other, [(0, 6)], [block], [later_vote]),
+    ]
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    second = use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
+    assert second != leaf
+    # A record of the same slot with another signing root is no duplicate
+    assert _read(path)['data'] == [
+        entry(pubkey, [(used, used) for used in sorted((leaf, second))] + [(40_000, 40_003)],
+              [block, same_slot], [vote, later_vote]),
+        entry(other, [(0, 8)], [block], [later_vote]),
+    ]
+
+
+@pytest.mark.parametrize('key', ['signed_blocks', 'signed_attestations'])
+@pytest.mark.parametrize('records', ['null', '{"slot": "5"}', '"5"'])
+def test_pop_leaf_refuses_malformed_signed_records(tmp_path: Path, key: str, records: str) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    content = path.read_text(encoding='utf-8')
+    assert content.count(f'"{key}": []') == 1
+    _assert_refused_and_unchanged(path, content.replace(f'"{key}": []', f'"{key}": {records}'))
+
+
 def test_pop_leaf_differs_by_message_above_a_used_range(tmp_path: Path) -> None:
     # Two messages that hash into a used range, each with the same outdated file, must not get the same leaf
     messages = [m for m in (bytes([i]) * 40 for i in range(256))
