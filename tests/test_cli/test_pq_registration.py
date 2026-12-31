@@ -183,6 +183,19 @@ def test_reuse_existing_keystores(tmp_path: Path) -> None:
     assert all(verify_pq_registration_entry(entry, _devnet_setting(31337)) for entry in reused)
 
 
+def test_reuse_refuses_a_key_registered_for_another_validator(tmp_path: Path) -> None:
+    keystores, regs = _build_validators(tmp_path)
+    args = ['--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(keystores),
+            '--pq_registrations_folder', str(regs)]
+    before = {path: path.read_bytes() for path in tmp_path.rglob('*') if path.is_file()}
+    res = _invoke(*args, '--bls_pubkeys', SAMPLE_BLS_PUBKEY)
+    assert res.exit_code == 1
+    assert 'already has a registration for another validator or builder' in str(res.exception)
+    assert {path: path.read_bytes() for path in tmp_path.rglob('*') if path.is_file()} == before  # no leaf is used
+    # The same validator can register again
+    assert _invoke(*args, '--sweep_thresholds', '64').exit_code == 0
+
+
 @pytest.mark.parametrize('args, error', [
     (['--start_index', '5'], 'No leanXMSS keystore found'),
     (['--keystore_password', 'wrongpassword'], 'Failed to verify the leanXMSS keystores'),
