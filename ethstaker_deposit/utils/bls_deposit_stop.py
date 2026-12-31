@@ -1,6 +1,7 @@
 '''
-The Izar upgrade ends BLS deposits: ETH deposited with a BLS key after it is lost. This version stops creating them on
-the BLS_DEPOSIT_STOP_DATE of a chain, some weeks before the earliest Izar, as its users may never get a newer version.
+The Izar upgrade ends BLS deposits: ETH deposited with a BLS key after it does not reach a validator or builder. This
+version stops creating them on the BLS_DEPOSIT_STOP_DATE of a chain, some weeks before the earliest Izar, as its users
+may never get a newer version.
 '''
 from collections.abc import Callable
 from datetime import UTC, date, datetime

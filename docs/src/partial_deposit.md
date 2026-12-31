@@ -25,7 +25,7 @@ Creates a deposit file with an existing validator key. A validator key can be cr
 
 - **`--devnet_chain_setting`**: The custom chain setting of a devnet or testnet. Note that it will override your `--chain` choice. This should be a JSON string containing an object with the following keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount and min_deposit_amount. `multiplier` must be a JSON integer, and `min_activation_amount` and `min_deposit_amount` JSON numbers, without quotes: `"multiplier": 4`, not `"multiplier": "4"`.
 
-- **`--unsafe-create-bls-deposit-late`**: UNSAFE. Creates a deposit data file even after the [stop date for BLS deposits](new_mnemonic.md#stop-date-for-bls-deposits). ETH deposited with a BLS key after the Izar upgrade is lost.
+- **`--unsafe-create-bls-deposit-late`**: UNSAFE. Creates a deposit data file even after the [stop date for BLS deposits](new_mnemonic.md#stop-date-for-bls-deposits). ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.
 
 ## Output file
 A successful call to this command will result in one [deposit data file](deposit_data_file.md) created.

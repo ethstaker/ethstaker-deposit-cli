@@ -1,10 +1,10 @@
 {
   "bls_deposit_stop": {
-    "help": "UNSAFE: Create BLS keys and deposits even after the date on which this version stops doing so. ETH deposited with a BLS key after the Izar upgrade is lost.",
+    "help": "UNSAFE: Create BLS keys and deposits even after the date on which this version stops doing so. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.",
     "msg_no_deposit": "\nOnly keystores are created for {chain}, no deposit data file.",
     "msg_pq_only": "\nOnly leanXMSS keystores are created for {chain}, no BLS keystores and no deposit data file.",
     "err_refused": "No deposit data file can be created for {chain}.",
-    "msg_reason": "This version stops creating BLS deposits on {date}, because the Izar upgrade ends them: ETH deposited with a BLS key after it is lost, and a new validator or builder needs time before it to register its post-quantum key. A newer version may have a later date: {url}\nIf {date} has not come yet, check the clock of this computer.",
-    "msg_late": "\nWARNING: You are creating a BLS deposit for {chain} after {date}, when this version stops doing so. ETH deposited with a BLS key after the Izar upgrade is lost. A validator that has not registered a post-quantum key before it is exited, and its ETH stays locked for a long time."
+    "msg_reason": "This version stops creating BLS deposits on {date}, because the Izar upgrade ends them: ETH deposited with a BLS key after it does not reach a validator or builder. A new validator or builder needs time before it to register its post-quantum key. A newer version may have a later date: {url}\nIf {date} has not come yet, check the clock of this computer.",
+    "msg_late": "\nWARNING: You are creating a BLS deposit for {chain} after {date}, when this version stops doing so. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder. A validator that has not registered a post-quantum key before it is exited, and its ETH stays locked for a long time."
   }
 }
