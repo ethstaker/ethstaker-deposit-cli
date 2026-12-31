@@ -97,7 +97,7 @@ echo "    PASS: mnemonic written to $OUTPUT_FILE (24 words)"
 
 DEVNET='{"network_name":"devnet","genesis_fork_version":"10000000","exit_fork_version":"40000000","chain_id":1337,"genesis_validator_root":"1111111111111111111111111111111111111111111111111111111111111111"}'
 if "$BINARY" --non_interactive --ignore_connectivity --language english \
-    pq-registration --devnet_chain_setting "$DEVNET" --devnet_leanxmss_leaves 16 --folder . \
+    pq-registration --devnet_chain_setting "$DEVNET" --devnet_leanxmss_leaves 65536 --folder . \
     --keystore_password MyPasswordIs --mnemonic "$(cat "$OUTPUT_FILE")" >"$LOG" 2>&1; then
     echo "    exit code: 0"
 else

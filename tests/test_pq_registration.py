@@ -37,6 +37,7 @@ from ethstaker_deposit.settings import (
     get_chain_setting,
     get_devnet_chain_setting,
 )
+from ethstaker_deposit.signing_protection import use_pop_leaf
 from ethstaker_deposit.utils.crypto import keccak256
 from ethstaker_deposit.utils.export_data import export_pq_registration_data_json
 
@@ -208,19 +209,19 @@ def test_pruned_leaves_forbidden_on_all_builtin_chains() -> None:
             continue
         validate_pq_registration_setting(chain_setting, None)
         with pytest.raises(ValidationError, match='forbidden'):
-            validate_pq_registration_setting(chain_setting, 16)
+            validate_pq_registration_setting(chain_setting, 2**16)
         # A custom devnet name reusing a built-in chain ID is still that built-in chain
         renamed = chain_setting._replace(NETWORK_NAME=f'custom-{name}')
         validate_pq_registration_setting(renamed, None)
         with pytest.raises(ValidationError, match='forbidden'):
-            validate_pq_registration_setting(renamed, 16)
+            validate_pq_registration_setting(renamed, 2**16)
 
 
 def test_pruned_leaves_allowed_on_ephemery() -> None:
     ephemery = get_chain_setting('ephemery')._replace(CHAIN_ID=39438168, GENESIS_VALIDATORS_ROOT=b'\x11' * 32)
     assert validate_pq_registration_setting(ephemery, 2**20) == 39438168
     entry = pq_consolidation_entry(SAMPLE_BLS_PUBKEY, b'\x22' * 48, ephemery)
-    assert verify_pq_registration_entry({**entry, 'pruned_range': {'first': 0, 'last': 15}}, ephemery) is True
+    assert verify_pq_registration_entry({**entry, 'pruned_range': {'first': 0, 'last': 65535}}, ephemery) is True
     # Another built-in chain by that name is still that chain
     with pytest.raises(ValidationError, match="forbidden on built-in chain 'hoodi'"):
         validate_pq_registration_setting(ephemery._replace(CHAIN_ID=560048), 2**20)
@@ -233,7 +234,7 @@ def test_verify_pruned_entry_rejected_for_renamed_builtin_chain_id() -> None:
         renamed = chain_setting._replace(NETWORK_NAME=f'custom-{name}')
         entry = pq_consolidation_entry(SAMPLE_BLS_PUBKEY, b'\x22' * 48, renamed)
         assert verify_pq_registration_entry(entry, renamed) is True
-        assert verify_pq_registration_entry({**entry, 'pruned_range': {'first': 0, 'last': 15}}, renamed) is False
+        assert verify_pq_registration_entry({**entry, 'pruned_range': {'first': 0, 'last': 65535}}, renamed) is False
 
 
 @pytest.mark.parametrize('chain_id', [None, 0, 2**31])
@@ -242,7 +243,7 @@ def test_chain_id_outside_erc_8517_range_rejected(chain_id: int | None) -> None:
         validate_pq_registration_setting(_make_devnet(chain_id=chain_id), None)
 
 
-def _credential(role: str, devnet_leanxmss_leaves: int | None = 16) -> Credential:
+def _credential(role: str, devnet_leanxmss_leaves: int | None = 2**16) -> Credential:
     return Credential(
         mnemonic=TREZOR_MNEMONIC,
         mnemonic_password='',
@@ -301,7 +302,7 @@ def test_build_export_and_verify_pruned_roundtrip(role: str, tmp_path: Path) -> 
     assert entry['role'] == role
     assert entry.get('sweep_threshold') == (64 if role == 'validator' else None)
     assert entry['xmss_pubkey'] == '0x' + json.loads(Path(keystore).read_text(encoding='utf-8'))['pubkey']
-    assert entry['pruned_range'] == {'first': 0, 'last': 15}
+    assert entry['pruned_range'] == {'first': 0, 'last': 65535}
     assert ('vrf_root' in entry) == (role == 'validator')
 
     reg_file = export_pq_registration_data_json(str(tmp_path), 1700000000.0, [entry])
@@ -313,7 +314,7 @@ def test_build_export_and_verify_pruned_roundtrip(role: str, tmp_path: Path) -> 
 def test_verify_xmss_signature_refuses_a_wrong_one() -> None:
     from eth_xmss_vrf import XmssSecretKey
 
-    key, message = XmssSecretKey.from_seed(bytes(32), 4), bytes(40)
+    key, message = XmssSecretKey.from_seed(bytes(32), 16), bytes(40)
     signature = key.sign(message, 0)
     assert verify_xmss_signature(key.public_key, message, signature) is True
     assert verify_xmss_signature(key.public_key, message, signature[:-1] + bytes([signature[-1] ^ 1])) is False
@@ -321,9 +322,9 @@ def test_verify_xmss_signature_refuses_a_wrong_one() -> None:
 
 
 def test_pruned_keystore_with_other_leaf_count_rejected(tmp_path: Path) -> None:
-    keystore = _credential('validator', 16).save_signing_keystore('password', str(tmp_path), 0, pq=True)
+    keystore = _credential('validator', 2**16).save_signing_keystore('password', str(tmp_path), 0, pq=True)
     with pytest.raises(ValidationError, match='does not match the keystore'):
-        pq_registration_entry(_credential('validator', 32), keystore, SAMPLE_BLS_PUBKEY)
+        pq_registration_entry(_credential('validator', 2**17), keystore, SAMPLE_BLS_PUBKEY)
 
 
 @pytest.mark.parametrize('use_gpu', [False, True])
@@ -334,16 +335,16 @@ def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch, use_gpu: bo
     credential = _credential('validator', None)
     credential.use_gpu = use_gpu
     assert credential.pq_seed is not None
-    key = XmssSecretKey.from_seed(derive_xmss_seed(credential.pq_seed), 4)
+    key = XmssSecretKey.from_seed(derive_xmss_seed(credential.pq_seed), 16)
     pubkey, cache, vrf = bytes(key.public_key), b'tree cache', bytes(range(VRF_ROOT_LENGTH))
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda *args: (pubkey, cache))
     loads, vrfs = [], []
     monkeypatch.setattr(pq_registration_module, 'leanxmss_key_from_cache',
                         lambda *args: loads.append(args) or key)
     monkeypatch.setattr(pq_registration_module, 'vrf_root', lambda *args: vrfs.append(args) or vrf)
-    # A full key's leaf can be any of 0 to 2^15 - 2, beyond the stand-in's 16: sign at leaf 5
     leaf_calls: list[tuple] = []
-    monkeypatch.setattr(pq_registration_module, 'use_pop_leaf', lambda *args: leaf_calls.append(args) or 5)
+    monkeypatch.setattr(pq_registration_module, 'use_pop_leaf',
+                        lambda *args: leaf_calls.append(args) or use_pop_leaf(*args))
 
     keystore = credential.save_signing_keystore('password', str(tmp_path), 0, pq=True)
     entry = pq_registration_entry(credential, keystore, SAMPLE_BLS_PUBKEY)

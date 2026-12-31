@@ -149,8 +149,8 @@ def test_partial_deposit_on_mainnet(tmp_path, monkeypatch, late: bool) -> None:
 
 @pytest.mark.parametrize('command', ['new-mnemonic', 'builder'])
 @pytest.mark.parametrize('options, error', [
-    (['--devnet_leanxmss_leaves', '16', '--devnet_chain_setting', NO_ROOT], 'add genesis_validator_root'),
-    (['--devnet_leanxmss_leaves', '16', '--chain', 'mainnet'], 'mainnet'),
+    (['--devnet_leanxmss_leaves', '65536', '--devnet_chain_setting', NO_ROOT], 'add genesis_validator_root'),
+    (['--devnet_leanxmss_leaves', '65536', '--chain', 'mainnet'], 'mainnet'),
     (['--use-gpu'], 'No usable GPU'),
 ])
 def test_impossible_options_are_refused_before_a_new_mnemonic_is_shown(

@@ -16,10 +16,11 @@ from ethstaker_deposit.utils.file_handling import object_without_duplicates
 # Ref: https://eips.ethereum.org/EIPS/eip-8559
 INTERCHANGE_FORMAT_VERSION = '6'
 
-# Proofs of possession are signed in leaves 0 to 2^15 - 2, the OCCASIONAL range that ERC-8570 reserves for occasional
-# signers such as this tool. Leaf 2^15 - 1 is reserved for exits, and the leaves above it for validator clients
+# Proofs of possession are signed in leaves 0 to 2^15 - 2^10 - 1, the OCCASIONAL range that ERC-8570 reserves for
+# occasional signers such as this tool. The 2^10 leaves after it are reserved for messages with a leaf of their own,
+# such as exits, and those from 2^15 for validator clients
 # Ref: https://github.com/ethereum/ERCs/pull/2401
-POP_LEAF_REGION = 2**15 - 1
+POP_LEAF_REGION = 2**15 - 2**10
 
 
 def signing_protection_path(keystore_path: str) -> str:
@@ -132,11 +133,11 @@ def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey:
 def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes, last_leaf: int) -> int:
     '''
     Record and return the leaf at which to sign the EIP-8483 proof of possession `pop_message`, in the EIP-8559 file at
-    `path`. The leaf is SHA-256(message) modulo the size of the reserved region, leaves 0 to 2^15 - 2, or all leaves of
-    a smaller, pruned key: another message very likely gets another leaf. A leaf the file records as used is never
-    signed at again: the hash is hashed again until it gives an unused one. The file is created if missing; its other
-    records are kept. Call it before signing at that leaf. Another process calling it for the same file waits, so that
-    no two get the same leaf.
+    `path`. The leaf is SHA-256(message) modulo the size of the reserved region, leaves 0 to 2^15 - 2^10 - 1, or all
+    leaves of a smaller, pruned key: another message very likely gets another leaf. A leaf the file records as used is
+    never signed at again: the hash is hashed again until it gives an unused one. The file is created if missing; its
+    other records are kept. Call it before signing at that leaf. Another process calling it for the same file waits, so
+    that no two get the same leaf.
     '''
     path = os.path.realpath(path)  # _write would replace a link, and the file it points to would lack the leaf
     with _locked(path):

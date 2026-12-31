@@ -121,10 +121,10 @@ def test_from_mnemonic_devnet_leanxmss_leaves_not_on_mainnet(chain_setting, allo
             chain_setting=chain_setting,
             start_index=0,
             hex_withdrawal_address=WITHDRAWAL_ADDRESS,
-            devnet_leanxmss_leaves=16,
+            devnet_leanxmss_leaves=2**16,
         )
     if allowed:
-        assert from_mnemonic().credentials[0].devnet_leanxmss_leaves == 16
+        assert from_mnemonic().credentials[0].devnet_leanxmss_leaves == 2**16
     else:
         with pytest.raises(ValidationError, match='mainnet'):
             from_mnemonic()
@@ -167,7 +167,7 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
             chain_setting=MainnetSetting,
             hex_withdrawal_address=WITHDRAWAL_ADDRESS,
             use_pbkdf2=use_pbkdf2,
-            devnet_leanxmss_leaves=16,
+            devnet_leanxmss_leaves=2**16,
         )
         for index in range(2)
     ])
@@ -269,7 +269,7 @@ def test_full_leanxmss_keys_are_checked_before_the_next(tmp_path, monkeypatch, t
     assert events == seen
 
 
-@pytest.mark.parametrize('leaves, derived', [(None, True), (16, False)])
+@pytest.mark.parametrize('leaves, derived', [(None, True), (2**16, False)])
 def test_leanxmss_keystore_is_checked_with_its_password(tmp_path, monkeypatch, leaves, derived) -> None:
     # A full key from the password alone, as its signer will; pruned keys share the key derived once
     credential = Credential(

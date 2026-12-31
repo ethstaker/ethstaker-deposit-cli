@@ -617,7 +617,7 @@ def test_amount_before_chain(tmp_path, command: str) -> None:
                    '--output_folder', str(tmp_path)]
     else:
         options = ['--mnemonic', mnemonic, '--validator_start_index', '0', '--num_validators', '1',
-                   '--devnet_leanxmss_leaves', '16', '--folder', str(tmp_path)]
+                   '--devnet_leanxmss_leaves', '65536', '--folder', str(tmp_path)]
 
     def run(amount: str):
         return CliRunner().invoke(cli, [

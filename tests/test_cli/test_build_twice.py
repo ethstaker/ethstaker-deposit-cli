@@ -30,7 +30,7 @@ COMMANDS = {
     'existing-mnemonic': ['--mnemonic', MNEMONIC, *BLS_OPTIONS, '--num_validators', '2'],
     'builder': ['--mnemonic', MNEMONIC, *BLS_OPTIONS, '--num_builders', '2'],
     'pq-registration': ['--mnemonic', MNEMONIC, '--devnet_chain_setting', DEVNET, '--num_keys', '2',
-                        '--devnet_leanxmss_leaves', '16'],
+                        '--devnet_leanxmss_leaves', '65536'],
 }
 NOTICE = 'Your keys will be built twice and compared'
 SAME = 'Both builds of your keys gave the same public keys'

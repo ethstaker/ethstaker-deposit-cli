@@ -114,8 +114,8 @@ def _in_pop_region(leaf: int) -> bool:
 
 def test_pop_leaf_is_the_message_hash_modulo_the_region(tmp_path: Path) -> None:
     leaf = use_pop_leaf(str(tmp_path / 'sp.json'), GVR, PUBKEY, MESSAGE, LAST_LEAF)
-    assert POP_LEAF_REGION == 2**15 - 1
-    assert leaf == int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % (2**15 - 1)
+    assert POP_LEAF_REGION == 2**15 - 2**10
+    assert leaf == int.from_bytes(hashlib.sha256(MESSAGE).digest(), 'big') % (2**15 - 2**10)
 
 
 def test_pop_leaf_is_the_same_for_the_same_message_in_every_copy(tmp_path: Path) -> None:
@@ -167,17 +167,17 @@ def test_pop_leaf_differs_by_message_above_a_used_range(tmp_path: Path) -> None:
     assert all(20_000 <= leaf < POP_LEAF_REGION for leaf in leaves)
 
 
-@pytest.mark.parametrize('last_leaf', [2**15 - 1, LAST_LEAF])
-def test_pop_leaf_is_never_the_exit_leaf_or_above(tmp_path: Path, last_leaf: int) -> None:
+@pytest.mark.parametrize('last_leaf', [2**16 - 1, LAST_LEAF])
+def test_pop_leaf_is_never_a_dedicated_leaf_or_above(tmp_path: Path, last_leaf: int) -> None:
     path = tmp_path / 'sp.json'
     create_signing_protection(str(path), GVR, PUBKEY)
     interchange = _read(path)
     # The validator client's own leaves, above the region, do not matter. Only leaf 7 is unused in it
     interchange['data'][0]['used_leaf_ranges'] = [
-        {'first': '0', 'last': '6'}, {'first': '8', 'last': str(2**15 - 2)}, {'first': '40000', 'last': str(2**32 - 1)}]
+        {'first': '0', 'last': '6'}, {'first': '8', 'last': '31743'}, {'first': '40000', 'last': str(2**32 - 1)}]
     path.write_text(json.dumps(interchange), encoding='utf-8')
     assert use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, last_leaf) == 7
-    with pytest.raises(ValidationError, match='leaves 0 to 32766 are used'):
+    with pytest.raises(ValidationError, match='leaves 0 to 31743 are used'):
         use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE, last_leaf)
 
 
