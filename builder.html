@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-bccbe825.js";
+            window.path_to_searchindex_js = "searchindex-fd55f6b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-983177cb.js"></script>
@@ -241,6 +241,9 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <h2 id="output-files"><a class="header" href="#output-files">Output files</a></h2>
 <p>A successful call to this command will result in one or many <a href="keystore_file.html">keystore files</a> created, one per builder, and one builder deposit data (<code>builder_deposit_data-*.json</code>) file created. This file follows the same structure as the <a href="deposit_data_file.html">Deposit Data file</a>, with two differences: <code>withdrawal_credentials</code> always uses the builder prefix (<code>0xb0</code>) followed by the withdrawal address, and <code>amount</code> has no protocol-defined maximum. Where the network and platform support it, a <a href="leanxmss_keystores.html">leanXMSS keystore</a>, its tree cache and its <a href="signing_protection_file.html">signing protection file</a> are also created for each builder, which takes hours. If you will register these keys with <a href="pq_registration.html">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
 <p>From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, no deposit data file is created for mainnet.</p>
+<h2 id="where-to-send-the-deposit"><a class="header" href="#where-to-send-the-deposit">Where to send the deposit</a></h2>
+<p>Send a builder deposit only to the builder deposit contract of <a href="https://eips.ethereum.org/EIPS/eip-8282">EIP-8282</a>, <code>0x0000bFF46984e3725691FA540a8C7589300D8282</code>. Check that it is deployed on your network first: <code>cast code --rpc-url "$RPC_URL" 0x0000bFF46984e3725691FA540a8C7589300D8282</code> must not print <code>0x</code>.</p>
+<p><strong>Never send it to the validator deposit contract.</strong> That contract accepts the deposit, but the signature in this file is only valid for the builder deposit contract. The consensus layer drops the deposit and the ETH is <strong>lost</strong>. This also applies before the Glamsterdam upgrade: this file cannot be used to become a builder at the upgrade through the validator deposit contract.</p>
 <h2 id="example-usage"><a class="header" href="#example-usage">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit builder
 </code></pre>
