@@ -782,28 +782,28 @@ wheels = [
 
 [[package]]
 name = "eth-xmss-vrf"
-version = "0.5.0"
+version = "0.7.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/70/49/3cca29c5253702de2eadd6ec9e5e97e3a9a63035323fabfde81cf0400f0d/eth_xmss_vrf-0.5.0-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:c941fc628e8755af9651427bae5ffb20b4f57512fe82010a34b2202a884f8993", size = 315292, upload-time = "2026-12-30T02:36:11.721Z" },
-    { url = "https://files.pythonhosted.org/packages/9c/f0/756a6f0c41690556a39160a340170c97345d062d807735d9b8a2f8312b0b/eth_xmss_vrf-0.5.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:03d05ad0dc0ff1de75554330e06f776fa3e479dd9b387ff9de19e27071a9fa13", size = 302830, upload-time = "2026-12-30T02:36:12.888Z" },
-    { url = "https://files.pythonhosted.org/packages/bd/61/7664b605b739bc52f569a5fcdc5bc29c77304bf1e22fd13920ec6552b1fe/eth_xmss_vrf-0.5.0-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:ef25f3a7416c3f823bb46e413ab4fef152a7b03d46b175830549d93981def8c8", size = 346883, upload-time = "2026-12-30T02:36:14.117Z" },
-    { url = "https://files.pythonhosted.org/packages/ca/9b/31d2f3b4cc0c0e8223b64c55423a7e4086aca7aff0b8a3d3c6987d44958e/eth_xmss_vrf-0.5.0-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:235306ee4983c93974bf6f8fe048e91da574e07fa7c622fc01478dd30968e706", size = 353117, upload-time = "2026-12-30T02:36:15.298Z" },
-    { url = "https://files.pythonhosted.org/packages/78/dc/6fa0f582dbf8480c21d350cda9193307939ba8cfb8526f1bb1d18dc61c89/eth_xmss_vrf-0.5.0-cp311-abi3-win_amd64.whl", hash = "sha256:95a0cb0a9f3d4a5ee8a059d79132d6b5fef1ff14575912e4e0b30b55ab398c47", size = 273171, upload-time = "2026-12-30T02:36:16.492Z" },
-    { url = "https://files.pythonhosted.org/packages/69/92/8d77057098ebaa6a3d4287257fb10ee00467b4deb892132609da665f7a75/eth_xmss_vrf-0.5.0-cp311-abi3-win_arm64.whl", hash = "sha256:d33be34a8d2a9fa3f046cc6960f1f9cd5fc4ea056972c27715df606da2a924be", size = 254200, upload-time = "2026-12-30T02:36:17.999Z" },
+    { url = "https://files.pythonhosted.org/packages/7d/e4/03692d287ccc57fbeffca34a6d1ab2d5ea104fa43714509ed31224e76483/eth_xmss_vrf-0.7.0-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:465d3e13d40f60c8b795204c21b2cd6917e58595568d9a11bd3f1a1a72cbd1a3", size = 318085, upload-time = "2026-12-31T01:03:00.365Z" },
+    { url = "https://files.pythonhosted.org/packages/44/1d/4b10010a1d100d7995373212c8880fd34e25d577f19842333ab5b3e4469e/eth_xmss_vrf-0.7.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:764fefd598feeb33565fbd200c11eb99b25c9969830873b3af9566902216c487", size = 305532, upload-time = "2026-12-31T01:03:01.566Z" },
+    { url = "https://files.pythonhosted.org/packages/cd/af/f80f0213248fd7af4c2dde15d8b72631ce27b77e6b31f5716649134dfd7e/eth_xmss_vrf-0.7.0-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:8fef729c036a0bd34de709fdaf65a59a59d7090a7d786570f68c9dfe497699fe", size = 350126, upload-time = "2026-12-31T01:03:02.628Z" },
+    { url = "https://files.pythonhosted.org/packages/d6/22/4832e8be6391ab8290cdff5d624f326ebe066fbf0af51591cbf7c5232228/eth_xmss_vrf-0.7.0-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:1df926633af127f0d8e14185c6d362a0b7e9fefeadc9aa40e890664f8705cfed", size = 356210, upload-time = "2026-12-31T01:03:03.836Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/24/cd4d0c5bd9ad56ab9cb0dd0fbdc801f56a09aefbeb5695fa02d278c155f6/eth_xmss_vrf-0.7.0-cp311-abi3-win_amd64.whl", hash = "sha256:fb659e29c240bdb8b8cd7f5c802d15b2b58ea7350874a6414f1b3e3fda3e474b", size = 276517, upload-time = "2026-12-31T01:03:05.315Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/95/60aeeb3d1c2c5dda34953f81bb45fb8c364f42de3bcd1e715678e3f2899b/eth_xmss_vrf-0.7.0-cp311-abi3-win_arm64.whl", hash = "sha256:81794346e17e83bf628aae1f3554d25316ad06179a061978865cb83593e86395", size = 258032, upload-time = "2026-12-31T01:03:06.389Z" },
 ]
 
 [[package]]
 name = "eth-xmss-vrf-gpu"
-version = "0.5.0"
+version = "0.7.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bf/70/8be94d0d5b00b5d5db1c9a8a206389bbeac42654eee48e9bf42ca86c4059/eth_xmss_vrf_gpu-0.5.0-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:66f986a2dae842fc06bc81fb34a38bb46494018efa2c29a4208b104835187a0d", size = 2011445, upload-time = "2026-12-30T11:31:22.975Z" },
-    { url = "https://files.pythonhosted.org/packages/3a/7b/964c6b569129928c8a8bddd02e6243e1095426dc4650f9fca8ce95593bf9/eth_xmss_vrf_gpu-0.5.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:af2ff64b5b08ca7e137e1a8f6f4794c1175abeb8dd06586c3cb5dd2bd519cb64", size = 1961115, upload-time = "2026-12-30T11:31:24.555Z" },
-    { url = "https://files.pythonhosted.org/packages/3f/52/9e7f32e0a587cadf96300779d0071095ff2bf8112bda484fd2f9708e4544/eth_xmss_vrf_gpu-0.5.0-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:34bad7c761503c7d50f6cba2bd2bcbb26315004e5251a695d1153ae47d34eb6e", size = 2206135, upload-time = "2026-12-30T11:31:26.524Z" },
-    { url = "https://files.pythonhosted.org/packages/57/4c/5566657301990474242ce2cd3396d8f150057da2dc156cabef01fb82af4f/eth_xmss_vrf_gpu-0.5.0-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:a3cad31bdde8996b774d16ec113355961f5850ac5e40ed3ab8ea4b908f3d8048", size = 2215636, upload-time = "2026-12-30T11:31:27.775Z" },
-    { url = "https://files.pythonhosted.org/packages/20/40/7f275ca2221879c93e4dd30499f76346b1e164d918a62ebd39e5452908ae/eth_xmss_vrf_gpu-0.5.0-cp311-abi3-win_amd64.whl", hash = "sha256:a99b4eada2979b36df8b9a5d6a5bb375024164b985cbaecb578c4627696ebdff", size = 2546368, upload-time = "2026-12-30T11:31:29.389Z" },
-    { url = "https://files.pythonhosted.org/packages/3c/45/16282c3f33473801d5ac0d9520a42dc4398b2ea8f021f60ccc77378eb366/eth_xmss_vrf_gpu-0.5.0-cp311-abi3-win_arm64.whl", hash = "sha256:9e46c0904e3a39b3297db7c1d938a3a89773a89e372f1c45ddc5118f1a83e42d", size = 2418408, upload-time = "2026-12-30T11:31:31.446Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/42/95938e2bd178481c348c1c75677f43b4083ad122619b33f0a84d0d470910/eth_xmss_vrf_gpu-0.7.0-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:ac4e4631f8e69aabb1e34209e4eaa3ff95807c232d2dff0093b129355d8a5938", size = 2012283, upload-time = "2026-12-31T00:58:00.147Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/c2/77eff297cea63d1c387cebc92ca3f103aea210d5cb51671b1488cfb31f55/eth_xmss_vrf_gpu-0.7.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:edfafc47e33195cf15b5d3bc5926ee69f73d9a4ac509997bf7f9cbad7f59d5e8", size = 1962540, upload-time = "2026-12-31T00:58:01.625Z" },
+    { url = "https://files.pythonhosted.org/packages/92/49/0fbe142282e2670c7c996dcbe91d3c8325b03f894d83eeeb9555bb8d3b60/eth_xmss_vrf_gpu-0.7.0-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:d6af7f99d6f79aa04afbf0b77b1dd2f0d906c1df577aa02e38f022c25ce18003", size = 2206329, upload-time = "2026-12-31T00:58:03.102Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/7d/7823df98180d01c54b49a91c4cd13ee017c1f84d6bd8accf7f618cfcc85d/eth_xmss_vrf_gpu-0.7.0-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:39b599848a56e936c2b7bdf400dddce5751f1d29cbb99feab8cd46a851852b0e", size = 2217018, upload-time = "2026-12-31T00:58:04.404Z" },
+    { url = "https://files.pythonhosted.org/packages/df/81/77a613a823e7df715246c471c4d0da89b363012e7c347c59ab31a3ecf216/eth_xmss_vrf_gpu-0.7.0-cp311-abi3-win_amd64.whl", hash = "sha256:3789652aedfd814fff0ebe870ffedcb29f6739ff80ac4bf719f2e42257858ecc", size = 2547067, upload-time = "2026-12-31T00:58:05.692Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/2f/f0c777c22e23d3c59f8a2b2b7e42a17267bd51e793a43aa213522aaaa3ad/eth_xmss_vrf_gpu-0.7.0-cp311-abi3-win_arm64.whl", hash = "sha256:f3a098440e9eb03f8c86e8f939f6fbbae02563227244a4eba2aa9c6b7be3e9e0", size = 2419315, upload-time = "2026-12-31T00:58:07.208Z" },
 ]
 
 [[package]]
@@ -924,8 +924,8 @@ requires-dist = [
     { name = "eth-hash", specifier = ">=0.3.1" },
     { name = "eth-typing", specifier = ">=6.0.0" },
     { name = "eth-utils", specifier = ">=6.0.0" },
-    { name = "eth-xmss-vrf", specifier = "==0.5.0" },
-    { name = "eth-xmss-vrf-gpu", specifier = "==0.5.0" },
+    { name = "eth-xmss-vrf", specifier = "==0.7.0" },
+    { name = "eth-xmss-vrf-gpu", specifier = "==0.7.0" },
     { name = "execnet", marker = "extra == 'test'", specifier = ">=2.1.2" },
     { name = "filelock", marker = "extra == 'test'", specifier = ">=4.2.4" },
     { name = "idna", marker = "extra == 'test'", specifier = ">=3.20" },

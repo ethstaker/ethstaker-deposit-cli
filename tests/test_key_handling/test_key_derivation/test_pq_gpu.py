@@ -15,7 +15,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     vrf_root,
 )
 
-ACCOUNT_SEED = bytes.fromhex('78897286a417216b2c8fed7023496767bff03e25ce194c3c8123ab1a93feaed1')  # ERC-8517 case 0
+ACCOUNT_SEED = bytes.fromhex('ee1d40066f53bd0d20a88ab57c1280de92664310e9d761cbbdaeca74a4f423ee')  # ERC-8517 case 0
 LIBRARY_CACHE = bytes.fromhex('00000000ffffffff') + bytes(LEANXMSS_NODE_SIZE)
 
 
@@ -96,14 +96,16 @@ def test_driver_noise_is_hidden_only_while_the_gpu_opens(library, capfd) -> None
     assert capfd.readouterr().err == 'an error'
 
 
-@pytest.mark.parametrize('timer, sizes, scale', [
-    (pq_gpu.leanxmss_key_gpu_seconds, [10, 22], 2**10),
-    (pq_gpu.vrf_root_gpu_seconds, [2**20 - 1, 2**28 - 1], 2**4),
+@pytest.mark.parametrize('timer, sizes, clock, seconds', [
+    # 1.5 seconds of each leanXMSS key are its check on the CPU
+    (pq_gpu.leanxmss_key_gpu_seconds, [13, 22, 24], [100, 102, 102, 105.5], 0.5 * 2**10),
+    (pq_gpu.leanxmss_key_gpu_seconds, [13, 22], [100, 160], 60 * 2**10),  # a slow GPU
+    (pq_gpu.vrf_root_gpu_seconds, [2**20 - 1, 2**28 - 1], [100, 102], 2 * 2**4),
 ])
-def test_speed_test_is_scaled_to_a_full_key(monkeypatch, library, timer, sizes, scale) -> None:
-    clock = iter([100.0, 102.0])
-    monkeypatch.setattr(pq_gpu, 'time', SimpleNamespace(perf_counter=lambda: next(clock)))
-    assert timer() == 2 * scale
+def test_speed_test_is_scaled_to_a_full_key(monkeypatch, library, timer, sizes, clock, seconds) -> None:
+    ticks = iter(clock)
+    monkeypatch.setattr(pq_gpu, 'time', SimpleNamespace(perf_counter=lambda: next(ticks)))
+    assert timer() == seconds
     assert [call[-2] for call in pq_gpu._gpu().calls] == sizes
 
 
@@ -118,7 +120,7 @@ def _compare_with_cpu() -> None:
         print(pq_gpu.gpu_name())
     except pq_gpu.GpuError as e:
         sys.exit(f'No GPU: {e}')
-    for b in (10, 12):
+    for b in (13, 14):  # the CPU builds smaller ones
         key = eth_xmss_vrf.XmssSecretKey.from_seed(ACCOUNT_SEED, b)
         assert pq_gpu.xmss_keygen(ACCOUNT_SEED, b) == (bytes(key.public_key), key.cache_to_bytes())
     last = 2**20 - 1  # up to 2**18 leaves, the CPU builds it
@@ -140,10 +142,11 @@ def test_small_keys_and_vrf_tree_equal_those_of_the_cpu() -> None:
                     reason='needs a GPU and takes minutes: set LEANXMSS_GPU_TEST=1')
 def test_full_key_and_vrf_tree_on_the_gpu() -> None:
     # The vectors of test_pq_tree.py's test_leanxmss_key_full, which the CPU builds in hours
-    pubkey, cache = leanxmss_key(ACCOUNT_SEED, use_gpu=True)
-    assert pubkey.hex() == 'a981d7cfc5f9ca875237a6beb0db78ecc00eb892783b39ff49d3bd750b317fb11a4c1b5d14cf2666'
+    builder_seed = bytes.fromhex('470b58a1f4c83393bb23a1624580572e97498ee71db90638020242ba5e32dfb8')
+    pubkey, cache = leanxmss_key(builder_seed, use_gpu=True)
+    assert pubkey.hex() == 'ab64f6242ab6f940b5aef800a76804a47858437b985486d0f4e0a1d95a0e2042faa5c5693cd3702c'
     assert cache is not None
-    assert hashlib.sha256(cache).hexdigest() == '20c760fc9f47220fde99f69c4422012639df049ca4e3a3e67f90efd0a1b3dfa2'
-    # Built by py-lean-pq 0.25.0 with CUDA and with OpenCL
+    assert hashlib.sha256(cache).hexdigest() == '21a36f2e6d0a690b1fe39759feb15af7b7e04fda2a3d296111c719d4edf1ed9b'
+    # The vrf_root of ERC-8519's validator keystores
     assert vrf_root(ACCOUNT_SEED, use_gpu=True).hex() == (
-        'e22c4092384937850e5376b7976d1455e58a0cd8d7c11f6cdd175c6576fc4149cb2332a32d9582eb')
+        '52ab4f181f3a989d155dbe786814ad2be2f74e5321ce908cc2ab1c5df996f3f2dc01c333f8dffd3f')

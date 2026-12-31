@@ -247,9 +247,9 @@ class LeanXmssKeystore(Keystore):
     @staticmethod
     def cache_path(keystore_path: str) -> str:
         """
-        Path of the tree cache file written next to the keystore at `keystore_path`.
+        Path of the XMSS cache file written next to the keystore at `keystore_path`.
         """
-        return os.path.splitext(keystore_path)[0] + '.treecache'
+        return os.path.splitext(keystore_path)[0] + '.xmsscache'
 
     def _checksum(self, checksum_key: bytes) -> bytes:
         return SHA256(checksum_key + self.crypto.cipher.message + bytes.fromhex(self.pubkey))

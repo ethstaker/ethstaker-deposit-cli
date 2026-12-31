@@ -12,8 +12,8 @@ Next to each validator or builder keystore, these commands also create a post-qu
 
 The checksum of a leanXMSS keystore also covers its public key, as ERC-8519 specifies. A public key changed without the password is therefore refused, like a wrong password: the two cannot be told apart.
 
-Building the leanXMSS public key takes hours. A `.treecache` file with the same name as the keystore holds one level of the leanXMSS tree, in the tree cache format of ERC-8519, so that a signer does not have to build the whole tree again. It holds no secret and is not encrypted. A signer checks it against the public key of the keystore, and can rebuild the tree from the keystore without it. It holds level 10 of the tree, the level that the leanXMSS library eth-xmss-vrf caches: 2^22 nodes of 20 bytes, about 80 MiB per key.
+Building the leanXMSS public key takes hours. A `.xmsscache` file with the same name as the keystore holds one level of the leanXMSS tree, in the tree cache format of ERC-8519, so that a signer does not have to build the whole tree again. It holds no secret and is not encrypted. A signer checks it against the public key of the keystore, and can rebuild the tree from the keystore without it. It holds level 13 of the tree, the level that ERC-8519 recommends: 2^19 nodes of 20 bytes, about 10 MiB per key.
 
-Keys built with `--devnet_leanxmss_leaves` are pruned and get no `.treecache` file: a tree cache holds a whole level of the full tree.
+Keys built with `--devnet_leanxmss_leaves` are pruned and get no `.xmsscache` file: a tree cache holds a whole level of the full tree.
 
 Each leanXMSS keystore also has a [signing protection file](signing_protection_file.md), `signing_protection-` followed by the keystore's derivation path and timestamp, that records the leaves the key has used. Import it with the keystore, after [pq-registration](pq_registration.md) if you register the key: see [the only safeguard](signing_protection_file.md#the-only-safeguard).

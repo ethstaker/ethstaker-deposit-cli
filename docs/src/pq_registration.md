@@ -36,7 +36,7 @@ Requires `eth-xmss-vrf`, which ships wheels for Linux (`x86_64`, `aarch64`), mac
 - `--keystore_password`: password of the keystores. In build mode it encrypts the new keystores; in reuse mode it decrypts the existing ones. It is asked for only when a validator or builder registers: a run of consolidations writes no keystore and needs neither it nor `--mnemonic`.
 - `--folder`: parent directory where `validator_keys/` (or `builder_keys/`) is created for the keystores and tree caches, in build mode.
 - `--pq_registrations_folder`: parent directory where `pq_registrations/` is created. Defaults to `--folder`.
-- `--pq_keystores_folder`: turns on reuse mode. A folder holding one `keystore-m_5326_3600_<chain_id>_<role>_<index>-*.json` keystore, with its `.treecache`, for each account to register, such as the `validator_keys` folder of `new-mnemonic`. The keystores are checked against `--mnemonic` before use. Devnet keystores need the same `--devnet_leanxmss_leaves` they were built with.
+- `--pq_keystores_folder`: turns on reuse mode. A folder holding one `keystore-m_5326_3600_<chain_id>_<role>_<index>-*.json` keystore, with its `.xmsscache`, for each account to register, such as the `validator_keys` folder of `new-mnemonic`. The keystores are checked against `--mnemonic` before use. Devnet keystores need the same `--devnet_leanxmss_leaves` they were built with.
 
 ## Using a new mnemonic
 
@@ -196,7 +196,7 @@ The fork moves the whole balance of a consolidating validator into its target, n
 
 ## Output files
 
-In build mode, writes `<folder>/validator_keys/` (or `builder_keys/`): a `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` keystore, for full keys its `.treecache`, and its `signing_protection-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` for each account. Keep all three: a validator client needs them to sign. Import them only after this command has signed, and follow [the only safeguard](signing_protection_file.md#the-only-safeguard) for every key.
+In build mode, writes `<folder>/validator_keys/` (or `builder_keys/`): a `keystore-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` keystore, for full keys its `.xmsscache`, and its `signing_protection-m_5326_3600_<chain_id>_<role>_<index>-<timestamp>.json` for each account. Keep all three: a validator client needs them to sign. Import them only after this command has signed, and follow [the only safeguard](signing_protection_file.md#the-only-safeguard) for every key.
 
 In both modes, before signing, the command records the leaf it signs at in each key's [EIP-8559](https://eips.ethereum.org/EIPS/eip-8559) [signing protection file](signing_protection_file.md) next to its keystore, and creates the file if it is missing. That leaf is the SHA-256 hash of the signed message modulo `2^15 - 2^10`, in leaves `0` to `2^15 - 2^10 - 1`, the `OCCASIONAL` range that [ERC-8570](https://github.com/ethereum/ERCs/pull/2401) reserves for occasional signers. A leaf the file records as used is never signed at again: the hash is hashed again until it gives an unused leaf of the range, and the command stops if all of them are used. Other records in the file are kept. The file must be for the same key and chain, or the command stops.
 

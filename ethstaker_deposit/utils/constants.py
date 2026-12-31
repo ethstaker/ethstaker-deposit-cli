@@ -84,9 +84,10 @@ MNEMONIC_LANG_OPTIONS = _add_index_to_options({
 # Sundry constants
 UNICODE_CONTROL_CHARS = list(range(0x00, 0x20)) + list(range(0x7F, 0xA0))
 
-# Peak memory of building a full key with eth-xmss-vrf 0.5.0 (467 MiB, Python included), with some room
+# Peak memory of a full key's worker, with some room: eth-xmss-vrf 0.7.0 takes 73 MiB to build the key, Python included,
+# and scrypt then 256 MiB to encrypt its keystore
 GB_PER_LEANXMSS_KEY = 0.6
-# Peak memory of building one on a GPU with eth-xmss-vrf-gpu 0.5.0 (660 MiB on Windows, Python included), with some room
+# Peak memory of building one on a GPU with eth-xmss-vrf-gpu 0.7.0 (450 MiB on Windows, Python included), with some room
 GB_PER_LEANXMSS_KEY_GPU = 1
 # A pruned key of 2^22 of the 2^32 leaves, timed before building full keys to estimate their time: 6 seconds on all
 # cores of a Ryzen 7 7700X

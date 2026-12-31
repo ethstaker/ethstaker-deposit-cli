@@ -11,7 +11,7 @@ Nothing but you keeps a leanXMSS key from signing twice at one leaf. A validator
 1. **Create the key** with [new-mnemonic](new_mnemonic.md), [existing-mnemonic](existing_mnemonic.md), [builder](builder.md) or [pq-registration](pq_registration.md). Do not import it yet.
 2. **Sign the pre-registration** with [pq-registration](pq_registration.md). It records the leaf it signs at in this signing protection file.
 3. **Stop.** Never run `pq-registration`, or any other tool that signs, with this key again.
-4. **Import the key and this file together** into your validator client or signer: the keystore, its `.treecache`, and the signing protection file as `pq-registration` left it in step 2. Not a copy made before step 2: it lacks the used leaf.
+4. **Import the key and this file together** into your validator client or signer: the keystore, its `.xmsscache`, and the signing protection file as `pq-registration` left it in step 2. Not a copy made before step 2: it lacks the used leaf.
 5. **From then on, only that validator client or signer signs** with the key. The signing protection file left behind is out of date from its first signature on: never sign with it. To move the key to another validator client, export the signing protection file from the old one, and import it into the new one before the new one signs.
 
 A key that is not registered with `pq-registration` skips steps 2 and 3: import it with the signing protection file the command that created it wrote.
