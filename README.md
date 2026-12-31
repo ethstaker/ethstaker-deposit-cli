@@ -8,6 +8,15 @@
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
+## Urgent: set a withdrawal address before the Izar upgrade
+
+This is for Ethereum validators without a withdrawal address (`0x00` withdrawal credentials).
+
+- **Set a withdrawal address now**: create the change with [generate-bls-to-execution-change](https://deposit-cli.ethstaker.cc/generate_bls_to_execution_change.html), then [broadcast it](https://deposit-cli.ethstaker.cc/bls_to_execution_change_file.html#broadcasting). This is no longer possible after Izar. To keep validating, also [register a post-quantum key](https://deposit-cli.ethstaker.cc/pq_registration.html) once the withdrawal address is set.
+- **After Izar, validators without a withdrawal address are in limbo**: they are exited, and their ETH is locked. Ethereum's developers have not agreed on whether to rescue this ETH later or to burn it.
+- **Do not send any ETH to such a validator**, neither to create one nor to top one up. From the Heze upgrade on, which comes before Izar, a deposit for a new one is lost: no validator is created, and nothing is refunded.
+- **Do not use `v1.3.0` or older to make keys without a withdrawal address.** Newer versions always ask for one.
+
 ## Introduction
 
 `ethstaker-deposit-cli` is a tool for creating [EIP-2335 format](https://eips.ethereum.org/EIPS/eip-2335) BLS12-381 keystores and a corresponding `bls_deposit_data*.json` file for [Ethereum Staking Launchpad](https://github.com/ethereum/staking-launchpad) or the [Gnosis Beacon Chain deposit UI](https://github.com/gnosischain/gbc-deposit-ui/). One can also provide a keystore file to generate a `signed_exit_transaction*.json` file to be broadcast at a later date to exit a validator.

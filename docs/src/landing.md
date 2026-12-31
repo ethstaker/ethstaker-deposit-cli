@@ -2,6 +2,8 @@
 
 The [`ethstaker-deposit-cli`](https://github.com/ethstaker/ethstaker-deposit-cli) is a command-line tool used to generate validator keys forked from Ethereum's [`staking-deposit-cli`](https://github.com/ethereum/staking-deposit-cli) with more functionality and improved performance.
 
+{{#include ./snippet/no_withdrawal_address.md}}
+
 ## Security reports
 
 The project has been through various security audits over the years. You can find them here:
