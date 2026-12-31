@@ -373,11 +373,11 @@ def test_key_and_vrf_tree_are_shown_as_one_key(monkeypatch, vrf: bool, progress:
         return built
 
     monkeypatch.setattr(credentials_module, 'leanxmss_key', build((b'pubkey', b'cache')))
-    monkeypatch.setattr(credentials_module, 'vrf_root', build(b'root'))
+    monkeypatch.setattr(credentials_module, 'vrf_tree', build((b'root', b'vrf cache')))
     shown: list[float] = []
     assert credentials_module._build_leanxmss(
         b'seed', vrf, None, 3, lambda done, total: shown.append(done / total), True) == (
-        b'pubkey', b'cache', b'root' if vrf else None)
+        b'pubkey', b'cache', *((b'root', b'vrf cache') if vrf else (None, None)))
     assert shown == progress  # exactly 1 at the end: report_progress counts whole keys
 
 

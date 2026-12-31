@@ -340,7 +340,7 @@ def test_full_key_signs_from_tree_cache(tmp_path: Path, monkeypatch) -> None:
     key = XmssSecretKey.from_seed(derive_xmss_seed(credential.pq_seed), 16)
     pubkey, cache, vrf = bytes(key.public_key), b'tree cache', bytes(range(VRF_ROOT_LENGTH))
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda *args: (pubkey, cache))
-    monkeypatch.setattr(credentials_module, 'vrf_root', lambda *args: vrf)
+    monkeypatch.setattr(credentials_module, 'vrf_tree', lambda *args: (vrf, None))
     loads = []
     monkeypatch.setattr(pq_registration_module, 'leanxmss_key_from_cache',
                         lambda *args: loads.append(args) or key)

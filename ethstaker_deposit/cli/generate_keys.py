@@ -416,7 +416,8 @@ def leanxmss_files(keystore_paths: Iterable[str]) -> list[str]:
     files = []
     for path in keystore_paths:
         protection = signing_protection_path(path)
-        files += [path, LeanXmssKeystore.cache_path(path), protection, protection + '.lock']
+        files += [path, LeanXmssKeystore.cache_path(path), LeanXmssKeystore.vrf_cache_path(path), protection,
+                  protection + '.lock']
     return files
 
 

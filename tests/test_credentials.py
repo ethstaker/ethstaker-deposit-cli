@@ -16,6 +16,7 @@ from ethstaker_deposit.credentials import (
     _keystore_verifier,
 )
 from ethstaker_deposit.exceptions import KeystoreCheckError
+from ethstaker_deposit.key_handling.key_derivation.pq_tree import check_vrf_cache
 from ethstaker_deposit.key_handling.keystore import Keystore, LeanXmssKeystore, LeanXmssPbkdf2Keystore
 from ethstaker_deposit.settings import (
     DEPOSIT_CLI_VERSION,
@@ -211,9 +212,11 @@ def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypat
     # A full leanXMSS key takes hours to build: eth-xmss-vrf is stood in for, to test what is written and checked
     pubkey, cache = bytes(range(40)), bytes([1, 32]) + bytes(20)
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda *args: (pubkey, cache))
-    monkeypatch.setattr(credentials_module, 'vrf_root', lambda *args: bytes(range(40, 80)))
+    root, vrf_cache = bytes(range(40, 80)), bytes([1, 32]) + bytes(40)
+    monkeypatch.setattr(credentials_module, 'vrf_tree', lambda *args: (root, vrf_cache))
     checked = []
     monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', lambda *args: checked.append(args))
+    monkeypatch.setattr(credentials_module, 'check_vrf_cache', lambda *args: checked.append(args))
     credential = Credential(
         mnemonic=MNEMONIC,
         mnemonic_password='',
@@ -227,12 +230,24 @@ def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypat
     assert cache_path == filepath[:-len('.json')] + '.xmsscache'
     with open(cache_path, 'rb') as file:
         assert file.read() == cache
+    vrf_cache_path = LeanXmssKeystore.vrf_cache_path(filepath)
+    assert vrf_cache_path == filepath[:-len('.json')] + '.vrfcache'
+    with open(vrf_cache_path, 'rb') as file:
+        assert file.read() == vrf_cache
     keystore = LeanXmssKeystore.from_file(filepath)
-    assert (keystore.pubkey, keystore.vrf_root) == (pubkey.hex(), bytes(range(40, 80)).hex())
+    assert (keystore.pubkey, keystore.vrf_root) == (pubkey.hex(), root.hex())
     assert (keystore.chain_id, keystore.role) == (1, 0)
 
     assert credential.verify_keystore(filepath, 'password', pq=True)
-    assert checked == [(credential.pq_seed, pubkey, cache)]
+    assert checked == [(credential.pq_seed, pubkey, cache), (credential.pq_seed, root, vrf_cache)]
+    # A registration does without the VRF cache, but not with a wrong one
+    with monkeypatch.context() as patch:
+        patch.setattr(credentials_module, 'check_vrf_cache', check_vrf_cache)
+        assert not _keystore_verifier({'credential': credential, 'keystore_filefolder': filepath,
+                                       'password': 'password', 'pq': True})
+    os.chmod(vrf_cache_path, stat.S_IRUSR | stat.S_IWUSR)
+    os.remove(vrf_cache_path)
+    assert credential.verify_keystore(filepath, 'password', pq=True)
     os.chmod(cache_path, stat.S_IRUSR | stat.S_IWUSR)
     os.remove(cache_path)
     assert not _keystore_verifier({'credential': credential, 'keystore_filefolder': filepath,
@@ -263,7 +278,7 @@ def test_full_leanxmss_keys_are_checked_before_the_next(tmp_path, monkeypatch, t
             raise ValueError('Not the tree cache of this key')
 
     monkeypatch.setattr(credentials_module, 'leanxmss_key', leanxmss_key)
-    monkeypatch.setattr(credentials_module, 'vrf_root', lambda *args: bytes(40))
+    monkeypatch.setattr(credentials_module, 'vrf_tree', lambda *args: (bytes(40), None))
     monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', leanxmss_key_from_cache)
     if failing is None:
         assert len(credentials.export_keystores('password', str(tmp_path), 123, pq=True, leanxmss_seconds=1)) == 3
@@ -281,7 +296,7 @@ def test_leanxmss_keystore_is_checked_with_its_password(tmp_path, monkeypatch, l
         hex_withdrawal_address=WITHDRAWAL_ADDRESS, devnet_leanxmss_leaves=leaves)
     checks = []
     monkeypatch.setattr(credentials_module, 'leanxmss_key', lambda *args: (bytes(40), None))
-    monkeypatch.setattr(credentials_module, 'vrf_root', lambda *args: bytes(40))
+    monkeypatch.setattr(credentials_module, 'vrf_tree', lambda *args: (bytes(40), None))
     monkeypatch.setattr(credentials_module, '_keystore_verifier', lambda kwargs: checks.append(kwargs) or True)
     path = _keystore_exporter({
         'credential': credential, 'password': 'password', 'folder': str(tmp_path), 'timestamp': 1, 'pq': True,

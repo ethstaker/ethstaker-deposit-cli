@@ -83,7 +83,7 @@ def test_builds_twice(tmp_path: Path, monkeypatch, threads, command: str) -> Non
     once.mkdir()
     twice.mkdir()
     keys = flip_result(monkeypatch, credentials_module, 'leanxmss_key', 0)
-    vrfs = flip_result(monkeypatch, credentials_module, 'vrf_root', 0)
+    vrfs = flip_result(monkeypatch, credentials_module, 'vrf_tree', 0)
     has_vrf = command != 'builder'
 
     result = run(once, command)
@@ -112,7 +112,7 @@ def test_notice_is_translated_but_not_the_quote(tmp_path: Path) -> None:
 @pytest.mark.parametrize('command, folder, tree', [
     ('new-mnemonic', 'validator_keys', 'leanxmss_key'), ('existing-mnemonic', 'validator_keys', 'leanxmss_key'),
     ('builder', 'builder_keys', 'leanxmss_key'), ('pq-registration', 'validator_keys', 'leanxmss_key'),
-    ('existing-mnemonic', 'validator_keys', 'vrf_root'),
+    ('existing-mnemonic', 'validator_keys', 'vrf_tree'),
 ])
 def test_different_leanxmss_keys_delete_the_output(
         tmp_path: Path, monkeypatch, threads, command: str, folder: str, tree: str) -> None:
@@ -147,7 +147,7 @@ def test_different_bls_keys_write_nothing(tmp_path: Path, monkeypatch, threads) 
 
 def test_existing_keystores_are_not_built_again(tmp_path: Path, monkeypatch, threads) -> None:
     assert run(tmp_path, 'existing-mnemonic', '--chain', 'mainnet', '--devnet_chain_setting', DEVNET).exit_code == 0
-    keys, vrfs = (flip_result(monkeypatch, credentials_module, name, 0) for name in ('leanxmss_key', 'vrf_root'))
+    keys, vrfs = (flip_result(monkeypatch, credentials_module, name, 0) for name in ('leanxmss_key', 'vrf_tree'))
     result = run(tmp_path, 'pq-registration', '--build-twice', '--pq_keystores_folder',
                  str(tmp_path / 'validator_keys'))
     assert result.exit_code == 0, result.output
@@ -164,7 +164,7 @@ def full_credentials(num_keys: int, build_twice: bool = True, use_gpu: bool = Fa
         for index in range(num_keys)])
 
 
-@pytest.mark.parametrize('flipped', [None, 'pubkey', 'cache', 'vrf_root'])
+@pytest.mark.parametrize('flipped', [None, 'pubkey', 'cache', 'vrf_root', 'vrf_cache'])
 def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, threads, flipped: str | None) -> None:
     builds: list[bytes] = []
 
@@ -177,16 +177,19 @@ def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, threads, 
             pubkey, cache = (bytes(40) if flipped == 'pubkey' else pubkey), (b'' if flipped == 'cache' else cache)
         return pubkey, cache
 
-    def vrf_root(account_seed, devnet_leaves, max_threads, on_progress, use_gpu):
+    def vrf_tree(account_seed, devnet_leaves, max_threads, on_progress, use_gpu):
         assert use_gpu and account_seed == builds[-1]
         on_progress(1, 1)
         time.sleep(1.5 if len(builds) == 1 else 0)  # run_key_jobs looks every second
-        root = account_seed[:20] * 2
-        return root[:-1] + b'\x00' if flipped == 'vrf_root' and len(builds) == 4 else root
+        root, cache = account_seed[:20] * 2, bytes([1, 32]) + bytes(40)
+        if len(builds) == 4:
+            root, cache = (bytes(40) if flipped == 'vrf_root' else root), (b'' if flipped == 'vrf_cache' else cache)
+        return root, cache
 
     monkeypatch.setattr(credentials_module, 'leanxmss_key', leanxmss_key)
-    monkeypatch.setattr(credentials_module, 'vrf_root', vrf_root)
+    monkeypatch.setattr(credentials_module, 'vrf_tree', vrf_tree)
     monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', lambda *args: None)
+    monkeypatch.setattr(credentials_module, 'check_vrf_cache', lambda *args: None)
     monkeypatch.setattr(generate_keys, 'time_required_gpu', lambda *timers: ('GPU', [1800]))
     bls_file = tmp_path / 'keystore-m_12381.json'
     bls_file.touch()
@@ -198,7 +201,7 @@ def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, threads, 
 
     if flipped is None:
         assert len(export()) == 2
-        assert len(files(tmp_path)) == 1 + 2 * 3
+        assert len(files(tmp_path)) == 1 + 2 * 4
     else:
         with pytest.raises(ValidationError, match='gave different results'):
             export()
