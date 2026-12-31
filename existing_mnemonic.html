@@ -233,7 +233,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--build-twice</code></strong>: Builds each key twice and compares the two, to safeguard against hardware failure such as bad RAM or overheating components. This takes twice as long. If the two differ, all files the run created are deleted. See <a href="leanxmss_keystores.html#building-keys-twice">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade is lost.</p>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.</p>
 </li>
 </ul>
 <h2 id="output-files"><a class="header" href="#output-files">Output files</a></h2>
