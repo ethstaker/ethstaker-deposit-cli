@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="en" class="light" dir="ltr">
+<html lang="en" class="light sidebar-visible" dir="ltr">
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
@@ -8,43 +8,57 @@
 
 
         <!-- Custom HTML head -->
-        
+
         <meta name="description" content="">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#ffffff">
 
-        <link rel="icon" href="favicon.svg">
-        <link rel="shortcut icon" href="favicon.png">
-        <link rel="stylesheet" href="css/variables.css">
-        <link rel="stylesheet" href="css/general.css">
-        <link rel="stylesheet" href="css/chrome.css">
-        <link rel="stylesheet" href="css/print.css" media="print">
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
-        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
-        <link rel="stylesheet" href="fonts/fonts.css">
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
 
         <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" href="highlight.css">
-        <link rel="stylesheet" href="tomorrow-night.css">
-        <link rel="stylesheet" href="ayu-highlight.css">
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
 
-    </head>
-    <body class="sidebar-visible no-js">
-    <div id="body-container">
-        <!-- Provide site root to javascript -->
-        <script>
-            var path_to_root = "";
-            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
-        </script>
 
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a6e1d333.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-983177cb.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
         <!-- Work around some values being stored in localStorage wrapped in quotes -->
         <script>
             try {
-                var theme = localStorage.getItem('mdbook-theme');
-                var sidebar = localStorage.getItem('mdbook-sidebar');
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
 
                 if (theme.startsWith('"') && theme.endsWith('"')) {
                     localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
@@ -58,87 +72,69 @@
 
         <!-- Set the theme before any content is loaded, prevents flash -->
         <script>
-            var theme;
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
             try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
             if (theme === null || theme === undefined) { theme = default_theme; }
-            var html = document.querySelector('html');
+            const html = document.documentElement;
             html.classList.remove('light')
             html.classList.add(theme);
-            var body = document.querySelector('body');
-            body.classList.remove('no-js')
-            body.classList.add('js');
+            html.classList.add("js");
         </script>
 
-        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
 
         <!-- Hide / unhide sidebar before it is displayed -->
         <script>
-            var body = document.querySelector('body');
-            var sidebar = null;
-            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
             if (document.body.clientWidth >= 1080) {
                 try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
                 sidebar = sidebar || 'visible';
             } else {
                 sidebar = 'hidden';
+                sidebar_toggle.checked = false;
             }
-            sidebar_toggle.checked = sidebar === 'visible';
-            body.classList.remove('sidebar-visible');
-            body.classList.add("sidebar-" + sidebar);
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
         </script>
 
-        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
-            <div class="sidebar-scrollbox">
-                <ol class="chapter"><li class="chapter-item expanded "><a href="landing.html"><strong aria-hidden="true">1.</strong> Ethstaker Deposit CLI</a></li><li class="chapter-item expanded "><a href="quick_setup.html"><strong aria-hidden="true">2.</strong> Quick Setup</a></li><li class="chapter-item expanded "><a href="other_install_options.html"><strong aria-hidden="true">3.</strong> Other Install Options</a></li><li class="chapter-item expanded affix "><li class="part-title">Commands</li><li class="chapter-item expanded "><a href="new_mnemonic.html"><strong aria-hidden="true">4.</strong> New Mnemonic</a></li><li class="chapter-item expanded "><a href="existing_mnemonic.html"><strong aria-hidden="true">5.</strong> Existing Mnemonic</a></li><li class="chapter-item expanded "><a href="generate_mnemonic.html"><strong aria-hidden="true">6.</strong> Generate Mnemonic</a></li><li class="chapter-item expanded "><a href="generate_bls_to_execution_change.html"><strong aria-hidden="true">7.</strong> Generate BLS to Execution Change</a></li><li class="chapter-item expanded "><a href="generate_bls_to_execution_change_keystore.html"><strong aria-hidden="true">8.</strong> Generate BLS to Execution Change Keystore</a></li><li class="chapter-item expanded "><a href="exit_transaction_keystore.html"><strong aria-hidden="true">9.</strong> Exit Transaction Keystore</a></li><li class="chapter-item expanded "><a href="exit_transaction_mnemonic.html"><strong aria-hidden="true">10.</strong> Exit Transaction Mnemonic</a></li><li class="chapter-item expanded "><a href="partial_deposit.html"><strong aria-hidden="true">11.</strong> Partial Deposit</a></li><li class="chapter-item expanded "><a href="test_keystore.html"><strong aria-hidden="true">12.</strong> Test Keystore</a></li><li class="chapter-item expanded "><a href="builder.html"><strong aria-hidden="true">13.</strong> Builder</a></li><li class="chapter-item expanded "><a href="pq_registration.html"><strong aria-hidden="true">14.</strong> PQ Registration</a></li><li class="chapter-item expanded affix "><li class="part-title">End to End Usage</li><li class="chapter-item expanded "><a href="scripted_keygen.html"><strong aria-hidden="true">15.</strong> Fully Automatic Key Generation</a></li><li class="chapter-item expanded "><a href="verify_mnemonic.html"><strong aria-hidden="true">16.</strong> Mnemonic Verification</a></li><li class="chapter-item expanded "><a href="leanxmss_keystores.html"><strong aria-hidden="true">17.</strong> leanXMSS Keystores</a></li><li class="chapter-item expanded "><a href="leanxmss_leaf_reuse.html"><strong aria-hidden="true">18.</strong> leanXMSS Leaf Reuse</a></li><li class="chapter-item expanded affix "><li class="part-title">File formats</li><li class="chapter-item expanded "><a href="keystore_file.html"><strong aria-hidden="true">19.</strong> Keystore</a></li><li class="chapter-item expanded "><a href="deposit_data_file.html"><strong aria-hidden="true">20.</strong> Deposit Data</a></li><li class="chapter-item expanded "><a href="bls_to_execution_change_file.html"><strong aria-hidden="true">21.</strong> BLS to Execution Change</a></li><li class="chapter-item expanded "><a href="bls_to_execution_change_keystore_file.html"><strong aria-hidden="true">22.</strong> BLS to Execution Change Keystore</a></li><li class="chapter-item expanded "><a href="signed_exit_transaction_file.html"><strong aria-hidden="true">23.</strong> Signed Exit Transaction</a></li><li class="chapter-item expanded "><a href="signing_protection_file.html"><strong aria-hidden="true">24.</strong> Signing Protection</a></li><li class="chapter-item expanded affix "><li class="part-title">Development</li><li class="chapter-item expanded "><a href="local_development.html"><strong aria-hidden="true">25.</strong> Local Development</a></li><li class="chapter-item expanded "><a href="release_process.html"><strong aria-hidden="true">26.</strong> Release Process</a></li><li class="chapter-item expanded "><a href="reporting_vulnerability.html"><strong aria-hidden="true">27.</strong> Reporting a Vulnerability</a></li></ol>
-            </div>
-            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
                 <div class="sidebar-resize-indicator"></div>
             </div>
         </nav>
 
-        <!-- Track and set sidebar scroll position -->
-        <script>
-            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
-            sidebarScrollbox.addEventListener('click', function(e) {
-                if (e.target.tagName === 'A') {
-                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
-                }
-            }, { passive: true });
-            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
-            sessionStorage.removeItem('sidebar-scroll');
-            if (sidebarScrollTop) {
-                // preserve sidebar scroll position when navigating via links within sidebar
-                sidebarScrollbox.scrollTop = sidebarScrollTop;
-            } else {
-                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
-                var activeSection = document.querySelector('#sidebar .active');
-                if (activeSection) {
-                    activeSection.scrollIntoView({ block: 'center' });
-                }
-            }
-        </script>
-
-        <div id="page-wrapper" class="page-wrapper">
+        <div id="mdbook-page-wrapper" class="page-wrapper">
 
             <div class="page">
-                                <div id="menu-bar-hover-placeholder"></div>
-                <div id="menu-bar" class="menu-bar sticky">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
                     <div class="left-buttons">
-                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
-                            <i class="fa fa-bars"></i>
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
                         </label>
-                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
-                            <i class="fa fa-paint-brush"></i>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
                         </button>
-                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
                         </ul>
-                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
-                            <i class="fa fa-search"></i>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
                         </button>
                     </div>
 
@@ -146,45 +142,51 @@
 
                     <div class="right-buttons">
                         <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <i id="print-button" class="fa fa-print"></i>
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
                         </a>
 
                     </div>
                 </div>
 
-                <div id="search-wrapper" class="hidden">
-                    <form id="searchbar-outer" class="searchbar-outer">
-                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
                     </form>
-                    <div id="searchresults-outer" class="searchresults-outer hidden">
-                        <div id="searchresults-header" class="searchresults-header"></div>
-                        <ul id="searchresults">
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
                         </ul>
                     </div>
                 </div>
 
                 <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
                 <script>
-                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
                         link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
                     });
                 </script>
 
-                <div id="content" class="content">
+                <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="welcome-to-the-ethstaker-deposit-cli"><a class="header" href="#welcome-to-the-ethstaker-deposit-cli">Welcome to the <code>ethstaker-deposit-cli</code>!</a></h1>
 <p>The <a href="https://github.com/ethstaker/ethstaker-deposit-cli"><code>ethstaker-deposit-cli</code></a> is a command-line tool used to generate validator keys forked from Ethereum's <a href="https://github.com/ethereum/staking-deposit-cli"><code>staking-deposit-cli</code></a> with more functionality and improved performance.</p>
 <div class="warning">
 <p><strong>Urgent: does your Ethereum validator have no withdrawal address (<code>0x00</code> withdrawal credentials)? Set one before the Izar upgrade.</strong></p>
 <ul>
-<li><strong>Set a withdrawal address now</strong>: create the change with <a href="generate_bls_to_execution_change.html">generate-bls-to-execution-change</a>, then <a href="bls_to_execution_change_file.html#broadcasting">broadcast it</a>. This is no longer possible after Izar. To keep validating, also <a href="pq_registration.html">register a post-quantum key</a> once the withdrawal address is set.</li>
+<li><strong>Set a withdrawal address now</strong>: create the change with <a href="#generate-bls-to-execution-change">generate-bls-to-execution-change</a>, then <a href="#broadcasting">broadcast it</a>. This is no longer possible after Izar. To keep validating, also <a href="#pq-registration">register a post-quantum key</a> once the withdrawal address is set.</li>
 <li><strong>After Izar, validators without a withdrawal address are in limbo</strong>: they are exited, and their ETH is locked. Ethereum's developers have not agreed on whether to rescue this ETH later or to burn it.</li>
 <li><strong>Do not send any ETH to such a validator</strong>, neither to create one nor to top one up. From the Heze upgrade on, which comes before Izar, a deposit for a new one is lost: no validator is created, and nothing is refunded.</li>
 <li><strong>Do not use <code>v1.3.0</code> or older to make keys without a withdrawal address.</strong> Newer versions always ask for one.</li>
 </ul>
 </div>
+
 <h2 id="security-reports"><a class="header" href="#security-reports">Security reports</a></h2>
 <p>The project has been through various security audits over the years. You can find them here:</p>
 <ul>
@@ -210,7 +212,7 @@
 </li>
 </ul>
 <h2 id="getting-started"><a class="header" href="#getting-started">Getting Started</a></h2>
-<p>If you want to start creating validator keys, please follow the <a href="quick_setup.html">Quick Setup Instructions</a> or if you would like to run locally, view the <a href="local_development.html">Local Development Instructions</a>.</p>
+<p>If you want to start creating validator keys, please follow the <a href="#quick-setup">Quick Setup Instructions</a> or if you would like to run locally, view the <a href="#local-development-instructions">Local Development Instructions</a>.</p>
 <p>The general usage of the CLI is:</p>
 <pre><code class="language-sh">./deposit [OPTIONS] COMMAND [ARGS]
 </code></pre>
@@ -232,34 +234,34 @@
 <p>If there is a specific command you would like to understand more, please choose from the following list:</p>
 <ul>
 <li>
-<p><strong><a href="new_mnemonic.html">new-mnemonic</a></strong>: Used to generate a new mnemonic, validator keys, and deposit file. It is not recommended to use this command if you have existing validators.</p>
+<p><strong><a href="#new-mnemonic">new-mnemonic</a></strong>: Used to generate a new mnemonic, validator keys, and deposit file. It is not recommended to use this command if you have existing validators.</p>
 </li>
 <li>
-<p><strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong>: Provide a mnemonic to regenerate validator keys or create new ones.</p>
+<p><strong><a href="#existing-mnemonic">existing-mnemonic</a></strong>: Provide a mnemonic to regenerate validator keys or create new ones.</p>
 </li>
 <li>
-<p><strong><a href="generate_bls_to_execution_change.html">generate-bls-to-execution-change</a></strong>: Add a withdrawal address to a validator that does not currently have one. It is <strong>required</strong> to have the corresponding mnemonic.</p>
+<p><strong><a href="#generate-bls-to-execution-change">generate-bls-to-execution-change</a></strong>: Add a withdrawal address to a validator that does not currently have one. It is <strong>required</strong> to have the corresponding mnemonic.</p>
 </li>
 <li>
-<p><strong><a href="generate_bls_to_execution_change_keystore.html">generate-bls-to-execution-change-keystore</a></strong>: Sign an update withdrawal credentials message using your validator keystore.</p>
+<p><strong><a href="#generate-bls-to-execution-change-keystore">generate-bls-to-execution-change-keystore</a></strong>: Sign an update withdrawal credentials message using your validator keystore.</p>
 </li>
 <li>
-<p><strong><a href="exit_transaction_keystore.html">exit-transaction-keystore</a></strong>: Generate an exit message using the keystore of your validators.</p>
+<p><strong><a href="#exit-transaction-keystore">exit-transaction-keystore</a></strong>: Generate an exit message using the keystore of your validators.</p>
 </li>
 <li>
-<p><strong><a href="exit_transaction_mnemonic.html">exit-transaction-mnemonic</a></strong>: Generate an exit message using the mnemonic of your validators.</p>
+<p><strong><a href="#exit-transaction-mnemonic">exit-transaction-mnemonic</a></strong>: Generate an exit message using the mnemonic of your validators.</p>
 </li>
 <li>
-<p><strong><a href="partial_deposit.html">partial-deposit</a></strong>: Generate a deposit file with an existing validator key. Can be used to initiate a validator or deposit to an existing validator.</p>
+<p><strong><a href="#partial-deposit">partial-deposit</a></strong>: Generate a deposit file with an existing validator key. Can be used to initiate a validator or deposit to an existing validator.</p>
 </li>
 <li>
-<p><strong><a href="test_keystore.html">test-keystore</a></strong>: Verify access to the provided keystore file by attempting to decrypt with the provided keystore password.</p>
+<p><strong><a href="#test-keystore">test-keystore</a></strong>: Verify access to the provided keystore file by attempting to decrypt with the provided keystore password.</p>
 </li>
 <li>
-<p><strong><a href="builder.html">builder</a></strong>: For builders only, not validators. Generate builder keys and a builder deposit per <a href="https://eips.ethereum.org/EIPS/eip-8282">EIP-8282</a>. If you want to stake ETH and run a validator, use <strong><a href="new_mnemonic.html">new-mnemonic</a></strong> instead.</p>
+<p><strong><a href="#builder">builder</a></strong>: For builders only, not validators. Generate builder keys and a builder deposit per <a href="https://eips.ethereum.org/EIPS/eip-8282">EIP-8282</a>. If you want to stake ETH and run a validator, use <strong><a href="#new-mnemonic">new-mnemonic</a></strong> instead.</p>
 </li>
 <li>
-<p><strong><a href="pq_registration.html">pq-registration</a></strong>: Generate <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> post-quantum registration calldata offline for validators or builders.</p>
+<p><strong><a href="#pq-registration">pq-registration</a></strong>: Generate <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> post-quantum registration calldata offline for validators or builders.</p>
 </li>
 </ul>
 <h2 id="canonical-deposit-contract-and-launchpad"><a class="header" href="#canonical-deposit-contract-and-launchpad">Canonical Deposit Contract and Launchpad</a></h2>
@@ -297,10 +299,11 @@ Please be sure that your ETH is deposited only to this deposit contract address,
 </li>
 </ul>
 <h2 id="contributing"><a class="header" href="#contributing">Contributing</a></h2>
-<p>This project is open-source and welcomes contributions from the community. If you would like to contribute to the <code>ethstaker-deposit-cli</code>, please read the <a href="local_development.html">Local Development Instructions</a>, fork the project, and create a pull request with a description of the changes you have made and why.</p>
+<p>This project is open-source and welcomes contributions from the community. If you would like to contribute to the <code>ethstaker-deposit-cli</code>, please read the <a href="#local-development-instructions">Local Development Instructions</a>, fork the project, and create a pull request with a description of the changes you have made and why.</p>
 <h2 id="support"><a class="header" href="#support">Support</a></h2>
 <p>If you encounter any issues or have questions while using the <code>ethstaker-deposit-cli</code>, please contact us on the <a href="https://dsc.gg/ethstaker">Ethstaker discord</a>.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="quick-setup"><a class="header" href="#quick-setup">Quick Setup</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="quick-setup"><a class="header" href="#quick-setup">Quick Setup</a></h1>
 <p>This guide will walk you through the steps to download and set up the <code>ethstaker-deposit-cli</code> for your operating system.</p>
 <p><strong>Build requirements</strong></p>
 <ul>
@@ -328,7 +331,7 @@ Please be sure that your ETH is deposited only to this deposit contract address,
 <p>Open a terminal or command prompt and navigate to the extracted folder</p>
 </li>
 </ol>
-<p>For other installation options, including building with python or virtualenv and docker image instructions, go <a href="other_install_options.html">here</a></p>
+<p>For other installation options, including building with python or virtualenv and docker image instructions, go <a href="#other-install-options">here</a></p>
 <h2 id="step-2-verify-the-installation"><a class="header" href="#step-2-verify-the-installation">Step 2: Verify the Installation</a></h2>
 <ol>
 <li>
@@ -351,30 +354,31 @@ Please be sure that your ETH is deposited only to this deposit contract address,
 <p>Determine which command best suits what you would like to accomplish:</p>
 <ul>
 <li>
-<p><strong><a href="new_mnemonic.html">new-mnemonic</a></strong>: Used to generate a new mnemonic, validator keys, and deposit file. It is not recommended to use this command if you have existing validators.</p>
+<p><strong><a href="#new-mnemonic">new-mnemonic</a></strong>: Used to generate a new mnemonic, validator keys, and deposit file. It is not recommended to use this command if you have existing validators.</p>
 </li>
 <li>
-<p><strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong>: Provide a mnemonic to regenerate validator keys or create new ones.</p>
+<p><strong><a href="#existing-mnemonic">existing-mnemonic</a></strong>: Provide a mnemonic to regenerate validator keys or create new ones.</p>
 </li>
 <li>
-<p><strong><a href="generate_bls_to_execution_change.html">generate-bls-to-execution-change</a></strong>: Update your withdrawal credentials of existing validators. It is <strong>required</strong> to have the corresponding mnemonic.</p>
+<p><strong><a href="#generate-bls-to-execution-change">generate-bls-to-execution-change</a></strong>: Update your withdrawal credentials of existing validators. It is <strong>required</strong> to have the corresponding mnemonic.</p>
 </li>
 <li>
-<p><strong><a href="generate_bls_to_execution_change_keystore.html">generate-bls-to-execution-change-keystore</a></strong>: Sign an update withdrawal credentials message using your validator keystore.</p>
+<p><strong><a href="#generate-bls-to-execution-change-keystore">generate-bls-to-execution-change-keystore</a></strong>: Sign an update withdrawal credentials message using your validator keystore.</p>
 </li>
 <li>
-<p><strong><a href="exit_transaction_keystore.html">exit-transaction-keystore</a></strong>: Generate an exit message using the keystore of your validators.</p>
+<p><strong><a href="#exit-transaction-keystore">exit-transaction-keystore</a></strong>: Generate an exit message using the keystore of your validators.</p>
 </li>
 <li>
-<p><strong><a href="exit_transaction_mnemonic.html">exit-transaction-mnemonic</a></strong>: Generate an exit message using the mnemonic of your validators.</p>
+<p><strong><a href="#exit-transaction-mnemonic">exit-transaction-mnemonic</a></strong>: Generate an exit message using the mnemonic of your validators.</p>
 </li>
 <li>
-<p><strong><a href="partial_deposit.html">partial-deposit</a></strong>: Generate a partial deposit using a validator keystore.</p>
+<p><strong><a href="#partial-deposit">partial-deposit</a></strong>: Generate a partial deposit using a validator keystore.</p>
 </li>
 </ul>
-<hr />
+<hr>
 <p>If you encounter any issues, please check the <a href="https://github.com/ethstaker/ethstaker-deposit-cli/issues">issues page</a> for help or to report a problem. You may also contact us on the <a href="https://dsc.gg/ethstaker">Ethstaker discord</a>.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="other-install-options"><a class="header" href="#other-install-options">Other Install Options</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="other-install-options"><a class="header" href="#other-install-options">Other Install Options</a></h1>
 <h2 id="linux-or-macos-users"><a class="header" href="#linux-or-macos-users">Linux or MacOS users</a></h2>
 <h3 id="option-1-build-deposit-cli-with-native-python"><a class="header" href="#option-1-build-deposit-cli-with-native-python">Option 1. Build <code>deposit-cli</code> with native Python</a></h3>
 <ol>
@@ -467,14 +471,20 @@ source .venv/bin/activate
 <li>
 <p><strong>Mount the output folder of every other command</strong></p>
 <p><code>--rm</code> deletes the container after the run, with all files outside a mounted folder. The commands above mount <code>validator_keys</code>. For another command, mount the folder it writes to instead, in the same way:</p>
-<div class="table-wrapper"><table><thead><tr><th>Command</th><th>Folder in the container</th></tr></thead><tbody>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Command</th><th>Folder in the container</th></tr>
+</thead>
+<tbody>
 <tr><td><code>builder</code></td><td><code>/app/builder_keys</code></td></tr>
 <tr><td><code>partial-deposit</code></td><td><code>/app/partial_deposits</code></td></tr>
 <tr><td><code>exit-transaction-keystore</code>, <code>exit-transaction-mnemonic</code></td><td><code>/app/exit_transactions</code></td></tr>
 <tr><td><code>generate-bls-to-execution-change</code></td><td><code>/app/bls_to_execution_changes</code></td></tr>
 <tr><td><code>generate-bls-to-execution-change-keystore</code></td><td><code>/app/bls_to_execution_changes_keystore</code></td></tr>
 <tr><td><code>pq-registration</code></td><td><code>/app/pq_registrations</code>, and <code>/app/validator_keys</code> or, with <code>--role builder</code>, <code>/app/builder_keys</code></td></tr>
-</tbody></table>
+</tbody>
+</table>
 </div>
 <p>For example:</p>
 <pre><code class="language-sh">docker run -it --rm -v $(pwd)/pq_registrations:/app/pq_registrations -v $(pwd)/validator_keys:/app/validator_keys ghcr.io/ethstaker/ethstaker-deposit-cli:latest pq-registration
@@ -503,7 +513,7 @@ source .venv/bin/activate
 <p>For any other command, mount its output folder, as step 3 of Option 3 shows.</p>
 </li>
 </ol>
-<hr />
+<hr>
 <h2 id="for-windows-users"><a class="header" href="#for-windows-users">For Windows users</a></h2>
 <p>The helper script requires Bash. Use it from Git Bash as <code>./deposit.sh</code>; from
 Command Prompt or PowerShell, use the direct Python commands in Option 2.</p>
@@ -572,10 +582,12 @@ Command Prompt or PowerShell, use the direct Python commands in Option 2.</p>
 </code></pre>
 </li>
 </ol>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="new-mnemonic"><a class="header" href="#new-mnemonic">new-mnemonic</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="new-mnemonic"><a class="header" href="#new-mnemonic">new-mnemonic</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description"><a class="header" href="#description">Description</a></h2>
 <p>Generates a new random BIP-39 mnemonic along with validator keystore and deposit files depending on how many validators you wish to create.</p>
 <h2 id="optional-arguments"><a class="header" href="#optional-arguments">Optional Arguments</a></h2>
@@ -614,29 +626,35 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--devnet_leanxmss_leaves</code></strong>: [DEVNET ONLY] Builds the leanXMSS keys pruned to leaves 0 to N-1, which takes seconds per key instead of hours. N is a power of two, from 2^16 (65536) to 2^32. The public keys of pruned keys are not those of the full keys the specification describes, so they only work on a devnet set up for pruned keys. This can also be set with the <code>DEVNET_LEANXMSS_LEAVES</code> environment variable. Not allowed on Ethereum mainnet.</p>
 </li>
 <li>
-<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Does not work in WSL2 or Docker. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
+<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Does not work in WSL2 or Docker. Pruned devnet keys are built on the CPU. See <a href="#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</p>
+<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="#time-and-memory">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--build-twice</code></strong>: Builds each key twice and compares the two, to safeguard against hardware failure such as bad RAM or overheating components. This takes twice as long. If the two differ, all files the run created are deleted. See <a href="leanxmss_keystores.html#building-keys-twice">leanXMSS keystores</a>.</p>
+<p><strong><code>--build-twice</code></strong>: Builds each key twice and compares the two, to safeguard against hardware failure such as bad RAM or overheating components. This takes twice as long. If the two differ, all files the run created are deleted. See <a href="#building-keys-twice">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.</p>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.</p>
 </li>
 </ul>
 <h2 id="output-files"><a class="header" href="#output-files">Output files</a></h2>
-<p>A successful call to this command will result in one or many <a href="keystore_file.html">keystore files</a> created, one per validator created, and one <a href="deposit_data_file.html">deposit data file</a> created. Non-compounding validators always deposit the chain's minimum activation amount (32 ETH on mainnet). Where the network and platform support it, a <a href="leanxmss_keystores.html">leanXMSS keystore</a>, its tree cache and its <a href="signing_protection_file.html">signing protection file</a> are also created for each validator, which takes hours. If you will register these keys with <a href="pq_registration.html">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
+<p>A successful call to this command will result in one or many <a href="#keystore-file">keystore files</a> created, one per validator created, and one <a href="#deposit-data-file">deposit data file</a> created. Non-compounding validators always deposit the chain's minimum activation amount (32 ETH on mainnet). Where the network and platform support it, a <a href="#leanxmss-keystores">leanXMSS keystore</a>, its tree cache and its <a href="#signing-protection-file">signing protection file</a> are also created for each validator, which takes hours. If you will register these keys with <a href="#pq-registration">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="#the-only-safeguard">the only safeguard</a>.</p>
 <h2 id="stop-date-for-bls-deposits"><a class="header" href="#stop-date-for-bls-deposits">Stop date for BLS deposits</a></h2>
-<p>The Izar upgrade ends BLS deposits. ETH deposited with a BLS key after it does <strong>not</strong> reach a validator or builder. The <a href="https://github.com/ethereum/consensus-specs/pull/6128">current draft of Izar</a> refunds it to the withdrawal address of the deposit, but do not rely on this: Izar is not final, and a deposit without a withdrawal address, which this version does not create, is not refunded. A new validator needs time before the upgrade to become active and <a href="pq_registration.html">register its post-quantum key</a>. Izar had no date when this version was released, so from <strong>2027-01-07</strong> (UTC), some weeks before the earliest date it could have, this version no longer creates deposits for mainnet:</p>
-<div class="table-wrapper"><table><thead><tr><th>Command</th><th>BLS keystores</th><th>leanXMSS keystores</th><th>Deposit data file</th></tr></thead><tbody>
+<p>The Izar upgrade ends BLS deposits. ETH deposited with a BLS key after it does <strong>not</strong> reach a validator or builder. The <a href="https://github.com/ethereum/consensus-specs/pull/6128">current draft of Izar</a> refunds it to the withdrawal address of the deposit, but do not rely on this: Izar is not final, and a deposit without a withdrawal address, which this version does not create, is not refunded. A new validator needs time before the upgrade to become active and <a href="#pq-registration">register its post-quantum key</a>. Izar had no date when this version was released, so from <strong>2027-01-07</strong> (UTC), some weeks before the earliest date it could have, this version no longer creates deposits for mainnet:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Command</th><th>BLS keystores</th><th>leanXMSS keystores</th><th>Deposit data file</th></tr>
+</thead>
+<tbody>
 <tr><td><strong>new-mnemonic</strong></td><td>no</td><td>yes</td><td>no</td></tr>
-<tr><td><strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong></td><td>yes</td><td>yes</td><td>no</td></tr>
-<tr><td><strong><a href="builder.html">builder</a></strong> with a new mnemonic</td><td>no</td><td>yes</td><td>no</td></tr>
-<tr><td><strong><a href="builder.html">builder</a></strong> with an existing mnemonic</td><td>yes</td><td>yes</td><td>no</td></tr>
-<tr><td><strong><a href="partial_deposit.html">partial-deposit</a></strong></td><td>refuses to run</td><td></td><td></td></tr>
-</tbody></table>
+<tr><td><strong><a href="#existing-mnemonic">existing-mnemonic</a></strong></td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="#builder">builder</a></strong> with a new mnemonic</td><td>no</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="#builder">builder</a></strong> with an existing mnemonic</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><strong><a href="#partial-deposit">partial-deposit</a></strong></td><td>refuses to run</td><td></td><td></td></tr>
+</tbody>
+</table>
 </div>
 <p>The withdrawal address and the deposit amount are then not asked for. Check for a <a href="https://github.com/ethstaker/ethstaker-deposit-cli/releases">newer version</a>, which may have a later date. The date is compared with the clock of your computer, so make sure that it is right, also on an offline machine.</p>
 <p><code>--unsafe-create-bls-deposit-late</code> creates the BLS keys and deposits anyway. Only use it when you are sure that your deposit is processed, and your post-quantum key registered, before Izar.</p>
@@ -646,11 +664,13 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <h2 id="note"><a class="header" href="#note">Note</a></h2>
 <p>The withdrawal address <strong>must</strong> be under your control, either an EOA or a smart contract wallet. Do <strong>not</strong> use an exchange wallet. If you do not control the withdrawal address, funds <strong>cannot</strong> be recovered.</p>
 <p>The newly generated mnemonic <strong>must</strong> be written down, on a piece of paper or transferred to steel. The application will attempt to clear the clipboard when this command finishes. If the mnemonic is lost and the validator does not have a withdrawal address, funds <strong>cannot</strong> be recovered.</p>
-<p>For non-compounding validators, a custom deposit amount requires an existing keystore file and the <strong><a href="partial_deposit.html">partial-deposit</a></strong> command. Compounding validators (0x02 withdrawal credentials) can set a custom deposit amount directly using <code>--amount</code>.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="existing-mnemonic"><a class="header" href="#existing-mnemonic">existing-mnemonic</a></h1>
+<p>For non-compounding validators, a custom deposit amount requires an existing keystore file and the <strong><a href="#partial-deposit">partial-deposit</a></strong> command. Compounding validators (0x02 withdrawal credentials) can set a custom deposit amount directly using <code>--amount</code>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="existing-mnemonic"><a class="header" href="#existing-mnemonic">existing-mnemonic</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description-1"><a class="header" href="#description-1">Description</a></h2>
 <p>Uses an existing BIP-39 mnemonic phrase for key generation.</p>
 <h2 id="optional-arguments-1"><a class="header" href="#optional-arguments-1">Optional Arguments</a></h2>
@@ -698,34 +718,36 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--devnet_leanxmss_leaves</code></strong>: [DEVNET ONLY] Builds the leanXMSS keys pruned to leaves 0 to N-1, which takes seconds per key instead of hours. N is a power of two, from 2^16 (65536) to 2^32. The public keys of pruned keys are not those of the full keys the specification describes, so they only work on a devnet set up for pruned keys. This can also be set with the <code>DEVNET_LEANXMSS_LEAVES</code> environment variable. Not allowed on Ethereum mainnet.</p>
 </li>
 <li>
-<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Does not work in WSL2 or Docker. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
+<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Does not work in WSL2 or Docker. Pruned devnet keys are built on the CPU. See <a href="#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</p>
+<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="#time-and-memory">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--build-twice</code></strong>: Builds each key twice and compares the two, to safeguard against hardware failure such as bad RAM or overheating components. This takes twice as long. If the two differ, all files the run created are deleted. See <a href="leanxmss_keystores.html#building-keys-twice">leanXMSS keystores</a>.</p>
+<p><strong><code>--build-twice</code></strong>: Builds each key twice and compares the two, to safeguard against hardware failure such as bad RAM or overheating components. This takes twice as long. If the two differ, all files the run created are deleted. See <a href="#building-keys-twice">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.</p>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.</p>
 </li>
 </ul>
 <h2 id="output-files-1"><a class="header" href="#output-files-1">Output files</a></h2>
-<p>A successful call to this command will result in one or many <a href="keystore_file.html">keystore files</a> created, one per validator created, and one <a href="deposit_data_file.html">deposit data file</a> created. Non-compounding validators always deposit the chain's minimum activation amount (32 ETH on mainnet). Where the network and platform support it, a <a href="leanxmss_keystores.html">leanXMSS keystore</a>, its tree cache and its <a href="signing_protection_file.html">signing protection file</a> are also created for each validator, which takes hours. If you will register these keys with <a href="pq_registration.html">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
-<p>From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, no deposit data file is created for mainnet.</p>
+<p>A successful call to this command will result in one or many <a href="#keystore-file">keystore files</a> created, one per validator created, and one <a href="#deposit-data-file">deposit data file</a> created. Non-compounding validators always deposit the chain's minimum activation amount (32 ETH on mainnet). Where the network and platform support it, a <a href="#leanxmss-keystores">leanXMSS keystore</a>, its tree cache and its <a href="#signing-protection-file">signing protection file</a> are also created for each validator, which takes hours. If you will register these keys with <a href="#pq-registration">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="#the-only-safeguard">the only safeguard</a>.</p>
+<p>From the <a href="#stop-date-for-bls-deposits">stop date for BLS deposits</a>, no deposit data file is created for mainnet.</p>
 <h2 id="example-usage-1"><a class="header" href="#example-usage-1">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit existing-mnemonic
 </code></pre>
 <h2 id="note-1"><a class="header" href="#note-1">Note</a></h2>
 <p>The withdrawal address <strong>must</strong> be under your control, either an EOA or a smart contract wallet. Do <strong>not</strong> use an exchange wallet. If you do not control the withdrawal address, funds <strong>cannot</strong> be recovered.</p>
-<p>For non-compounding validators, a custom deposit amount requires an existing keystore file and the <strong><a href="partial_deposit.html">partial-deposit</a></strong> command. Compounding validators (0x02 withdrawal credentials) can set a custom deposit amount directly using <code>--amount</code>.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="generate-mnemonic"><a class="header" href="#generate-mnemonic">generate-mnemonic</a></h1>
+<p>For non-compounding validators, a custom deposit amount requires an existing keystore file and the <strong><a href="#partial-deposit">partial-deposit</a></strong> command. Compounding validators (0x02 withdrawal credentials) can set a custom deposit amount directly using <code>--amount</code>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="generate-mnemonic"><a class="header" href="#generate-mnemonic">generate-mnemonic</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description-2"><a class="header" href="#description-2">Description</a></h2>
-<p>Generates a new random BIP-39 mnemonic. If you also want to create your validator keystore and deposit files, you should be using the <strong><a href="new_mnemonic.html">new-mnemonic</a></strong>
-or the <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> command instead. This command can be used as part of some automation where you can first generate your mnemonic with
+<p>Generates a new random BIP-39 mnemonic. If you also want to create your validator keystore and deposit files, you should be using the <strong><a href="#new-mnemonic">new-mnemonic</a></strong>
+or the <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong> command instead. This command can be used as part of some automation where you can first generate your mnemonic with
 <code>generate-mnemonic</code> and generate the validator keystore and deposit files with <code>existing-mnemonic</code> without any interactive prompt.</p>
 <h2 id="optional-arguments-2"><a class="header" href="#optional-arguments-2">Optional Arguments</a></h2>
 <ul>
@@ -743,19 +765,22 @@ or the <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> c
 </code></pre>
 <h2 id="note-2"><a class="header" href="#note-2">Note</a></h2>
 <p>The newly generated mnemonic <strong>must</strong> be written down, on a piece of paper or transferred to steel. If the mnemonic is lost and the validator does not have a withdrawal address, funds <strong>cannot</strong> be recovered.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="generate-bls-to-execution-change"><a class="header" href="#generate-bls-to-execution-change">generate-bls-to-execution-change</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="generate-bls-to-execution-change"><a class="header" href="#generate-bls-to-execution-change">generate-bls-to-execution-change</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <div class="warning">
 <p><strong>Urgent: does your Ethereum validator have no withdrawal address (<code>0x00</code> withdrawal credentials)? Set one before the Izar upgrade.</strong></p>
 <ul>
-<li><strong>Set a withdrawal address now</strong>: create the change with <a href="generate_bls_to_execution_change.html">generate-bls-to-execution-change</a>, then <a href="bls_to_execution_change_file.html#broadcasting">broadcast it</a>. This is no longer possible after Izar. To keep validating, also <a href="pq_registration.html">register a post-quantum key</a> once the withdrawal address is set.</li>
+<li><strong>Set a withdrawal address now</strong>: create the change with <a href="#generate-bls-to-execution-change">generate-bls-to-execution-change</a>, then <a href="#broadcasting">broadcast it</a>. This is no longer possible after Izar. To keep validating, also <a href="#pq-registration">register a post-quantum key</a> once the withdrawal address is set.</li>
 <li><strong>After Izar, validators without a withdrawal address are in limbo</strong>: they are exited, and their ETH is locked. Ethereum's developers have not agreed on whether to rescue this ETH later or to burn it.</li>
 <li><strong>Do not send any ETH to such a validator</strong>, neither to create one nor to top one up. From the Heze upgrade on, which comes before Izar, a deposit for a new one is lost: no validator is created, and nothing is refunded.</li>
 <li><strong>Do not use <code>v1.3.0</code> or older to make keys without a withdrawal address.</strong> Newer versions always ask for one.</li>
 </ul>
 </div>
+
 <h2 id="description-3"><a class="header" href="#description-3">Description</a></h2>
 <p>Generates a BLS to execution address change message. This is used to add a withdrawal address to a validator that does not currently have one.</p>
 <h2 id="optional-arguments-3"><a class="header" href="#optional-arguments-3">Optional Arguments</a></h2>
@@ -792,24 +817,27 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </li>
 </ul>
 <h2 id="output-files-2"><a class="header" href="#output-files-2">Output files</a></h2>
-<p>A successful call to this command will result in one <a href="bls_to_execution_change_file.html">BLS to Execution Change file</a> created.</p>
+<p>A successful call to this command will result in one <a href="#bls-to-execution-change-file">BLS to Execution Change file</a> created.</p>
 <h2 id="example-usage-3"><a class="header" href="#example-usage-3">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit generate-bls-to-execution-change
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="generate-bls-to-execution-change-keystore"><a class="header" href="#generate-bls-to-execution-change-keystore">generate-bls-to-execution-change-keystore</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="generate-bls-to-execution-change-keystore"><a class="header" href="#generate-bls-to-execution-change-keystore">generate-bls-to-execution-change-keystore</a></h1>
 <div class="warning">
 <p><strong>Urgent: does your Ethereum validator have no withdrawal address (<code>0x00</code> withdrawal credentials)? Set one before the Izar upgrade.</strong></p>
 <ul>
-<li><strong>Set a withdrawal address now</strong>: create the change with <a href="generate_bls_to_execution_change.html">generate-bls-to-execution-change</a>, then <a href="bls_to_execution_change_file.html#broadcasting">broadcast it</a>. This is no longer possible after Izar. To keep validating, also <a href="pq_registration.html">register a post-quantum key</a> once the withdrawal address is set.</li>
+<li><strong>Set a withdrawal address now</strong>: create the change with <a href="#generate-bls-to-execution-change">generate-bls-to-execution-change</a>, then <a href="#broadcasting">broadcast it</a>. This is no longer possible after Izar. To keep validating, also <a href="#pq-registration">register a post-quantum key</a> once the withdrawal address is set.</li>
 <li><strong>After Izar, validators without a withdrawal address are in limbo</strong>: they are exited, and their ETH is locked. Ethereum's developers have not agreed on whether to rescue this ETH later or to burn it.</li>
 <li><strong>Do not send any ETH to such a validator</strong>, neither to create one nor to top one up. From the Heze upgrade on, which comes before Izar, a deposit for a new one is lost: no validator is created, and nothing is refunded.</li>
 <li><strong>Do not use <code>v1.3.0</code> or older to make keys without a withdrawal address.</strong> Newer versions always ask for one.</li>
 </ul>
 </div>
+
 <div class="warning">
 This command is associated with the a proposed solution to update withdrawal credentials for those who are missing their mnemonic. At this point this has not been approved or implemented and there is no guarantee credentials will be modified in the future.
 <p>The project is located <a href="https://github.com/ethstaker/update-credentials-without-mnemonic">here</a> if you would like to learn more.</p>
 </div>
+
 <h2 id="description-4"><a class="header" href="#description-4">Description</a></h2>
 <p>Signs a withdrawal credential update message using the provided keystore. This signature is one of the required proofs of ownership for validators who have lost or are missing their mnemonic and are unable to perform the BLS change needed to update their withdrawal credentials.</p>
 <h2 id="optional-arguments-4"><a class="header" href="#optional-arguments-4">Optional Arguments</a></h2>
@@ -837,14 +865,16 @@ This command is associated with the a proposed solution to update withdrawal cre
 </li>
 </ul>
 <h2 id="output-files-3"><a class="header" href="#output-files-3">Output files</a></h2>
-<p>A successful call to this command will result in one <a href="bls_to_execution_change_keystore_file.html">BLS to Execution Change Keystore file</a> created.</p>
+<p>A successful call to this command will result in one <a href="#bls-to-execution-change-keystore-file">BLS to Execution Change Keystore file</a> created.</p>
 <h2 id="example-usage-4"><a class="header" href="#example-usage-4">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit generate-bls-to-execution-change-keystore
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="exit-transaction-keystore"><a class="header" href="#exit-transaction-keystore">exit-transaction-keystore</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="exit-transaction-keystore"><a class="header" href="#exit-transaction-keystore">exit-transaction-keystore</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description-5"><a class="header" href="#description-5">Description</a></h2>
 <p>Creates an exit transaction using a keystore file.</p>
 <h2 id="optional-arguments-5"><a class="header" href="#optional-arguments-5">Optional Arguments</a></h2>
@@ -872,14 +902,16 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </li>
 </ul>
 <h2 id="output-files-4"><a class="header" href="#output-files-4">Output files</a></h2>
-<p>A successful call to this command will result in one <a href="signed_exit_transaction_file.html">Signed Exit Transaction file</a> created.</p>
+<p>A successful call to this command will result in one <a href="#signed-exit-transaction-file">Signed Exit Transaction file</a> created.</p>
 <h2 id="example-usage-5"><a class="header" href="#example-usage-5">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit exit-transaction-keystore --keystore /path/to/keystore.json
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="exit-transaction-mnemonic"><a class="header" href="#exit-transaction-mnemonic">exit-transaction-mnemonic</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="exit-transaction-mnemonic"><a class="header" href="#exit-transaction-mnemonic">exit-transaction-mnemonic</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description-6"><a class="header" href="#description-6">Description</a></h2>
 <p>Creates an exit transaction using a mnemonic phrase.</p>
 <h2 id="optional-arguments-6"><a class="header" href="#optional-arguments-6">Optional Arguments</a></h2>
@@ -913,25 +945,28 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </li>
 </ul>
 <h2 id="output-files-5"><a class="header" href="#output-files-5">Output files</a></h2>
-<p>A successful call to this command will result in one or more <a href="signed_exit_transaction_file.html">Signed Exit Transaction files</a> created.</p>
+<p>A successful call to this command will result in one or more <a href="#signed-exit-transaction-file">Signed Exit Transaction files</a> created.</p>
 <h2 id="example-usage-6"><a class="header" href="#example-usage-6">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit exit-transaction-mnemonic
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="partial-deposit"><a class="header" href="#partial-deposit">partial-deposit</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="partial-deposit"><a class="header" href="#partial-deposit">partial-deposit</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <div class="warning">
 <p><strong>Urgent: does your Ethereum validator have no withdrawal address (<code>0x00</code> withdrawal credentials)? Set one before the Izar upgrade.</strong></p>
 <ul>
-<li><strong>Set a withdrawal address now</strong>: create the change with <a href="generate_bls_to_execution_change.html">generate-bls-to-execution-change</a>, then <a href="bls_to_execution_change_file.html#broadcasting">broadcast it</a>. This is no longer possible after Izar. To keep validating, also <a href="pq_registration.html">register a post-quantum key</a> once the withdrawal address is set.</li>
+<li><strong>Set a withdrawal address now</strong>: create the change with <a href="#generate-bls-to-execution-change">generate-bls-to-execution-change</a>, then <a href="#broadcasting">broadcast it</a>. This is no longer possible after Izar. To keep validating, also <a href="#pq-registration">register a post-quantum key</a> once the withdrawal address is set.</li>
 <li><strong>After Izar, validators without a withdrawal address are in limbo</strong>: they are exited, and their ETH is locked. Ethereum's developers have not agreed on whether to rescue this ETH later or to burn it.</li>
 <li><strong>Do not send any ETH to such a validator</strong>, neither to create one nor to top one up. From the Heze upgrade on, which comes before Izar, a deposit for a new one is lost: no validator is created, and nothing is refunded.</li>
 <li><strong>Do not use <code>v1.3.0</code> or older to make keys without a withdrawal address.</strong> Newer versions always ask for one.</li>
 </ul>
 </div>
+
 <h2 id="description-7"><a class="header" href="#description-7">Description</a></h2>
-<p>Creates a deposit file with an existing validator key. A validator key can be created using the <strong><a href="new_mnemonic.html">new-mnemonic</a></strong> or the <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> commands. Can be used to initiate a validator or deposit to an existing validator.</p>
+<p>Creates a deposit file with an existing validator key. A validator key can be created using the <strong><a href="#new-mnemonic">new-mnemonic</a></strong> or the <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong> commands. Can be used to initiate a validator or deposit to an existing validator.</p>
 <h2 id="optional-arguments-7"><a class="header" href="#optional-arguments-7">Optional Arguments</a></h2>
 <ul>
 <li>
@@ -959,22 +994,24 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--devnet_chain_setting</code></strong>: The custom chain setting of a devnet or testnet. Note that it will override your <code>--chain</code> choice. This should be a JSON string containing an object with the following keys: network_name, genesis_fork_version, exit_fork_version, genesis_validator_root, multiplier, min_activation_amount and min_deposit_amount. <code>multiplier</code> must be a JSON integer, and <code>min_activation_amount</code> and <code>min_deposit_amount</code> JSON numbers, without quotes: <code>"multiplier": 4</code>, not <code>"multiplier": "4"</code>.</p>
 </li>
 <li>
-<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.</p>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates a deposit data file even after the <a href="#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.</p>
 </li>
 </ul>
 <h2 id="output-file"><a class="header" href="#output-file">Output file</a></h2>
-<p>A successful call to this command will result in one <a href="deposit_data_file.html">deposit data file</a> created.</p>
-<p>From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, this command refuses to run for mainnet.</p>
+<p>A successful call to this command will result in one <a href="#deposit-data-file">deposit data file</a> created.</p>
+<p>From the <a href="#stop-date-for-bls-deposits">stop date for BLS deposits</a>, this command refuses to run for mainnet.</p>
 <h2 id="example-usage-7"><a class="header" href="#example-usage-7">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit partial-deposit --keystore /path/to/keystore.json
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="test-keystore"><a class="header" href="#test-keystore">test-keystore</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="test-keystore"><a class="header" href="#test-keystore">test-keystore</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description-8"><a class="header" href="#description-8">Description</a></h2>
 <p>Will verify access to the provided keystore file by attempting to decrypt it with the provided keystore password.</p>
-<p>Both BLS keystores and <a href="leanxmss_keystores.html">leanXMSS keystores</a> are supported. The checksum of a leanXMSS keystore also covers its public key, VRF root, chain id, role and log lifetimes, so a change to one of them gives the same error as a wrong password. The <code>.xmsscache</code> and <code>.vrfcache</code> files next to a leanXMSS keystore are not checked.</p>
+<p>Both BLS keystores and <a href="#leanxmss-keystores">leanXMSS keystores</a> are supported. The checksum of a leanXMSS keystore also covers its public key, VRF root, chain id, role and log lifetimes, so a change to one of them gives the same error as a wrong password. The <code>.xmsscache</code> and <code>.vrfcache</code> files next to a leanXMSS keystore are not checked.</p>
 <h2 id="optional-arguments-8"><a class="header" href="#optional-arguments-8">Optional Arguments</a></h2>
 <ul>
 <li>
@@ -987,15 +1024,17 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <h2 id="example-usage-8"><a class="header" href="#example-usage-8">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit test-keystore --keystore /path/to/keystore.json
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="builder"><a class="header" href="#builder">builder</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="builder"><a class="header" href="#builder">builder</a></h1>
 <blockquote>
-<p><strong>This command is for builders only, not validators.</strong> It registers a builder deposit under <a href="https://eips.ethereum.org/EIPS/eip-8282">EIP-8282</a> and has nothing to do with staking ETH or running a validator. If you want to generate validator keys and a deposit instead, use the <strong><a href="new_mnemonic.html">new-mnemonic</a></strong> command.</p>
+<p><strong>This command is for builders only, not validators.</strong> It registers a builder deposit under <a href="https://eips.ethereum.org/EIPS/eip-8282">EIP-8282</a> and has nothing to do with staking ETH or running a validator. If you want to generate validator keys and a deposit instead, use the <strong><a href="#new-mnemonic">new-mnemonic</a></strong> command.</p>
 </blockquote>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description-9"><a class="header" href="#description-9">Description</a></h2>
-<p>Generates builder keys and a builder deposit, per <a href="https://eips.ethereum.org/EIPS/eip-8282">EIP-8282</a>. A builder is a distinct role from a validator and is separate from the validator <a href="deposit_data_file.html">deposit data file</a>.</p>
+<p>Generates builder keys and a builder deposit, per <a href="https://eips.ethereum.org/EIPS/eip-8282">EIP-8282</a>. A builder is a distinct role from a validator and is separate from the validator <a href="#deposit-data-file">deposit data file</a>.</p>
 <h2 id="optional-arguments-9"><a class="header" href="#optional-arguments-9">Optional Arguments</a></h2>
 <ul>
 <li>
@@ -1038,37 +1077,39 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p><strong><code>--devnet_leanxmss_leaves</code></strong>: [DEVNET ONLY] Builds the leanXMSS keys pruned to leaves 0 to N-1, which takes seconds per key instead of hours. N is a power of two, from 2^16 (65536) to 2^32. The public keys of pruned keys are not those of the full keys the specification describes, so they only work on a devnet set up for pruned keys. This can also be set with the <code>DEVNET_LEANXMSS_LEAVES</code> environment variable. Not allowed on Ethereum mainnet.</p>
 </li>
 <li>
-<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Does not work in WSL2 or Docker. Pruned devnet keys are built on the CPU. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</p>
+<p><strong><code>--use-gpu</code></strong>: Hashes the full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Does not work in WSL2 or Docker. Pruned devnet keys are built on the CPU. See <a href="#gpu-keygen">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</p>
+<p><strong><code>--max-threads</code></strong>: Uses at most this many CPU threads to build leanXMSS keys, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with <code>--use-gpu</code>. See <a href="#time-and-memory">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--build-twice</code></strong>: Builds each key twice and compares the two, to safeguard against hardware failure such as bad RAM or overheating components. This takes twice as long. If the two differ, all files the run created are deleted. See <a href="leanxmss_keystores.html#building-keys-twice">leanXMSS keystores</a>.</p>
+<p><strong><code>--build-twice</code></strong>: Builds each key twice and compares the two, to safeguard against hardware failure such as bad RAM or overheating components. This takes twice as long. If the two differ, all files the run created are deleted. See <a href="#building-keys-twice">leanXMSS keystores</a>.</p>
 </li>
 <li>
-<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.</p>
+<p><strong><code>--unsafe-create-bls-deposit-late</code></strong>: UNSAFE. Creates BLS keys and a deposit data file even after the <a href="#stop-date-for-bls-deposits">stop date for BLS deposits</a>. ETH deposited with a BLS key after the Izar upgrade does not reach a validator or builder.</p>
 </li>
 </ul>
 <h2 id="output-files-6"><a class="header" href="#output-files-6">Output files</a></h2>
-<p>A successful call to this command will result in one or many <a href="keystore_file.html">keystore files</a> created, one per builder, and one builder deposit data (<code>builder_deposit_data-*.json</code>) file created. This file follows the same structure as the <a href="deposit_data_file.html">Deposit Data file</a>, with two differences: <code>withdrawal_credentials</code> always uses the builder prefix (<code>0xb0</code>) followed by the withdrawal address, and <code>amount</code> has no protocol-defined maximum. Where the network and platform support it, a <a href="leanxmss_keystores.html">leanXMSS keystore</a>, its tree cache and its <a href="signing_protection_file.html">signing protection file</a> are also created for each builder, which takes hours. If you will register these keys with <a href="pq_registration.html">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
-<p>From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, no deposit data file is created for mainnet.</p>
+<p>A successful call to this command will result in one or many <a href="#keystore-file">keystore files</a> created, one per builder, and one builder deposit data (<code>builder_deposit_data-*.json</code>) file created. This file follows the same structure as the <a href="#deposit-data-file">Deposit Data file</a>, with two differences: <code>withdrawal_credentials</code> always uses the builder prefix (<code>0xb0</code>) followed by the withdrawal address, and <code>amount</code> has no protocol-defined maximum. Where the network and platform support it, a <a href="#leanxmss-keystores">leanXMSS keystore</a>, its tree cache and its <a href="#signing-protection-file">signing protection file</a> are also created for each builder, which takes hours. If you will register these keys with <a href="#pq-registration">pq-registration</a>, import the leanXMSS keystores into your validator client or signer only after it has signed, with the signing protection files it updated: see <a href="#the-only-safeguard">the only safeguard</a>.</p>
+<p>From the <a href="#stop-date-for-bls-deposits">stop date for BLS deposits</a>, no deposit data file is created for mainnet.</p>
 <h2 id="example-usage-9"><a class="header" href="#example-usage-9">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit builder
 </code></pre>
 <h2 id="note-3"><a class="header" href="#note-3">Note</a></h2>
 <p>The withdrawal address <strong>must</strong> be under your control, either an EOA or a smart contract wallet. Do <strong>not</strong> use an exchange wallet. If you do not control the withdrawal address, the builder deposit <strong>cannot</strong> be recovered.</p>
 <p>The newly generated mnemonic <strong>must</strong> be written down, on a piece of paper or transferred to steel. The application will attempt to clear the clipboard when this command finishes.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="pq-registration"><a class="header" href="#pq-registration">pq-registration</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="pq-registration"><a class="header" href="#pq-registration">pq-registration</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description-10"><a class="header" href="#description-10">Description</a></h2>
 <p>Generates <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> post-quantum registration calldata offline for validators or builders. Account seeds are derived from your mnemonic per <a href="https://eips.ethereum.org/EIPS/eip-8517">ERC-8517</a> (<code>m/5326/3600/&lt;chain_id&gt;/&lt;role&gt;/&lt;account&gt;/0</code>).</p>
 <p>The command works in one of two modes:</p>
 <ul>
 <li><strong>Build</strong> (default): builds each account's leanXMSS key, writes its <a href="https://eips.ethereum.org/EIPS/eip-8519">ERC-8519</a> keystore and tree cache, then signs the registration. A full key takes hours: the command measures this machine first, warns how long it will take, builds one key at a time on all CPU cores, and shows the time remaining. These are the same keystores <code>new-mnemonic</code> and <code>existing-mnemonic</code> write.</li>
-<li><strong>Reuse</strong> (<code>--pq_keystores_folder</code>): signs with keystores and tree caches written earlier by <code>new-mnemonic</code>, <code>existing-mnemonic</code> or this command, instead of building the keys again. Each key loads from its tree cache in seconds. Only for keys not yet imported into a validator client or signer: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</li>
+<li><strong>Reuse</strong> (<code>--pq_keystores_folder</code>): signs with keystores and tree caches written earlier by <code>new-mnemonic</code>, <code>existing-mnemonic</code> or this command, instead of building the keys again. Each key loads from its tree cache in seconds. Only for keys not yet imported into a validator client or signer: see <a href="#the-only-safeguard">the only safeguard</a>.</li>
 </ul>
 <p>In both modes, the public key and a validator's VRF root come from the keystore, once its password is checked. The VRF tree is not built again, and neither is the tree of a full leanXMSS key.</p>
 <p>The command does not connect to a node or broadcast transactions. Submit the generated <code>calldata</code> online from the validator's withdrawal address (the validator must have <code>0x01</code> or <code>0x02</code> execution withdrawal credentials; a <code>0x00</code> validator first needs a BLS-to-execution change) or the builder's execution address (<code>0xb0</code>). A registration does not switch a <code>0x01</code> validator to compounding <code>0x02</code>: that is a separate <a href="https://eips.ethereum.org/EIPS/eip-7251">EIP-7251</a> consolidation request into itself. A sweep threshold takes effect at the post-quantum switchover, for <code>0x01</code> and <code>0x02</code> validators alike.</p>
@@ -1077,17 +1118,17 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <h2 id="options"><a class="header" href="#options">Options</a></h2>
 <ul>
 <li><code>--role</code>: <code>validator</code> (default, 80-byte <code>pq_data</code> with VRF root, 2394-byte <code>calldata</code>) or <code>builder</code> (40-byte <code>pq_data</code>, 2352-byte <code>calldata</code>). With <code>--from_json</code>, the role comes from the file, and a different <code>--role</code> is an error.</li>
-<li><code>--from_json</code>: a JSON file that describes the whole batch, instead of <code>--bls_pubkeys</code>, <code>--num_keys</code>, <code>--sweep_thresholds</code> and <code>--consolidation_targets</code>. It must give the <code>chain_id</code> of the network. See <a href="pq_registration.html#batch-file---from_json">Batch file</a>.</li>
-<li><code>--chain</code> / <code>--devnet_chain_setting</code>: target network (<code>--devnet_chain_setting</code> overrides <code>--chain</code>). A <code>--devnet_chain_setting</code> must include <code>chain_id</code>, the EIP-155 chain ID, between <code>1</code> and <code>2^31 - 1</code> for ERC-8517 derivation, and <code>genesis_validator_root</code> for the signing protection files. <code>--chain ephemery</code> does not work, as its chain ID changes with each reset: use <code>--devnet_chain_setting</code>, as shown in <a href="leanxmss_keystores.html#ephemery">Ephemery</a>.</li>
-<li><code>--mnemonic</code> / <code>--mnemonic_language</code> / <code>--mnemonic_password</code>: BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching <code>m/12381/3600/&lt;index&gt;/0/0</code> BLS pubkeys are too, unless <code>--bls_pubkeys</code> or <code>--from_json</code> is given. In that case any valid mnemonic can be used, including a <a href="pq_registration.html#using-a-new-mnemonic">new one</a>. Best left out, so that the command asks for the mnemonic and it stays out of your shell history. In build mode it is asked for twice, as a typing error can go unnoticed otherwise.</li>
+<li><code>--from_json</code>: a JSON file that describes the whole batch, instead of <code>--bls_pubkeys</code>, <code>--num_keys</code>, <code>--sweep_thresholds</code> and <code>--consolidation_targets</code>. It must give the <code>chain_id</code> of the network. See <a href="#batch-file---from_json">Batch file</a>.</li>
+<li><code>--chain</code> / <code>--devnet_chain_setting</code>: target network (<code>--devnet_chain_setting</code> overrides <code>--chain</code>). A <code>--devnet_chain_setting</code> must include <code>chain_id</code>, the EIP-155 chain ID, between <code>1</code> and <code>2^31 - 1</code> for ERC-8517 derivation, and <code>genesis_validator_root</code> for the signing protection files. <code>--chain ephemery</code> does not work, as its chain ID changes with each reset: use <code>--devnet_chain_setting</code>, as shown in <a href="#ephemery">Ephemery</a>.</li>
+<li><code>--mnemonic</code> / <code>--mnemonic_language</code> / <code>--mnemonic_password</code>: BIP-39 mnemonic. ERC-8517 PQ seeds are always derived from it; the matching <code>m/12381/3600/&lt;index&gt;/0/0</code> BLS pubkeys are too, unless <code>--bls_pubkeys</code> or <code>--from_json</code> is given. In that case any valid mnemonic can be used, including a <a href="#using-a-new-mnemonic">new one</a>. Best left out, so that the command asks for the mnemonic and it stays out of your shell history. In build mode it is asked for twice, as a typing error can go unnoticed otherwise.</li>
 <li><code>--bls_pubkeys</code>: comma- or space-separated list of 48-byte hex BLS public keys to bind to, for validators or builders whose BLS keys were not derived from <code>--mnemonic</code> (another mnemonic, DVT, imported keystores). No BLS signature is needed: the calldata is authorised by sending it from the withdrawal or execution address. One registration is generated per pubkey, and a pubkey given twice is refused.</li>
-<li><code>--start_index</code> / <code>--num_keys</code>: starting account index (default <code>0</code>) and number of keys (default <code>1</code>, ignored when <code>--bls_pubkeys</code> is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived. With <code>--bls_pubkeys</code> or <code>--from_json</code>, see <a href="pq_registration.html#later-runs">Later runs</a>.</li>
+<li><code>--start_index</code> / <code>--num_keys</code>: starting account index (default <code>0</code>) and number of keys (default <code>1</code>, ignored when <code>--bls_pubkeys</code> is passed). The index always selects the ERC-8517 PQ account, and also the ERC-2334 BLS key when BLS pubkeys are derived. With <code>--bls_pubkeys</code> or <code>--from_json</code>, see <a href="#later-runs">Later runs</a>.</li>
 <li><code>--sweep_thresholds</code> (validators only): custom sweep threshold of each validator in whole ETH, from <code>32</code> to <code>8192</code>, comma- or space-separated in validator order. <code>0</code> or <code>none</code> (any case) sets no custom threshold, which keeps the default. A single value applies to every validator that registers. At the switchover, a threshold below the validator's effective balance is raised to that balance.</li>
-<li><code>--consolidation_targets</code> (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. <code>none</code>, <code>self</code> (any case) or the validator's own public key means the validator registers its PQ key. A target that itself consolidates into another validator in this run is refused, as it never registers and the consolidation would be ignored. A single value applies to every validator: with <code>--num_keys 10 --consolidation_targets &lt;pubkey of index 0&gt;</code>, index <code>0</code> registers and indices <code>1</code> to <code>9</code> consolidate into it; give index <code>0</code> a sweep threshold of at least <code>321</code> to hold them and their rewards, see <a href="pq_registration.html#consolidation-capacity">Consolidation capacity</a>.</li>
-<li><code>--devnet_leanxmss_leaves</code>: devnet-only option (requires <code>--devnet_chain_setting</code>, rejected on built-in chains other than <a href="leanxmss_keystores.html#ephemery">Ephemery</a>) that builds pruned XMSS and VRF trees over leaves <code>0</code> to <code>N - 1</code>, with <code>N</code> a power of two of at least <code>65536</code> (<code>2^16</code>), in seconds instead of hours.</li>
-<li><code>--use-gpu</code>: in build mode, hashes full leanXMSS keys and validator VRF trees on the GPU, in minutes per key instead of hours. It changes nothing in reuse mode, which builds no full keys. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Does not work in WSL2 or Docker. See <a href="leanxmss_keystores.html#gpu-keygen">leanXMSS keystores</a>.</li>
-<li><code>--max-threads</code>: uses at most this many CPU threads to build leanXMSS keys and VRF trees. Cannot be used with <code>--use-gpu</code>. See <a href="leanxmss_keystores.html#time-and-memory">leanXMSS keystores</a>.</li>
-<li><code>--build-twice</code>: builds each leanXMSS key and VRF tree twice, on the CPU or with <code>--use-gpu</code> on the GPU, and compares the two, to safeguard against hardware failure. This takes twice as long. If the two differ, nothing is registered and the keystores the run built are deleted. Keystores of <code>--pq_keystores_folder</code> are neither built again nor deleted: for them, only the keys derived from the mnemonic are compared. See <a href="leanxmss_keystores.html#building-keys-twice">leanXMSS keystores</a>.</li>
+<li><code>--consolidation_targets</code> (validators only): the BLS public key of the validator each validator consolidates into at the post-quantum switchover, comma- or space-separated in validator order. <code>none</code>, <code>self</code> (any case) or the validator's own public key means the validator registers its PQ key. A target that itself consolidates into another validator in this run is refused, as it never registers and the consolidation would be ignored. A single value applies to every validator: with <code>--num_keys 10 --consolidation_targets &lt;pubkey of index 0&gt;</code>, index <code>0</code> registers and indices <code>1</code> to <code>9</code> consolidate into it; give index <code>0</code> a sweep threshold of at least <code>321</code> to hold them and their rewards, see <a href="#consolidation-capacity">Consolidation capacity</a>.</li>
+<li><code>--devnet_leanxmss_leaves</code>: devnet-only option (requires <code>--devnet_chain_setting</code>, rejected on built-in chains other than <a href="#ephemery">Ephemery</a>) that builds pruned XMSS and VRF trees over leaves <code>0</code> to <code>N - 1</code>, with <code>N</code> a power of two of at least <code>65536</code> (<code>2^16</code>), in seconds instead of hours.</li>
+<li><code>--use-gpu</code>: in build mode, hashes full leanXMSS keys and validator VRF trees on the GPU, in minutes per key instead of hours. It changes nothing in reuse mode, which builds no full keys. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: <code>--build-twice</code> also catches random faults in the rest. Does not work in WSL2 or Docker. See <a href="#gpu-keygen">leanXMSS keystores</a>.</li>
+<li><code>--max-threads</code>: uses at most this many CPU threads to build leanXMSS keys and VRF trees. Cannot be used with <code>--use-gpu</code>. See <a href="#time-and-memory">leanXMSS keystores</a>.</li>
+<li><code>--build-twice</code>: builds each leanXMSS key and VRF tree twice, on the CPU or with <code>--use-gpu</code> on the GPU, and compares the two, to safeguard against hardware failure. This takes twice as long. If the two differ, nothing is registered and the keystores the run built are deleted. Keystores of <code>--pq_keystores_folder</code> are neither built again nor deleted: for them, only the keys derived from the mnemonic are compared. See <a href="#building-keys-twice">leanXMSS keystores</a>.</li>
 <li><code>--keystore_password</code>: password of the keystores. In build mode it encrypts the new keystores; in reuse mode it decrypts the existing ones. It is asked for only when a validator or builder registers: a run of consolidations writes no keystore and needs neither it nor <code>--mnemonic</code>.</li>
 <li><code>--folder</code>: parent directory where <code>validator_keys/</code> (or <code>builder_keys/</code>) is created for the keystores and tree caches, in build mode.</li>
 <li><code>--pq_registrations_folder</code>: parent directory where <code>pq_registrations/</code> is created. Defaults to <code>--folder</code>.</li>
@@ -1118,20 +1159,32 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </code></pre>
 <h3 id="structure"><a class="header" href="#structure">Structure</a></h3>
 <p>The file is one JSON object with these keys:</p>
-<div class="table-wrapper"><table><thead><tr><th>Key</th><th>Type</th><th>Constraint</th></tr></thead><tbody>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Key</th><th>Type</th><th>Constraint</th></tr>
+</thead>
+<tbody>
 <tr><td><code>role</code></td><td>string</td><td>Required. <code>"validator"</code> or <code>"builder"</code>, exactly (lower case).</td></tr>
 <tr><td><code>chain_id</code></td><td>integer</td><td>Required. The EIP-155 chain ID of the network the file is for, such as <code>560048</code> for Hoodi or <code>1</code> for mainnet. If it differs from the chain ID of <code>--chain</code> or <code>--devnet_chain_setting</code>, the command refuses the file, once the network is chosen.</td></tr>
 <tr><td><code>data</code></td><td>array</td><td>Required. At least one entry.</td></tr>
-</tbody></table>
+</tbody>
+</table>
 </div>
 <p>Each entry of <code>data</code> is an object with these keys:</p>
-<div class="table-wrapper"><table><thead><tr><th>Key</th><th>Type</th><th>Role</th><th>Constraint</th></tr></thead><tbody>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Key</th><th>Type</th><th>Role</th><th>Constraint</th></tr>
+</thead>
+<tbody>
 <tr><td><code>pubkey</code></td><td>string</td><td>both</td><td>Required. The 48-byte BLS public key to register or consolidate, in hex, with or without <code>0x</code>.</td></tr>
-<tr><td><code>index</code></td><td>integer</td><td>both</td><td>Optional, see <a href="pq_registration.html#indices">Indices</a>. The account index of the entry's PQ key: <code>m/5326/3600/&lt;chain_id&gt;/&lt;role&gt;/&lt;index&gt;/0</code>. <code>0</code> to <code>2147483647</code>.</td></tr>
-<tr><td><code>sweep_threshold</code></td><td>integer</td><td>validator</td><td>Optional. Custom sweep threshold in whole ETH, <code>32</code> to <code>8192</code>. Leave the key out for no custom threshold. A target of consolidations needs one, see <a href="pq_registration.html#consolidation-capacity">Consolidation capacity</a>.</td></tr>
-<tr><td><code>eb</code></td><td>integer</td><td>validator</td><td>Optional. The validator's effective balance in whole ETH, <code>17</code> to <code>2048</code>, on a registering or consolidating entry. Only used to check <a href="pq_registration.html#consolidation-capacity">consolidation capacity</a>, and otherwise ignored. Leave it out to assume a <code>0x01</code> validator of <code>32</code> ETH.</td></tr>
+<tr><td><code>index</code></td><td>integer</td><td>both</td><td>Optional, see <a href="#indices">Indices</a>. The account index of the entry's PQ key: <code>m/5326/3600/&lt;chain_id&gt;/&lt;role&gt;/&lt;index&gt;/0</code>. <code>0</code> to <code>2147483647</code>.</td></tr>
+<tr><td><code>sweep_threshold</code></td><td>integer</td><td>validator</td><td>Optional. Custom sweep threshold in whole ETH, <code>32</code> to <code>8192</code>. Leave the key out for no custom threshold. A target of consolidations needs one, see <a href="#consolidation-capacity">Consolidation capacity</a>.</td></tr>
+<tr><td><code>eb</code></td><td>integer</td><td>validator</td><td>Optional. The validator's effective balance in whole ETH, <code>17</code> to <code>2048</code>, on a registering or consolidating entry. Only used to check <a href="#consolidation-capacity">consolidation capacity</a>, and otherwise ignored. Leave it out to assume a <code>0x01</code> validator of <code>32</code> ETH.</td></tr>
 <tr><td><code>consolidation_target</code></td><td>string</td><td>validator</td><td>Optional. The 48-byte BLS public key, in hex, of the validator this one consolidates into.</td></tr>
-</tbody></table>
+</tbody>
+</table>
 </div>
 <p>A validator entry either registers (it may have <code>index</code> and <code>sweep_threshold</code>) or consolidates (it has <code>consolidation_target</code>, and neither <code>index</code> nor <code>sweep_threshold</code>: a consolidation uses no PQ key and has no sweep threshold). Either may have <code>eb</code>. A builder entry has only <code>pubkey</code>, and <code>index</code> when indices are given.</p>
 <p>The command refuses a file when:</p>
@@ -1209,8 +1262,8 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </ul>
 <p>The fork moves the whole balance of a consolidating validator into its target, not only its whole-ETH effective balance. The fork fills a target up to its sweep threshold, at most 8192 ETH, by balance: first from the ordinary pending consolidations, then from the pre-registered ones. Do not rely on the order among the pre-registered ones. If the target's own balance is already at its sweep threshold, nothing moves into it. Balance reserved for a validator's pending partial withdrawals does not move either. Every consolidating validator exits at the switchover, and what of its balance does not move stays on it and is swept to its withdrawal address. Every validator holds more than its effective balance. One at its maximum, <code>32</code> ETH for <code>0x01</code> or <code>2048</code> ETH for <code>0x02</code>, holds the rewards that the next sweep has not yet withdrawn: at 2.6% APR and a 6-day sweep cycle, up to about 0.043% of its effective balance, or about 3.50 ETH on 8192 ETH. Both are set above today's values to be conservative: in December 2026 a sweep of 634,240 validators takes 5.5 days. One below its maximum is not swept, and holds up to 1.25 ETH more before its effective balance rises. The command estimates the target's balance this way, taking an <code>eb</code> of <code>32</code> as a <code>0x01</code> validator, and warns when it is at least 0.1 ETH above the target's sweep threshold (its default without one, and 8192 ETH for a target that is not registered in the run): the validator whose consolidation into that target is included last will likely not fit in full, with the estimate above the threshold, rounded down to 0.1 ETH, as the most that likely stays on it and is swept. With a sweep threshold of <code>8192</code>, 256 validators of 32 ETH (8192 ETH) get the warning, with up to 3.5 ETH swept; 255 (8160 ETH, about 8163.5 ETH with rewards) do not. 248 <code>0x02</code> validators of 33 ETH (8184 ETH) with a sweep threshold of <code>8184</code> get it as well: they can hold up to about 8494 ETH, so up to 310.0 ETH would be swept.</p>
 <h2 id="output-files-7"><a class="header" href="#output-files-7">Output files</a></h2>
-<p>In build mode, writes <code>&lt;folder&gt;/validator_keys/</code> (or <code>builder_keys/</code>): a <code>keystore-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code> keystore, for full keys its <code>.xmsscache</code> and a validator's <code>.vrfcache</code>, and its <code>signing_protection-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code> for each account. Keep all of them: a validator client needs them to sign. Import them only after this command has signed, and follow <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a> for every key.</p>
-<p>In both modes, before signing, the command records the leaf it signs at in each key's <a href="https://eips.ethereum.org/EIPS/eip-8559">EIP-8559</a> <a href="signing_protection_file.html">signing protection file</a> next to its keystore, and creates the file if it is missing. That leaf is the SHA-256 hash of the signed message modulo <code>2^15 - 2^10</code>, in leaves <code>0</code> to <code>2^15 - 2^10 - 1</code>, the <code>OCCASIONAL</code> range that <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> reserves for occasional signers. A leaf the file records as used is never signed at again: the hash is hashed again until it gives an unused leaf of the range, and the command stops if all of them are used. Other records in the file are kept. The file must be for the same key and chain, or the command stops.</p>
+<p>In build mode, writes <code>&lt;folder&gt;/validator_keys/</code> (or <code>builder_keys/</code>): a <code>keystore-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code> keystore, for full keys its <code>.xmsscache</code> and a validator's <code>.vrfcache</code>, and its <code>signing_protection-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code> for each account. Keep all of them: a validator client needs them to sign. Import them only after this command has signed, and follow <a href="#the-only-safeguard">the only safeguard</a> for every key.</p>
+<p>In both modes, before signing, the command records the leaf it signs at in each key's <a href="https://eips.ethereum.org/EIPS/eip-8559">EIP-8559</a> <a href="#signing-protection-file">signing protection file</a> next to its keystore, and creates the file if it is missing. That leaf is the SHA-256 hash of the signed message modulo <code>2^15 - 2^10</code>, in leaves <code>0</code> to <code>2^15 - 2^10 - 1</code>, the <code>OCCASIONAL</code> range that <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> reserves for occasional signers. A leaf the file records as used is never signed at again: the hash is hashed again until it gives an unused leaf of the range, and the command stops if all of them are used. Other records in the file are kept. The file must be for the same key and chain, or the command stops.</p>
 <p>Writes <code>&lt;pq_registrations_folder&gt;/pq_registrations/pq_registration_data-&lt;timestamp&gt;.json</code> containing an array of entries. Each entry includes <code>role</code>, <code>bls_pubkey</code>, <code>xmss_pubkey</code> (40 bytes), <code>vrf_root</code> (40 bytes, validators only), <code>pq_data</code>, <code>signature</code> (2264-byte proof of possession), <code>sweep_threshold</code> (validators only, <code>0</code> for none), <code>calldata</code>, <code>chain_id</code>, <code>network_name</code>, and <code>deposit_cli_version</code> (plus <code>pruned_range</code> for devnet pruned keys). A consolidation entry has <code>role</code>, <code>bls_pubkey</code>, <code>target_pubkey</code>, <code>calldata</code>, <code>chain_id</code>, <code>network_name</code>, and <code>deposit_cli_version</code>.</p>
 <h2 id="devnet-example"><a class="header" href="#devnet-example">Devnet example</a></h2>
 <p>Generate pruned registration calldata on a devnet:</p>
@@ -1223,7 +1276,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
   --devnet_leanxmss_leaves 65536 \
   --keystore_password "&lt;PASSWORD&gt;"
 </code></pre>
-<p>To sign again with the keystores this wrote, without building them again, add <code>--pq_keystores_folder validator_keys</code>: only while the keys are not yet imported into a validator client. Once a key is imported, never sign with this command again; see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
+<p>To sign again with the keystores this wrote, without building them again, add <code>--pq_keystores_folder validator_keys</code>: only while the keys are not yet imported into a validator client. Once a key is imported, never sign with this command again; see <a href="#the-only-safeguard">the only safeguard</a>.</p>
 <p>Then submit each <code>calldata</code> online to the EIP-8483 contract for its role, registrations first. The addresses below are <strong>tentative-final, pending audits</strong>. They are the ones in <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a>, for the contracts in <a href="https://github.com/ethereum/sys-asm/tree/6eedcea154707b6e8405cd4eb0863e3fe9f7f1ba">sys-asm</a>. New, final addresses are expected once the audits are complete, so check this page again, and which addresses your network uses, before you submit:</p>
 <ul>
 <li>Validators, registrations and consolidations: <code>0x8b60B223EedAaffD3d87794C0233a8cB540a8483</code></li>
@@ -1246,14 +1299,16 @@ cast send --rpc-url "$RPC_URL" --private-key "$WITHDRAWAL_KEY" "$CONTRACT" "$CAL
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
 <ul>
 <li>Building a full <code>2^32</code> leanXMSS tree takes hours per key on the CPU (or minutes on a GPU with <code>--use-gpu</code>). A validator's <code>2^32</code> VRF tree, built with it, adds 1 to 2% to that. Use <code>--devnet_leanxmss_leaves</code> for devnet testing.</li>
-<li><strong>A leaf is used.</strong> <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> accepts a proof of possession at any leaf. Each registration is signed with an unused leaf of its leanXMSS key, one of leaves <code>0</code> to <code>2^15 - 2^10 - 1</code>, and the command ends with a warning about it. Your validator client or other signer must never sign with a used leaf of these keys again: leanXMSS is stateful, and signing twice with one leaf lets others forge signatures at that leaf, on messages you never signed (see <a href="leanxmss_leaf_reuse.html">leanXMSS leaf reuse</a>). The warning names each key's signing protection file, which records the used leaves. That file is the only safeguard: import it, as the command left it, together with its key into your validator client or signer, and never sign with this command for that key again. Follow the steps of <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</li>
+<li><strong>A leaf is used.</strong> <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> accepts a proof of possession at any leaf. Each registration is signed with an unused leaf of its leanXMSS key, one of leaves <code>0</code> to <code>2^15 - 2^10 - 1</code>, and the command ends with a warning about it. Your validator client or other signer must never sign with a used leaf of these keys again: leanXMSS is stateful, and signing twice with one leaf lets others forge signatures at that leaf, on messages you never signed (see <a href="#leanxmss-leaf-reuse">leanXMSS leaf reuse</a>). The warning names each key's signing protection file, which records the used leaves. That file is the only safeguard: import it, as the command left it, together with its key into your validator client or signer, and never sign with this command for that key again. Follow the steps of <a href="#the-only-safeguard">the only safeguard</a>.</li>
 </ul>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="fully-automatic-key-generation"><a class="header" href="#fully-automatic-key-generation">Fully Automatic Key Generation</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="fully-automatic-key-generation"><a class="header" href="#fully-automatic-key-generation">Fully Automatic Key Generation</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description-11"><a class="header" href="#description-11">Description</a></h2>
-<p>ethstaker-deposit-cli supports generating keys via script, and no prompts will be shown. This is achieved by using the <strong><a href="generate_mnemonic.html">generate-mnemonic</a></strong> command followed by the <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> command. Of necessity, the keystore password and mnemonic will be on command line with this workflow. Ensure these secrets are properly safeguarded.</p>
+<p>ethstaker-deposit-cli supports generating keys via script, and no prompts will be shown. This is achieved by using the <strong><a href="#generate-mnemonic">generate-mnemonic</a></strong> command followed by the <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong> command. Of necessity, the keystore password and mnemonic will be on command line with this workflow. Ensure these secrets are properly safeguarded.</p>
 <p>Parameters are positional: <code>--language</code>, <code>--non_interactive</code>, <code>--ignore_connectivity</code> all come before the command.</p>
 <h2 id="example-usage-10"><a class="header" href="#example-usage-10">Example Usage</a></h2>
 <pre><code class="language-sh">./deposit --non_interactive --ignore_connectivity --language english generate-mnemonic --mnemonic_language english --output_file ./test-mnemonic.txt
@@ -1265,16 +1320,18 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <h2 id="note-4"><a class="header" href="#note-4">Note</a></h2>
 <p>The withdrawal address <strong>must</strong> be under your control, either an EOA or a smart contract wallet. Do <strong>not</strong> use an exchange wallet. If you do not control the withdrawal address, funds <strong>cannot</strong> be recovered.</p>
 <p>The newly generated mnemonic <strong>must</strong> be written down, on a piece of paper or transferred to steel. If the mnemonic is lost and the validator does not have a withdrawal address, funds <strong>cannot</strong> be recovered.</p>
-<p>For non-compounding validators, a custom deposit amount requires an existing keystore file and the <strong><a href="partial_deposit.html">partial-deposit</a></strong> command. Compounding validators (0x02 withdrawal credentials) can set a custom deposit amount directly using <code>--amount</code>.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="verify-mnemonic"><a class="header" href="#verify-mnemonic">Verify Mnemonic</a></h1>
+<p>For non-compounding validators, a custom deposit amount requires an existing keystore file and the <strong><a href="#partial-deposit">partial-deposit</a></strong> command. Compounding validators (0x02 withdrawal credentials) can set a custom deposit amount directly using <code>--amount</code>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="verify-mnemonic"><a class="header" href="#verify-mnemonic">Verify Mnemonic</a></h1>
 <div class="warning">
 Including sensitive arguments when executing CLI commands poses a security risk, as these values can be accessible through disk and shell history. This exposure can allow other users, including admins and malicious actors, to gain access to sensitive information, putting your funds at risk.
 </div>
+
 <h2 id="description-12"><a class="header" href="#description-12">Description</a></h2>
-<p>To verify a mnemonic you recorded, you can use the <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> command.</p>
+<p>To verify a mnemonic you recorded, you can use the <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong> command.</p>
 <h2 id="example-usage-11"><a class="header" href="#example-usage-11">Example Usage</a></h2>
-<p>Assume you have generated keys from index 0 with the <strong><a href="new_mnemonic.html">new-mnemonic</a></strong> command, and these are in <code>./validator_keys</code>.</p>
-<p>Generate one key, from the same index, using the  <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> command, and write the generated files into a separate directory. Then compare the <code>pubkey</code>. If it matches, you correctly recorded the mnemonic.</p>
+<p>Assume you have generated keys from index 0 with the <strong><a href="#new-mnemonic">new-mnemonic</a></strong> command, and these are in <code>./validator_keys</code>.</p>
+<p>Generate one key, from the same index, using the  <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong> command, and write the generated files into a separate directory. Then compare the <code>pubkey</code>. If it matches, you correctly recorded the mnemonic.</p>
 <pre><code class="language-sh">mkdir -p ./verification_key
 ./deposit --language english existing-mnemonic --withdrawal_address 0x0000000000000000000000000000000000000000 --chain mainnet --keystore_password WeWontUseThis --compounding --amount 2048 --num_validators 1 --validator_start_index 0 --folder ./verification_key
 </code></pre>
@@ -1284,33 +1341,34 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 </code></pre>
 <p>If this pubkey matches, the same mnemonic was used both times.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="leanxmss-keystores"><a class="header" href="#leanxmss-keystores">leanXMSS Keystores</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="leanxmss-keystores"><a class="header" href="#leanxmss-keystores">leanXMSS Keystores</a></h1>
 <h2 id="description-13"><a class="header" href="#description-13">Description</a></h2>
-<p><strong><a href="new_mnemonic.html">new-mnemonic</a></strong>, <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> and <strong><a href="builder.html">builder</a></strong> also create a post-quantum leanXMSS keystore for each validator or builder, after its BLS keystore and the deposit data file are written. The keystore holds the <a href="https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md">ERC-8517</a> account seed of the validator or builder, derived from your mnemonic, its leanXMSS public key, and for a validator the root of its VRF tree. Registering that key on chain is done separately, with <strong><a href="pq_registration.html">pq-registration</a></strong>.</p>
-<p>leanXMSS keystores are encrypted with the same password as the BLS keystores, and use pbkdf2 instead of scrypt when <code>--pbkdf2</code> is given. The same mnemonic always gives the same leanXMSS keys for a chain ID, so the keystores can be created again with <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong>. That includes any other network with that chain ID, such as a shadow fork: use a different mnemonic there, see <a href="leanxmss_leaf_reuse.html#networks-that-share-a-chain-id">Networks that share a chain ID</a>.</p>
+<p><strong><a href="#new-mnemonic">new-mnemonic</a></strong>, <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong> and <strong><a href="#builder">builder</a></strong> also create a post-quantum leanXMSS keystore for each validator or builder, after its BLS keystore and the deposit data file are written. The keystore holds the <a href="https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md">ERC-8517</a> account seed of the validator or builder, derived from your mnemonic, its leanXMSS public key, and for a validator the root of its VRF tree. Registering that key on chain is done separately, with <strong><a href="#pq-registration">pq-registration</a></strong>.</p>
+<p>leanXMSS keystores are encrypted with the same password as the BLS keystores, and use pbkdf2 instead of scrypt when <code>--pbkdf2</code> is given. The same mnemonic always gives the same leanXMSS keys for a chain ID, so the keystores can be created again with <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong>. That includes any other network with that chain ID, such as a shadow fork: use a different mnemonic there, see <a href="#networks-that-share-a-chain-id">Networks that share a chain ID</a>.</p>
 <h2 id="when-leanxmss-keystores-are-created"><a class="header" href="#when-leanxmss-keystores-are-created">When leanXMSS keystores are created</a></h2>
 <p>The commands skip leanXMSS keystores, with a message saying why, when:</p>
 <ul>
 <li>the leanXMSS library, eth-xmss-vrf, has no build for the platform. It runs on Linux (<code>x86_64</code>, <code>aarch64</code>), macOS (<code>arm64</code>, <code>x86_64</code>) and Windows (<code>amd64</code>, <code>arm64</code>).</li>
-<li>the network has no chain ID between <code>1</code> and <code>2^31 - 1</code>, which ERC-8517 needs for its seed path. Mainnet, sepolia, hoodi, gnosis and chiado have one built in. <a href="leanxmss_keystores.html#ephemery">Ephemery</a> has none. A <code>--devnet_chain_setting</code> gives one with its <code>chain_id</code> key.</li>
+<li>the network has no chain ID between <code>1</code> and <code>2^31 - 1</code>, which ERC-8517 needs for its seed path. Mainnet, sepolia, hoodi, gnosis and chiado have one built in. <a href="#ephemery">Ephemery</a> has none. A <code>--devnet_chain_setting</code> gives one with its <code>chain_id</code> key.</li>
 <li>a key index is <code>2^31</code> or above.</li>
 </ul>
 <h2 id="time-and-memory"><a class="header" href="#time-and-memory">Time and memory</a></h2>
 <p>Building the public key of a leanXMSS key means building its whole tree of <code>2^32</code> leaves. This takes hours per key, and about 0.6 GB of memory: for example about 1.7 hours on a Ryzen 7 7700X, whose 8 cores and AVX-512 the leanXMSS library uses. Keys are built one after the other, each on all CPU cores, at the lowest CPU priority so that other programs on the computer, such as a validating node, go first. Before it starts, the command times a small pruned key on this computer, which can take a minute or longer with few or slow CPU cores, and shows its estimate of the time and memory needed. It then shows a progress bar of how much of the keys is built, with the estimated time remaining, which after a minute comes from the speed of the build itself. A validator's VRF tree is built right after its key, which adds 1 to 2% to the time, and its root goes into the keystore. A build cannot be paused or resumed: if it is stopped, with Ctrl-C or <code>docker stop</code>, it starts again from the beginning.</p>
 <p><code>--max-threads N</code> builds each key with at most <code>N</code> CPU threads, to keep CPU cores free for other programs. The keys are the same, but take longer: on the Ryzen 7 7700X, about 2.4 hours with 8 of its 16 threads, 4.3 hours with 4 and 16 hours with 1. The time shown is measured with the same limit. BLS keystores, which take seconds, are not limited. <code>--max-threads</code> cannot be used with <code>--use-gpu</code>.</p>
-<p>When the output is not a terminal, such as a file or the log of a container without <code>tty</code>, the progress is printed as one line per percent instead of a bar. Docker does not show the bar itself in <code>docker logs</code>: to watch it there, leave out <code>tty: true</code> in Docker Compose and run the tool with <a href="landing.html"><code>--non_interactive</code></a> and all its options. In a terminal, <code>docker run -it</code> and <code>docker compose run</code> show the bar.</p>
-<p>The BLS keystores and the deposit data file are written before the leanXMSS build starts, so they are not lost if it is stopped. From the <a href="new_mnemonic.html#stop-date-for-bls-deposits">stop date for BLS deposits</a>, a new mnemonic only gets leanXMSS keystores.</p>
+<p>When the output is not a terminal, such as a file or the log of a container without <code>tty</code>, the progress is printed as one line per percent instead of a bar. Docker does not show the bar itself in <code>docker logs</code>: to watch it there, leave out <code>tty: true</code> in Docker Compose and run the tool with <a href="#welcome-to-the-ethstaker-deposit-cli"><code>--non_interactive</code></a> and all its options. In a terminal, <code>docker run -it</code> and <code>docker compose run</code> show the bar.</p>
+<p>The BLS keystores and the deposit data file are written before the leanXMSS build starts, so they are not lost if it is stopped. From the <a href="#stop-date-for-bls-deposits">stop date for BLS deposits</a>, a new mnemonic only gets leanXMSS keystores.</p>
 <h2 id="building-keys-twice"><a class="header" href="#building-keys-twice">Building keys twice</a></h2>
 <p>Bad RAM or an overheating CPU or GPU can give a wrong public key or VRF tree that still passes every check, as a tree cache is only checked against the root hashed from it. <code>--build-twice</code> builds each leanXMSS key twice, on the CPU or with <code>--use-gpu</code> on the GPU, and compares the public key, a validator's VRF root and the tree caches before it writes the keystore. The BLS keys and the ERC-8517 account seeds are derived from the mnemonic twice, which takes seconds. The time shown and the progress bar are for both builds of all keys. Pruned devnet keys are built twice too. If all keys are the same both times, the command says so at the end.</p>
-<p>If the two differ, the command stops and deletes all files it created, including the BLS keystores and the deposit data file, so do not use any of them before the command has finished. The hardware of this computer is faulty: do not trust it for key generation. After <code>new-mnemonic</code>, run <a href="existing_mnemonic.html"><code>existing-mnemonic</code></a> on another computer, with the mnemonic you wrote down.</p>
+<p>If the two differ, the command stops and deletes all files it created, including the BLS keystores and the deposit data file, so do not use any of them before the command has finished. The hardware of this computer is faulty: do not trust it for key generation. After <code>new-mnemonic</code>, run <a href="#existing-mnemonic"><code>existing-mnemonic</code></a> on another computer, with the mnemonic you wrote down.</p>
 <p>This catches random faults. It does not catch hardware that gives the same wrong result both times: for that, build the keys on another computer as well, or once with and once without <code>--use-gpu</code>, and compare the <code>pubkey</code> of the keystores.</p>
 <h2 id="output-files-8"><a class="header" href="#output-files-8">Output files</a></h2>
-<p>Each leanXMSS keystore, <code>keystore-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code>, is written into the same folder as the BLS keystores. <code>&lt;role&gt;</code> is <code>0</code> for a validator and <code>1</code> for a builder. The last <code>0</code> is the key's generation: this tool only creates the first one. Its format is described in <a href="keystore_file.html#leanxmss-keystore-file">leanXMSS keystore file</a>.</p>
-<p>Next to each keystore, a <code>.xmsscache</code> file with the same name holds one level of the leanXMSS tree, about 10 MiB per key, so that a signer does not have to spend hours building the tree again. It holds level 13 of the tree, as described in <a href="keystore_file.html#leanxmss-keystore-file">leanXMSS keystore file</a>. It holds no secret. Keep it with its keystore: a signer that does not have it can rebuild the tree from the keystore. A validator's keystore also gets a <code>.vrfcache</code> file, about 2.5 MiB, which does the same for its VRF tree.</p>
-<p>Next to each keystore, <code>signing_protection-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code>, with the keystore's derivation path and timestamp, is its <a href="https://eips.ethereum.org/EIPS/eip-8559">EIP-8559</a> <a href="signing_protection_file.html">signing protection file</a>. It records the leaves the key has used: none yet, until <a href="pq_registration.html"><code>pq-registration</code></a> signs, at one of leaves <code>0</code> to <code>2^15 - 2^10 - 1</code>, reserved for occasional signers. Import it with its keystore into your validator client or signer, so that the key never signs twice at one leaf. If you will register the key with <code>pq-registration</code>, import both only after it has signed, with the file it updated: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>. Store and move it with the same care as the keystore: whoever can change it can make a signer reuse leaves. It needs the chain's genesis validators root: on a devnet, <code>--devnet_chain_setting</code> must include <code>genesis_validator_root</code>, or no leanXMSS keystore is built.</p>
+<p>Each leanXMSS keystore, <code>keystore-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code>, is written into the same folder as the BLS keystores. <code>&lt;role&gt;</code> is <code>0</code> for a validator and <code>1</code> for a builder. The last <code>0</code> is the key's generation: this tool only creates the first one. Its format is described in <a href="#leanxmss-keystore-file">leanXMSS keystore file</a>.</p>
+<p>Next to each keystore, a <code>.xmsscache</code> file with the same name holds one level of the leanXMSS tree, about 10 MiB per key, so that a signer does not have to spend hours building the tree again. It holds level 13 of the tree, as described in <a href="#leanxmss-keystore-file">leanXMSS keystore file</a>. It holds no secret. Keep it with its keystore: a signer that does not have it can rebuild the tree from the keystore. A validator's keystore also gets a <code>.vrfcache</code> file, about 2.5 MiB, which does the same for its VRF tree.</p>
+<p>Next to each keystore, <code>signing_protection-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code>, with the keystore's derivation path and timestamp, is its <a href="https://eips.ethereum.org/EIPS/eip-8559">EIP-8559</a> <a href="#signing-protection-file">signing protection file</a>. It records the leaves the key has used: none yet, until <a href="#pq-registration"><code>pq-registration</code></a> signs, at one of leaves <code>0</code> to <code>2^15 - 2^10 - 1</code>, reserved for occasional signers. Import it with its keystore into your validator client or signer, so that the key never signs twice at one leaf. If you will register the key with <code>pq-registration</code>, import both only after it has signed, with the file it updated: see <a href="#the-only-safeguard">the only safeguard</a>. Store and move it with the same care as the keystore: whoever can change it can make a signer reuse leaves. It needs the chain's genesis validators root: on a devnet, <code>--devnet_chain_setting</code> must include <code>genesis_validator_root</code>, or no leanXMSS keystore is built.</p>
 <p>After writing the files of a key, and before building the next, the command reads them back: it decrypts the leanXMSS keystore and checks its tree cache against its public key, and a validator's VRF cache against its VRF root. If that fails, it stops. If it is stopped later, the keys it finished are written and checked.</p>
 <h2 id="devnet-keys"><a class="header" href="#devnet-keys">Devnet keys</a></h2>
-<p><code>--devnet_leanxmss_leaves N</code> builds keys pruned to leaves <code>0</code> to <code>N - 1</code>, in seconds instead of hours. <code>N</code> must be a power of two, from <code>65536</code> (<code>2^16</code>) to <code>2^32</code>: <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> supports no smaller keys, as they have no leaves for a validator client. Do not build keys of one mnemonic for the same chain id with two different <code>N</code>: eth-xmss-vrf requires that a key's seed is used with one only. It can also be set with the <code>DEVNET_LEANXMSS_LEAVES</code> environment variable. The public keys of pruned keys are not those of the full keys, so they only work on a devnet set up for pruned keys. Their keystores say <code>DEVNET ONLY</code> in their description and hold the size of their trees, see <a href="keystore_file.html#leanxmss-keystore-file">leanXMSS keystore file</a>, and they get no <code>.xmsscache</code> or <code>.vrfcache</code> file. Pruned keys are refused on Ethereum mainnet.</p>
+<p><code>--devnet_leanxmss_leaves N</code> builds keys pruned to leaves <code>0</code> to <code>N - 1</code>, in seconds instead of hours. <code>N</code> must be a power of two, from <code>65536</code> (<code>2^16</code>) to <code>2^32</code>: <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> supports no smaller keys, as they have no leaves for a validator client. Do not build keys of one mnemonic for the same chain id with two different <code>N</code>: eth-xmss-vrf requires that a key's seed is used with one only. It can also be set with the <code>DEVNET_LEANXMSS_LEAVES</code> environment variable. The public keys of pruned keys are not those of the full keys, so they only work on a devnet set up for pruned keys. Their keystores say <code>DEVNET ONLY</code> in their description and hold the size of their trees, see <a href="#leanxmss-keystore-file">leanXMSS keystore file</a>, and they get no <code>.xmsscache</code> or <code>.vrfcache</code> file. Pruned keys are refused on Ethereum mainnet.</p>
 <h3 id="ephemery"><a class="header" href="#ephemery">Ephemery</a></h3>
 <p>Ephemery starts again every 28 days with a new chain ID, and leanXMSS keys are derived for one chain ID. They have to be built again for each reset, which pruned keys make possible in seconds. <code>--chain ephemery</code> creates no leanXMSS keystores, as the chain ID and the genesis validators root are not known in advance. Give those of the current reset with <code>--devnet_chain_setting</code> instead:</p>
 <pre><code class="language-sh">./deposit existing-mnemonic \
@@ -1319,7 +1377,7 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 </code></pre>
 <ul>
 <li>Both values are in <code>network-config.tar.gz</code> of the <a href="https://github.com/ephemery-testnet/ephemery-genesis/releases/latest">latest Ephemery release</a>: <code>CHAIN_ID</code> in <code>retention.vars</code>, and the root in <code>metadata/genesis_validators_root.txt</code>.</li>
-<li><code>1048576</code> is <code>2^20</code> leaves. Do not use fewer: a validator's VRF tree has one leaf per slot, and 28 days have 806,400 slots of 3 seconds. <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> reserves the first <code>2^15</code> leaves of the leanXMSS key for occasional signers such as <a href="pq_registration.html"><code>pq-registration</code></a> and for messages with a leaf of their own, such as exits, and your validator client signs with the others. Those are enough for a signature every 3 seconds until the next reset.</li>
+<li><code>1048576</code> is <code>2^20</code> leaves. Do not use fewer: a validator's VRF tree has one leaf per slot, and 28 days have 806,400 slots of 3 seconds. <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> reserves the first <code>2^15</code> leaves of the leanXMSS key for occasional signers such as <a href="#pq-registration"><code>pq-registration</code></a> and for messages with a leaf of their own, such as exits, and your validator client signs with the others. Those are enough for a signature every 3 seconds until the next reset.</li>
 <li><code>pq-registration</code> takes the same two options.</li>
 </ul>
 <h2 id="gpu-keygen"><a class="header" href="#gpu-keygen">GPU keygen</a></h2>
@@ -1346,8 +1404,8 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 <li>For an AMD or Intel GPU, a user who is logged in over SSH may have to be in the <code>render</code> group: <code>sudo usermod -aG render $USER</code>, then log in again.</li>
 </ul>
 <p>With several GPUs, the command uses one, usually the fastest, and shows its name before it builds. If it shows the graphics unit inside your CPU instead of your graphics card, the driver of the card is missing.</p>
-<p>The command also helps to choose between CPU and GPU. Without <code>--use-gpu</code>, it times the GPU too if there is one. With <code>--use-gpu</code>, it times the CPU too if a key takes the GPU 2 hours or more. It then shows both times, in a red frame if the one you did not choose is clearly faster (yours takes over 10% longer), and builds the keys as you asked. If the GPU driver crashes while it is timed, or takes over 5 minutes, the command says so: with <code>--use-gpu</code> it then stops, without it the keys are built on the CPU. To switch, stop it with Ctrl-C and run the command with or without <code>--use-gpu</code>. After <code>new-mnemonic</code>, run <a href="existing_mnemonic.html"><code>existing-mnemonic</code></a> with the mnemonic you just wrote down, as <code>new-mnemonic</code> would create another one. This writes the BLS keystores and the deposit data file again: delete those of the first run, so that you do not deposit twice.</p>
-<p><strong>Only samples of the GPU's work are cross-checked.</strong> The GPU hashes one level of each tree, and eth-xmss-vrf-gpu hashes the first, middle and last node of that level again on the CPU. This catches a GPU or driver that hashes wrongly every time: the command then stops, and does not write that key. A random fault in another node gives a wrong public key that still passes every check, and is only caught by <a href="leanxmss_keystores.html#building-keys-twice"><code>--build-twice</code></a>. To check all of the GPU's work, build a key without <code>--use-gpu</code> as well, and compare the <code>pubkey</code> of the two keystores.</p>
+<p>The command also helps to choose between CPU and GPU. Without <code>--use-gpu</code>, it times the GPU too if there is one. With <code>--use-gpu</code>, it times the CPU too if a key takes the GPU 2 hours or more. It then shows both times, in a red frame if the one you did not choose is clearly faster (yours takes over 10% longer), and builds the keys as you asked. If the GPU driver crashes while it is timed, or takes over 5 minutes, the command says so: with <code>--use-gpu</code> it then stops, without it the keys are built on the CPU. To switch, stop it with Ctrl-C and run the command with or without <code>--use-gpu</code>. After <code>new-mnemonic</code>, run <a href="#existing-mnemonic"><code>existing-mnemonic</code></a> with the mnemonic you just wrote down, as <code>new-mnemonic</code> would create another one. This writes the BLS keystores and the deposit data file again: delete those of the first run, so that you do not deposit twice.</p>
+<p><strong>Only samples of the GPU's work are cross-checked.</strong> The GPU hashes one level of each tree, and eth-xmss-vrf-gpu hashes the first, middle and last node of that level again on the CPU. This catches a GPU or driver that hashes wrongly every time: the command then stops, and does not write that key. A random fault in another node gives a wrong public key that still passes every check, and is only caught by <a href="#building-keys-twice"><code>--build-twice</code></a>. To check all of the GPU's work, build a key without <code>--use-gpu</code> as well, and compare the <code>pubkey</code> of the two keystores.</p>
 <p>Validators' VRF trees are hashed on the GPU as well, in seconds per tree.</p>
 <h2 id="example-usage-12"><a class="header" href="#example-usage-12">Example Usage</a></h2>
 <p>A devnet with pruned leanXMSS keys:</p>
@@ -1355,8 +1413,9 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
   --devnet_chain_setting '{"network_name":"&lt;NAME&gt;","genesis_fork_version":"&lt;FORK_VER&gt;","exit_fork_version":"&lt;EXIT_VER&gt;","chain_id":&lt;CHAIN_ID&gt;,"genesis_validator_root":"&lt;GENESIS_VALIDATORS_ROOT&gt;"}' \
   --devnet_leanxmss_leaves 65536
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="leanxmss-leaf-reuse"><a class="header" href="#leanxmss-leaf-reuse">leanXMSS Leaf Reuse</a></h1>
-<p>A leanXMSS key is made of <code>2^32</code> one-time keys, called leaves, and each leaf is meant to sign one message. This page explains what happens when a leaf signs more than one, and why each key has a <a href="signing_protection_file.html">signing protection file</a> that you must carry to your validator client or signer as described in <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="leanxmss-leaf-reuse"><a class="header" href="#leanxmss-leaf-reuse">leanXMSS Leaf Reuse</a></h1>
+<p>A leanXMSS key is made of <code>2^32</code> one-time keys, called leaves, and each leaf is meant to sign one message. This page explains what happens when a leaf signs more than one, and why each key has a <a href="#signing-protection-file">signing protection file</a> that you must carry to your validator client or signer as described in <a href="#the-only-safeguard">the only safeguard</a>.</p>
 <h2 id="in-short"><a class="header" href="#in-short">In short</a></h2>
 <ul>
 <li><strong>Never sign twice at one leaf.</strong> It is not supported, whatever the message.</li>
@@ -1375,19 +1434,31 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 </ul>
 <h2 id="how-much-work"><a class="header" href="#how-much-work">How much work</a></h2>
 <p>The work is the number of tries until one forges. It depends on the digits the signatures happened to have, so it is given for many random sets of signatures at one leaf: for each, the digits were drawn at random among those that add up to <code>160</code>, as signing draws them, and the forging digit patterns were counted exactly. The parameters are those of leanXMSS in eth-xmss-vrf 0.2.0: 80 chains of 4 positions, digits that add up to <code>160</code>, 20-byte hashes.</p>
-<div class="table-wrapper"><table><thead><tr><th>Different messages at one leaf</th><th>Median work</th><th>10% to 90% of leaves</th><th>Least of 400</th></tr></thead><tbody>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Different messages at one leaf</th><th>Median work</th><th>10% to 90% of leaves</th><th>Least of 400</th></tr>
+</thead>
+<tbody>
 <tr><td>1</td><td>about <code>2^160</code></td><td></td><td></td></tr>
 <tr><td>2</td><td><code>2^72</code></td><td><code>2^67</code> to <code>2^77</code></td><td><code>2^62</code></td></tr>
 <tr><td>3</td><td><code>2^49</code></td><td><code>2^45</code> to <code>2^53</code></td><td><code>2^40</code></td></tr>
 <tr><td>4</td><td><code>2^38</code></td><td><code>2^35</code> to <code>2^42</code></td><td><code>2^31</code></td></tr>
-</tbody></table>
+</tbody>
+</table>
 </div>
 <p>When several leaves have each signed two different messages, the forger picks the cheapest. From 4,000 random leaves:</p>
-<div class="table-wrapper"><table><thead><tr><th>Leaves reused once</th><th>Median work at the cheapest</th><th>10% to 90%</th></tr></thead><tbody>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Leaves reused once</th><th>Median work at the cheapest</th><th>10% to 90%</th></tr>
+</thead>
+<tbody>
 <tr><td>1</td><td><code>2^72</code></td><td><code>2^67</code> to <code>2^78</code></td></tr>
 <tr><td>10</td><td><code>2^66</code></td><td><code>2^63</code> to <code>2^69</code></td></tr>
 <tr><td>100</td><td><code>2^63</code></td><td><code>2^61</code> to <code>2^65</code></td></tr>
-</tbody></table>
+</tbody>
+</table>
 </div>
 <p>The times below are rough. A CPU core computes about <code>10^7</code> Keccak permutations a second. The GPU rate, <code>10^10</code> a second, is an assumption, not a measurement.</p>
 <ul>
@@ -1404,25 +1475,27 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 </ul>
 <h2 id="what-to-do"><a class="header" href="#what-to-do">What to do</a></h2>
 <ul>
-<li>Never let a leaf sign twice: follow <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a> for every key.</li>
+<li>Never let a leaf sign twice: follow <a href="#the-only-safeguard">the only safeguard</a> for every key.</li>
 <li>If a key has signed two different messages at any leaf, treat it as weakened and replace it: a forgery is within reach of large classical attackers, and well within reach of a quantum computer.</li>
 <li>If a leaf has signed three or more different messages, or several leaves have been reused, treat the key as compromised and replace it at once.</li>
 </ul>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="keystore-file"><a class="header" href="#keystore-file">Keystore file</a></h1>
-<p>A keystore file is created when calling the <strong><a href="new_mnemonic.html">new-mnemonic</a></strong>, the <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong>, or the <strong><a href="builder.html">builder</a></strong> command.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="keystore-file"><a class="header" href="#keystore-file">Keystore file</a></h1>
+<p>A keystore file is created when calling the <strong><a href="#new-mnemonic">new-mnemonic</a></strong>, the <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong>, or the <strong><a href="#builder">builder</a></strong> command.</p>
 <p>The format of the keystore file is defined in the <a href="https://eips.ethereum.org/EIPS/eip-2335">ERC-2335: BLS12-381 Keystore</a> document.</p>
 <p>In the context of staking on the Ethereum blockchain, the keystore file is used to store the validator signing key and transport it across devices while being protected with a password. Once created by a tool such as ethstaker-deposit-cli, it will generally be copied on a device running a validator client to be imported by that validator client with the associated password. Once the validator signing key is available to the validator client, it generally provides all the secrets needed to perform the associated validator's duties.</p>
 <h2 id="leanxmss-keystore-file"><a class="header" href="#leanxmss-keystore-file">leanXMSS keystore file</a></h2>
-<p>Next to each validator or builder keystore, these commands also create a post-quantum keystore, as described in <a href="leanxmss_keystores.html">leanXMSS Keystores</a>, <code>keystore-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code>, when the network and the platform support it. Its format is defined in <a href="https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md">ERC-8519: Post-Quantum Validator Keystore</a>: an ERC-2335 keystore with version <code>5</code>, which encrypts the <a href="https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md">ERC-8517</a> account seed of the validator or builder and holds its leanXMSS public key in clear.</p>
+<p>Next to each validator or builder keystore, these commands also create a post-quantum keystore, as described in <a href="#leanxmss-keystores">leanXMSS Keystores</a>, <code>keystore-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code>, when the network and the platform support it. Its format is defined in <a href="https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md">ERC-8519: Post-Quantum Validator Keystore</a>: an ERC-2335 keystore with version <code>5</code>, which encrypts the <a href="https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md">ERC-8517</a> account seed of the validator or builder and holds its leanXMSS public key in clear.</p>
 <p>It also holds the chain id of its network in <code>chain_id</code>, its role in <code>role</code>, <code>0</code> for a validator and <code>1</code> for a builder, and for a validator the root of its VRF tree in <code>vrf_root</code>. A signer or registration tool compares the first two with its own network and role, and <code>pq-registration</code> takes the VRF root from the keystore. If the keystore has a <code>path</code>, its chain id and role must be the same.</p>
 <p>The keystore of a key pruned with <code>--devnet_leanxmss_leaves</code> also says so: <code>xmss_log_lifetime</code> and, for a validator, <code>vrf_log_lifetime</code> are <code>b</code> when its leanXMSS and VRF trees have the leaves <code>0</code> to <code>2^b - 1</code>. Without these fields the trees are full, with <code>2^32</code> leaves. Tools must refuse pruned keys unless they are set up for a devnet that uses them.</p>
 <p>The checksum of a leanXMSS keystore also covers these fields and the public key, but not <code>path</code>, as ERC-8519 specifies. If one of them was changed without the password, the keystore is therefore refused, like a wrong password: the two cannot be told apart.</p>
 <p>Building the leanXMSS public key takes hours. A <code>.xmsscache</code> file with the same name as the keystore holds one level of the leanXMSS tree, in the cache format of ERC-8519, which starts with a version, the level, and the first and last leaf, so that a signer does not have to build the whole tree again. It holds no secret and is not encrypted. A signer checks it against the public key of the keystore, and can rebuild the tree from the keystore without it. It holds level 13 of the tree, the level that ERC-8519 recommends: 2^19 nodes of 20 bytes, about 10 MiB per key.</p>
 <p>A validator's keystore also gets a <code>.vrfcache</code> file, which saves a signer the minutes it takes to build its VRF tree. It holds level 16 of that tree, the level that ERC-8519 recommends: 2^16 nodes of 40 bytes, about 2.5 MiB per key. It holds no secret either.</p>
 <p>Keys built with <code>--devnet_leanxmss_leaves</code> are pruned and get neither file, as their trees are built in seconds.</p>
-<p>Each leanXMSS keystore also has a <a href="signing_protection_file.html">signing protection file</a>, <code>signing_protection-</code> followed by the keystore's derivation path and timestamp, that records the leaves the key has used. Import it with the keystore, after <a href="pq_registration.html">pq-registration</a> if you register the key: see <a href="signing_protection_file.html#the-only-safeguard">the only safeguard</a>.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="deposit-data-file"><a class="header" href="#deposit-data-file">Deposit Data file</a></h1>
-<p>A deposit data file is created when calling the <strong><a href="new_mnemonic.html">new-mnemonic</a></strong>, the <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong> or the <strong><a href="partial_deposit.html">partial-deposit</a></strong> command, as <code>bls_deposit_data-&lt;timestamp&gt;.json</code>.</p>
+<p>Each leanXMSS keystore also has a <a href="#signing-protection-file">signing protection file</a>, <code>signing_protection-</code> followed by the keystore's derivation path and timestamp, that records the leaves the key has used. Import it with the keystore, after <a href="#pq-registration">pq-registration</a> if you register the key: see <a href="#the-only-safeguard">the only safeguard</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="deposit-data-file"><a class="header" href="#deposit-data-file">Deposit Data file</a></h1>
+<p>A deposit data file is created when calling the <strong><a href="#new-mnemonic">new-mnemonic</a></strong>, the <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong> or the <strong><a href="#partial-deposit">partial-deposit</a></strong> command, as <code>bls_deposit_data-&lt;timestamp&gt;.json</code>.</p>
 <p>The deposit data file is a JSON file that contains a list of deposits that is mostly used for the <a href="https://github.com/ethereum/staking-launchpad">Ethereum Staking Launchpad</a>. It is loosely based on <a href="https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/beacon-chain.md#depositdata">the DepositData structure</a> and the <a href="https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/deposit-contract.md#deposit-function">deposit function</a> from the <a href="https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/deposit-contract.md">deposit smart contract</a></p>
 <h2 id="format"><a class="header" href="#format">Format</a></h2>
 <p>Each deposit from the list will contain this structure:</p>
@@ -1475,8 +1548,9 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
   }
 ]
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="bls-to-execution-change-file"><a class="header" href="#bls-to-execution-change-file">BLS to Execution Change file</a></h1>
-<p>A BLS to execution change file is created when calling the <strong><a href="generate_bls_to_execution_change.html">generate-bls-to-execution-change</a></strong> command.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="bls-to-execution-change-file"><a class="header" href="#bls-to-execution-change-file">BLS to Execution Change file</a></h1>
+<p>A BLS to execution change file is created when calling the <strong><a href="#generate-bls-to-execution-change">generate-bls-to-execution-change</a></strong> command.</p>
 <p>The BLS to execution change file is a JSON file. It contains a list of messages to change the withdrawal credentials for one or many validators. The format of the BLS to execution change file is loosely based on the input for the POST <code>/eth/v1/beacon/pool/bls_to_execution_changes</code> <a href="https://ethereum.github.io/beacon-APIs/#/Beacon/submitPoolBLSToExecutionChange">API endpoint</a> as defined by <a href="https://github.com/ethereum/beacon-APIs">the Ethereum Beacon APIs</a>. Part of this content is based on the <a href="https://github.com/ethereum/consensus-specs/blob/dev/specs/capella/beacon-chain.md#signedblstoexecutionchange">SignedBLSToExecutionChange</a> container as defined in the <a href="https://github.com/ethereum/consensus-specs/">Ethereum Consensus Specifications</a>.</p>
 <h2 id="broadcasting"><a class="header" href="#broadcasting">Broadcasting</a></h2>
 <p>If you have access to a beacon node client running on your target network, you can publish these messages simply by calling the POST <code>/eth/v1/beacon/pool/bls_to_execution_changes</code> <a href="https://ethereum.github.io/beacon-APIs/#/Beacon/submitPoolBLSToExecutionChange">API endpoint</a> and passing the content of the BLS to execution change file as the payload. You can also use <a href="https://beaconcha.in/tools/broadcast">the Beaconcha.in Broadcast Signed Messages tool</a> which might be easier for most users.</p>
@@ -1497,9 +1571,10 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
   }
 ]
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="bls-to-execution-change-keystore-file"><a class="header" href="#bls-to-execution-change-keystore-file">BLS to Execution Change Keystore file</a></h1>
-<p>A BLS to execution change keystore file is created when calling the <strong><a href="generate_bls_to_execution_change_keystore.html">generate-bls-to-execution-change-keystore</a></strong> command.</p>
-<p>The BLS to execution change keystore file is a JSON file. The format is very similar to the <a href="bls_to_execution_change_file.html">BLS to execution change file</a> but with the <code>from_bls_pubkey</code> and <code>metadata</code> attributes removed.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="bls-to-execution-change-keystore-file"><a class="header" href="#bls-to-execution-change-keystore-file">BLS to Execution Change Keystore file</a></h1>
+<p>A BLS to execution change keystore file is created when calling the <strong><a href="#generate-bls-to-execution-change-keystore">generate-bls-to-execution-change-keystore</a></strong> command.</p>
+<p>The BLS to execution change keystore file is a JSON file. The format is very similar to the <a href="#bls-to-execution-change-file">BLS to execution change file</a> but with the <code>from_bls_pubkey</code> and <code>metadata</code> attributes removed.</p>
 <h2 id="utilizing"><a class="header" href="#utilizing">Utilizing</a></h2>
 <p>There is currently no integration with this file format with either the execution layer or beacon chain. The <code>signature</code> value must be provided as the <code>keystore_signature</code> for the <a href="https://github.com/ethstaker/update-credentials-without-mnemonic#signature-file-format">Signature file</a>.</p>
 <h2 id="example-2"><a class="header" href="#example-2">Example</a></h2>
@@ -1511,8 +1586,9 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
   "signature":"0xa1e47e6b1fdf4dd5f1dd3ddb3d47d2dcf446d096d49d90afef06a38dc02fba6b4d16d1dc1184c791e54666dabb8bdedd0660bc9bb3bc5d0e592eaf5f0c978cca4fcafe4037672940d6f1a44d2a33503c30cb98ca695979b1de9e321a8a694bc2",
 }
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="signed-exit-transaction-file"><a class="header" href="#signed-exit-transaction-file">Signed Exit Transaction file</a></h1>
-<p>A signed exit transaction file is created when calling the <strong><a href="exit_transaction_keystore.html">exit-transaction-keystore</a></strong> or the <strong><a href="exit_transaction_mnemonic.html">exit-transaction-mnemonic</a></strong> command.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="signed-exit-transaction-file"><a class="header" href="#signed-exit-transaction-file">Signed Exit Transaction file</a></h1>
+<p>A signed exit transaction file is created when calling the <strong><a href="#exit-transaction-keystore">exit-transaction-keystore</a></strong> or the <strong><a href="#exit-transaction-mnemonic">exit-transaction-mnemonic</a></strong> command.</p>
 <p>The signed exit transaction file is a JSON file. It contains a single message to exit a validator. The format of the signed exit transaction file is loosely based on the input for the POST <code>/eth/v1/beacon/pool/voluntary_exits</code> <a href="https://ethereum.github.io/beacon-APIs/#/Beacon/submitPoolVoluntaryExit">API endpoint</a> as defined by <a href="https://github.com/ethereum/beacon-APIs">the Ethereum Beacon APIs</a>. Part of this content is based on the <a href="https://github.com/ethereum/consensus-specs/blob/dev/specs/phase0/beacon-chain.md#signedvoluntaryexit">SignedVoluntaryExit</a> signed envelope as defined in the <a href="https://github.com/ethereum/consensus-specs/">Ethereum Consensus Specifications</a>.</p>
 <h2 id="broadcasting-1"><a class="header" href="#broadcasting-1">Broadcasting</a></h2>
 <p>If you have access to a beacon node client running on your target network, you can publish this message simply by calling the POST <code>/eth/v1/beacon/pool/voluntary_exits</code> <a href="https://ethereum.github.io/beacon-APIs/#/Beacon/submitPoolVoluntaryExit">API endpoint</a> and passing the content of the signed exit transaction file as the payload. You can also use <a href="https://beaconcha.in/tools/broadcast">the Beaconcha.in Broadcast Signed Messages tool</a> which might be easier for most users.</p>
@@ -1525,14 +1601,15 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
   "signature":"0x97fa465cf1081755002e35fab245bd2872381b07cbfa4df245a13e3834aba83a347f5c2a36a34760e9fcc754dd862de700d103b1cb0d5d9ce293242ebf9ad44a6073e5c4794424428a8f983513d88e6ff6ddccbde7b3e0ea43554a0b856f3199"
 }
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="signing-protection-file"><a class="header" href="#signing-protection-file">Signing Protection file</a></h1>
-<p>A signing protection file is created next to each <a href="leanxmss_keystores.html">leanXMSS keystore</a> by the <strong><a href="new_mnemonic.html">new-mnemonic</a></strong>, <strong><a href="existing_mnemonic.html">existing-mnemonic</a></strong>, <strong><a href="builder.html">builder</a></strong> and <strong><a href="pq_registration.html">pq-registration</a></strong> commands. Its name is the keystore's own derivation path and timestamp, <code>signing_protection-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code>, so that it is clear which keystore it belongs to, even when keys of several mnemonics share one folder.</p>
-<p>The file is a JSON file in the format of <a href="https://eips.ethereum.org/EIPS/eip-8559">EIP-8559</a>, the <a href="https://eips.ethereum.org/EIPS/eip-3076">EIP-3076</a> slashing protection interchange format extended for leanXMSS keys, at <code>interchange_format_version</code> <code>6</code>. It records the leaves the key has used. A leanXMSS key is made of <code>2^32</code> one-time keys, called leaves, and must never sign twice at the same leaf: that lets others forge signatures at that leaf, on messages you never signed. See <a href="leanxmss_leaf_reuse.html">leanXMSS leaf reuse</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="signing-protection-file"><a class="header" href="#signing-protection-file">Signing Protection file</a></h1>
+<p>A signing protection file is created next to each <a href="#leanxmss-keystores">leanXMSS keystore</a> by the <strong><a href="#new-mnemonic">new-mnemonic</a></strong>, <strong><a href="#existing-mnemonic">existing-mnemonic</a></strong>, <strong><a href="#builder">builder</a></strong> and <strong><a href="#pq-registration">pq-registration</a></strong> commands. Its name is the keystore's own derivation path and timestamp, <code>signing_protection-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-&lt;timestamp&gt;.json</code>, so that it is clear which keystore it belongs to, even when keys of several mnemonics share one folder.</p>
+<p>The file is a JSON file in the format of <a href="https://eips.ethereum.org/EIPS/eip-8559">EIP-8559</a>, the <a href="https://eips.ethereum.org/EIPS/eip-3076">EIP-3076</a> slashing protection interchange format extended for leanXMSS keys, at <code>interchange_format_version</code> <code>6</code>. It records the leaves the key has used. A leanXMSS key is made of <code>2^32</code> one-time keys, called leaves, and must never sign twice at the same leaf: that lets others forge signatures at that leaf, on messages you never signed. See <a href="#leanxmss-leaf-reuse">leanXMSS leaf reuse</a>.</p>
 <h2 id="the-only-safeguard"><a class="header" href="#the-only-safeguard">The only safeguard</a></h2>
 <p>Nothing but you keeps a leanXMSS key from signing twice at one leaf. A validator client or signer knows which leaves the key has used only from the signing protection file it imports. It cannot tell whether that file is missing, out of date, or a copy that lacks a leaf, and neither can the chain, which sees a reused leaf only once it has signed twice. Follow these steps for each key, in this order, without exception:</p>
 <ol>
-<li><strong>Create the key</strong> with <a href="new_mnemonic.html">new-mnemonic</a>, <a href="existing_mnemonic.html">existing-mnemonic</a>, <a href="builder.html">builder</a> or <a href="pq_registration.html">pq-registration</a>. Do not import it yet.</li>
-<li><strong>Sign the pre-registration</strong> with <a href="pq_registration.html">pq-registration</a>. It records the leaf it signs at in this signing protection file.</li>
+<li><strong>Create the key</strong> with <a href="#new-mnemonic">new-mnemonic</a>, <a href="#existing-mnemonic">existing-mnemonic</a>, <a href="#builder">builder</a> or <a href="#pq-registration">pq-registration</a>. Do not import it yet.</li>
+<li><strong>Sign the pre-registration</strong> with <a href="#pq-registration">pq-registration</a>. It records the leaf it signs at in this signing protection file.</li>
 <li><strong>Stop.</strong> Never run <code>pq-registration</code>, or any other tool that signs, with this key again.</li>
 <li><strong>Import the key and this file together</strong> into your validator client or signer: the keystore, its <code>.xmsscache</code>, a validator's <code>.vrfcache</code>, and the signing protection file as <code>pq-registration</code> left it in step 2. Not a copy made before step 2: it lacks the used leaf.</li>
 <li><strong>From then on, only that validator client or signer signs</strong> with the key. The signing protection file left behind is out of date from its first signature on: never sign with it. To move the key to another validator client, export the signing protection file from the old one, and import it into the new one before the new one signs.</li>
@@ -1575,7 +1652,8 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
   ]
 }
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="local-development-instructions"><a class="header" href="#local-development-instructions">Local Development Instructions</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="local-development-instructions"><a class="header" href="#local-development-instructions">Local Development Instructions</a></h1>
 <p>To install the <code>ethstaker-deposit-cli</code>, follow these steps:</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <p>Ensure you have the following software installed on your system:</p>
@@ -1668,7 +1746,8 @@ bash binary_tests/run_tests.sh -s new_mnemonic ./dist   # a single test
 bash binary_tests/run_tests.sh -l                        # list the available tests
 </code></pre>
 <p>In CI the suite runs on the Linux and macOS <code>ci-build</code> matrix entries as part of the release build workflow (<code>.github/workflows/build.yml</code>); Windows release assets are covered there by the <code>--version</code> smoke test and the <code>binary_tests/test_non_interactive.sh</code> check, which needs no expect.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="release-process-instructions"><a class="header" href="#release-process-instructions">Release Process Instructions</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="release-process-instructions"><a class="header" href="#release-process-instructions">Release Process Instructions</a></h1>
 <p>This document is meant as a guide on how to perform and publish a new release version of <a href="https://github.com/ethstaker/ethstaker-deposit-cli">ethstaker-deposit-cli</a>. It includes step by step instructions to complete the release process.</p>
 <ol>
 <li>Make sure all the tests from the latest <a href="https://github.com/ethstaker/ethstaker-deposit-cli/actions/workflows/runner.yml">ci-runner workflow</a> on the latest commit of the main branch are completed. Make sure all tests are passing on all the supported platforms.</li>
@@ -1695,7 +1774,8 @@ git push origin v1.0.0
 </ol>
 <h2 id="release-notes-template"><a class="header" href="#release-notes-template">Release Notes Template</a></h2>
 <p>You can find the latest release notes template on https://github.com/ethstaker/ethstaker-deposit-cli/blob/main/.github/release_template.md .</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="reporting-a-vulnerability"><a class="header" href="#reporting-a-vulnerability">Reporting a Vulnerability</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="reporting-a-vulnerability"><a class="header" href="#reporting-a-vulnerability">Reporting a Vulnerability</a></h1>
 <p>Private vulnerability reporting is enabled on <a href="https://github.com/ethstaker/ethstaker-deposit-cli">the ethstaker-deposit-cli repository</a>. Feel free to report any security vulnerability through <a href="https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability#privately-reporting-a-security-vulnerability">the GitHub <em>Report a vulnerability</em> feature</a>.</p>
 
                     </main>
@@ -1715,6 +1795,11 @@ git push origin v1.0.0
 
         </div>
 
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
 
 
 
@@ -1723,13 +1808,13 @@ git push origin v1.0.0
         </script>
 
 
-        <script src="elasticlunr.min.js"></script>
-        <script src="mark.min.js"></script>
-        <script src="searcher.js"></script>
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
-        <script src="clipboard.min.js"></script>
-        <script src="highlight.js"></script>
-        <script src="book.js"></script>
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 
@@ -1738,6 +1823,7 @@ git push origin v1.0.0
             window.setTimeout(window.print, 100);
         });
         </script>
+
 
     </div>
     </body>
