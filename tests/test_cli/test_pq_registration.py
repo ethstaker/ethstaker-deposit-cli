@@ -1297,3 +1297,97 @@ def test_devnet_setting_with_builtin_chain_id_rejects_pruned_leaves(
     assert res.exit_code == 1
     assert f"forbidden on built-in chain '{builtin_name}'" in str(res.exception)
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+@pytest.mark.skipif(not hasattr(os, 'getuid'), reason='No POSIX permissions')
+def test_reuse_warns_on_symlinked_keystore_into_world_writable_dir(tmp_path: Path) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    foreign = tmp_path / 'foreign'
+    foreign.mkdir()
+    foreign.chmod(0o777)
+    safe = tmp_path / 'safe'
+    safe.mkdir(mode=0o700)
+    [first, _] = sorted(keystores.glob('keystore-*.json'))
+    for f in keystores.iterdir():
+        if f.name.startswith(first.stem) or f.name.startswith(Path(signing_protection_path(str(first))).stem):
+            if not f.name.endswith('.lock'):
+                f.rename(foreign / f.name)
+    (safe / first.name).symlink_to(foreign / first.name)
+    for suffix in ('.xmsscache', '.vrfcache'):
+        src = foreign / (first.stem + suffix)
+        if src.exists():
+            (safe / src.name).symlink_to(src)
+    regs2 = tmp_path / 'regs2'
+    regs2.mkdir()
+    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536',
+                  '--pq_keystores_folder', str(safe), '--pq_registrations_folder', str(regs2))
+    assert res.exit_code == 0, res.output
+    assert 'symbolic link' in res.stderr.lower()
+    assert 'writable by everyone' in res.stderr.lower()
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+def test_reuse_warns_and_displays_real_path_for_symlinked_signing_protection(tmp_path: Path) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    [first, _] = sorted(keystores.glob('keystore-*.json'))
+    sp_path = Path(signing_protection_path(str(first)))
+    elsewhere = tmp_path / 'elsewhere'
+    elsewhere.mkdir()
+    real_sp = elsewhere / sp_path.name
+    sp_path.rename(real_sp)
+    sp_path.symlink_to(real_sp)
+    regs2 = tmp_path / 'regs2'
+    regs2.mkdir()
+    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536',
+                  '--pq_keystores_folder', str(keystores), '--pq_registrations_folder', str(regs2))
+    assert res.exit_code == 0, res.output
+    assert 'symbolic link' in res.stderr.lower()
+    assert str(real_sp.resolve()) in res.output.replace('\n', '')
+
+
+def test_reuse_refuses_missing_signing_protection_when_registration_exists(tmp_path: Path) -> None:
+    keystores, regs = _build_validators(tmp_path)
+    [first, _] = sorted(keystores.glob('keystore-*.json'))
+    sp_path = Path(signing_protection_path(str(first)))
+    sp_path.unlink()
+    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536',
+                  '--pq_keystores_folder', str(keystores), '--pq_registrations_folder', str(regs))
+    assert isinstance(res.exception, ValidationError)
+    assert 'already has a registration for this validator or builder' in str(res.exception)
+    assert not sp_path.exists()
+
+
+def test_reuse_refuses_timestamp_mismatched_sibling_signing_protection(tmp_path: Path) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    [first, _] = sorted(keystores.glob('keystore-*.json'))
+    sp_path = Path(signing_protection_path(str(first)))
+    sibling = sp_path.with_name(sp_path.name.rsplit('-', 1)[0] + '-9999999999.json')
+    sp_path.rename(sibling)
+    regs2 = tmp_path / 'regs2'
+    regs2.mkdir()
+    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536',
+                  '--pq_keystores_folder', str(keystores), '--pq_registrations_folder', str(regs2))
+    assert isinstance(res.exception, ValidationError)
+    assert str(sibling) in str(res.exception)
+    assert not sp_path.exists()
+
+
+def test_registered_keys_normalizes_hex_case_and_prefix(tmp_path: Path) -> None:
+    keystores, regs = _build_validators(tmp_path)
+    [reg_file] = (regs / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).glob('pq_registration_data-*.json')
+    reg_file.chmod(0o600)
+    entries = json.loads(reg_file.read_text(encoding='utf-8'))
+    # Uppercase xmss_pubkey without 0x prefix must still match and refuse binding to another BLS pubkey
+    entries[0]['xmss_pubkey'] = entries[0]['xmss_pubkey'][2:].upper()
+    reg_file.write_text(json.dumps(entries), encoding='utf-8')
+    res = _invoke('--bls_pubkeys', SAMPLE_BLS_PUBKEY, '--devnet_leanxmss_leaves', '65536',
+                  '--pq_keystores_folder', str(keystores), '--pq_registrations_folder', str(regs))
+    assert isinstance(res.exception, ValidationError)
+    assert 'already has a registration for another validator or builder' in str(res.exception)
+    # Uppercase bls_pubkey for the same registrant must still be recognized as the same registrant in reuse mode
+    entries[0]['bls_pubkey'] = '0x' + entries[0]['bls_pubkey'][2:].upper()
+    reg_file.write_text(json.dumps(entries), encoding='utf-8')
+    res2 = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536',
+                   '--pq_keystores_folder', str(keystores), '--pq_registrations_folder', str(regs))
+    assert res2.exit_code == 0, res2.output
