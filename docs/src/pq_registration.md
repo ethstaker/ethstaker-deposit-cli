@@ -6,6 +6,8 @@
 
 Generates [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) post-quantum registration calldata offline for validators or builders. Account seeds are derived from your mnemonic per [ERC-8517](https://eips.ethereum.org/EIPS/eip-8517) (`m/5326/3600/<chain_id>/<role>/<account>/0`).
 
+**Only for validators and builders that already exist, and only before the Izar upgrade.** This command links a new post-quantum key to an existing validator or builder. It does not create one: a new validator has to be deposited first, and can register once it is in the beacon state. Registrations are expected to close about 4 days before Izar, the post-quantum switchover; the exact time is not set yet. Validators and builders that have not registered by then are exited at Izar.
+
 The command works in one of two modes:
 
 - **Build** (default): builds each account's leanXMSS key, writes its [ERC-8519](https://eips.ethereum.org/EIPS/eip-8519) keystore and tree cache, then signs the registration. A full key takes hours: the command measures this machine first, warns how long it will take, builds one key at a time on all CPU cores, and shows the time remaining. These are the same keystores `new-mnemonic` and `existing-mnemonic` write.

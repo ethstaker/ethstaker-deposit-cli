@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "Buat calldata registrasi pasca-kuantum EIP-8483 untuk validator atau builder, beserta keystore leanXMSS yang diperlukan, kecuali Anda memberikan keystore yang sudah ada."
+      "help": "Buat calldata registrasi pasca-kuantum EIP-8483 untuk validator atau builder yang sudah ada, beserta keystore leanXMSS yang diperlukan, kecuali Anda memberikan keystore yang sudah ada. Registrasi ditutup sebelum peningkatan Izar."
     },
     "arg_role": {
       "help": "Peran yang akan didaftarkan: 'validator' (pq_data 80-byte dengan VRF root) atau 'builder' (pq_data 40-byte, tanpa VRF).",

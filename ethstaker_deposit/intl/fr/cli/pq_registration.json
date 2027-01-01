@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "Générer des calldata d'enregistrement post-quantique EIP-8483 pour des validateurs ou des constructeurs, ainsi que les keystores leanXMSS nécessaires, sauf si vous en fournissez des existants."
+      "help": "Générer des calldata d'enregistrement post-quantique EIP-8483 pour des validateurs ou des constructeurs déjà existants, ainsi que les keystores leanXMSS nécessaires, sauf si vous en fournissez des existants. Les enregistrements sont clos avant la mise à niveau Izar."
     },
     "arg_role": {
       "help": "Rôle à enregistrer : 'validator' (pq_data de 80 octets avec racine VRF) ou 'builder' (pq_data de 40 octets, sans VRF).",
