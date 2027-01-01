@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1c99930f.js";
+            window.path_to_searchindex_js = "searchindex-bcfdf7fa.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-983177cb.js"></script>
@@ -1151,7 +1151,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <p>With <code>--bls_pubkeys</code> or <code>--from_json</code>, a later run for other validators or builders must continue at the next unused account index. The same mnemonic and index always give the same PQ key, and the consensus layer ignores a registration of a PQ key that another validator or builder has registered, although its transaction succeeds. After a run with three BLS public keys from index <code>0</code>, continue at <code>3</code>:</p>
 <pre><code class="language-sh">./deposit.sh pq-registration --chain hoodi --start_index 3 --bls_pubkeys 0x&lt;pubkey 4&gt;
 </code></pre>
-<p>In build mode, the command refuses an account index whose keystore is already in <code>validator_keys/</code> (or <code>builder_keys/</code>) of <code>--folder</code>. In reuse mode, it refuses a key that a file in <code>pq_registrations/</code> of <code>--pq_registrations_folder</code> already registers for another validator or builder. It cannot see keystores and registrations in other folders or on other computers, so note which indices you have used. For another mnemonic, use another <code>--folder</code>.</p>
+<p>In build mode, the command refuses an account index whose keystore is already in <code>validator_keys/</code> (or <code>builder_keys/</code>) of <code>--folder</code>. In both modes, it refuses a key that a file in <code>pq_registrations/</code> of <code>--pq_registrations_folder</code> already registers for another validator or builder. In build mode, it also refuses one already registered for the same validator or builder. It only knows that once the keys are built, and then names the new files to delete: their signing protection file lacks the leaves the key has used. It cannot see keystores and registrations in other folders or on other computers, so note which indices you have used. For another mnemonic, use another <code>--folder</code>.</p>
 <h2 id="batch-file---from_json"><a class="header" href="#batch-file---from_json">Batch file (<code>--from_json</code>)</a></h2>
 <p><code>--from_json &lt;file&gt;</code> describes every validator or builder of a run in one file, instead of the parallel lists of <code>--bls_pubkeys</code>, <code>--sweep_thresholds</code> and <code>--consolidation_targets</code>. The command checks the whole file before it asks for anything, and refuses a file that breaks any rule below, naming the place (such as <code>$.data[2].sweep_threshold</code>) and the reason. It never guesses what a file means.</p>
 <pre><code class="language-json">{
