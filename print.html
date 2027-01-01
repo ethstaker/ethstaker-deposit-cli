@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-af5bcdf0.js";
+            window.path_to_searchindex_js = "searchindex-53dba25e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-983177cb.js"></script>
@@ -261,7 +261,7 @@
 <p><strong><a href="#builder">builder</a></strong>: For builders only, not validators. Generate builder keys and a builder deposit per <a href="https://eips.ethereum.org/EIPS/eip-8282">EIP-8282</a>. If you want to stake ETH and run a validator, use <strong><a href="#new-mnemonic">new-mnemonic</a></strong> instead.</p>
 </li>
 <li>
-<p><strong><a href="#pq-registration">pq-registration</a></strong>: Generate <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> post-quantum registration calldata offline for validators or builders.</p>
+<p><strong><a href="#pq-registration">pq-registration</a></strong>: Generate <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> post-quantum registration calldata offline for existing validators or builders, before the Izar upgrade.</p>
 </li>
 </ul>
 <h2 id="canonical-deposit-contract-and-launchpad"><a class="header" href="#canonical-deposit-contract-and-launchpad">Canonical Deposit Contract and Launchpad</a></h2>
@@ -1113,6 +1113,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 
 <h2 id="description-10"><a class="header" href="#description-10">Description</a></h2>
 <p>Generates <a href="https://eips.ethereum.org/EIPS/eip-8483">EIP-8483</a> post-quantum registration calldata offline for validators or builders. Account seeds are derived from your mnemonic per <a href="https://eips.ethereum.org/EIPS/eip-8517">ERC-8517</a> (<code>m/5326/3600/&lt;chain_id&gt;/&lt;role&gt;/&lt;account&gt;/0</code>).</p>
+<p><strong>Only for validators and builders that already exist, and only before the Izar upgrade.</strong> This command links a new post-quantum key to an existing validator or builder. It does not create one: a new validator has to be deposited first, and can register once it is in the beacon state. Registrations are expected to close about 4 days before Izar, the post-quantum switchover; the exact time is not set yet. Validators and builders that have not registered by then are exited at Izar.</p>
 <p>The command works in one of two modes:</p>
 <ul>
 <li><strong>Build</strong> (default): builds each account's leanXMSS key, writes its <a href="https://eips.ethereum.org/EIPS/eip-8519">ERC-8519</a> keystore and tree cache, then signs the registration. A full key takes hours: the command measures this machine first, warns how long it will take, builds one key at a time on all CPU cores, and shows the time remaining. These are the same keystores <code>new-mnemonic</code> and <code>existing-mnemonic</code> write.</li>
