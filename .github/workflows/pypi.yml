@@ -46,7 +46,9 @@ jobs:
           fi
 
       - name: Build sdist and wheel
-        run: uv build
+        run: |
+          uv export --locked --only-group build --no-emit-project --quiet -o "${RUNNER_TEMP}/build-constraints.txt"
+          uv build --build-constraints "${RUNNER_TEMP}/build-constraints.txt" --require-hashes
 
       - name: Check that the wheel is complete and runs
         run: |

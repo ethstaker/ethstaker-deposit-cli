@@ -412,6 +412,8 @@ jobs:
             releaseBody = releaseBody.replaceAll('`[BINARIES-TABLE]`', binariesTableContent);
             releaseBody = releaseBody.replaceAll('`[WORKFLOW-RUN-URL]`', workflowRun.html_url);
             releaseBody = releaseBody.replaceAll('`[DOCKER-TABLE]`', dockerTableContent);
+            releaseBody = releaseBody.replaceAll('`[SOURCE-REF]`', context.ref);
+            releaseBody = releaseBody.replaceAll('`[SOURCE-DIGEST]`', context.sha);
 
             console.log('Updating release body with generated content and template...');
 

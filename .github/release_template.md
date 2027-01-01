@@ -3,6 +3,8 @@
 [comment]: <> (The following values will be automatically replaced with generated content from the workflow.)
 [comment]: <> (`[GENERATED-RELEASE-NOTES]`: Replaced with the GitHub generated release notes.)
 [comment]: <> (`[WORKFLOW-URL]`: Replaced with the link to the workflow that generated the build.)
+[comment]: <> (`[SOURCE-REF]`: Replaced with the git ref the build was started for, such as refs/tags/v1.0.0.)
+[comment]: <> (`[SOURCE-DIGEST]`: Replaced with the commit the build was made from.)
 [comment]: <> (`[BINARIES-TABLE]`: Replaced with the a markdown formatted table with a link to each binary download.)
 [comment]: <> (`[DOCKER-TABLE]`: Replaced with the a markdown formatted table with a link to the docker image.)
 
@@ -25,7 +27,7 @@ Release assets were built using Github Actions and [this workflow run](`[WORKFLO
 With [the GitHub CLI](https://cli.github.com/) installed, a simple way to verify these assets is to run this command while replacing `[filename]` with the path to the downloaded asset:
 
 ```console
-gh attestation verify [filename] --repo ethstaker/ethstaker-deposit-cli
+gh attestation verify [filename] --repo ethstaker/ethstaker-deposit-cli --source-ref `[SOURCE-REF]` --source-digest `[SOURCE-DIGEST]`
 ```
 
 This step requires you to be online. If you want to perform this offline, follow [these instructions from GitHub](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/verifying-attestations-offline).
