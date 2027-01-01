@@ -5,6 +5,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 from click.testing import CliRunner
 from py_ecc.bls import G2ProofOfPossession as bls
@@ -18,6 +19,7 @@ from ethstaker_deposit.pq_registration import (
     BUILDER_CALLDATA_LENGTH,
     CONSOLIDATION_CALLDATA_LENGTH,
     VALIDATOR_CALLDATA_LENGTH,
+    XMSS_PUBKEY_LENGTH,
     verify_pq_registration_entry,
 )
 from ethstaker_deposit.settings import get_devnet_chain_setting
@@ -254,22 +256,19 @@ def test_reuse_errors(tmp_path: Path, args: list[str], error: str) -> None:
     assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
 
 
-def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
+def test_reuse_keeps_signing_protection(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
-    first, second = sorted(keystores.glob('keystore-*.json'))
-    # A signer used more leaves of the first key; the second key's file is missing
+    first = sorted(keystores.glob('keystore-*.json'))[0]
+    # A signer used more leaves of the first key
     path = Path(signing_protection_path(str(first)))
     interchange = json.loads(path.read_text(encoding='utf-8'))
     interchange['data'][0]['used_leaf_ranges'] = [{'first': '0', 'last': '31742'}]
     path.write_text(json.dumps(interchange), encoding='utf-8')
-    Path(signing_protection_path(str(second))).unlink()
     res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(keystores),
                   '--pq_registrations_folder', str(tmp_path))
     assert res.exit_code == 0, res.output
     # Of the first key's leaves 0 to 31743, only 31743 is unused
     assert _used_leaf_ranges(first) == [{'first': '0', 'last': '31743'}]
-    [created] = _used_leaf_ranges(second)
-    assert created['first'] == created['last'] and 0 <= int(created['first']) <= 31743
 
 
 def test_reuse_refuses_a_run_that_does_not_check_the_keystores(tmp_path: Path) -> None:
@@ -507,6 +506,9 @@ def test_full_keys_sign_one_at_a_time(
         [(credential.use_gpu, credential.max_threads) for credential in credentials.credentials]) or ['a', 'b'])
     monkeypatch.setattr(command, '_find_pq_keystores', lambda folder, creds: ['a', 'b'])
     monkeypatch.setattr(CredentialList, 'verify_keystores', lambda self, *args, **kwargs: True)
+    for check in ('_require_one_signing_protection', 'check_signing_protection'):
+        monkeypatch.setattr(command, check, lambda *args: None)
+    monkeypatch.setattr(command.LeanXmssKeystore, 'from_file', lambda path: SimpleNamespace(pubkey=''))
     monkeypatch.setattr(generate_keys, 'time_gpu', lambda *args: pytest.fail('only export_leanxmss_keystores times it'))
     monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, workers: runs.append(
         ([k['keystore_filefolder'] for k in kwargs], workers)) or [{}, {}])
@@ -1346,31 +1348,64 @@ def test_reuse_warns_and_displays_real_path_for_symlinked_signing_protection(tmp
     assert str(real_sp.resolve()) in res.output.replace('\n', '')
 
 
-def test_reuse_refuses_missing_signing_protection_when_registration_exists(tmp_path: Path) -> None:
+@pytest.mark.parametrize('registrations_known', [True, False])
+def test_reuse_refuses_a_missing_signing_protection_file(tmp_path: Path, registrations_known: bool) -> None:
     keystores, regs = _build_validators(tmp_path)
-    [first, _] = sorted(keystores.glob('keystore-*.json'))
-    sp_path = Path(signing_protection_path(str(first)))
-    sp_path.unlink()
-    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536',
-                  '--pq_keystores_folder', str(keystores), '--pq_registrations_folder', str(regs))
+    second = sorted(keystores.glob('keystore-*.json'))[1]
+    missing = signing_protection_path(str(second))
+    os.unlink(missing)
+    before = {path: path.read_bytes() for path in tmp_path.rglob('*') if path.is_file()}
+    res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(regs if registrations_known else tmp_path))
     assert isinstance(res.exception, ValidationError)
-    assert 'already has a registration for this validator or builder' in str(res.exception)
-    assert not sp_path.exists()
+    assert str(res.exception).startswith(f'The signing protection file of {second} is missing: {missing}\n')
+    assert {path: path.read_bytes() for path in tmp_path.rglob('*') if path.is_file()} == before  # no leaf is used
 
 
-def test_reuse_refuses_timestamp_mismatched_sibling_signing_protection(tmp_path: Path) -> None:
+@pytest.mark.parametrize('same_key, damaged', [(True, False), (True, True), (False, False)])
+def test_reuse_refuses_another_signing_protection_file_of_the_key(
+        tmp_path: Path, same_key: bool, damaged: bool) -> None:
     keystores, _ = _build_validators(tmp_path)
-    [first, _] = sorted(keystores.glob('keystore-*.json'))
-    sp_path = Path(signing_protection_path(str(first)))
-    sibling = sp_path.with_name(sp_path.name.rsplit('-', 1)[0] + '-9999999999.json')
-    sp_path.rename(sibling)
-    regs2 = tmp_path / 'regs2'
-    regs2.mkdir()
-    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536',
-                  '--pq_keystores_folder', str(keystores), '--pq_registrations_folder', str(regs2))
+    keystore = sorted(keystores.glob('keystore-*.json'))[0]
+    path = Path(signing_protection_path(str(keystore)))
+    interchange = json.loads(path.read_text(encoding='utf-8'))
+    other = path.with_name(path.name.rsplit('-', 1)[0] + '-9999999999.json')
+    content = path.read_text(encoding='utf-8')
+    if not same_key:  # one of another mnemonic
+        content = content.replace(interchange['data'][0]['pubkey'], '0x' + '11' * XMSS_PUBKEY_LENGTH)
+    other.write_text(content[:-5] if damaged else content, encoding='utf-8')
+    interchange['data'][0]['used_leaf_ranges'] = []  # lacks the leaf that the other file records
+    path.write_text(json.dumps(interchange), encoding='utf-8')
+    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(tmp_path))
+    if not same_key:
+        assert res.exit_code == 0, res.output
+        return
     assert isinstance(res.exception, ValidationError)
-    assert str(sibling) in str(res.exception)
-    assert not sp_path.exists()
+    assert f'for the key of {keystore}:\n{path}\n{other}\n' in str(res.exception)
+    assert json.loads(path.read_text(encoding='utf-8')) == interchange
+
+
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+@pytest.mark.skipif(not hasattr(os, 'getuid'), reason='No POSIX permissions')
+def test_reuse_checks_each_linked_folder_once(tmp_path: Path) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    linked, private = tmp_path / 'linked', tmp_path / 'private'
+    linked.mkdir()
+    private.mkdir()
+    for keystore in keystores.glob('keystore-*.json'):
+        (linked / keystore.name).symlink_to(keystore)
+        path = Path(signing_protection_path(str(keystore)))
+        path.rename(private / path.name)
+        path.symlink_to(private / path.name)
+    keystores.chmod(0o777)  # others can replace the links to the signing protection files here
+    res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(linked),
+                  '--pq_registrations_folder', str(tmp_path))
+    assert res.exit_code == 0, res.output
+    assert res.stderr.count('through a symbolic link') == 2
+    assert f'Output files were written to: {os.path.realpath(keystores)}\n' in res.stderr
+    assert f'Output files were written to: {os.path.realpath(private)}\n' in res.stderr
+    assert res.stderr.count('writable by everyone') == 1
 
 
 def test_registered_keys_normalizes_hex_case_and_prefix(tmp_path: Path) -> None:

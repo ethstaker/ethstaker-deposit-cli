@@ -426,49 +426,38 @@ def _refuse_existing_accounts(folder: str, chain_id: int | None, role: str, indi
                 path=os.path.join(folder, name), index=index))
 
 
-def _normalize_hex(value: Any) -> str:
-    if not isinstance(value, str):
-        raise TypeError(f'expected hex string, got {type(value).__name__}')
-    raw = value[2:] if value.startswith(('0x', '0X')) else value
-    return '0x' + bytes.fromhex(raw).hex()
-
-
-def _registered_keys(folder: str) -> dict[str, list[tuple[str, str]]]:
+def _registered_keys(folder: str) -> dict[bytes, list[tuple[bytes, str]]]:
     '''
     The BLS pubkeys that the registration files in `folder` bind each leanXMSS key to, each with the path of its file.
     '''
-    registered: dict[str, list[tuple[str, str]]] = {}
+    registered: dict[bytes, list[tuple[bytes, str]]] = {}
     for name in glob.glob('pq_registration_data-*.json', root_dir=folder):
         path = os.path.join(folder, name)
         try:
             with open(path, encoding='utf-8') as f:
                 for entry in json.load(f):
                     if 'xmss_pubkey' in entry:
-                        registered.setdefault(_normalize_hex(entry['xmss_pubkey']), []).append(
-                            (_normalize_hex(entry['bls_pubkey']), path))
+                        registered.setdefault(decode_hex(entry['xmss_pubkey']), []).append(
+                            (decode_hex(entry['bls_pubkey']), path))
         except (KeyError, OSError, TypeError, ValueError) as exc:
             raise ValidationError(f'{path}: {exc}') from exc
     return registered
 
 
-def _refuse_registered_keys(registered: dict[str, list[tuple[str, str]]], keystores: list[str],
+def _refuse_registered_keys(registered: dict[bytes, list[tuple[bytes, str]]], keystores: list[str],
                             bls_pubkeys: list[bytes], built: bool) -> None:
     '''
     Raises if `registered` binds the leanXMSS key of one of these keystores to another BLS pubkey. The consensus layer
     ignores the second registration of a PQ key, although its transaction succeeds.
     `built` says that this run built the keystores, which do not know the leaves that a registered key has used: then it
-    refuses the same BLS pubkey too, and names the files to delete. In reuse mode, the same BLS pubkey is also refused
-    when the keystore's signing protection file is missing, as creating an empty one would lose prior used leaves.
+    refuses the same BLS pubkey too, and names the files to delete.
     '''
     if not registered:
         return
-    refused = [
-        (keystore, path, registrant == bls_hex)
-        for keystore, bls_pubkey in zip(keystores, bls_pubkeys)
-        for bls_hex in ('0x' + bls_pubkey.hex(),)
-        for registrant, path in registered.get(_normalize_hex(LeanXmssKeystore.from_file(keystore).pubkey), [])
-        if built or registrant != bls_hex or not os.path.lexists(signing_protection_path(keystore))
-    ]
+    refused = [(keystore, path, registrant == bls_pubkey)
+               for keystore, bls_pubkey in zip(keystores, bls_pubkeys)
+               for registrant, path in registered.get(bytes.fromhex(LeanXmssKeystore.from_file(keystore).pubkey), [])
+               if built or registrant != bls_pubkey]
     if not refused:
         return
     keystore, path, same_registrant = refused[0]
@@ -481,61 +470,31 @@ def _refuse_registered_keys(registered: dict[str, list[tuple[str, str]]], keysto
     raise ValidationError(message)
 
 
-def _check_reuse_protection_folders(pq_keystores_folder: str, keystore_filefolders: list[str]) -> None:
+def _require_one_signing_protection(keystore: str) -> None:
     '''
-    Warn before writing signing protection files through a symlinked keystore or signing protection file, or into a
-    directory others can change, and require every destination folder to be writable.
+    Raises unless `keystore` has its signing protection file, and no other one of the same key is next to that file:
+    the key would sign without knowing every leaf that it has used.
     '''
-    checked_dirs: set[str] = {os.path.realpath(pq_keystores_folder)}
-    checked_links: set[str] = set()
-    protection_folders: set[str] = set()
-    for path in keystore_filefolders:
-        sp_path = signing_protection_path(path)
-        protection_folder = os.path.dirname(os.path.realpath(sp_path))
-        protection_folders.add(protection_folder)
-        if os.path.islink(sp_path):
-            if sp_path not in checked_links:
-                warn_if_output_directory_symlink(sp_path)
-                checked_links.add(sp_path)
-                checked_dirs.add(protection_folder)
-        elif os.path.islink(path):
-            if protection_folder not in checked_dirs:
-                warn_if_output_directory_symlink(path)
-                checked_dirs.add(protection_folder)
-        elif protection_folder not in checked_dirs:
-            warn_if_output_directory_symlink(protection_folder)
-            checked_dirs.add(protection_folder)
-    for protection_folder in sorted(protection_folders):
+    path = signing_protection_path(keystore)
+    if not os.path.lexists(path):
+        raise ValidationError(load_text(['err_signing_protection_missing'], func=FUNC_NAME).format(
+            keystore=keystore, path=path))
+    folder, name = os.path.split(path)
+    pubkey = bytes.fromhex(LeanXmssKeystore.from_file(keystore).pubkey).hex().encode()
+    files = [path]
+    for other in sorted(glob.glob(glob.escape(name.rsplit('-', 1)[0]) + '-*.json', root_dir=folder)):
+        other = os.path.join(folder, other)
+        if os.path.realpath(other) == os.path.realpath(path):
+            continue
         try:
-            require_writable(protection_folder)
-        except ValidationError as exc:
-            raise ValidationError(f"{exc}\n{load_text(['err_keystores_not_writable'], func=FUNC_NAME)}") from exc
-
-
-def _refuse_mismatched_signing_protection(keystore_path: str) -> None:
-    '''
-    Raises if `keystore_path` has no signing protection file of its own timestamp, yet another
-    `signing_protection-<derivation_path>-*.json` exists in the same folder.
-    '''
-    sp_path = signing_protection_path(keystore_path)
-    if os.path.lexists(sp_path):
-        return
-    sp_dir, sp_name = os.path.split(sp_path)
-    stem, ext = os.path.splitext(sp_name)
-    if ext != '.json' or '-' not in stem.removeprefix('signing_protection-'):
-        return
-    prefix = stem.rsplit('-', 1)[0]
-    siblings = sorted(
-        os.path.join(sp_dir, name)
-        for name in glob.glob(f'{glob.escape(prefix)}-*.json', root_dir=sp_dir)
-        if name != sp_name
-    )
-    if siblings:
-        raise ValidationError(
-            f'{sp_path} is missing, but another signing protection file for this account exists: '
-            f'{", ".join(siblings)}. Keep the signing protection file matching the keystore timestamp '
-            f'so previously used leaves are not lost.'
-        )
+            with open(other, 'rb') as f:
+                if pubkey in f.read().lower():  # not parsed, so that a damaged file counts too
+                    files.append(other)
+        except OSError as exc:
+            raise ValidationError(f'{other}: {exc}') from exc
+    if len(files) > 1:
+        raise ValidationError(load_text(['err_signing_protection_ambiguous'], func=FUNC_NAME).format(
+            keystore=keystore, files='\n'.join(files), path=path))
 
 
 @click.command(
@@ -815,7 +774,7 @@ def pq_registration(
         clear_clipboard()
         return entered_mnemonic, mnemonic_password
 
-    registered: dict[str, list[tuple[str, str]]] = {}
+    registered: dict[bytes, list[tuple[bytes, str]]] = {}
 
     def credentials_for(indices: list[int], registering: list[int]) -> list[Credential]:
         # `registering` are those of `indices` sure to register
@@ -918,17 +877,30 @@ def pq_registration(
     if registrants and pq_keystores_folder is not None:
         warn_if_output_directory_symlink(pq_keystores_folder)  # their signing protection files are written there
         keystore_filefolders = _find_pq_keystores(pq_keystores_folder, registrant_list)
-        _check_reuse_protection_folders(pq_keystores_folder, keystore_filefolders)
+        for keystore in keystore_filefolders:
+            _require_one_signing_protection(keystore)
+        checked_folders = {os.path.realpath(pq_keystores_folder)}
+        for keystore in keystore_filefolders:
+            # A link to either one puts the signing protection file in another folder
+            for path in (keystore, signing_protection_path(keystore)):
+                folder_written = os.path.dirname(os.path.realpath(path))
+                if folder_written not in checked_folders:
+                    checked_folders.add(folder_written)
+                    warn_if_output_directory_symlink(path, folder_written)
+        for protection_folder in {os.path.dirname(os.path.realpath(signing_protection_path(path)))
+                                  for path in keystore_filefolders}:
+            try:
+                require_writable(protection_folder)
+            except ValidationError as exc:
+                raise ValidationError(f"{exc}\n{load_text(['err_keystores_not_writable'], func=FUNC_NAME)}") from exc
         if not registrant_list.verify_keystores(keystore_filefolders, password, pq=True):
             raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
         # Before any key of the batch signs
         _refuse_registered_keys(registered, keystore_filefolders, [pubkey for _, pubkey, _ in registrants], built=False)
         for path in keystore_filefolders:
-            _refuse_mismatched_signing_protection(path)
-            if os.path.lexists(signing_protection_path(path)):
-                check_signing_protection(
-                    signing_protection_path(path), require_genesis_validators_root(chain_setting),
-                    bytes.fromhex(LeanXmssKeystore.from_file(path).pubkey))
+            check_signing_protection(
+                signing_protection_path(path), require_genesis_validators_root(chain_setting),
+                bytes.fromhex(LeanXmssKeystore.from_file(path).pubkey))
 
     # After the input checks, so an error leaves no folder, and before the keys are built, which can take hours, so
     # a warning about it comes first
