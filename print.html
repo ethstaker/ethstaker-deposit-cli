@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0924bf13.js";
+            window.path_to_searchindex_js = "searchindex-1c99930f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-983177cb.js"></script>
@@ -1413,7 +1413,7 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 </ul>
 <p>With several GPUs, the command uses one, usually the fastest, and shows its name before it builds. If it shows the graphics unit inside your CPU instead of your graphics card, the driver of the card is missing.</p>
 <p>The command also helps to choose between CPU and GPU. Without <code>--use-gpu</code>, it times the GPU too if there is one. With <code>--use-gpu</code>, it times the CPU too if a key takes the GPU 2 hours or more. It then shows both times, in a red frame if the one you did not choose is clearly faster (yours takes over 10% longer), and builds the keys as you asked. If the GPU driver crashes while it is timed, or takes over 5 minutes, the command says so: with <code>--use-gpu</code> it then stops, without it the keys are built on the CPU. To switch, stop it with Ctrl-C and run the command with or without <code>--use-gpu</code>. After <code>new-mnemonic</code>, run <a href="#existing-mnemonic"><code>existing-mnemonic</code></a> with the mnemonic you just wrote down, as <code>new-mnemonic</code> would create another one. This writes the BLS keystores and the deposit data file again: delete those of the first run, so that you do not deposit twice.</p>
-<p><strong>Only samples of the GPU's work are cross-checked.</strong> The GPU hashes one level of each tree, and eth-xmss-vrf-gpu hashes the first, middle and last node of that level again on the CPU. This catches a GPU or driver that hashes wrongly every time: the command then stops, and does not write that key. A random fault in another node gives a wrong public key that still passes every check, and is only caught by <a href="#building-keys-twice"><code>--build-twice</code></a>. To check all of the GPU's work, build a key without <code>--use-gpu</code> as well, and compare the <code>pubkey</code> of the two keystores.</p>
+<p><strong>Only samples of the GPU's work are cross-checked.</strong> The GPU hashes one level of each tree, and eth-xmss-vrf-gpu hashes the first, middle and last node of that level again on the CPU. This catches a GPU or driver that hashes every node wrongly: the command then stops, does not write that key, and lists the files of the keys that the same GPU built before it in this run. Do not use those either. A fault that spares these three nodes gives a wrong public key that still passes every check. <a href="#building-keys-twice"><code>--build-twice</code></a> catches it only if the two builds differ, as with a random fault. To check all of the GPU's work, build a key without <code>--use-gpu</code> as well, and compare the <code>pubkey</code> of the two keystores.</p>
 <p>Validators' VRF trees are hashed on the GPU as well, in seconds per tree.</p>
 <h2 id="example-usage-12"><a class="header" href="#example-usage-12">Example Usage</a></h2>
 <p>A devnet with pruned leanXMSS keys:</p>
