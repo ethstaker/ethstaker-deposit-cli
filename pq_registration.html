@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-e87f469e.js";
+            window.path_to_searchindex_js = "searchindex-0924bf13.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-983177cb.js"></script>
@@ -207,7 +207,7 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 <li><code>--keystore_password</code>: password of the keystores. In build mode it encrypts the new keystores; in reuse mode it decrypts the existing ones. It is asked for only when a validator or builder registers: a run of consolidations writes no keystore and needs neither it nor <code>--mnemonic</code>.</li>
 <li><code>--folder</code>: parent directory where <code>validator_keys/</code> (or <code>builder_keys/</code>) is created for the keystores and tree caches, in build mode.</li>
 <li><code>--pq_registrations_folder</code>: parent directory where <code>pq_registrations/</code> is created. Defaults to <code>--folder</code>.</li>
-<li><code>--pq_keystores_folder</code>: turns on reuse mode. A folder holding one <code>keystore-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-*.json</code> keystore, with its <code>.xmsscache</code>, for each account to register, such as the <code>validator_keys</code> folder of <code>new-mnemonic</code>. The keystores are checked against <code>--mnemonic</code> before use. Devnet keystores need the same <code>--devnet_leanxmss_leaves</code> they were built with.</li>
+<li><code>--pq_keystores_folder</code>: turns on reuse mode. A folder holding one <code>keystore-m_5326_3600_&lt;chain_id&gt;_&lt;role&gt;_&lt;index&gt;_0-*.json</code> keystore, with its <code>.xmsscache</code>, for each account to register, such as the <code>validator_keys</code> folder of <code>new-mnemonic</code>. The keystores are checked against <code>--mnemonic</code> before use, and a run in which no validator registers is refused, as it would not check them. A link to a keystore stands for the keystore itself: the signing protection file next to that one is used. Devnet keystores need the same <code>--devnet_leanxmss_leaves</code> they were built with.</li>
 </ul>
 <h2 id="using-a-new-mnemonic"><a class="header" href="#using-a-new-mnemonic">Using a new mnemonic</a></h2>
 <p>The PQ keys do not have to come from the mnemonic of your BLS keys. To have the command generate a new one, give the BLS public keys of your validators or builders with <code>--bls_pubkeys</code> or <code>--from_json</code>, and leave out <code>--mnemonic</code>:</p>
