@@ -1,9 +1,12 @@
 import errno
 import os
 import sys
+import tempfile
 from collections.abc import Generator
 from contextlib import contextmanager, suppress
 from typing import IO, Any
+
+from ethstaker_deposit.exceptions import ValidationError
 
 
 def resource_path(relative_path: str) -> str:
@@ -46,6 +49,17 @@ def sensitive_opener(path: str | bytes | os.PathLike[Any], flags: int) -> int:
     if os.path.lexists(path):
         raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), path)
     return os.open(path, flags | os.O_EXCL, 0o400)
+
+
+def require_writable(folder: str) -> None:
+    """
+    Raises if no file can be created in `folder`.
+    """
+    try:
+        with tempfile.TemporaryFile(dir=folder):
+            pass
+    except OSError as e:
+        raise ValidationError(f'Cannot write to {folder}: {e.strerror}') from e
 
 
 def object_without_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

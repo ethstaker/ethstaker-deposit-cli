@@ -5,7 +5,6 @@ import platform
 import re
 import signal
 import sys
-import tempfile
 import time
 from multiprocessing import Pipe, Process
 from typing import Any
@@ -60,6 +59,7 @@ from ethstaker_deposit.utils.click import (
     prompt_if_other_value,
 )
 from ethstaker_deposit.utils.export_data import delete_unless_verified
+from ethstaker_deposit.utils.file_handling import require_writable
 from ethstaker_deposit.utils.intl import (
     load_text,
 )
@@ -399,11 +399,7 @@ def check_before_new_mnemonic(chain_setting: BaseChainSetting, unsafe_create_bls
     '''
     if not os.path.isdir(output_folder):  # it is created in its parent
         output_folder = os.path.dirname(output_folder)
-    try:
-        with tempfile.TemporaryFile(dir=output_folder):
-            pass
-    except OSError as e:
-        raise ValidationError(f'Cannot write to {output_folder}: {e.strerror}') from e
+    require_writable(output_folder)
     validate_leanxmss_leaves_chain(chain_setting, devnet_leanxmss_leaves)
     unavailable = leanxmss_unavailable()
     if unavailable is not None:

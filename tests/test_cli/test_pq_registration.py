@@ -1,3 +1,4 @@
+import errno
 import json
 import math
 import os
@@ -287,6 +288,28 @@ def test_reuse_does_not_claim_to_build_twice(tmp_path: Path) -> None:
                   '--pq_registrations_folder', str(tmp_path), '--build-twice')
     assert res.exit_code == 0, res.output
     assert 'built twice' not in res.output and 'Both builds' not in res.output
+
+
+def test_reuse_refuses_an_unwritable_keystore_folder(tmp_path: Path, monkeypatch) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    linked = tmp_path / 'linked'
+    linked.mkdir()
+    for keystore in keystores.glob('keystore-*.json'):
+        (linked / keystore.name).symlink_to(keystore)
+    before = sorted(tmp_path.rglob('*'))
+
+    def denied(dir: str) -> None:
+        raise OSError(errno.EROFS, 'Read-only file system', dir)
+
+    monkeypatch.setattr('tempfile.TemporaryFile', denied)
+    for folder in (keystores, linked):  # the signing protection files are next to the keystores themselves
+        res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(folder),
+                      '--folder', str(tmp_path))
+        assert res.exit_code == 1
+        error = str(res.exception)
+        assert error.startswith(f'Cannot write to {os.path.realpath(keystores)}: Read-only file system\n')
+        assert 'signing protection file' in error
+    assert sorted(tmp_path.rglob('*')) == before
 
 
 def test_reuse_refuses_a_key_with_no_unused_leaf(tmp_path: Path) -> None:
