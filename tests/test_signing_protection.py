@@ -125,11 +125,21 @@ def test_pop_leaf_refuses_a_file_with_hard_links(tmp_path: Path) -> None:
     assert path.read_text(encoding='utf-8') == before and path.samefile(other)
 
 
-def test_check_refuses_a_link_to_a_missing_file(tmp_path: Path) -> None:
+@pytest.mark.skipif(not hasattr(os, 'symlink'), reason='Symbolic links are not supported')
+@pytest.mark.parametrize('create_parent', [False, True])
+def test_check_and_use_pop_leaf_refuse_a_link_to_a_missing_file(tmp_path: Path, create_parent: bool) -> None:
+    target_dir = tmp_path / 'unplugged'
+    if create_parent:
+        target_dir.mkdir()
+    target = target_dir / 'sp.json'
     link = tmp_path / 'sp.json'
-    link.symlink_to(tmp_path / 'unplugged' / 'sp.json')
+    link.symlink_to(target)
     with pytest.raises(ValidationError, match='not a valid EIP-8559 signing protection file'):
         sp.check_signing_protection(str(link), GVR, PUBKEY)
+    with pytest.raises(ValidationError, match='not a valid EIP-8559 signing protection file'):
+        use_pop_leaf(str(link), GVR, PUBKEY, MESSAGE)
+    assert not target.exists()
+    assert not (target_dir / 'sp.json.lock').exists()
 
 
 def _in_pop_region(leaf: int) -> bool:
@@ -326,6 +336,13 @@ def _assert_refused_and_unchanged(path: Path, content: str) -> None:
     '[{"first": "2", "last": "1"}]',
     '[{"first": "-1", "last": "2"}]',
     '[{"first": 1e999, "last": "2"}]',
+    '[{"first": false, "last": "2"}]',
+    '[{"first": true, "last": "2"}]',
+    '[{"first": "0", "last": 100.9}]',
+    '[{"first": 0, "last": 1}]',
+    '[{"first": "0", "last": "4294967296"}]',
+    '[{"first": "4294967296", "last": "4294967296"}]',
+    '[{"first": " 0 ", "last": "1"}]',
     '[{"first": "2"}]',
     '["2"]',
     '{}',
@@ -338,6 +355,16 @@ def test_pop_leaf_refuses_malformed_used_leaf_ranges(tmp_path: Path, leaf_ranges
     content = path.read_text(encoding='utf-8')
     assert content.count('"used_leaf_ranges": []') == 1
     _assert_refused_and_unchanged(path, content.replace('"used_leaf_ranges": []', f'"used_leaf_ranges": {leaf_ranges}'))
+
+
+@pytest.mark.parametrize('value', ['NaN', 'Infinity', '-Infinity', '1e999'])
+def test_pop_leaf_refuses_non_standard_json_numbers(tmp_path: Path, value: str) -> None:
+    path = tmp_path / 'sp.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    content = path.read_text(encoding='utf-8')
+    assert content.count('"used_leaf_ranges": []') == 1
+    _assert_refused_and_unchanged(
+        path, content.replace('"used_leaf_ranges": []', f'"used_leaf_ranges": [], "extra": {value}'))
 
 
 def test_pop_leaf_refuses_duplicate_keys(tmp_path: Path) -> None:
