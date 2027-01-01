@@ -1,4 +1,5 @@
 from datetime import date
+import errno
 import json
 from pathlib import Path
 
@@ -166,3 +167,16 @@ def test_impossible_options_are_refused_before_a_new_mnemonic_is_shown(
     assert result.exit_code == 1
     assert isinstance(result.exception, ValidationError) and error in str(result.exception)
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('command', ['new-mnemonic', 'builder'])
+def test_unwritable_folder_is_refused_before_a_new_mnemonic_is_shown(tmp_path, monkeypatch, command: str) -> None:
+    def denied(dir: str) -> None:
+        raise PermissionError(errno.EACCES, 'Permission denied', dir)
+
+    monkeypatch.setattr(generate_keys.tempfile, 'TemporaryFile', denied)
+    for module in ('new_mnemonic', 'builder'):
+        monkeypatch.setattr(f'ethstaker_deposit.cli.{module}.get_mnemonic', lambda **kwargs: pytest.fail('too late'))
+    result = _invoke(command, tmp_path, '--mnemonic_language', 'english', '--withdrawal_address', ADDRESS)
+    assert isinstance(result.exception, ValidationError)
+    assert str(result.exception) == f'Cannot write to {tmp_path}: Permission denied'

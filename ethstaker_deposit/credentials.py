@@ -5,6 +5,7 @@ from enum import Enum
 import time
 import json
 import concurrent.futures
+import concurrent.futures.process
 import multiprocessing
 import multiprocessing.pool
 import signal
@@ -637,30 +638,27 @@ def run_key_jobs(job: Callable[[dict[str, Any]], Any], executor_kwargs: list[dic
                  key_seconds: float | None = None, workers: int | None = None, build_twice: bool = False) -> list[Any]:
     '''
     Runs `job` on each of `executor_kwargs` in worker processes, with a progress bar labelled `label`, and returns the
-    results in order. Ctrl-C must stop leanXMSS key builds, which take hours: a Pool terminates its workers on exit, and
-    they ignore SIGINT so that none dies holding the queue lock.
+    results in order. The workers ignore SIGINT, so that none dies holding the queue lock.
 
     With `key_seconds`, for jobs that take hours, runs one job at a time, at the lowest priority, and shows how much
     of the keys is built and the time remaining: from `key_seconds` per job, and after a minute from the speed so far.
-    Without, runs `workers` jobs at a time, by default one per CPU, and counts the jobs done.
+    Ctrl-C must stop these at once: a Pool terminates its worker on exit.
+    Without, runs `workers` jobs at a time, by default one per CPU, and counts the jobs done. Ctrl-C or a job that fails
+    lets the jobs that run end, which take seconds.
     `build_twice` says that the jobs build leanXMSS keys twice: shows SECOND_BUILD_TEXT once, as the second build of the
     first key starts.
     '''
     if key_seconds is None:
         results: list[Any] = []
         with click.progressbar(length=len(executor_kwargs), label=label, show_percent=False, show_pos=True) as bar:
-            with multiprocessing.Pool(workers, _init_worker) as pool:
-                workers_started = list(pool._pool)  # type: ignore[attr-defined]
-                job_results = pool.imap(job, executor_kwargs)
-                while len(results) < len(executor_kwargs):
-                    try:
-                        results.append(job_results.next(timeout=1))
+            # Not a Pool: when a job fails, its exit can wait forever for a worker it stopped
+            with concurrent.futures.ProcessPoolExecutor(workers, initializer=_init_worker) as executor:
+                try:
+                    for result in executor.map(job, executor_kwargs):
+                        results.append(result)
                         bar.update(1)
-                    except multiprocessing.TimeoutError:
-                        _require_alive(workers_started)
-                # Let the workers end by themselves: one that is still starting can miss the SIGTERM of the Pool's exit
-                pool.close()
-                pool.join()
+                except concurrent.futures.process.BrokenProcessPool as e:
+                    raise ValidationError(load_text(['err_worker_killed'])) from e
         return results
     # One key at a time: it uses every CPU it may, or the GPU, so several at once would not be faster
     keys_built = multiprocessing.Value('d', lock=False)

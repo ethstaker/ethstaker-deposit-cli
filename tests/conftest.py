@@ -1,6 +1,7 @@
 import os
 import subprocess  # noqa: S404
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from multiprocessing.pool import ThreadPool
 from unittest.mock import Mock
@@ -96,6 +97,7 @@ def threads(monkeypatch) -> Iterator[None]:
         return pools[-1]
 
     monkeypatch.setattr(credentials_module.multiprocessing, 'Pool', pool)
+    monkeypatch.setattr(credentials_module.concurrent.futures, 'ProcessPoolExecutor', ThreadPoolExecutor)
     monkeypatch.setattr(credentials_module.signal, 'signal', lambda *args: None)  # main thread only
     monkeypatch.setattr(credentials_module, 'lower_priority', lambda: None)
     yield

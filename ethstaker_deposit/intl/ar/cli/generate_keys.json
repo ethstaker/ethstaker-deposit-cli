@@ -79,6 +79,7 @@
     "msg_driver_linux": "على Linux، يحتاج --use-gpu إلى برنامج تشغيل Vulkan الخاص بوحدة GPU: libnvidia-gl + libvulkan1 (Ubuntu) أو nvidia-vulkan-icd (Debian) لوحدات NVIDIA، وmesa-vulkan-drivers لوحدات AMD وIntel.",
     "msg_driver_nvidia": "يحتوي هذا الحاسوب على GPU من NVIDIA، لكن الجزء الخاص بـ Vulkan من برنامج التشغيل، الذي يحتاجه --use-gpu، غير مثبّت. ثبّته بهذا الأمر:\nsudo apt install {packages}\nإذا أدى ذلك أيضًا إلى تحديث برنامج التشغيل، فأعد تشغيل الحاسوب قبل المحاولة مرة أخرى.",
     "msg_driver_wsl2": "في WSL2، شغّل إصدار Windows من هذا الأمر بدلًا من ذلك.",
+    "err_gpu_built_before": "أنشأت وحدة GPU نفسها هذه الملفات في وقت سابق من هذا التشغيل، وقد تكون خاطئة أيضًا. لا تستخدمها: احذفها، ثم أنشئ مفاتيحها مرة أخرى بدون --use-gpu.",
     "msg_cpu_instead": "بدون --use-gpu، تُنشأ المفاتيح على المعالج (CPU)."
   }
 }

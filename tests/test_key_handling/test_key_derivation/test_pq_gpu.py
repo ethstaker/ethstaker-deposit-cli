@@ -101,7 +101,9 @@ def test_driver_noise_is_hidden_only_while_the_gpu_opens(library, capfd) -> None
 
 @pytest.mark.parametrize('sizes, clock, seconds', [
     # 1.5 seconds of each leanXMSS key are its check on the CPU
-    ([13, 22, 24], [100, 102, 102, 105.5], 0.5 * 2**10),
+    ([13, 22, 22, 24, 24], [0, 2, 0, 2, 0, 3.5, 0, 3.5], 0.5 * 2**10),
+    ([13, 22, 22, 24, 24], [0, 4, 0, 2, 0, 3.5, 0, 9], 0.5 * 2**10),  # a pause in one of the two does not count
+    ([13, 22, 22, 24, 24], [0, 3, 0, 3, 0, 2, 0, 2], 2 * 2**8),  # never negative
     ([13, 22], [100, 160], 60 * 2**10),  # a slow GPU
 ])
 def test_speed_test_is_scaled_to_a_full_key(monkeypatch, library, sizes, clock, seconds) -> None:

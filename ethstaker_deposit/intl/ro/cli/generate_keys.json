@@ -79,6 +79,7 @@
     "msg_driver_linux": "Pe Linux, --use-gpu are nevoie de driverul Vulkan al GPU-ului: libnvidia-gl + libvulkan1 (Ubuntu) sau nvidia-vulkan-icd (Debian) pentru NVIDIA, mesa-vulkan-drivers pentru AMD și Intel.",
     "msg_driver_nvidia": "Acest computer are un GPU NVIDIA, dar partea Vulkan a driverului, de care are nevoie --use-gpu, nu este instalată. Instaleaz-o cu:\nsudo apt install {packages}\nDacă astfel se actualizează și driverul, repornește computerul înainte de a încerca din nou.",
     "msg_driver_wsl2": "În WSL2, rulează în schimb versiunea pentru Windows a acestei comenzi.",
+    "err_gpu_built_before": "Același GPU a generat aceste fișiere mai devreme în această rulare, iar și ele pot fi greșite. Nu le folosi: șterge-le și generează din nou cheile lor fără --use-gpu.",
     "msg_cpu_instead": "Fără --use-gpu, cheile sunt generate pe CPU."
   }
 }

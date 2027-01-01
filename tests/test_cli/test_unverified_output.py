@@ -66,6 +66,7 @@ def test_unverified_output_is_deleted(tmp_path: Path, monkeypatch, module: str, 
                                       folder_option: str, args: list[str], kept: int) -> None:
     # Threads instead of processes, which would not see the replaced verifier
     monkeypatch.setattr(concurrent.futures, 'ProcessPoolExecutor', concurrent.futures.ThreadPoolExecutor)
+    monkeypatch.setattr('ethstaker_deposit.credentials._init_worker', lambda: None)  # signals: main thread only
     if verifier is None:
         monkeypatch.setattr(CredentialList, 'verify_keystores', _reject)
     else:

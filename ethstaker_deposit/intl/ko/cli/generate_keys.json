@@ -79,6 +79,7 @@
     "msg_driver_linux": "Linux에서 --use-gpu를 사용하려면 GPU의 Vulkan 드라이버가 필요합니다: NVIDIA는 libnvidia-gl + libvulkan1(Ubuntu) 또는 nvidia-vulkan-icd(Debian), AMD와 Intel은 mesa-vulkan-drivers입니다.",
     "msg_driver_nvidia": "이 컴퓨터에는 NVIDIA GPU가 있지만, --use-gpu에 필요한 드라이버의 Vulkan 부분이 설치되어 있지 않습니다. 다음 명령으로 설치하세요:\nsudo apt install {packages}\n드라이버도 함께 업데이트되면, 다시 시도하기 전에 컴퓨터를 재시작하세요.",
     "msg_driver_wsl2": "WSL2에서는 대신 이 명령의 Windows 버전을 실행하세요.",
+    "err_gpu_built_before": "같은 GPU가 이번 실행에서 앞서 다음 파일을 생성했으며, 이 파일도 잘못되었을 수 있습니다. 사용하지 마세요. 파일을 삭제하고 --use-gpu 없이 해당 키를 다시 생성하세요.",
     "msg_cpu_instead": "--use-gpu를 사용하지 않으면 키는 CPU에서 생성됩니다."
   }
 }

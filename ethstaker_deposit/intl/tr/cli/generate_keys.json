@@ -79,6 +79,7 @@
     "msg_driver_linux": "Linux'ta --use-gpu, GPU'nun Vulkan sürücüsünü gerektirir: NVIDIA için libnvidia-gl + libvulkan1 (Ubuntu) veya nvidia-vulkan-icd (Debian), AMD ve Intel için mesa-vulkan-drivers.",
     "msg_driver_nvidia": "Bu bilgisayarda bir NVIDIA GPU var, ancak sürücüsünün --use-gpu için gereken Vulkan bölümü yüklü değil. Şu komutla yükleyin:\nsudo apt install {packages}\nBu işlem sürücüyü de güncellerse, yeniden denemeden önce bilgisayarı yeniden başlatın.",
     "msg_driver_wsl2": "WSL2'de bunun yerine bu komutun Windows sürümünü çalıştırın.",
+    "err_gpu_built_before": "Bu dosyaları bu çalıştırmada daha önce aynı GPU oluşturdu ve bunlar da yanlış olabilir. Bunları kullanmayın: silin ve anahtarlarını --use-gpu olmadan yeniden oluşturun.",
     "msg_cpu_instead": "--use-gpu olmadan anahtarlar CPU üzerinde oluşturulur."
   }
 }

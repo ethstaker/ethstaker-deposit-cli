@@ -1,3 +1,5 @@
+import os
+
 import click
 import pyperclip
 from typing import Any
@@ -21,6 +23,7 @@ from ethstaker_deposit.utils.click import (
     prompt_if_other_is_none,
 )
 from ethstaker_deposit.utils.constants import (
+    DEFAULT_BUILDER_KEYS_FOLDER_NAME,
     MNEMONIC_LANG_OPTIONS,
     WORD_LISTS_PATH,
 )
@@ -148,7 +151,8 @@ def builder(ctx: click.Context, mnemonic: str, mnemonic_password: str, mnemonic_
     if new_mnemonic:
         chain_setting = kwargs['devnet_chain_setting'] or get_chain_setting(kwargs['chain'])
         check_before_new_mnemonic(chain_setting, kwargs['unsafe_create_bls_deposit_late'],
-                                  kwargs['devnet_leanxmss_leaves'], kwargs['use_gpu'])
+                                  kwargs['devnet_leanxmss_leaves'], kwargs['use_gpu'],
+                                  os.path.join(kwargs['folder'], DEFAULT_BUILDER_KEYS_FOLDER_NAME))
         mnemonic = get_mnemonic(language=mnemonic_language, words_path=WORD_LISTS_PATH)
         test_mnemonic = ''
         while mnemonic != reconstruct_mnemonic(test_mnemonic, WORD_LISTS_PATH, mnemonic_language):

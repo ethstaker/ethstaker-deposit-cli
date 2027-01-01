@@ -82,4 +82,8 @@ def leanxmss_key_gpu_seconds() -> float:
     small = seconds(22)
     if small > 20:  # a slow GPU: the check on the CPU, 1 to 2 seconds for a key of any size, matters little
         return small * 2**10
-    return (seconds(24) - small) * 2**10 / 3  # 3 * 2**22 leaves more, without the time of that check
+    # The faster of two each: a short pause in one of them would count hundreds of times
+    small, large = min(small, seconds(22)), min(seconds(24), seconds(24))
+    if large <= small:
+        return large * 2**8
+    return (large - small) * 2**10 / 3  # 3 * 2**22 leaves more, without the time of that check

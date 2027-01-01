@@ -79,6 +79,7 @@
     "msg_driver_linux": "在 Linux 上，--use-gpu 需要 GPU 的 Vulkan 驱动程序：NVIDIA 使用 libnvidia-gl + libvulkan1（Ubuntu）或 nvidia-vulkan-icd（Debian），AMD 和 Intel 使用 mesa-vulkan-drivers。",
     "msg_driver_nvidia": "此计算机有 NVIDIA GPU，但未安装 --use-gpu 所需的驱动程序 Vulkan 组件。请使用以下命令安装：\nsudo apt install {packages}\n如果驱动程序也随之更新，请先重启计算机再重试。",
     "msg_driver_wsl2": "在 WSL2 中，请改为运行此命令的 Windows 版本。",
+    "err_gpu_built_before": "以下文件由同一个 GPU 在本次运行的早些时候生成，也可能有错误。请勿使用：请将其删除，并在不使用 --use-gpu 的情况下重新生成其密钥。",
     "msg_cpu_instead": "不使用 --use-gpu 时，密钥在 CPU 上生成。"
   }
 }

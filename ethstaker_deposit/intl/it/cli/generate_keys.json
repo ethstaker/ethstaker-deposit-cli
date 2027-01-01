@@ -79,6 +79,7 @@
     "msg_driver_linux": "Su Linux, --use-gpu richiede il driver Vulkan della GPU: libnvidia-gl + libvulkan1 (Ubuntu) o nvidia-vulkan-icd (Debian) per NVIDIA, mesa-vulkan-drivers per AMD e Intel.",
     "msg_driver_nvidia": "Questo computer ha una GPU NVIDIA, ma la parte Vulkan del suo driver, richiesta da --use-gpu, non è installata. Installarla con:\nsudo apt install {packages}\nSe viene aggiornato anche il driver, riavviare il computer prima di riprovare.",
     "msg_driver_wsl2": "In WSL2, eseguire invece la versione Windows di questo comando.",
+    "err_gpu_built_before": "La stessa GPU ha generato questi file in precedenza in questa esecuzione, e anche questi possono essere errati. Non usarli: eliminali e genera di nuovo le loro chiavi senza --use-gpu.",
     "msg_cpu_instead": "Senza --use-gpu, le chiavi vengono generate sulla CPU."
   }
 }

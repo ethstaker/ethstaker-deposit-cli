@@ -212,6 +212,32 @@ def test_gpu_keys_are_built_twice(tmp_path: Path, monkeypatch, capsys, threads, 
     assert output.count(SECOND_BUILD_TEXT) == 1  # for the first key only
 
 
+def test_gpu_failure_names_the_keys_built_before(tmp_path: Path, monkeypatch, threads) -> None:
+    credentials = full_credentials(2, build_twice=False, use_gpu=True)
+
+    def leanxmss_key(account_seed, *args):
+        if account_seed in failing:
+            raise generate_keys.GpuError('cross-check failed')
+        return account_seed[:20] * 2, bytes([1, 32]) + bytes(20)
+
+    monkeypatch.setattr(credentials_module, 'leanxmss_key', leanxmss_key)
+    monkeypatch.setattr(credentials_module, 'vrf_tree', lambda *args: (bytes(40), bytes([1, 32]) + bytes(40)))
+    monkeypatch.setattr(credentials_module, 'leanxmss_key_from_cache', lambda *args: None)
+    monkeypatch.setattr(credentials_module, 'check_vrf_cache', lambda *args: None)
+    monkeypatch.setattr(generate_keys, 'time_required_gpu', lambda *timers: ('GPU', [1800]))
+
+    failing = [credential.pq_seed for credential in credentials.credentials]
+    with pytest.raises(ValidationError) as error:
+        generate_keys.export_leanxmss_keystores(credentials, 'password', str(tmp_path), 123)
+    assert str(error.value) == 'cross-check failed' and files(tmp_path) == []
+
+    del failing[0]
+    with pytest.raises(ValidationError, match='cross-check failed\nThe same GPU built these files') as error:
+        generate_keys.export_leanxmss_keystores(credentials, 'password', str(tmp_path), 123)
+    assert len(files(tmp_path)) == 4
+    assert sorted(str(error.value).splitlines()[2:]) == [str(tmp_path / name) for name in files(tmp_path)]
+
+
 @pytest.mark.parametrize('build_twice, time_shown', [(False, '3 h 0 min'), (True, '6 h 0 min')])
 def test_cpu_time_is_for_both_builds(monkeypatch, capsys, build_twice: bool, time_shown: str) -> None:
     runs = []

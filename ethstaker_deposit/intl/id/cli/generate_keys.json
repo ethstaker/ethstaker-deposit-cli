@@ -79,6 +79,7 @@
     "msg_driver_linux": "Di Linux, --use-gpu memerlukan driver Vulkan untuk GPU: libnvidia-gl + libvulkan1 (Ubuntu) atau nvidia-vulkan-icd (Debian) untuk NVIDIA, mesa-vulkan-drivers untuk AMD dan Intel.",
     "msg_driver_nvidia": "Komputer ini memiliki GPU NVIDIA, tetapi bagian Vulkan dari drivernya, yang diperlukan --use-gpu, belum terpasang. Pasang dengan:\nsudo apt install {packages}\nJika driver juga ikut diperbarui, mulai ulang komputer sebelum mencoba lagi.",
     "msg_driver_wsl2": "Di WSL2, jalankan versi Windows dari perintah ini.",
+    "err_gpu_built_before": "GPU yang sama membuat file-file ini sebelumnya dalam proses ini, dan file tersebut mungkin juga salah. Jangan gunakan: hapus file tersebut, lalu buat ulang kuncinya tanpa --use-gpu.",
     "msg_cpu_instead": "Tanpa --use-gpu, kunci dibuat di CPU."
   }
 }
