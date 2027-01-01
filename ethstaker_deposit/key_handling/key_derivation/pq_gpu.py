@@ -1,6 +1,6 @@
 """
 Full leanXMSS keys and validator VRF trees built on a GPU by eth-xmss-vrf-gpu, which picks one GPU and uses it through
-Vulkan, Metal or DirectX 12. It checks three nodes of each tree against the CPU.
+Vulkan, Metal or DirectX 12. It checks a node of each batch it hashes against the CPU.
 
 Only for worker processes: a GPU driver can crash or hang, and its threads make a process unsafe to fork.
 """
@@ -80,10 +80,10 @@ def leanxmss_key_gpu_seconds() -> float:
 
     xmss_keygen(bytes(32), 13)  # the first build compiles the kernel for the GPU. The CPU builds smaller keys
     small = seconds(22)
-    if small > 20:  # a slow GPU: the check on the CPU, 1 to 2 seconds for a key of any size, matters little
+    if small > 20:  # a slow GPU: the time that does not grow with the key matters little
         return small * 2**10
     # The faster of two each: a short pause in one of them would count hundreds of times
     small, large = min(small, seconds(22)), min(seconds(24), seconds(24))
     if large <= small:
         return large * 2**8
-    return (large - small) * 2**10 / 3  # 3 * 2**22 leaves more, without the time of that check
+    return (large - small) * 2**10 / 3  # 3 * 2**22 leaves more, without that time
