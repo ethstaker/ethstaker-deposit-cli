@@ -74,7 +74,7 @@ from ethstaker_deposit.utils.constants import (
     MNEMONIC_LANG_OPTIONS,
 )
 from ethstaker_deposit.utils.export_data import delete_unless_verified, export_pq_registration_data_json
-from ethstaker_deposit.utils.file_handling import object_without_duplicates
+from ethstaker_deposit.utils.file_handling import object_without_duplicates, require_writable
 from ethstaker_deposit.utils.intl import fuzzy_reverse_dict_lookup, load_text
 from ethstaker_deposit.utils.symlink import create_output_directory, warn_if_output_directory_symlink
 from ethstaker_deposit.utils.terminal import clear_terminal
@@ -822,6 +822,12 @@ def pq_registration(
     if registrants and pq_keystores_folder is not None:
         warn_if_output_directory_symlink(pq_keystores_folder)  # their signing protection files are written there
         keystore_filefolders = _find_pq_keystores(pq_keystores_folder, registrant_list)
+        for protection_folder in {os.path.dirname(os.path.realpath(signing_protection_path(path)))
+                                  for path in keystore_filefolders}:
+            try:
+                require_writable(protection_folder)
+            except ValidationError as exc:
+                raise ValidationError(f"{exc}\n{load_text(['err_keystores_not_writable'], func=FUNC_NAME)}") from exc
         if not registrant_list.verify_keystores(keystore_filefolders, password, pq=True):
             raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
         # Before any key of the batch signs

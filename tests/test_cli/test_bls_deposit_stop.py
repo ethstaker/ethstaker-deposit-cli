@@ -174,7 +174,7 @@ def test_unwritable_folder_is_refused_before_a_new_mnemonic_is_shown(tmp_path, m
     def denied(dir: str) -> None:
         raise PermissionError(errno.EACCES, 'Permission denied', dir)
 
-    monkeypatch.setattr(generate_keys.tempfile, 'TemporaryFile', denied)
+    monkeypatch.setattr('tempfile.TemporaryFile', denied)
     for module in ('new_mnemonic', 'builder'):
         monkeypatch.setattr(f'ethstaker_deposit.cli.{module}.get_mnemonic', lambda **kwargs: pytest.fail('too late'))
     result = _invoke(command, tmp_path, '--mnemonic_language', 'english', '--withdrawal_address', ADDRESS)
