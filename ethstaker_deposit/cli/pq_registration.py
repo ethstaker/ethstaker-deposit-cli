@@ -448,20 +448,22 @@ def _refuse_registered_keys(registered: dict[str, list[tuple[str, str]]], keysto
     '''
     Raises if `registered` binds the leanXMSS key of one of these keystores to another BLS pubkey. The consensus layer
     ignores the second registration of a PQ key, although its transaction succeeds.
-    `built` says that this run built the keystores: then it names those to delete, as they do not know the leaves that
-    the key has used.
+    `built` says that this run built the keystores, which do not know the leaves that a registered key has used: then it
+    refuses the same BLS pubkey too, and names the files to delete.
     '''
     if not registered:
         return
-    refused = [(keystore, path) for keystore, bls_pubkey in zip(keystores, bls_pubkeys)
+    refused = [(keystore, path, registrant == '0x' + bls_pubkey.hex())
+               for keystore, bls_pubkey in zip(keystores, bls_pubkeys)
                for registrant, path in registered.get('0x' + LeanXmssKeystore.from_file(keystore).pubkey, [])
-               if registrant != '0x' + bls_pubkey.hex()]
+               if built or registrant != '0x' + bls_pubkey.hex()]
     if not refused:
         return
-    keystore, path = refused[0]
-    message = load_text(['err_pq_key_registered'], func=FUNC_NAME).format(keystore=keystore, path=path)
+    keystore, path, same_registrant = refused[0]
+    error = 'err_pq_key_signed' if same_registrant else 'err_pq_key_registered'
+    message = load_text([error], func=FUNC_NAME).format(keystore=keystore, path=path)
     if built:
-        files = leanxmss_files(dict.fromkeys(keystore for keystore, _ in refused))
+        files = leanxmss_files(dict.fromkeys(keystore for keystore, _, _ in refused))
         message += '\n\n' + load_text(['err_pq_key_rebuilt'], func=FUNC_NAME).format(
             files='\n'.join(file for file in files if os.path.exists(file)))
     raise ValidationError(message)

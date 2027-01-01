@@ -58,7 +58,7 @@ With `--bls_pubkeys` or `--from_json`, a later run for other validators or build
 ./deposit.sh pq-registration --chain hoodi --start_index 3 --bls_pubkeys 0x<pubkey 4>
 ```
 
-In build mode, the command refuses an account index whose keystore is already in `validator_keys/` (or `builder_keys/`) of `--folder`. In both modes, it refuses a key that a file in `pq_registrations/` of `--pq_registrations_folder` already registers for another validator or builder. In build mode, it only knows that once the keys are built, and then names the new files to delete: their signing protection file lacks the leaves the key has used. It cannot see keystores and registrations in other folders or on other computers, so note which indices you have used. For another mnemonic, use another `--folder`.
+In build mode, the command refuses an account index whose keystore is already in `validator_keys/` (or `builder_keys/`) of `--folder`. In both modes, it refuses a key that a file in `pq_registrations/` of `--pq_registrations_folder` already registers for another validator or builder. In build mode, it also refuses one already registered for the same validator or builder. It only knows that once the keys are built, and then names the new files to delete: their signing protection file lacks the leaves the key has used. It cannot see keystores and registrations in other folders or on other computers, so note which indices you have used. For another mnemonic, use another `--folder`.
 
 ## Batch file (`--from_json`)
 
