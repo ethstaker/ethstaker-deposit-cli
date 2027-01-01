@@ -181,6 +181,8 @@ Consolidations are applied all at once at the post-quantum switchover fork; they
 
 A registration or consolidation counts only if it is finalized at the switchover. A later request for the same validator replaces the earlier one, even a finalized one, so a request sent too close to the switchover can leave the validator with neither. The contracts also stop accepting requests at a fixed time, at the latest at the switchover, which is not set yet ([EIP-8588](https://eips.ethereum.org/EIPS/eip-8588), a draft): requests sent later fail, and those still queued in the contract at that time are lost. Submit as soon as you can, as others can fill the queue and delay your request, and do not send another one shortly before the switchover.
 
+**Do not consolidate a validator that others consolidate into**, also not in a later run. Its consolidation replaces its registration, so theirs are ignored, and they exit at the switchover. Consolidate them into the new target as well. The command refuses this within one run, but it does not know the requests of earlier runs.
+
 ### Consolidation capacity
 
 At the switchover, a target takes the validators consolidating into it up to its sweep threshold, which is at most 8192 ETH. The threshold is set before the consolidations, and they do not raise it; the fork only raises it to the target's own effective balance when it is below that. A target without one keeps the default of its type: 32 ETH for `0x01`, 2048 ETH for `0x02`. Give each target a sweep threshold high enough to hold itself and every validator consolidating into it, or `8192` when they hold more.
