@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c8b9e040.js";
+            window.path_to_searchindex_js = "searchindex-e87f469e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-983177cb.js"></script>
@@ -325,28 +325,31 @@ Please be sure that your ETH is deposited only to this deposit contract address,
 <li><strong>Linux</strong>: Look for a file with <code>linux</code> in the name.</li>
 </ul>
 </li>
-<li>
-<p>Extract the contents of the zipped file</p>
-</li>
-<li>
-<p>Open a terminal or command prompt and navigate to the extracted folder</p>
-</li>
 </ol>
 <p>For other installation options, including building with python or virtualenv and docker image instructions, go <a href="#other-install-options">here</a></p>
-<h2 id="step-2-verify-the-installation"><a class="header" href="#step-2-verify-the-installation">Step 2: Verify the Installation</a></h2>
+<h2 id="step-2-verify-and-extract-the-download"><a class="header" href="#step-2-verify-and-extract-the-download">Step 2: Verify and Extract the Download</a></h2>
 <ol>
 <li>
 <p>Make sure you have <a href="https://cli.github.com/">the GitHub CLI installed</a>.</p>
 </li>
 <li>
-<p>Verify the attestation against the corresponding file but be sure to replace the contents with the exact file name:</p>
+<p>Open a terminal or command prompt and navigate to the folder that holds the file you downloaded. Do not extract it yet.</p>
+</li>
+<li>
+<p>Verify the attestation of the file. Replace the file name with the exact one, and <code>v*.*.*</code> with the version you downloaded, such as <code>v1.4.0</code>:</p>
 </li>
 </ol>
-<pre><code class="language-sh">gh attestation verify ethstaker_deposit-cli-*******-***.*** --repo ethstaker/ethstaker-deposit-cli
+<pre><code class="language-sh">gh attestation verify ethstaker_deposit-cli-*******-***.*** --repo ethstaker/ethstaker-deposit-cli --source-ref refs/tags/v*.*.*
 </code></pre>
+<p><code>--source-ref</code> makes sure that the file was built for that version. Without it, the command also accepts test builds of this repository. The notes of newer releases have this command with the commit of the release added as <code>--source-digest</code>, which is stricter still.</p>
 <p>This step requires you to be online. If you want to perform this offline, follow <a href="https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/verifying-attestations-offline">these instructions from GitHub</a>.</p>
-<ol start="3">
-<li>You should see <code>✓ Verification succeeded!</code> in the output <strong>otherwise do not continue</strong>.</li>
+<ol start="4">
+<li>
+<p>You should see <code>✓ Verification succeeded!</code> in the output <strong>otherwise do not continue</strong>.</p>
+</li>
+<li>
+<p>Extract the file, and navigate to the extracted folder.</p>
+</li>
 </ol>
 <h2 id="step-3-usage"><a class="header" href="#step-3-usage">Step 3: Usage</a></h2>
 <p><strong>Windows users:</strong> You should replace <code>./deposit</code> with <code>deposit.exe</code> to run properly.</p>
