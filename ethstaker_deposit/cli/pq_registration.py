@@ -425,6 +425,26 @@ def _refuse_existing_accounts(folder: str, chain_id: int | None, role: str, indi
                 path=os.path.join(folder, name), index=index))
 
 
+def _refuse_registered_keys(folder: str, keystores: list[str], bls_pubkeys: list[bytes]) -> None:
+    '''
+    Raises if a registration file in `folder` binds the leanXMSS key of one of these keystores to another BLS pubkey.
+    The consensus layer ignores the second registration of a PQ key, although its transaction succeeds.
+    '''
+    for name in glob.glob('pq_registration_data-*.json', root_dir=folder):
+        path = os.path.join(folder, name)
+        try:
+            with open(path, encoding='utf-8') as f:
+                registered = {entry['xmss_pubkey']: entry['bls_pubkey'] for entry in json.load(f)
+                              if 'xmss_pubkey' in entry}
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValidationError(f'{path}: {exc}') from exc
+        for keystore, bls_pubkey in zip(keystores, bls_pubkeys):
+            registrant = registered.get('0x' + LeanXmssKeystore.from_file(keystore).pubkey)
+            if registrant is not None and registrant != '0x' + bls_pubkey.hex():
+                raise ValidationError(load_text(['err_pq_key_registered'], func=FUNC_NAME).format(
+                    keystore=keystore, path=path))
+
+
 @click.command(
     name='pq-registration',
     cls=JITCommand,
@@ -799,6 +819,7 @@ def pq_registration(
         if not registrant_list.verify_keystores(keystore_filefolders, password, pq=True):
             raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
         # Before any key of the batch signs
+        _refuse_registered_keys(out_folder, keystore_filefolders, [pubkey for _, pubkey, _ in registrants])
         for path in keystore_filefolders:
             if os.path.exists(signing_protection_path(path)):
                 check_signing_protection(
