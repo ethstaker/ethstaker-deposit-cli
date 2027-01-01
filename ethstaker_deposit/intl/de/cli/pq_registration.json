@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "EIP-8483-Post-Quanten-Registrierungs-Calldata für Validatoren oder Builder erzeugen, und die dafür nötigen leanXMSS-Keystores, sofern Sie keine vorhandenen angeben."
+      "help": "EIP-8483-Post-Quanten-Registrierungs-Calldata für bereits bestehende Validatoren oder Builder erzeugen, und die dafür nötigen leanXMSS-Keystores, sofern Sie keine vorhandenen angeben. Die Registrierung endet vor dem Izar-Upgrade."
     },
     "arg_role": {
       "help": "Zu registrierende Rolle: 'validator' (80-Byte-pq_data mit VRF-Root) oder 'builder' (40-Byte-pq_data, ohne VRF).",

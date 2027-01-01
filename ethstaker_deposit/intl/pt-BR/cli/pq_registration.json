@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "Gere calldata de registro pós-quântico EIP-8483 para validadores ou builders, e os keystores leanXMSS necessários, a menos que você forneça keystores existentes."
+      "help": "Gere calldata de registro pós-quântico EIP-8483 para validadores ou builders já existentes, e os keystores leanXMSS necessários, a menos que você forneça keystores existentes. Os registros se encerram antes da atualização Izar."
     },
     "arg_role": {
       "help": "Função a registrar: 'validator' (pq_data de 80 bytes com raiz VRF) ou 'builder' (pq_data de 40 bytes, sem VRF).",

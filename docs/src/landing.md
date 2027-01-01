@@ -69,7 +69,7 @@ If there is a specific command you would like to understand more, please choose 
 
 - **[builder](builder.md)**: For builders only, not validators. Generate builder keys and a builder deposit per [EIP-8282](https://eips.ethereum.org/EIPS/eip-8282). If you want to stake ETH and run a validator, use **[new-mnemonic](new_mnemonic.md)** instead.
 
-- **[pq-registration](pq_registration.md)**: Generate [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) post-quantum registration calldata offline for validators or builders.
+- **[pq-registration](pq_registration.md)**: Generate [EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) post-quantum registration calldata offline for existing validators or builders, before the Izar upgrade.
 
 ## Canonical Deposit Contract and Launchpad
 

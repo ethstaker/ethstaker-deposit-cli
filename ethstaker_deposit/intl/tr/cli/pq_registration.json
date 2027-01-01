@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "Doğrulayıcılar veya builder'lar için EIP-8483 kuantum sonrası kayıt calldata verilerini ve mevcut olanları sağlamadığınız sürece gerekli leanXMSS anahtar depolarını oluşturun."
+      "help": "Mevcut doğrulayıcılar veya builder'lar için EIP-8483 kuantum sonrası kayıt calldata verilerini ve mevcut olanları sağlamadığınız sürece gerekli leanXMSS anahtar depolarını oluşturun. Kayıtlar Izar yükseltmesinden önce kapanır."
     },
     "arg_role": {
       "help": "Kaydedilecek rol: 'validator' (VRF köklü 80 bayt pq_data) veya 'builder' (VRF olmadan 40 bayt pq_data).",

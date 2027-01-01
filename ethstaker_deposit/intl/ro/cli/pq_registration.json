@@ -1,7 +1,7 @@
 {
   "pq_registration": {
     "arg_pq_registration": {
-      "help": "Generează calldata de înregistrare post-cuantică EIP-8483 pentru validatori sau builderi, precum și fișierele keystore leanXMSS necesare, dacă nu furnizezi unele existente."
+      "help": "Generează calldata de înregistrare post-cuantică EIP-8483 pentru validatori sau builderi deja existenți, precum și fișierele keystore leanXMSS necesare, dacă nu furnizezi unele existente. Înregistrările se închid înainte de actualizarea Izar."
     },
     "arg_role": {
       "help": "Rolul de înregistrat: 'validator' (pq_data de 80 de octeți cu rădăcină VRF) sau 'builder' (pq_data de 40 de octeți, fără VRF).",
