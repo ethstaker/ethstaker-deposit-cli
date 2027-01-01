@@ -107,6 +107,31 @@ def test_pop_leaf_is_recorded_in_the_file_a_link_points_to(tmp_path: Path) -> No
     assert _read(real)['data'][0]['used_leaf_ranges'] == [{'first': str(leaf), 'last': str(leaf)}]
 
 
+def test_path_of_a_linked_keystore_is_next_to_the_keystore(tmp_path: Path) -> None:
+    (tmp_path / 'real').mkdir()
+    real, link = tmp_path / 'real' / 'keystore-a.json', tmp_path / 'keystore-b.json'
+    real.touch()
+    link.symlink_to(real)
+    assert signing_protection_path(str(link)) == os.path.realpath(tmp_path / 'real' / 'signing_protection-a.json')
+
+
+def test_pop_leaf_refuses_a_file_with_hard_links(tmp_path: Path) -> None:
+    path, other = tmp_path / 'sp.json', tmp_path / 'other.json'
+    create_signing_protection(str(path), GVR, PUBKEY)
+    os.link(path, other)
+    before = path.read_text(encoding='utf-8')
+    with pytest.raises(ValidationError, match='several hard links'):
+        use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
+    assert path.read_text(encoding='utf-8') == before and path.samefile(other)
+
+
+def test_check_refuses_a_link_to_a_missing_file(tmp_path: Path) -> None:
+    link = tmp_path / 'sp.json'
+    link.symlink_to(tmp_path / 'unplugged' / 'sp.json')
+    with pytest.raises(ValidationError, match='not a valid EIP-8559 signing protection file'):
+        sp.check_signing_protection(str(link), GVR, PUBKEY)
+
+
 def _in_pop_region(leaf: int) -> bool:
     return 0 <= leaf < POP_LEAF_REGION
 
@@ -323,7 +348,7 @@ def test_pop_leaf_refuses_duplicate_keys(tmp_path: Path) -> None:
     _assert_refused_and_unchanged(path, path.read_text(encoding='utf-8').replace('"used_leaf_ranges": []', used))
 
 
-@pytest.mark.parametrize('pubkey', [PUBKEY.hex(), None])
+@pytest.mark.parametrize('pubkey', [PUBKEY.hex(), None, '0x' + PUBKEY[:-1].hex()])
 def test_pop_leaf_refuses_a_second_entry_with_a_malformed_pubkey(tmp_path: Path, pubkey: str | None) -> None:
     path = tmp_path / 'sp.json'
     create_signing_protection(str(path), GVR, PUBKEY)

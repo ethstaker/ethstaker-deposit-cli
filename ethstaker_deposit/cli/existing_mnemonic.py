@@ -29,6 +29,15 @@ from .generate_keys import (
 )
 
 
+def clear_clipboard() -> None:
+    try:  # Failing this on headless Linux is expected
+        if not config.non_interactive:
+            click.pause(load_text(['msg_confirm_clipboard_clearing'], func='existing_mnemonic'))
+        pyperclip.copy(' ')
+    except Exception:  # noqa: S110
+        pass
+
+
 def load_mnemonic_arguments_decorator(function: Callable[..., Any],
                                       confirm_mnemonic: bool = False) -> Callable[..., Any]:
     '''
@@ -127,11 +136,5 @@ def validate_mnemonic_language(ctx: click.Context, param: Any, language: str) ->
 def existing_mnemonic(ctx: click.Context, mnemonic: str, mnemonic_password: str, **kwargs: Any) -> None:
     ctx.obj = {} if ctx.obj is None else ctx.obj  # Create a new ctx.obj if it doesn't exist
     ctx.obj.update({'mnemonic': mnemonic, 'mnemonic_password': mnemonic_password})
-    # Clear clipboard
-    try:  # Failing this on headless Linux is expected
-        if not config.non_interactive:
-            click.pause(load_text(['msg_confirm_clipboard_clearing']))
-        pyperclip.copy(' ')
-    except Exception:  # noqa: S110
-        pass
+    clear_clipboard()
     ctx.forward(generate_keys)

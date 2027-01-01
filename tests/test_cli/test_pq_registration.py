@@ -228,6 +228,24 @@ def test_reuse_keeps_and_creates_signing_protection(tmp_path: Path) -> None:
     assert created['first'] == created['last'] and 0 <= int(created['first']) <= 31743
 
 
+def test_reuse_refuses_a_run_that_does_not_check_the_keystores(tmp_path: Path) -> None:
+    # As with a wrong mnemonic, whose pubkeys do not include the target
+    keystores, _ = _build_validators(tmp_path)
+    res = _invoke('--num_keys', '2', '--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(tmp_path), '--consolidation_targets', SAMPLE_BLS_PUBKEY)
+    assert isinstance(res.exception, ValidationError)
+    assert 'No validator registers in this run' in str(res.exception)
+    assert not (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).exists()
+
+
+def test_reuse_does_not_claim_to_build_twice(tmp_path: Path) -> None:
+    keystores, _ = _build_validators(tmp_path)
+    res = _invoke('--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(keystores),
+                  '--pq_registrations_folder', str(tmp_path), '--build-twice')
+    assert res.exit_code == 0, res.output
+    assert 'built twice' not in res.output and 'Both builds' not in res.output
+
+
 def test_reuse_refuses_a_key_with_no_unused_leaf(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     [keystore, _] = sorted(keystores.glob('keystore-*.json'))
@@ -1124,6 +1142,8 @@ def test_consolidations_only_need_no_mnemonic_or_password(tmp_path: Path) -> Non
 
 def test_reuse_asks_for_the_existing_mnemonic(tmp_path: Path, monkeypatch) -> None:
     keystores, _ = _build_validators(tmp_path)
+    copied: list[str] = []
+    monkeypatch.setattr('ethstaker_deposit.cli.existing_mnemonic.pyperclip.copy', copied.append)
     res = _invoke_prompted(tmp_path, monkeypatch, [
         '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}', '--sweep_thresholds', 'none',
         '--consolidation_targets', 'none', '--pq_keystores_folder', str(keystores),
@@ -1132,6 +1152,7 @@ def test_reuse_asks_for_the_existing_mnemonic(tmp_path: Path, monkeypatch) -> No
     assert 'generate a new one' not in res.output
     # The keystores are checked against the mnemonic: no need to type it twice
     assert 'Repeat your mnemonic' not in res.output
+    assert copied == [' ']  # clears the clipboard
 
 
 def test_consolidations_only_ask_nothing(tmp_path: Path) -> None:

@@ -92,6 +92,7 @@
     "err_list_length": "{option} 有 {count} 个值：请给出一个，或为 {num_keys} 个验证者各给一个。",
     "err_threshold_on_consolidation": "验证者 {index} 要合并进另一个验证者，因此不能有清扫阈值：请给 none。",
     "err_duplicate_bls_pubkey": "索引 {index} 的 BLS 公钥重复：与索引 {first} 的公钥相同。",
+    "err_keystores_unused": "本次运行没有验证者注册，因此不会使用 --pq_keystores_folder 中的密钥库。请检查助记词是否正确：如果助记词错误，任何公钥都不会与 --consolidation_targets 匹配。如果只想创建合并，请不要使用 --pq_keystores_folder。",
     "err_chained_consolidation_target": "验证者 {index} 的目标在本次运行中会合并进另一个验证者，因此它永远不会注册，该合并也会被忽略。",
     "err_builder_options": "--sweep_thresholds 和 --consolidation_targets 仅适用于验证者。",
     "msg_consolidation_over_max": "警告：{target} 与合并进它的验证者的有效余额共 {total} ETH，比它在切换时接收的 {limit} ETH（即其清扫阈值）多 {excess} ETH。所有合并的验证者都会在切换时退出，其余额中放不下的部分留在它们那里，并转到它们的提款地址：有效余额 {excess} ETH，加上尚未清扫的奖励共计最多约 {swept} ETH。",

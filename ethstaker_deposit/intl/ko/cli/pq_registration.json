@@ -92,6 +92,7 @@
     "err_list_length": "{option}에 값이 {count}개 있습니다. 하나, 또는 {num_keys}개 검증자마다 하나씩 지정하십시오.",
     "err_threshold_on_consolidation": "검증자 {index}은(는) 다른 검증자로 통합되므로 스윕 임계값을 가질 수 없습니다. none을 지정하십시오.",
     "err_duplicate_bls_pubkey": "인덱스 {index}의 BLS 공개 키가 중복되었습니다: 인덱스 {first}와 같은 공개 키입니다.",
+    "err_keystores_unused": "이번 실행에서 등록하는 검증자가 없으므로 --pq_keystores_folder의 키스토어가 사용되지 않습니다. 올바른 니모닉인지 확인하십시오. 잘못된 니모닉이면 어떤 공개 키도 --consolidation_targets와 일치하지 않습니다. 통합만 생성하려면 --pq_keystores_folder를 빼십시오.",
     "err_chained_consolidation_target": "검증자 {index}의 통합 대상이 이번 실행에서 다른 검증자로 통합되므로 등록되지 않으며 통합은 무시됩니다.",
     "err_builder_options": "--sweep_thresholds와 --consolidation_targets는 검증자 전용입니다.",
     "msg_consolidation_over_max": "경고: {target}와(과) 여기로 통합되는 검증자의 유효 잔액은 {total} ETH로, 전환 시 대상이 받는 {limit} ETH(대상의 스윕 임계값)보다 {excess} ETH 많습니다. 통합되는 모든 검증자는 전환 시 퇴장하며, 잔액 중 들어가지 못한 부분은 각자에게 남아 각자의 출금 주소로 보내집니다: 유효 잔액 {excess} ETH, 아직 스윕되지 않은 보상을 포함하면 총 최대 약 {swept} ETH입니다.",

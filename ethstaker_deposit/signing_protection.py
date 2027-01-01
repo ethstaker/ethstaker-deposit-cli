@@ -25,8 +25,11 @@ POP_LEAF_REGION = 2**15 - 2**10
 
 def signing_protection_path(keystore_path: str) -> str:
     '''
-    The EIP-8559 file of the keystore at `keystore_path`: next to it, with its derivation path and timestamp.
+    The EIP-8559 file of the keystore at `keystore_path`: next to it, with its derivation path and timestamp. For a
+    link to a keystore, that is the file next to the keystore itself.
     '''
+    if os.path.islink(keystore_path):
+        keystore_path = os.path.realpath(keystore_path)
     folder, name = os.path.split(keystore_path)
     return os.path.join(folder, 'signing_protection-' + name.removeprefix('keystore-'))
 
@@ -214,13 +217,17 @@ def _merge_entries(data: Any) -> list[dict[str, Any]]:
 
 def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes,
                   record: bool = True) -> int:
-    if not os.path.exists(path):
+    if not os.path.lexists(path):  # not for a link to a missing file, whose used leaves are unknown
         create_signing_protection(path, genesis_validators_root, pubkey)
     try:
         with open(path, encoding='utf-8') as f:
+            if os.fstat(f.fileno()).st_nlink > 1:  # _write would leave the other links without the leaf
+                raise ValueError('it has several hard links. Keep one, as each would become a separate record')
             interchange = json.load(f, object_pairs_hook=object_without_duplicates)
         metadata = interchange['metadata']
         interchange['data'] = _merge_entries(interchange['data'])
+        if any(len(_decode_0x_hex(entry['pubkey'])) != len(pubkey) for entry in interchange['data']):
+            raise ValueError(f'a pubkey is not {len(pubkey)} bytes')
         entries = [entry for entry in interchange['data'] if _decode_0x_hex(entry['pubkey']) == pubkey]
         valid = (metadata['interchange_format_version'] == INTERCHANGE_FORMAT_VERSION
                  and _decode_0x_hex(metadata['genesis_validators_root']) == genesis_validators_root

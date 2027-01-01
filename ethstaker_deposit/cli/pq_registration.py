@@ -12,7 +12,7 @@ from eth_typing import BLSPubkey
 from eth_utils import decode_hex
 from py_ecc.bls import G2ProofOfPossession as bls
 
-from ethstaker_deposit.cli.existing_mnemonic import validate_mnemonic
+from ethstaker_deposit.cli.existing_mnemonic import clear_clipboard, validate_mnemonic
 from ethstaker_deposit.cli.generate_keys import (
     ask_keystore_password,
     build_twice_option,
@@ -717,8 +717,10 @@ def pq_registration(
                     raise ValidationError(load_text(['arg_mnemonic', 'mismatch'], func=FUNC_NAME))
             return entered
 
-        return (_prompt_until_valid(load_text(['arg_mnemonic', 'prompt'], func=FUNC_NAME), confirmed_mnemonic),
-                mnemonic_password)
+        entered_mnemonic = _prompt_until_valid(
+            load_text(['arg_mnemonic', 'prompt'], func=FUNC_NAME), confirmed_mnemonic)
+        clear_clipboard()
+        return entered_mnemonic, mnemonic_password
 
     def credentials_for(indices: list[int], registering: list[int]) -> list[Credential]:
         # `registering` are those of `indices` sure to register
@@ -731,7 +733,7 @@ def pq_registration(
             resolve_keystore_password()
         resolved_mnemonic, resolved_password = resolve_mnemonic()
         show_banner()
-        explain_build_twice(build_twice)
+        explain_build_twice(build_twice and pq_keystores_folder is None)  # existing keystores are not built again
         return CredentialList.from_mnemonic(
             mnemonic=resolved_mnemonic,
             mnemonic_password=resolved_password,
@@ -786,6 +788,10 @@ def pq_registration(
                        else credentials_for(accounts, accounts))
         registrants = [(credential, pubkeys[position], thresholds[position])
                        for credential, position in zip(credentials, positions)]
+        if derived is not None and pq_keystores_folder is not None and not registrants:
+            # The keystores would not be checked against the mnemonic, which may be a wrong one: its pubkeys never
+            # equal a target, so none of them registers
+            raise ValidationError(load_text(['err_keystores_unused'], func=FUNC_NAME))
         consolidation_pairs = [(pubkey, target) for pubkey, target, registers in zip(pubkeys, targets, registering)
                                if not registers and target is not None]
     else:
@@ -821,7 +827,7 @@ def pq_registration(
         # Before any key of the batch signs
         _refuse_registered_keys(out_folder, keystore_filefolders, [pubkey for _, pubkey, _ in registrants])
         for path in keystore_filefolders:
-            if os.path.exists(signing_protection_path(path)):
+            if os.path.lexists(signing_protection_path(path)):
                 check_signing_protection(
                     signing_protection_path(path), require_genesis_validators_root(chain_setting),
                     bytes.fromhex(LeanXmssKeystore.from_file(path).pubkey))
@@ -857,7 +863,8 @@ def pq_registration(
             raise ValidationError(load_text(['err_verify_registration'], func=FUNC_NAME))
 
     # Without these, no key was derived: only consolidations of the BLS pubkeys given
-    confirm_build_twice(build_twice and bool(registrants or (from_json is None and bls_pubkeys is None)))
+    confirm_build_twice(build_twice and pq_keystores_folder is None and bool(
+        registrants or (from_json is None and bls_pubkeys is None)))
     if registrants and keystore_folder is not None:
         click.echo(load_text(['msg_keystores_success'], func=FUNC_NAME) + keystore_folder)
     click.echo(load_text(['msg_creation_success'], func=FUNC_NAME) + out_folder)
