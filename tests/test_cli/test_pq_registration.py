@@ -196,6 +196,49 @@ def test_reuse_refuses_a_key_registered_for_another_validator(tmp_path: Path) ->
     assert _invoke(*args, '--sweep_thresholds', '64').exit_code == 0
 
 
+def test_build_refuses_a_key_registered_for_another_validator(tmp_path: Path) -> None:
+    keystores, regs = _build_validators(tmp_path)
+    [registration] = (regs / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).iterdir()
+    keystores.rename(tmp_path / 'imported')
+    args = ['--devnet_leanxmss_leaves', '65536', '--folder', str(keystores.parent), '--start_index', '1',
+            '--pq_registrations_folder', str(regs), '--bls_pubkeys', f'{SAMPLE_BLS_PUBKEY},{SECOND_BLS_PUBKEY}']
+    res = _invoke(*args)
+    assert res.exit_code == 1
+    message, files = str(res.exception).split('Delete them:\n')
+    assert 'already has a registration for another validator or builder' in message
+    # Only the key of index 1 is registered. Neither key has signed
+    assert files.split('\n') == [str(path) for path in sorted(keystores.glob('*_0_1_0-*'))]
+    assert all(_used_leaf_ranges(path) == [] for path in keystores.glob('keystore-*.json'))
+    assert list(registration.parent.iterdir()) == [registration]
+
+
+def test_build_refuses_a_key_registered_for_the_same_validator(tmp_path: Path) -> None:
+    keystores, regs = _build_validators(tmp_path)
+    [registration] = (regs / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).iterdir()
+    keystores.rename(tmp_path / 'imported')
+    args = ['--devnet_leanxmss_leaves', '65536', '--folder', str(keystores.parent),
+            '--pq_registrations_folder', str(regs)]
+    res = _invoke(*args)  # the mnemonic's own pubkey
+    assert res.exit_code == 1
+    message, files = str(res.exception).split('Delete them:\n')
+    assert 'already has a registration for this validator or builder' in message
+    assert files.split('\n') == [str(path) for path in sorted(keystores.iterdir())]
+    assert _used_leaf_ranges(next(keystores.glob('keystore-*.json'))) == []
+    assert list(registration.parent.iterdir()) == [registration]
+    # As the error says: a new PQ key for it
+    assert _invoke(*args, '--bls_pubkeys', _pubkey(0), '--start_index', '2').exit_code == 0
+
+
+def test_damaged_registration_file_is_refused_before_keys_are_built(tmp_path: Path) -> None:
+    registration = tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME / 'pq_registration_data-1.json'
+    registration.parent.mkdir()
+    registration.write_text('[{"xmss_pubkey": "0x00"}]')
+    res = _invoke('--devnet_leanxmss_leaves', '65536', '--folder', str(tmp_path))
+    assert res.exit_code == 1
+    assert str(registration) in str(res.exception)
+    assert list(tmp_path.iterdir()) == [registration.parent]
+
+
 @pytest.mark.parametrize('args, error', [
     (['--start_index', '5'], 'No leanXMSS keystore found'),
     (['--keystore_password', 'wrongpassword'], 'Failed to verify the leanXMSS keystores'),

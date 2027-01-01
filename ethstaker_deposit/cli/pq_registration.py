@@ -20,6 +20,7 @@ from ethstaker_deposit.cli.generate_keys import (
     explain_build_twice,
     export_leanxmss_keystores,
     late_keystore_password_option,
+    leanxmss_files,
     max_threads_option,
     use_gpu_option,
 )
@@ -425,24 +426,47 @@ def _refuse_existing_accounts(folder: str, chain_id: int | None, role: str, indi
                 path=os.path.join(folder, name), index=index))
 
 
-def _refuse_registered_keys(folder: str, keystores: list[str], bls_pubkeys: list[bytes]) -> None:
+def _registered_keys(folder: str) -> dict[str, list[tuple[str, str]]]:
     '''
-    Raises if a registration file in `folder` binds the leanXMSS key of one of these keystores to another BLS pubkey.
-    The consensus layer ignores the second registration of a PQ key, although its transaction succeeds.
+    The BLS pubkeys that the registration files in `folder` bind each leanXMSS key to, each with the path of its file.
     '''
+    registered: dict[str, list[tuple[str, str]]] = {}
     for name in glob.glob('pq_registration_data-*.json', root_dir=folder):
         path = os.path.join(folder, name)
         try:
             with open(path, encoding='utf-8') as f:
-                registered = {entry['xmss_pubkey']: entry['bls_pubkey'] for entry in json.load(f)
-                              if 'xmss_pubkey' in entry}
-        except (KeyError, TypeError, ValueError) as exc:
+                for entry in json.load(f):
+                    if 'xmss_pubkey' in entry:
+                        registered.setdefault(entry['xmss_pubkey'], []).append((entry['bls_pubkey'], path))
+        except (KeyError, OSError, TypeError, ValueError) as exc:
             raise ValidationError(f'{path}: {exc}') from exc
-        for keystore, bls_pubkey in zip(keystores, bls_pubkeys):
-            registrant = registered.get('0x' + LeanXmssKeystore.from_file(keystore).pubkey)
-            if registrant is not None and registrant != '0x' + bls_pubkey.hex():
-                raise ValidationError(load_text(['err_pq_key_registered'], func=FUNC_NAME).format(
-                    keystore=keystore, path=path))
+    return registered
+
+
+def _refuse_registered_keys(registered: dict[str, list[tuple[str, str]]], keystores: list[str],
+                            bls_pubkeys: list[bytes], built: bool) -> None:
+    '''
+    Raises if `registered` binds the leanXMSS key of one of these keystores to another BLS pubkey. The consensus layer
+    ignores the second registration of a PQ key, although its transaction succeeds.
+    `built` says that this run built the keystores, which do not know the leaves that a registered key has used: then it
+    refuses the same BLS pubkey too, and names the files to delete.
+    '''
+    if not registered:
+        return
+    refused = [(keystore, path, registrant == '0x' + bls_pubkey.hex())
+               for keystore, bls_pubkey in zip(keystores, bls_pubkeys)
+               for registrant, path in registered.get('0x' + LeanXmssKeystore.from_file(keystore).pubkey, [])
+               if built or registrant != '0x' + bls_pubkey.hex()]
+    if not refused:
+        return
+    keystore, path, same_registrant = refused[0]
+    error = 'err_pq_key_signed' if same_registrant else 'err_pq_key_registered'
+    message = load_text([error], func=FUNC_NAME).format(keystore=keystore, path=path)
+    if built:
+        files = leanxmss_files(dict.fromkeys(keystore for keystore, _, _ in refused))
+        message += '\n\n' + load_text(['err_pq_key_rebuilt'], func=FUNC_NAME).format(
+            files='\n'.join(file for file in files if os.path.exists(file)))
+    raise ValidationError(message)
 
 
 @click.command(
@@ -722,6 +746,8 @@ def pq_registration(
         clear_clipboard()
         return entered_mnemonic, mnemonic_password
 
+    registered: dict[str, list[tuple[str, str]]] = {}
+
     def credentials_for(indices: list[int], registering: list[int]) -> list[Credential]:
         # `registering` are those of `indices` sure to register
         if not indices:  # a run of consolidations only needs no mnemonic
@@ -729,6 +755,7 @@ def pq_registration(
         # Before the questions, so that nobody writes down a new mnemonic for nothing
         if keystore_folder is not None:
             _refuse_existing_accounts(keystore_folder, chain_setting.CHAIN_ID, role, registering)
+        registered.update(_registered_keys(out_folder))
         if registering:  # asked before the mnemonic, as it always was
             resolve_keystore_password()
         resolved_mnemonic, resolved_password = resolve_mnemonic()
@@ -825,7 +852,7 @@ def pq_registration(
         if not registrant_list.verify_keystores(keystore_filefolders, password, pq=True):
             raise ValidationError(load_text(['err_verify_keystores'], func=FUNC_NAME))
         # Before any key of the batch signs
-        _refuse_registered_keys(out_folder, keystore_filefolders, [pubkey for _, pubkey, _ in registrants])
+        _refuse_registered_keys(registered, keystore_filefolders, [pubkey for _, pubkey, _ in registrants], built=False)
         for path in keystore_filefolders:
             if os.path.lexists(signing_protection_path(path)):
                 check_signing_protection(
@@ -843,6 +870,8 @@ def pq_registration(
             if exported is None:  # it has said why
                 raise ValidationError("No leanXMSS keystores were created.")
             keystore_filefolders = exported
+            # Only now are the keys known
+            _refuse_registered_keys(registered, exported, [pubkey for _, pubkey, _ in registrants], built=True)
         registrations = run_key_jobs(_pq_registration_builder, [{
             'credential': credential,
             'keystore_filefolder': keystore_filefolder,
