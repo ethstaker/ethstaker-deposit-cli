@@ -180,8 +180,11 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
                for f in filepaths)
     assert credentials.verify_keystores(filepaths, password, pq=pq)
     assert not credentials.verify_keystores(filepaths, 'incorrect-password', pq=pq)
-    with pytest.raises(JSValidationError):
-        credentials.verify_keystores(filepaths, password, pq=not pq)
+    if pq:
+        with pytest.raises(JSValidationError):
+            credentials.verify_keystores(filepaths, password)
+    else:
+        assert not credentials.verify_keystores(filepaths, password, pq=True)
 
     with open(filepaths[0], encoding='utf-8') as file:
         tampered = json.load(file)
@@ -206,6 +209,36 @@ def test_credential_list_export_and_verify_keystores(tmp_path, use_pbkdf2: bool,
         with open(filepaths[1], 'w', encoding='utf-8') as file:
             json.dump(tampered, file)
         assert not second.verify_keystores(filepaths[1:], password, pq=pq)
+
+
+def test_verify_keystores_uses_the_kdf_parameters_of_each_leanxmss_keystore(tmp_path) -> None:
+    credentials = CredentialList([
+        Credential(
+            mnemonic=MNEMONIC,
+            mnemonic_password='',
+            index=index,
+            amount=32 * ETH2GWEI,
+            chain_setting=HoodiSetting,
+            hex_withdrawal_address=WITHDRAWAL_ADDRESS,
+            use_pbkdf2=True,
+            devnet_leanxmss_leaves=2**16,
+        )
+        for index in range(2)
+    ])
+    salt = bytes(range(32))
+    decryption_key = LeanXmssPbkdf2Keystore()._get_decryption_key('password', salt)
+    filepaths = [credential.save_signing_keystore('password', str(tmp_path), 123, salt, decryption_key, pq=True)
+                 for credential in credentials.credentials]
+    assert credentials.verify_keystores(filepaths, 'password', pq=True)
+
+    # The same salt, but a validator client derives another key from these parameters, and cannot decrypt it
+    with open(filepaths[1], encoding='utf-8') as file:
+        keystore = json.load(file)
+    keystore['crypto']['kdf']['params']['c'] *= 2
+    os.chmod(filepaths[1], stat.S_IRUSR | stat.S_IWUSR)
+    with open(filepaths[1], 'w', encoding='utf-8') as file:
+        json.dump(keystore, file)
+    assert not credentials.verify_keystores(filepaths, 'password', pq=True)
 
 
 def test_full_leanxmss_keystore_writes_and_checks_tree_cache(tmp_path, monkeypatch) -> None:

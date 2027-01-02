@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterable, Sequence
 
 from eth_typing import Address, HexAddress
 from eth_utils import to_canonical_address
+from jsonschema import ValidationError as JSValidationError
 from py_ecc.bls import G2ProofOfPossession as bls
 
 from ethstaker_deposit.exceptions import KeysDifferError, KeystoreCheckError, ValidationError
@@ -390,8 +391,8 @@ class Credential:
             secret_bytes = Keystore.from_file(keystore_filefolder).decrypt(password, kdf_salt, decryption_key)
         return secret_bytes == self._keystore_target(pq)[1]
 
-    def _get_keystore_key(self, keystore_filefolder: str, password: str, pq: bool = False) -> tuple[bytes, bytes]:
-        saved_keystore = (LeanXmssKeystore if pq else Keystore).from_file(keystore_filefolder)
+    def _get_keystore_key(self, keystore_filefolder: str, password: str) -> tuple[bytes, bytes]:
+        saved_keystore = Keystore.from_file(keystore_filefolder)
         decryption_key = saved_keystore._get_decryption_key(password=password)
         return (decryption_key, saved_keystore.crypto.kdf.params['salt'])
 
@@ -702,7 +703,8 @@ def _keystore_verifier(kwargs: dict[str, Any]) -> bool:
     credential: Credential = kwargs.pop('credential')
     try:
         return credential.verify_keystore(**kwargs)
-    except (ValueError, TypeError, OSError):  # OSError: a leanXMSS keystore without its tree cache file
+    # JSValidationError: not a keystore of this kind. OSError: a leanXMSS keystore without its tree cache file
+    except (JSValidationError, ValueError, TypeError, OSError):
         return False
 
 
@@ -847,8 +849,9 @@ class CredentialList:
         all_valid_keystores = True
         if len(self.credentials) < 1:
             return all_valid_keystores
-        # Try to use first decryption key if salt is same, if different will use actual salt (as before)
-        (decryption_key, kdf_salt) = self.credentials[0]._get_keystore_key(keystore_filefolders[0], password, pq)
+        decryption_key, kdf_salt = None, None
+        if not pq:  # this run wrote the BLS keystores, with one salt. Each leanXMSS keystore has its own KDF parameters
+            decryption_key, kdf_salt = self.credentials[0]._get_keystore_key(keystore_filefolders[0], password)
         with click.progressbar(length=len(self.credentials),
                                label=load_text(['msg_keystore_verification']),
                                show_percent=False, show_pos=True) as bar:
