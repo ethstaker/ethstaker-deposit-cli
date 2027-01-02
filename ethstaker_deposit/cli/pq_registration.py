@@ -93,6 +93,8 @@ JSON_ENTRY_KEYS = {
     'validator': ('pubkey', 'index', 'sweep_threshold', 'consolidation_target', 'eb'),
     'builder': ('pubkey', 'index'),
 }
+MAX_LISTED = 5  # entries, files or consolidation targets: more would push the warnings off the screen
+MAX_UNLISTED_SWEPT = 4  # ETH: unswept rewards are at most about 3.5 ETH, on 8192 ETH
 FROM_JSON_EXCLUSIVE_OPTIONS = ('bls_pubkeys', 'num_keys', 'sweep_thresholds', 'consolidation_targets')
 
 
@@ -283,6 +285,24 @@ def _load_from_json(path: str | None) -> tuple[str, list[JsonEntry], int] | None
     return role, entries, chain_id
 
 
+def _summary(entries: list[dict[str, Any]]) -> str:
+    '''
+    What each entry of the registration file does, or only their counts when there are more than MAX_LISTED.
+    '''
+    if len(entries) > MAX_LISTED:
+        consolidations = sum('target_pubkey' in entry for entry in entries)
+        return load_text(['msg_summary_counts'], func=FUNC_NAME).format(
+            registrations=len(entries) - consolidations, consolidations=consolidations)
+    lines = []
+    for entry in entries:
+        kind = 'consolidation' if 'target_pubkey' in entry else entry['role']
+        threshold = entry.get('sweep_threshold')
+        lines.append(load_text([f'msg_summary_{kind}'], func=FUNC_NAME).format(
+            pubkey=entry['bls_pubkey'], target=entry.get('target_pubkey'),
+            threshold=f'{threshold} ETH' if threshold else 'none'))
+    return '\n'.join(lines)
+
+
 def _from_json_chain(ctx: click.Context) -> BaseChainSetting | None:
     '''
     The built-in network of a --from_json file, None without a file.
@@ -308,13 +328,15 @@ def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[byt
                           effective_balances: dict[bytes, int]) -> list[str]:
     '''
     The notes for the user on what each target takes at the switchover, with `thresholds` of the validators that
-    register in this run and `effective_balances` known in whole ETH.
+    register in this run and `effective_balances` known in whole ETH. Above MAX_LISTED targets, only those with more
+    than unswept rewards to lose get their own notes, and the others are counted.
     '''
     sources: dict[bytes, list[bytes]] = {}
     for source, target in pairs:
         sources.setdefault(target, []).append(source)
+    count_only = len(sources) > MAX_LISTED
     notes = []
-    assumed = 0
+    assumed = external = not_fitting = 0
     for target, target_sources in sources.items():
         members = [target, *target_sources]
         missing = sum(member not in effective_balances for member in members)
@@ -322,37 +344,49 @@ def _check_consolidations(pairs: list[tuple[bytes, bytes]], thresholds: dict[byt
         balances = [effective_balances.get(member, ASSUMED_EFFECTIVE_BALANCE) for member in members]
         total = sum(balances)
         shown = '0x' + target.hex()
+        target_notes = []
         # Izar fills a target up to its sweep threshold by balance; every source exits, and what does not fit stays on
         # it and is swept
         estimate = max_consolidated_balance(balances)
         required = min(math.ceil(estimate), MAX_SWEEP_THRESHOLD)  # with the rewards, which also have to fit
         threshold = thresholds.get(target)
         if threshold is None:  # not in this run: the best it can be
-            notes.append(click.style(load_text(['msg_consolidation_external_target'], func=FUNC_NAME).format(
-                target=shown, total=required), fg='red', bold=True))
+            external += 1
+            if not count_only:
+                target_notes.append(click.style(load_text(['msg_consolidation_external_target'], func=FUNC_NAME).format(
+                    target=shown, total=required), fg='red', bold=True))
             fill = MAX_SWEEP_THRESHOLD
         elif threshold == 0:
             # No threshold keeps the default of the target's type, which only its eb tells: 0x02 above 32 ETH
             compounding = effective_balances.get(target, ASSUMED_EFFECTIVE_BALANCE) > ASSUMED_EFFECTIVE_BALANCE
             fill = MAX_EFFECTIVE_BALANCE if compounding else ASSUMED_EFFECTIVE_BALANCE
-            notes.append(load_text(['msg_consolidation_default_threshold'], func=FUNC_NAME).format(
+            target_notes.append(load_text(['msg_consolidation_default_threshold'], func=FUNC_NAME).format(
                 target=shown, kind='0x02' if compounding else '0x01', limit=fill, required=required,
                 max=MAX_SWEEP_THRESHOLD))
         else:
             fill = max(threshold, balances[0])  # the fork raises a threshold to the target's own effective balance
             if not missing:
-                notes.append(load_text(['msg_consolidation_exact'], func=FUNC_NAME).format(
+                target_notes.append(load_text(['msg_consolidation_exact'], func=FUNC_NAME).format(
                     target=shown, total=total, threshold=threshold))
         # Rounded down: the most that is likely swept
         swept = math.floor((estimate - fill) * 10) / 10
         if total > fill:
-            notes.append(click.style(load_text(['msg_consolidation_over_max'], func=FUNC_NAME).format(
+            target_notes.append(click.style(load_text(['msg_consolidation_over_max'], func=FUNC_NAME).format(
                 target=shown, total=total, excess=total - fill, limit=fill, swept=f'{swept:.1f}'),
                 fg='red', bold=True))
         elif swept >= 0.1:
-            notes.append(click.style(load_text(['msg_consolidation_last_exited'], func=FUNC_NAME).format(
+            target_notes.append(click.style(load_text(['msg_consolidation_last_exited'], func=FUNC_NAME).format(
                 target=shown, total=total, estimate=f'{estimate:.2f}', apr=REWARD_APR_PERCENT, days=SWEEP_DAYS,
                 hysteresis=HYSTERESIS_UPWARD, limit=fill, swept=f'{swept:.1f}'), fg='red', bold=True))
+        not_fitting += total > fill or swept >= 0.1
+        if not count_only or total > fill or estimate - fill > MAX_UNLISTED_SWEPT:
+            notes += target_notes
+    if count_only and not_fitting:
+        notes.append(click.style(load_text(['msg_consolidation_swept_count'], func=FUNC_NAME).format(
+            count=not_fitting, targets=len(sources), max=MAX_UNLISTED_SWEPT), fg='red', bold=True))
+    if count_only and external:
+        notes.append(click.style(load_text(['msg_consolidation_external_count'], func=FUNC_NAME).format(
+            count=external, targets=len(sources)), fg='red', bold=True))
     if pairs:
         notes.append(load_text(['msg_consolidation_balance'], func=FUNC_NAME).format(max=MAX_SWEEP_THRESHOLD))
     if assumed:
@@ -941,9 +975,6 @@ def pq_registration(
     if registrants and keystore_folder is not None:
         click.echo(load_text(['msg_keystores_success'], func=FUNC_NAME) + keystore_folder)
     click.echo(load_text(['msg_creation_success'], func=FUNC_NAME) + out_folder)
-    with open(reg_file, 'rb') as f:
-        sha256 = hashlib.sha256(f.read()).hexdigest()
-    click.echo(load_text(['msg_file_hash'], func=FUNC_NAME).format(file=os.path.basename(reg_file), sha256=sha256))
     if consolidations:
         if reordered:
             click.echo(load_text(['msg_consolidation_reordered'], func=FUNC_NAME))
@@ -952,11 +983,17 @@ def pq_registration(
             click.echo('\n' + note)
     if registrations:
         frame = '!' * 72
-        files = '\n'.join(
-            os.path.realpath(sp_path) if os.path.islink(sp_path) else sp_path
-            for sp_path in (signing_protection_path(path) for path in keystore_filefolders)
-        )
-        warning = load_text(['msg_leaf_used_warning'], func=FUNC_NAME).format(files=files)
+        files = [os.path.realpath(sp_path) if os.path.islink(sp_path) else sp_path
+                 for sp_path in (signing_protection_path(path) for path in keystore_filefolders)]
+        if len(files) > MAX_LISTED:
+            files = list(dict.fromkeys(os.path.dirname(path) for path in files))
+        warning = load_text(['msg_leaf_used_warning'], func=FUNC_NAME).format(files='\n'.join(files))
         click.secho(f"\n{frame}\n{warning}\n{frame}", fg='red', bold=True)
+    # Last, so that no number of notes pushes the hash off the screen
+    if from_json is None:  # the batch file says it already
+        click.echo('\n' + _summary(entries))
+    with open(reg_file, 'rb') as f:
+        sha256 = hashlib.sha256(f.read()).hexdigest()
+    click.echo(load_text(['msg_file_hash'], func=FUNC_NAME).format(file=os.path.basename(reg_file), sha256=sha256))
     if not config.non_interactive:
         click.pause(load_text(['msg_pause'], func=FUNC_NAME))
