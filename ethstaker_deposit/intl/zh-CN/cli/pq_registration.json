@@ -83,6 +83,8 @@
     "err_keystores_not_writable": "每个密钥签名所用的叶子必须记录在其密钥库旁边的签名保护文件中。请将此文件夹设为可写，或将密钥库及其旁边的所有文件移到可写的文件夹。",
     "err_pq_keystore_missing": "未找到 leanXMSS 密钥库：{path}",
     "err_pq_keystore_ambiguous": "找到多个 leanXMSS 密钥库，只保留一个：{path}",
+    "err_signing_protection_missing": "{keystore} 的签名保护文件缺失：{path}\n没有此文件，本工具无法得知该密钥已使用过哪些叶子，可能会再次使用其中之一签名。\n- 如果您有此文件，请将其放回原处，且须为使用此密钥最后一次签名之后的版本。\n- 否则，请注册新的 PQ 密钥：使用 --bls_pubkeys 或 --from_json，并指定尚未使用的索引。",
+    "err_signing_protection_ambiguous": "找到 {keystore} 的密钥的多个签名保护文件：\n{files}\n每个文件都可能缺少另一个文件所记录的叶子。\n- 请只保留记录了此密钥所有已使用叶子的那个文件，并将其命名为 {path}\n- 如果没有一个文件记录了全部叶子，请注册新的 PQ 密钥：使用 --bls_pubkeys 或 --from_json，并指定尚未使用的索引。",
     "err_pq_keystore_exists": "账户索引 {index} 已有 leanXMSS 密钥库：{path}\n相同的助记词和索引始终生成相同的 PQ 密钥，而共识层会忽略已由其他验证者或构建者注册的 PQ 密钥的注册。\n- 对于其他验证者或构建者，请通过 --start_index 或在 --from_json 文件中使用尚未使用的索引。\n- 要再次使用此密钥签名，请使用 --pq_keystores_folder，但仅限该密钥尚未导入验证者客户端或签名工具时。\n- 对于其他助记词，请使用其他 --folder。",
     "err_pq_key_registered": "{keystore} 的 PQ 密钥已有用于其他验证者或构建者的注册：{path}\n共识层会忽略已由其他验证者或构建者注册的 PQ 密钥的注册。\n- 对于其他验证者或构建者，请通过 --start_index 或在 --from_json 文件中使用尚未使用的索引。\n- 如果该注册从未发送过，请将其文件移到其他文件夹后重试。",
     "err_pq_key_signed": "{keystore} 的 PQ 密钥已有用于此验证者或构建者的注册：{path}\n- 要再次使用此密钥签名，请通过 --pq_keystores_folder 使用其最初的密钥库及其签名保护文件，但仅限该密钥尚未导入验证者客户端或签名工具时。\n- 否则，请注册新的 PQ 密钥：使用 --bls_pubkeys 或 --from_json，并指定尚未使用的索引。",
