@@ -57,7 +57,8 @@ Ephemery starts again every 28 days with a new chain ID, and leanXMSS keys are d
 ```
 
 - Both values are in `network-config.tar.gz` of the [latest Ephemery release](https://github.com/ephemery-testnet/ephemery-genesis/releases/latest): `CHAIN_ID` in `retention.vars`, and the root in `metadata/genesis_validators_root.txt`.
-- `1048576` is `2^20` leaves. Do not use fewer: a validator's VRF tree has one leaf per slot, and 28 days have 806,400 slots of 3 seconds. [ERC-8570](https://github.com/ethereum/ERCs/pull/2401) reserves the first `2^15` leaves of the leanXMSS key for occasional signers such as [`pq-registration`](pq_registration.md) and for messages with a leaf of their own, such as exits, and your validator client signs with the others. Those are enough for a signature every 3 seconds until the next reset.
+- `1048576` is `2^20` leaves. Do not use fewer: a validator's VRF tree has one leaf per slot, and 28 days have 806,400 slots of 3 seconds. [ERC-8570](https://github.com/ethereum/ERCs/pull/2401) reserves the first `2^15` leaves of the leanXMSS key for occasional signers such as [`pq-registration`](pq_registration.md) and for messages with a leaf of their own, such as exits, and your validator client signs with the others, up to 16 of them per epoch. Those last for about 70 days.
+- For builder keys, use `8388608` (`2^23`). ERC-8570 gives a builder up to 256 leaves per epoch: `2^20` leaves last for only about 4 days after a reset, and `2^23` for about 36. Builder keys have seeds of their own, so they can come from the same mnemonic as validator keys with `2^20` leaves.
 - `pq-registration` takes the same two options.
 
 ## GPU keygen
