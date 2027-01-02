@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-44a8ea88.js";
+            window.path_to_searchindex_js = "searchindex-a5fb38c7.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-983177cb.js"></script>
@@ -1386,7 +1386,8 @@ jq .pubkey ./verification_key/keystore-m_12381_3600_0_0_0-&lt;timestamp&gt;.json
 </code></pre>
 <ul>
 <li>Both values are in <code>network-config.tar.gz</code> of the <a href="https://github.com/ephemery-testnet/ephemery-genesis/releases/latest">latest Ephemery release</a>: <code>CHAIN_ID</code> in <code>retention.vars</code>, and the root in <code>metadata/genesis_validators_root.txt</code>.</li>
-<li><code>1048576</code> is <code>2^20</code> leaves. Do not use fewer: a validator's VRF tree has one leaf per slot, and 28 days have 806,400 slots of 3 seconds. <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> reserves the first <code>2^15</code> leaves of the leanXMSS key for occasional signers such as <a href="#pq-registration"><code>pq-registration</code></a> and for messages with a leaf of their own, such as exits, and your validator client signs with the others. Those are enough for a signature every 3 seconds until the next reset.</li>
+<li><code>1048576</code> is <code>2^20</code> leaves. Do not use fewer: a validator's VRF tree has one leaf per slot, and 28 days have 806,400 slots of 3 seconds. <a href="https://github.com/ethereum/ERCs/pull/2401">ERC-8570</a> reserves the first <code>2^15</code> leaves of the leanXMSS key for occasional signers such as <a href="#pq-registration"><code>pq-registration</code></a> and for messages with a leaf of their own, such as exits, and your validator client signs with the others, up to 16 of them per epoch. Those last for about 70 days.</li>
+<li>For builder keys, use <code>8388608</code> (<code>2^23</code>). ERC-8570 gives a builder up to 256 leaves per epoch: <code>2^20</code> leaves last for only about 4 days after a reset, and <code>2^23</code> for about 36. Builder keys have seeds of their own, so they can come from the same mnemonic as validator keys with <code>2^20</code> leaves.</li>
 <li><code>pq-registration</code> takes the same two options.</li>
 </ul>
 <h2 id="gpu-keygen"><a class="header" href="#gpu-keygen">GPU keygen</a></h2>
