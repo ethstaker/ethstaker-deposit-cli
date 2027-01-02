@@ -12,6 +12,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     leanxmss_available,
     leanxmss_key_from_cache,
     pruned_b,
+    read_tree_cache,
 )
 from ethstaker_deposit.key_handling.keystore import LeanXmssKeystore
 from ethstaker_deposit.settings import (
@@ -251,8 +252,8 @@ def pq_registration_entry(credential: Credential, keystore_filefolder: str, bls_
                 f"--devnet_leanxmss_leaves {devnet_leanxmss_leaves} does not match the keystore {keystore_filefolder}."
             )
     else:
-        with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
-            xmss_key = leanxmss_key_from_cache(credential.pq_seed, xmss_pubkey, f.read())
+        xmss_key = leanxmss_key_from_cache(
+            credential.pq_seed, xmss_pubkey, read_tree_cache(LeanXmssKeystore.cache_path(keystore_filefolder)))
 
     pop_message = compute_pop_message(role=role, chain_id=chain_id, bls_pubkey=bls_pubkey, xmss_pubkey=xmss_pubkey)
     # EIP-8483 accepts any leaf: one of the leaves reserved for occasional signers, from the message (ERC-8570)

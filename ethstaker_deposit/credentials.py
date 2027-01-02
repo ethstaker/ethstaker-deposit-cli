@@ -28,6 +28,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     leanxmss_key,
     leanxmss_key_from_cache,
     pruned_b,
+    read_tree_cache,
     vrf_tree,
 )
 from ethstaker_deposit.key_handling.keystore import (
@@ -379,13 +380,13 @@ class Credential:
                     raise ValidationError(f'--devnet_leanxmss_leaves does not match the keystore '
                                           f'{keystore_filefolder}: its {name} is {saved}.')
             if self.devnet_leanxmss_leaves is None:  # pruned devnet keys have no tree cache
-                with open(LeanXmssKeystore.cache_path(keystore_filefolder), 'rb') as f:
-                    leanxmss_key_from_cache(secret_bytes, bytes.fromhex(saved_keystore.pubkey), f.read())
+                leanxmss_key_from_cache(secret_bytes, bytes.fromhex(saved_keystore.pubkey),
+                                        read_tree_cache(LeanXmssKeystore.cache_path(keystore_filefolder)))
                 vrf_cache_path = LeanXmssKeystore.vrf_cache_path(keystore_filefolder)
                 # A signer builds the VRF tree in minutes without it, and a registration does not need it
                 if saved_keystore.vrf_root is not None and os.path.exists(vrf_cache_path):
-                    with open(vrf_cache_path, 'rb') as f:
-                        check_vrf_cache(secret_bytes, bytes.fromhex(saved_keystore.vrf_root), f.read())
+                    check_vrf_cache(secret_bytes, bytes.fromhex(saved_keystore.vrf_root),
+                                    read_tree_cache(vrf_cache_path))
         else:
             secret_bytes = Keystore.from_file(keystore_filefolder).decrypt(password, kdf_salt, decryption_key)
         return secret_bytes == self._keystore_target(pq)[1]

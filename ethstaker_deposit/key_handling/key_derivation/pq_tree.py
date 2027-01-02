@@ -53,6 +53,8 @@ LEANXMSS_TREE_HEIGHT = 32
 LEANXMSS_MIN_PRUNED_B = 16
 LEANXMSS_NODE_SIZE = 20
 VRF_NODE_SIZE = 40
+# Level 13 of a leanXMSS tree: the largest cache that eth-xmss-vrf loads
+TREE_CACHE_MAX_SIZE = 10 + LEANXMSS_NODE_SIZE * 2**19
 _FULL_TREE_LEAVES = (0).to_bytes(4, 'little') + (2**32 - 1).to_bytes(4, 'little')
 
 
@@ -124,6 +126,15 @@ def tree_cache_from_library(library_cache: bytes, node_size: int) -> bytes:
     cache = bytes([TREE_CACHE_VERSION, level]) + library_cache
     tree_cache_to_library(cache, node_size)
     return cache
+
+
+def read_tree_cache(path: str) -> bytes:
+    """
+    The tree cache file at `path`. Of a file that is too large, reads only as much as tree_cache_to_library needs to
+    refuse it, so that it cannot fill the memory.
+    """
+    with open(path, 'rb') as f:
+        return f.read(TREE_CACHE_MAX_SIZE + 1)
 
 
 def tree_cache_to_library(cache: bytes, node_size: int) -> bytes:
