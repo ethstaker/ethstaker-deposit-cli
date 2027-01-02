@@ -124,7 +124,7 @@ def ask_keystore_password(password: str | None) -> str:
 
 def _limit_threads_or_use_gpu(ctx: click.Context, param: Any, value: Any) -> Any:
     '''
-    Refuses --max-threads together with --use-gpu. The callback of both, and both are eager: whichever is processed last
+    Refuses --max_threads together with --use_gpu. The callback of both, and both are eager: whichever is processed last
     sees the other, before any question is asked.
     '''
     other = 'max_threads' if param.name == 'use_gpu' else 'use_gpu'
@@ -140,7 +140,7 @@ def use_gpu_option(help: Callable[[], str]) -> Callable[[Any], Any]:
         help=help,
         is_eager=True,
         is_flag=True,
-        param_decls='--use-gpu',
+        param_decls='--use_gpu',
     )
 
 
@@ -151,7 +151,7 @@ max_threads_option = jit_option(
     default=None,
     help=lambda: load_text(['arg_max_threads', 'help'], func='generate_keys_arguments_decorator'),
     is_eager=True,
-    param_decls='--max-threads',
+    param_decls='--max_threads',
     type=click.IntRange(min=1),
 )
 
@@ -160,7 +160,7 @@ build_twice_option = jit_option(
     default=False,
     help=lambda: load_text(['arg_build_twice', 'help'], func='generate_keys_arguments_decorator'),
     is_flag=True,
-    param_decls='--build-twice',
+    param_decls='--build_twice',
 )
 
 # Not translated
@@ -330,7 +330,7 @@ def time_gpu(*timers: Callable[[], float]) -> tuple[str, list[float]]:
 
 def missing_nvidia_packages(root: str = '/') -> list[str]:
     '''
-    The Ubuntu or Debian packages that --use-gpu needs and a server lacks when only the compute part of the NVIDIA
+    The Ubuntu or Debian packages that --use_gpu needs and a server lacks when only the compute part of the NVIDIA
     driver was installed. Empty when nothing is missing, there is no such driver, or it does not come from a package.
     '''
     def installed(package: str) -> bool:
@@ -354,7 +354,7 @@ def missing_nvidia_packages(root: str = '/') -> list[str]:
 
 def _gpu_driver_help() -> str:
     '''
-    What this system needs for --use-gpu, when no GPU can be used.
+    What this system needs for --use_gpu, when no GPU can be used.
     '''
     func = 'export_leanxmss_keystores'
     if 'microsoft' in platform.release().lower():
@@ -367,13 +367,13 @@ def _gpu_driver_help() -> str:
 
 def time_required_gpu(*timers: Callable[[], float]) -> tuple[str, list[float]]:
     '''
-    time_gpu for --use-gpu: raises ValidationError, with what the user can do, when no GPU can be used.
+    time_gpu for --use_gpu: raises ValidationError, with what the user can do, when no GPU can be used.
     '''
     func = 'export_leanxmss_keystores'
     try:
         result = time_gpu(*timers)
     except GpuTestFailed as e:
-        raise ValidationError(f'{e} Run the command without --use-gpu to build the keys on the CPU.') from e
+        raise ValidationError(f'{e} Run the command without --use_gpu to build the keys on the CPU.') from e
     except GpuError as e:
         raise ValidationError(load_text(['err_no_gpu'], func=func).format(error=e) + '\n' + _gpu_driver_help()
                               + load_text(['msg_cpu_instead'], func=func)) from e
@@ -468,13 +468,16 @@ def export_leanxmss_keystores(credentials: CredentialList, password: str, folder
 
 def _echo_cpu_gpu_times(cpu_seconds: float, gpu_seconds: float, use_gpu: bool) -> None:
     '''
-    Shows how long the keys take on the CPU and on the GPU, in a red frame when the one not used is clearly faster.
+    Shows how long the keys take on the CPU and on the GPU, in a red frame that says how to switch when the
+    one not used is clearly faster.
     '''
     times = f'CPU: {format_duration(cpu_seconds)}\nGPU: {format_duration(gpu_seconds)}'
     used, other = (gpu_seconds, cpu_seconds) if use_gpu else (cpu_seconds, gpu_seconds)
     if used > other * CLEARLY_SLOWER:
         frame = '!' * 72
-        click.secho(f'\n{frame}\n{times}\n{frame}\n', fg='red', bold=True)
+        advice = '\n'.join(load_text([key], func='export_leanxmss_keystores')
+                           for key in ('msg_cpu_faster' if use_gpu else 'msg_gpu_faster', 'msg_before_switch'))
+        click.secho(f'\n{frame}\n{times}\n\n{advice}\n{frame}\n', fg='red', bold=True)
     else:
         click.echo(f'\n{times}\n')
 

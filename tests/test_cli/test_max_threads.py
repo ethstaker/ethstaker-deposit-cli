@@ -18,26 +18,26 @@ COMMANDS = {
 
 
 @pytest.mark.parametrize('command', COMMANDS)
-@pytest.mark.parametrize('options', [['--max-threads', '2', '--use-gpu'], ['--use-gpu', '--max-threads', '2']])
+@pytest.mark.parametrize('options', [['--max_threads', '2', '--use_gpu'], ['--use_gpu', '--max_threads', '2']])
 def test_refused_with_use_gpu_before_any_question(command: str, options: list[str]) -> None:
     result = CliRunner().invoke(cli, ['--language', 'english', '--ignore_connectivity', command, *COMMANDS[command],
                                       *options])
     assert result.exit_code == 1
-    assert str(result.exception) == '--max-threads limits the CPU: it cannot be used with --use-gpu.'
+    assert str(result.exception) == '--max_threads limits the CPU: it cannot be used with --use_gpu.'
     assert result.output == ''
 
 
 @pytest.mark.parametrize('value', ['0', '-1', 'all'])
 def test_refuses_no_threads(value: str) -> None:
     result = CliRunner().invoke(cli, ['--language', 'english', '--ignore_connectivity', 'new-mnemonic',
-                                      '--max-threads', value])
+                                      '--max_threads', value])
     assert result.exit_code == 2
-    assert "Invalid value for '--max-threads'" in result.output
+    assert "Invalid value for '--max_threads'" in result.output
 
 
 @pytest.mark.parametrize('command, module', [('existing-mnemonic', generate_keys), ('builder', generate_builder_keys)])
 @pytest.mark.parametrize('options, expected', [
-    ([], None), (['--max-threads', '3'], 3), (['--max-threads', '4'], 4), (['--max-threads', '1000'], 4),
+    ([], None), (['--max_threads', '3'], 3), (['--max_threads', '4'], 4), (['--max_threads', '1000'], 4),
 ])
 def test_limits_leanxmss_keys_only(
         tmp_path: Path, monkeypatch, command: str, module, options: list[str], expected: int | None) -> None:

@@ -92,7 +92,7 @@ def test_gpu_keygen_warns_measured_time(monkeypatch, capsys, exports) -> None:
     generate_keys.export_leanxmss_keystores(credential_list(3, use_gpu=True), 'password', 'folder', 0)
     output = capsys.readouterr().out
     assert 'on Fast GPU takes about 15 min for 3 key(s)' in output
-    assert 'up to about 1 GB of RAM' in output
+    assert 'up to about 1 GB of RAM.\nIt cannot be paused or resumed.\nOnly samples of' in output
     assert exports == [True]
 
 
@@ -112,7 +112,10 @@ def test_slow_gpu_is_compared_with_cpu(monkeypatch, capsys, exports, gpu_hours, 
     assert ('\nCPU:' in output) == (times is not None)
     if times is not None:
         assert times in output
-    assert (f'{frame}\n{times}\n{frame}' in output) == framed
+    assert (f'{frame}\n{times}\n\nThe CPU is faster.' in output) == framed
+    assert ('run the command again without --use_gpu.\n' in output) == framed
+    assert ('after new-mnemonic, run existing-mnemonic.\n' + frame in output) == framed
+    assert 'The GPU is faster' not in output
     assert exports == [True]  # the GPU builds the keys either way
 
 
@@ -129,7 +132,10 @@ def test_cpu_is_compared_with_idle_gpu(monkeypatch, capsys, exports, gpu_hours, 
     output = capsys.readouterr().out
     times, frame = f'CPU: 4 h 0 min\nGPU: {gpu_time}', '!' * 72
     assert times in output
-    assert (f'{frame}\n{times}\n{frame}' in output) == framed
+    assert (f'{frame}\n{times}\n\nThe GPU is faster.' in output) == framed
+    assert ('run the command again with --use_gpu.\n' in output) == framed
+    assert ('after new-mnemonic, run existing-mnemonic.\n' + frame in output) == framed
+    assert 'The CPU is faster' not in output
     assert exports == [True]
 
 
@@ -163,7 +169,7 @@ def test_crashing_or_hanging_gpu_driver_gives_a_warning(monkeypatch, capsys, exp
     monkeypatch.setattr(generate_keys, 'GPU_TEST_TIMEOUT', 1 if failure is _hang else 60)
     monkeypatch.setattr(generate_keys, 'leanxmss_key_seconds', lambda max_threads: 4 * 3600)
     if use_gpu:
-        with pytest.raises(ValidationError, match=f'{warning}.*without --use-gpu'):
+        with pytest.raises(ValidationError, match=f'{warning}.*without --use_gpu'):
             generate_keys.export_leanxmss_keystores(credential_list(1, use_gpu=True), 'password', 'folder', 0)
         assert exports == []
     else:
@@ -179,7 +185,7 @@ def test_crashing_or_hanging_gpu_driver_gives_a_warning(monkeypatch, capsys, exp
      r'\nsudo apt install libnvidia-gl-580-server libvulkan1\n'),
     ('linux', '6.8.0-generic', [], 'mesa-vulkan-drivers for AMD'),
     ('linux', '6.6.87.2-microsoft-standard-WSL2', [], '\nIn WSL2, run the Windows version'),
-    ('win32', '11', [], '\nWithout --use-gpu'),
+    ('win32', '11', [], '\nWithout --use_gpu'),
 ])
 def test_gpu_keygen_without_gpu_stops_before_building(monkeypatch, exports, system, release, packages,
                                                       help_text) -> None:
