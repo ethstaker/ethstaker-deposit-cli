@@ -44,7 +44,7 @@
       "prompt": "Digite o número de folhas leanXMSS para chaves de devnet"
     },
     "arg_use_gpu": {
-      "help": "Calcula as chaves leanXMSS completas na GPU, em minutos por chave em vez de horas. Apenas amostras dos cálculos da GPU são verificadas de forma cruzada com o eth-xmss-vrf: --build_twice também detecta erros aleatórios no restante. Chaves de devnet limitadas são geradas na CPU."
+      "help": "Calcula as chaves leanXMSS completas na GPU, em minutos por chave em vez de horas. Apenas amostras dos cálculos da GPU são verificadas de forma cruzada com o cálculo na sua CPU: --build_twice também detecta erros aleatórios no restante. Chaves de devnet limitadas são geradas na CPU."
     },
     "arg_max_threads": {
       "help": "Usa no máximo este número de threads da CPU para gerar as chaves leanXMSS e as árvores VRF, o que deixa os outros núcleos livres, mas demora mais. Por padrão, todos os núcleos são usados, com a prioridade mais baixa. Não pode ser usado com --use_gpu."
@@ -74,7 +74,7 @@
     "msg_devnet_keygen": "\nAVISO: Criando keystores leanXMSS SOMENTE PARA DEVNET. Suas chaves são limitadas e suas chaves públicas não são as da especificação.",
     "err_verify_keystores": "Não foi possível verificar os keystores leanXMSS.",
     "msg_bls_written": "\nSeus keystores BLS e dados de depósito já foram gravados acima.",
-    "msg_gpu_keygen": "\nGerar a chave pública leanXMSS de cada keystore em {device} leva cerca de {time} para {num_keys} chave(s), uma chave por vez, usando até cerca de {gb} GB de RAM.\nNão é possível pausar nem retomar.\nApenas amostras dos cálculos da GPU são verificadas de forma cruzada com o eth-xmss-vrf: --build_twice também detecta erros aleatórios no restante.",
+    "msg_gpu_keygen": "\nGerar a chave pública leanXMSS de cada keystore em {device} leva cerca de {time} para {num_keys} chave(s), uma chave por vez, usando até cerca de {gb} GB de RAM.\nNão é possível pausar nem retomar.\nApenas amostras dos cálculos da GPU são verificadas de forma cruzada com o cálculo na sua CPU: --build_twice também detecta erros aleatórios no restante.",
     "err_no_gpu": "Nenhuma GPU pode ser usada: {error}",
     "msg_driver_linux": "No Linux, --use_gpu precisa do driver Vulkan da GPU: libnvidia-gl + libvulkan1 (Ubuntu) ou nvidia-vulkan-icd (Debian) para NVIDIA, mesa-vulkan-drivers para AMD e Intel.",
     "msg_driver_nvidia": "Este computador tem uma GPU NVIDIA, mas a parte Vulkan do driver, necessária para --use_gpu, não está instalada. Instale-a com:\nsudo apt install {packages}\nSe isso também atualizar o driver, reinicie o computador antes de tentar novamente.",

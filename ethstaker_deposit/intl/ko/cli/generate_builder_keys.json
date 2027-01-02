@@ -38,7 +38,7 @@
       "prompt": "devnet 키에 사용할 leanXMSS 리프 수를 입력하세요"
     },
     "arg_use_gpu": {
-      "help": "전체 leanXMSS 키를 GPU에서 계산하며, 키당 몇 시간이 아니라 몇 분이 걸립니다. GPU 계산 결과 중 일부 샘플만 eth-xmss-vrf와 교차 검증됩니다. --build_twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다. 제한된 devnet 키는 CPU에서 생성됩니다."
+      "help": "전체 leanXMSS 키를 GPU에서 계산하며, 키당 몇 시간이 아니라 몇 분이 걸립니다. GPU 계산 결과 중 일부 샘플만 사용자의 CPU에서 계산한 결과와 교차 검증됩니다. --build_twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다. 제한된 devnet 키는 CPU에서 생성됩니다."
     }
   },
   "generate_builder_keys": {

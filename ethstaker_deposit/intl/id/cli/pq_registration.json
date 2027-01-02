@@ -140,7 +140,7 @@
       "bad_eb": "diharapkan bilangan bulat dari {min} sampai {max}: saldo efektif validator dalam ETH bulat. Hilangkan kunci ini untuk menganggap {assumed} ETH."
     },
     "arg_use_gpu": {
-      "help": "Menghitung kunci leanXMSS penuh dan pohon VRF validator di GPU, bukan di CPU. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build_twice juga mendeteksi kesalahan acak pada sisanya. Kunci devnet yang dipangkas dibuat di CPU."
+      "help": "Menghitung kunci leanXMSS penuh dan pohon VRF validator di GPU, bukan di CPU. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan perhitungan di CPU Anda: --build_twice juga mendeteksi kesalahan acak pada sisanya. Kunci devnet yang dipangkas dibuat di CPU."
     }
   }
 }

@@ -140,7 +140,7 @@
       "bad_eb": "se așteaptă un număr întreg de la {min} la {max}: soldul efectiv al validatorului în ETH întregi. Omite cheia pentru a presupune {assumed} ETH."
     },
     "arg_use_gpu": {
-      "help": "Calculează cheile leanXMSS complete și arborii VRF ai validatorilor pe GPU în loc de CPU. Doar eșantioane din calculele GPU-ului sunt verificate încrucișat cu eth-xmss-vrf: --build_twice detectează și erorile aleatorii din rest. Cheile devnet limitate sunt generate pe CPU."
+      "help": "Calculează cheile leanXMSS complete și arborii VRF ai validatorilor pe GPU în loc de CPU. Doar eșantioane din calculele GPU-ului sunt verificate încrucișat cu calculul pe CPU-ul tău: --build_twice detectează și erorile aleatorii din rest. Cheile devnet limitate sunt generate pe CPU."
     }
   }
 }

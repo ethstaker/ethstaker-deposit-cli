@@ -140,7 +140,7 @@
       "bad_eb": "{min} ile {max} arasında bir tam sayı bekleniyor: doğrulayıcının tam ETH cinsinden efektif bakiyesi. {assumed} ETH varsaymak için anahtarı çıkarın."
     },
     "arg_use_gpu": {
-      "help": "Tam leanXMSS anahtarlarını ve doğrulayıcı VRF ağaçlarını CPU yerine GPU üzerinde hesaplar. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build_twice geri kalanındaki rastgele hataları da yakalar. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
+      "help": "Tam leanXMSS anahtarlarını ve doğrulayıcı VRF ağaçlarını CPU yerine GPU üzerinde hesaplar. GPU hesaplamalarının yalnızca örnekleri CPU'nuzdaki hesaplamayla çapraz kontrol edilir: --build_twice geri kalanındaki rastgele hataları da yakalar. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
     }
   }
 }

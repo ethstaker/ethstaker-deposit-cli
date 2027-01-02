@@ -44,7 +44,7 @@
       "prompt": "devnet 키에 사용할 leanXMSS 리프 수를 입력하세요"
     },
     "arg_use_gpu": {
-      "help": "전체 leanXMSS 키를 GPU에서 계산하며, 키당 몇 시간이 아니라 몇 분이 걸립니다. GPU 계산 결과 중 일부 샘플만 eth-xmss-vrf와 교차 검증됩니다. --build_twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다. 제한된 devnet 키는 CPU에서 생성됩니다."
+      "help": "전체 leanXMSS 키를 GPU에서 계산하며, 키당 몇 시간이 아니라 몇 분이 걸립니다. GPU 계산 결과 중 일부 샘플만 사용자의 CPU에서 계산한 결과와 교차 검증됩니다. --build_twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다. 제한된 devnet 키는 CPU에서 생성됩니다."
     },
     "arg_max_threads": {
       "help": "leanXMSS 키와 VRF 트리를 생성할 때 사용할 최대 CPU 스레드 수입니다. 나머지 CPU 코어는 비워 두지만 시간이 더 오래 걸립니다. 기본적으로 모든 CPU 코어를 가장 낮은 우선순위로 사용합니다. --use_gpu와 함께 사용할 수 없습니다."
@@ -74,7 +74,7 @@
     "msg_devnet_keygen": "\n경고: DEVNET 전용 leanXMSS 키스토어를 생성합니다. 이 키는 제한되어 있으며, 공개 키는 사양의 공개 키가 아닙니다.",
     "err_verify_keystores": "leanXMSS 키스토어를 검증하지 못했습니다.",
     "msg_bls_written": "\nBLS 키스토어와 예치금 데이터는 위에서 이미 작성되었습니다.",
-    "msg_gpu_keygen": "\n{device}에서 각 키스토어의 leanXMSS 공개 키를 생성하는 데 키 {num_keys}개에 약 {time}이 걸립니다. 한 번에 키 하나씩 처리하며, RAM을 최대 약 {gb}GB 사용합니다.\n일시 중지하거나 재개할 수 없습니다.\nGPU 계산 결과 중 일부 샘플만 eth-xmss-vrf와 교차 검증됩니다. --build_twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다.",
+    "msg_gpu_keygen": "\n{device}에서 각 키스토어의 leanXMSS 공개 키를 생성하는 데 키 {num_keys}개에 약 {time}이 걸립니다. 한 번에 키 하나씩 처리하며, RAM을 최대 약 {gb}GB 사용합니다.\n일시 중지하거나 재개할 수 없습니다.\nGPU 계산 결과 중 일부 샘플만 사용자의 CPU에서 계산한 결과와 교차 검증됩니다. --build_twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다.",
     "err_no_gpu": "사용할 수 있는 GPU가 없습니다: {error}",
     "msg_driver_linux": "Linux에서 --use_gpu를 사용하려면 GPU의 Vulkan 드라이버가 필요합니다: NVIDIA는 libnvidia-gl + libvulkan1(Ubuntu) 또는 nvidia-vulkan-icd(Debian), AMD와 Intel은 mesa-vulkan-drivers입니다.",
     "msg_driver_nvidia": "이 컴퓨터에는 NVIDIA GPU가 있지만, --use_gpu에 필요한 드라이버의 Vulkan 부분이 설치되어 있지 않습니다. 다음 명령으로 설치하세요:\nsudo apt install {packages}\n드라이버도 함께 업데이트되면, 다시 시도하기 전에 컴퓨터를 재시작하세요.",

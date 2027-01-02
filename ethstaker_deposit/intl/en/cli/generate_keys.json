@@ -44,7 +44,7 @@
       "prompt": "Please enter the number of leanXMSS leaves for devnet keys"
     },
     "arg_use_gpu": {
-      "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: --build_twice also catches random faults in the rest. Pruned devnet keys are built on the CPU."
+      "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against building on your CPU: --build_twice also catches random faults in the rest. Pruned devnet keys are built on the CPU."
     },
     "arg_max_threads": {
       "help": "Use at most this many CPU threads to build leanXMSS keys and VRF trees, which leaves the other CPU cores free but takes longer. By default, every CPU core is used, at the lowest priority. Cannot be used with --use_gpu."
@@ -73,7 +73,7 @@
     "msg_full_keygen": "\nWARNING: Building the leanXMSS public key of each keystore takes hours: about {time} for {num_keys} key(s), using up to about {gb} GB of memory. It cannot be paused or resumed. For a devnet, stop now and use --devnet_leanxmss_leaves instead.",
     "msg_devnet_keygen": "\nWARNING: Creating DEVNET ONLY leanXMSS keystores. Their keys are pruned and their public keys are not the specification's.",
     "err_verify_keystores": "Failed to verify the leanXMSS keystores.",
-    "msg_gpu_keygen": "\nBuilding the leanXMSS public key of each keystore on {device} takes about {time} for {num_keys} key(s), one key at a time, using up to about {gb} GB of RAM.\nIt cannot be paused or resumed.\nOnly samples of the GPU's work are cross-checked against eth-xmss-vrf: --build_twice also catches random faults in the rest.",
+    "msg_gpu_keygen": "\nBuilding the leanXMSS public key of each keystore on {device} takes about {time} for {num_keys} key(s), one key at a time, using up to about {gb} GB of RAM.\nIt cannot be paused or resumed.\nOnly samples of the GPU's work are cross-checked against building on your CPU: --build_twice also catches random faults in the rest.",
     "msg_bls_written": "\nYour BLS keystores and deposit data are already written above.",
     "err_no_gpu": "No GPU can be used: {error}",
     "msg_driver_linux": "On Linux, --use_gpu needs the GPU's Vulkan driver: libnvidia-gl + libvulkan1 (Ubuntu) or nvidia-vulkan-icd (Debian) for NVIDIA, mesa-vulkan-drivers for AMD and Intel.",

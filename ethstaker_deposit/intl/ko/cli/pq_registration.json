@@ -140,7 +140,7 @@
       "bad_eb": "{min}~{max}의 정수여야 합니다: 검증자의 유효 잔액(정수 ETH). {assumed} ETH로 간주하려면 키를 생략하십시오."
     },
     "arg_use_gpu": {
-      "help": "전체 leanXMSS 키와 검증자 VRF 트리를 CPU 대신 GPU에서 계산합니다. GPU 계산 결과 중 일부 샘플만 eth-xmss-vrf와 교차 검증됩니다. --build_twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다. 제한된 devnet 키는 CPU에서 생성됩니다."
+      "help": "전체 leanXMSS 키와 검증자 VRF 트리를 CPU 대신 GPU에서 계산합니다. GPU 계산 결과 중 일부 샘플만 사용자의 CPU에서 계산한 결과와 교차 검증됩니다. --build_twice를 사용하면 나머지 부분의 무작위 오류도 감지합니다. 제한된 devnet 키는 CPU에서 생성됩니다."
     }
   }
 }

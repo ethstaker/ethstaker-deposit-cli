@@ -140,7 +140,7 @@
       "bad_eb": "entier de {min} à {max} attendu : le solde effectif du validateur en ETH entiers. Omettez la clé pour supposer {assumed} ETH."
     },
     "arg_use_gpu": {
-      "help": "Calcule les clés leanXMSS complètes et les arbres VRF des validateurs sur le GPU au lieu du processeur. Seuls des échantillons des calculs du GPU sont contre-vérifiés avec eth-xmss-vrf : --build_twice détecte aussi les erreurs aléatoires dans le reste. Les clés devnet limitées sont générées sur le processeur."
+      "help": "Calcule les clés leanXMSS complètes et les arbres VRF des validateurs sur le GPU au lieu du processeur. Seuls des échantillons des calculs du GPU sont contre-vérifiés par un calcul sur votre processeur : --build_twice détecte aussi les erreurs aléatoires dans le reste. Les clés devnet limitées sont générées sur le processeur."
     }
   }
 }
