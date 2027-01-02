@@ -1,5 +1,6 @@
 import hashlib
 import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import eth_xmss_vrf
@@ -11,6 +12,7 @@ from ethstaker_deposit.key_handling.key_derivation.path import (
 )
 from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     LEANXMSS_NODE_SIZE as N,
+    TREE_CACHE_MAX_SIZE,
     VRF_NODE_SIZE,
     derive_child_node,
     derive_master_node,
@@ -19,6 +21,7 @@ from ethstaker_deposit.key_handling.key_derivation.pq_tree import (
     leanxmss_key_from_cache,
     leanxmss_key,
     pruned_b,
+    read_tree_cache,
     tree_cache_from_library,
     tree_cache_to_library,
     check_vrf_cache,
@@ -182,6 +185,20 @@ def test_tree_cache_from_library_refuses(library_cache: bytes) -> None:
 ])
 def test_tree_cache_to_library_refuses(cache: bytes) -> None:
     with pytest.raises(ValueError):
+        tree_cache_to_library(cache, N)
+
+
+def test_read_tree_cache_reads_no_more_than_the_largest_cache(tmp_path: Path) -> None:
+    path = tmp_path / 'keystore.xmsscache'
+    with open(path, 'wb') as f:
+        f.write(bytes([1, 13]) + bytes(4) + b'\xff' * 4)
+        f.truncate(TREE_CACHE_MAX_SIZE)
+    assert len(tree_cache_to_library(read_tree_cache(str(path)), N)) == TREE_CACHE_MAX_SIZE - 2
+    with open(path, 'r+b') as f:
+        f.truncate(TREE_CACHE_MAX_SIZE + 1000)
+    cache = read_tree_cache(str(path))
+    assert len(cache) == TREE_CACHE_MAX_SIZE + 1
+    with pytest.raises(ValueError, match='Not the ERC-8519 tree cache'):
         tree_cache_to_library(cache, N)
 
 
