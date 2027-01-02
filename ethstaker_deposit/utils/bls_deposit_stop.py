@@ -78,5 +78,5 @@ late_bls_deposit_option = jit_option(
     help=lambda: load_text(['help'], func='bls_deposit_stop'),
     is_eager=True,
     is_flag=True,
-    param_decls='--unsafe-create-bls-deposit-late',
+    param_decls='--unsafe_create_bls_deposit_late',
 )

@@ -44,15 +44,15 @@
       "prompt": "请输入 devnet 密钥的 leanXMSS 叶子数量"
     },
     "arg_use_gpu": {
-      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build-twice 还能发现其余部分的随机错误。受限的 devnet 密钥在 CPU 上生成。"
+      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时。仅对 GPU 计算结果的部分样本与在你的 CPU 上的计算结果进行交叉验证：--build_twice 还能发现其余部分的随机错误。受限的 devnet 密钥在 CPU 上生成。"
     },
     "arg_max_threads": {
-      "help": "生成 leanXMSS 密钥和 VRF 树时最多使用的 CPU 线程数。其他 CPU 核心保持空闲，但耗时更长。默认以最低优先级使用所有 CPU 核心。不能与 --use-gpu 一起使用。"
+      "help": "生成 leanXMSS 密钥和 VRF 树时最多使用的 CPU 线程数。其他 CPU 核心保持空闲，但耗时更长。默认以最低优先级使用所有 CPU 核心。不能与 --use_gpu 一起使用。"
     },
     "arg_build_twice": {
       "help": "将每个密钥生成两次并比较结果，以防范内存（RAM）损坏或部件过热等硬件故障。耗时加倍。如果两次结果不同，本次运行创建的所有文件都会被删除。"
     },
-    "err_max_threads_use_gpu": "--max-threads 用于限制 CPU，不能与 --use-gpu 一起使用。"
+    "err_max_threads_use_gpu": "--max_threads 用于限制 CPU，不能与 --use_gpu 一起使用。"
   },
   "explain_build_twice": {
     "msg_build_twice": "您的密钥将生成两次并进行比较，以防范硬件故障。耗时加倍。在命令完成之前，请勿使用任何文件：如果两次结果不同，这些文件将被删除。"
@@ -74,12 +74,15 @@
     "msg_devnet_keygen": "\n警告：正在创建仅限 DEVNET 的 leanXMSS 密钥库。其密钥是受限的，公钥也不是规范中的公钥。",
     "err_verify_keystores": "无法验证 leanXMSS 密钥库。",
     "msg_bls_written": "\n您的 BLS 密钥库和存款数据已在上方写入。",
-    "msg_gpu_keygen": "\n在 {device} 上生成每个密钥库的 leanXMSS 公钥：{num_keys} 个密钥约需 {time}，一次处理一个密钥，最多占用约 {gb} GB 内存（RAM）。此过程无法暂停或恢复。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build-twice 还能发现其余部分的随机错误。",
+    "msg_gpu_keygen": "\n在 {device} 上生成每个密钥库的 leanXMSS 公钥：{num_keys} 个密钥约需 {time}，一次处理一个密钥，最多占用约 {gb} GB 内存（RAM）。\n此过程无法暂停或恢复。\n仅对 GPU 计算结果的部分样本与在你的 CPU 上的计算结果进行交叉验证：--build_twice 还能发现其余部分的随机错误。",
     "err_no_gpu": "没有可用的 GPU：{error}",
-    "msg_driver_linux": "在 Linux 上，--use-gpu 需要 GPU 的 Vulkan 驱动程序：NVIDIA 使用 libnvidia-gl + libvulkan1（Ubuntu）或 nvidia-vulkan-icd（Debian），AMD 和 Intel 使用 mesa-vulkan-drivers。",
-    "msg_driver_nvidia": "此计算机有 NVIDIA GPU，但未安装 --use-gpu 所需的驱动程序 Vulkan 组件。请使用以下命令安装：\nsudo apt install {packages}\n如果驱动程序也随之更新，请先重启计算机再重试。",
+    "msg_driver_linux": "在 Linux 上，--use_gpu 需要 GPU 的 Vulkan 驱动程序：NVIDIA 使用 libnvidia-gl + libvulkan1（Ubuntu）或 nvidia-vulkan-icd（Debian），AMD 和 Intel 使用 mesa-vulkan-drivers。",
+    "msg_driver_nvidia": "此计算机有 NVIDIA GPU，但未安装 --use_gpu 所需的驱动程序 Vulkan 组件。请使用以下命令安装：\nsudo apt install {packages}\n如果驱动程序也随之更新，请先重启计算机再重试。",
     "msg_driver_wsl2": "在 WSL2 中，请改为运行此命令的 Windows 版本。",
-    "err_gpu_built_before": "以下文件由同一个 GPU 在本次运行的早些时候生成，也可能有错误。请勿使用：请将其删除，并在不使用 --use-gpu 的情况下重新生成其密钥。",
-    "msg_cpu_instead": "不使用 --use-gpu 时，密钥在 CPU 上生成。"
+    "err_gpu_built_before": "以下文件由同一个 GPU 在本次运行的早些时候生成，也可能有错误。请勿使用：请将其删除，并在不使用 --use_gpu 的情况下重新生成其密钥。",
+    "msg_gpu_faster": "GPU 更快。要使用 GPU，请立即按 Ctrl-C，然后加上 --use_gpu 重新运行该命令。",
+    "msg_cpu_faster": "CPU 更快。要使用 CPU，请立即按 Ctrl-C，然后去掉 --use_gpu 重新运行该命令。",
+    "msg_before_switch": "请先删除本次运行已写入的所有文件，以免重复存款。如果本次运行创建了新的助记词，请继续使用同一助记词：在 new-mnemonic 之后，运行 existing-mnemonic。",
+    "msg_cpu_instead": "不使用 --use_gpu 时，密钥在 CPU 上生成。"
   }
 }

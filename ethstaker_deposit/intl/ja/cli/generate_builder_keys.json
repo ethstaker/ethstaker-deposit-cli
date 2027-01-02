@@ -38,7 +38,7 @@
             "prompt": "devnet 鍵の leanXMSS リーフ数を入力してください"
         },
         "arg_use_gpu": {
-            "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です。GPU の計算結果のうち、eth-xmss-vrf とクロスチェックされるのは一部のサンプルのみです。--build-twice を使うと、残りの部分のランダムなエラーも検出できます。限定された devnet 鍵は CPU で生成されます。"
+            "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です。GPU の計算結果のうち、お使いの CPU での計算とクロスチェックされるのは一部のサンプルのみです。--build_twice を使うと、残りの部分のランダムなエラーも検出できます。限定された devnet 鍵は CPU で生成されます。"
         }
     },
     "generate_builder_keys": {

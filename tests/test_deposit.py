@@ -406,6 +406,12 @@ def test_help_lists_every_command() -> None:
         assert command.name in commands_section
 
 
+def test_option_names_have_underscores() -> None:
+    for command in [cli, *commands]:
+        for param in command.params:
+            assert not [name for name in param.opts + param.secondary_opts if '-' in name.lstrip('-')]
+
+
 def _without_spaces(text: str) -> str:
     return ''.join(text.split())  # the help is wrapped, in some languages within a word
 

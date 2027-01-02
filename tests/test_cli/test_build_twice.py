@@ -92,7 +92,7 @@ def test_builds_twice(tmp_path: Path, monkeypatch, threads, command: str) -> Non
     assert SAME not in result.output
     assert (len(keys), len(vrfs)) == (2, 2 if has_vrf else 0)
 
-    result = run(twice, command, '--build-twice')
+    result = run(twice, command, '--build_twice')
     assert result.exit_code == 0, result.output
     assert result.output.count(NOTICE) == 1 and result.output.count(PARANOID_QUOTE) == 1
     assert result.output.count(SAME) == 1
@@ -102,7 +102,7 @@ def test_builds_twice(tmp_path: Path, monkeypatch, threads, command: str) -> Non
 
 
 def test_notice_is_translated_but_not_the_quote(tmp_path: Path) -> None:
-    result = run(tmp_path, 'existing-mnemonic', '--build-twice', language='Deutsch')
+    result = run(tmp_path, 'existing-mnemonic', '--build_twice', language='Deutsch')
     assert result.exit_code == 0, result.output
     assert 'Ihre Schlüssel werden zweimal erzeugt und verglichen' in result.output
     assert PARANOID_QUOTE in result.output
@@ -119,9 +119,9 @@ def test_different_leanxmss_keys_delete_the_output(
     earlier = tmp_path / folder / 'keystore-m_5326_3600_560048_0_0_0-1.json'
     earlier.parent.mkdir()
     earlier.write_text('of an earlier run', encoding='utf-8')
-    # The second build of the second key, with the files of the first written: --max-threads builds one at a time
+    # The second build of the second key, with the files of the first written: --max_threads builds one at a time
     calls = flip_result(monkeypatch, credentials_module, tree, 4)
-    result = run(tmp_path, command, '--build-twice', '--max-threads', '1')
+    result = run(tmp_path, command, '--build_twice', '--max_threads', '1')
     assert result.exit_code == 1 and len(calls) == 4
     assert isinstance(result.exception, ValidationError) and ERROR in str(result.exception)
     assert files(tmp_path) == [earlier.name]
@@ -140,7 +140,7 @@ def test_different_bls_keys_write_nothing(tmp_path: Path, monkeypatch, threads) 
     monkeypatch.setattr(credentials_module.concurrent.futures, 'ProcessPoolExecutor',
                         lambda: concurrent.futures.ThreadPoolExecutor(1))
     monkeypatch.setattr(credentials_module, 'mnemonic_and_path_to_key', flipped)
-    result = run(tmp_path, 'existing-mnemonic', '--build-twice')
+    result = run(tmp_path, 'existing-mnemonic', '--build_twice')
     assert result.exit_code == 1 and ERROR in str(result.exception)
     assert files(tmp_path) == []
 
@@ -148,7 +148,7 @@ def test_different_bls_keys_write_nothing(tmp_path: Path, monkeypatch, threads) 
 def test_existing_keystores_are_not_built_again(tmp_path: Path, monkeypatch, threads) -> None:
     assert run(tmp_path, 'existing-mnemonic', '--chain', 'mainnet', '--devnet_chain_setting', DEVNET).exit_code == 0
     keys, vrfs = (flip_result(monkeypatch, credentials_module, name, 0) for name in ('leanxmss_key', 'vrf_tree'))
-    result = run(tmp_path, 'pq-registration', '--build-twice', '--pq_keystores_folder',
+    result = run(tmp_path, 'pq-registration', '--build_twice', '--pq_keystores_folder',
                  str(tmp_path / 'validator_keys'))
     assert result.exit_code == 0, result.output
     assert (len(keys), len(vrfs)) == (0, 0)

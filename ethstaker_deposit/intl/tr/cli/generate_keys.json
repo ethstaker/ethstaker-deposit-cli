@@ -44,15 +44,15 @@
       "prompt": "Lütfen devnet anahtarları için leanXMSS yaprak sayısını girin"
     },
     "arg_use_gpu": {
-      "help": "Tam leanXMSS anahtarlarını GPU üzerinde, anahtar başına saatler yerine dakikalar içinde hesaplar. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
+      "help": "Tam leanXMSS anahtarlarını GPU üzerinde, anahtar başına saatler yerine dakikalar içinde hesaplar. GPU hesaplamalarının yalnızca örnekleri CPU'nuzdaki hesaplamayla çapraz kontrol edilir: --build_twice geri kalanındaki rastgele hataları da yakalar. Sınırlı devnet anahtarları CPU üzerinde oluşturulur."
     },
     "arg_max_threads": {
-      "help": "leanXMSS anahtarlarını ve VRF ağaçlarını oluşturmak için en fazla bu kadar CPU iş parçacığı kullanır; diğer CPU çekirdekleri boş kalır, ancak işlem daha uzun sürer. Varsayılan olarak tüm çekirdekler en düşük öncelikle kullanılır. --use-gpu ile birlikte kullanılamaz."
+      "help": "leanXMSS anahtarlarını ve VRF ağaçlarını oluşturmak için en fazla bu kadar CPU iş parçacığı kullanır; diğer CPU çekirdekleri boş kalır, ancak işlem daha uzun sürer. Varsayılan olarak tüm çekirdekler en düşük öncelikle kullanılır. --use_gpu ile birlikte kullanılamaz."
     },
     "arg_build_twice": {
       "help": "Bozuk RAM veya aşırı ısınan bileşenler gibi donanım arızalarına karşı korunmak için her anahtarı iki kez oluşturur ve sonuçları karşılaştırır. İki kat daha uzun sürer. Sonuçlar farklıysa bu çalıştırmada oluşturulan tüm dosyalar silinir."
     },
-    "err_max_threads_use_gpu": "--max-threads CPU'yu sınırlar: --use-gpu ile birlikte kullanılamaz."
+    "err_max_threads_use_gpu": "--max_threads CPU'yu sınırlar: --use_gpu ile birlikte kullanılamaz."
   },
   "explain_build_twice": {
     "msg_build_twice": "Donanım arızalarına karşı korunmak için anahtarlarınız iki kez oluşturulup karşılaştırılacak. Bu işlem iki kat daha uzun sürer. Komut tamamlanmadan dosyaların hiçbirini kullanmayın: iki sonuç farklıysa dosyalar silinir."
@@ -74,12 +74,15 @@
     "msg_devnet_keygen": "\nUYARI: YALNIZCA DEVNET için leanXMSS anahtar depoları oluşturuluyor. Anahtarları sınırlıdır ve genel anahtarları spesifikasyondakiler değildir.",
     "err_verify_keystores": "leanXMSS anahtar depoları doğrulanamadı.",
     "msg_bls_written": "\nBLS anahtar depolarınız ve depozito verileriniz yukarıda zaten yazıldı.",
-    "msg_gpu_keygen": "\n{device} üzerinde her anahtar deposunun leanXMSS genel anahtarını oluşturmak, {num_keys} anahtar için yaklaşık {time} sürer; aynı anda bir anahtar işlenir ve en fazla yaklaşık {gb} GB RAM kullanılır. İşlem duraklatılamaz veya devam ettirilemez. GPU hesaplamalarının yalnızca örnekleri eth-xmss-vrf ile çapraz kontrol edilir: --build-twice geri kalanındaki rastgele hataları da yakalar.",
+    "msg_gpu_keygen": "\n{device} üzerinde her anahtar deposunun leanXMSS genel anahtarını oluşturmak, {num_keys} anahtar için yaklaşık {time} sürer; aynı anda bir anahtar işlenir ve en fazla yaklaşık {gb} GB RAM kullanılır.\nİşlem duraklatılamaz veya devam ettirilemez.\nGPU hesaplamalarının yalnızca örnekleri CPU'nuzdaki hesaplamayla çapraz kontrol edilir: --build_twice geri kalanındaki rastgele hataları da yakalar.",
     "err_no_gpu": "Kullanılabilecek bir GPU yok: {error}",
-    "msg_driver_linux": "Linux'ta --use-gpu, GPU'nun Vulkan sürücüsünü gerektirir: NVIDIA için libnvidia-gl + libvulkan1 (Ubuntu) veya nvidia-vulkan-icd (Debian), AMD ve Intel için mesa-vulkan-drivers.",
-    "msg_driver_nvidia": "Bu bilgisayarda bir NVIDIA GPU var, ancak sürücüsünün --use-gpu için gereken Vulkan bölümü yüklü değil. Şu komutla yükleyin:\nsudo apt install {packages}\nBu işlem sürücüyü de güncellerse, yeniden denemeden önce bilgisayarı yeniden başlatın.",
+    "msg_driver_linux": "Linux'ta --use_gpu, GPU'nun Vulkan sürücüsünü gerektirir: NVIDIA için libnvidia-gl + libvulkan1 (Ubuntu) veya nvidia-vulkan-icd (Debian), AMD ve Intel için mesa-vulkan-drivers.",
+    "msg_driver_nvidia": "Bu bilgisayarda bir NVIDIA GPU var, ancak sürücüsünün --use_gpu için gereken Vulkan bölümü yüklü değil. Şu komutla yükleyin:\nsudo apt install {packages}\nBu işlem sürücüyü de güncellerse, yeniden denemeden önce bilgisayarı yeniden başlatın.",
     "msg_driver_wsl2": "WSL2'de bunun yerine bu komutun Windows sürümünü çalıştırın.",
-    "err_gpu_built_before": "Bu dosyaları bu çalıştırmada daha önce aynı GPU oluşturdu ve bunlar da yanlış olabilir. Bunları kullanmayın: silin ve anahtarlarını --use-gpu olmadan yeniden oluşturun.",
-    "msg_cpu_instead": "--use-gpu olmadan anahtarlar CPU üzerinde oluşturulur."
+    "err_gpu_built_before": "Bu dosyaları bu çalıştırmada daha önce aynı GPU oluşturdu ve bunlar da yanlış olabilir. Bunları kullanmayın: silin ve anahtarlarını --use_gpu olmadan yeniden oluşturun.",
+    "msg_gpu_faster": "GPU daha hızlı. Kullanmak için şimdi Ctrl-C tuşlarına basın ve komutu --use_gpu ile yeniden çalıştırın.",
+    "msg_cpu_faster": "CPU daha hızlı. Kullanmak için şimdi Ctrl-C tuşlarına basın ve komutu --use_gpu olmadan yeniden çalıştırın.",
+    "msg_before_switch": "İki kez yatırma yapmamak için önce bu çalıştırmanın şimdiye kadar yazdığı tüm dosyaları silin. Bu çalıştırma yeni bir anımsatma ifadesi oluşturduysa yine aynı ifadeyi kullanın: new-mnemonic komutundan sonra existing-mnemonic komutunu çalıştırın.",
+    "msg_cpu_instead": "--use_gpu olmadan anahtarlar CPU üzerinde oluşturulur."
   }
 }
