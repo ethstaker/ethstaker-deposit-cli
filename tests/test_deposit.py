@@ -412,6 +412,29 @@ def test_option_names_have_underscores() -> None:
             assert not [name for name in param.opts + param.secondary_opts if '-' in name.lstrip('-')]
 
 
+def test_options_have_hidden_hyphen_aliases(monkeypatch) -> None:
+    monkeypatch.setattr(config, 'language', 'en')
+    parent = click.Context(cli, **cli.context_settings)
+    for command in [cli, *commands]:
+        ctx = parent if command is cli else click.Context(command, parent=parent)
+        help_text = command.get_help(ctx)
+        for param in command.params:
+            for name in param.opts + param.secondary_opts:
+                alias = '--' + name.removeprefix('--').replace('_', '-')
+                for typed in (name, alias):
+                    assert command.make_parser(ctx).parse_args([typed, 'value'])[2] == [param]
+                assert alias == name or alias not in help_text
+
+
+def test_hyphen_aliases_run_a_command(monkeypatch) -> None:
+    monkeypatch.setattr(config, 'language', 'en')
+    result = CliRunner().invoke(cli, ['--non-interactive', 'generate-mnemonic', '--mnemonic-language=english'])
+    assert result.exit_code == 0, result.output
+    result = CliRunner().invoke(cli, ['--non-interactive', 'new-mnemonic', '--use-gpus'])
+    assert result.exit_code == 2
+    assert "Did you mean '--use_gpu'?" in result.output
+
+
 def _without_spaces(text: str) -> str:
     return ''.join(text.split())  # the help is wrapped, in some languages within a word
 

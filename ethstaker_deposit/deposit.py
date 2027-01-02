@@ -95,7 +95,8 @@ class SortedGroup(click.Group):
                 formatter.write_dl(rows)
 
 
-@click.group(cls=SortedGroup)
+# Every option, of the commands too, can be typed with hyphens as well: `--use-gpu` is `--use_gpu`. Help shows underscores
+@click.group(cls=SortedGroup, context_settings={'token_normalize_func': lambda name: name.replace('-', '_')})
 @click.pass_context
 @jit_option(
     '--language',
