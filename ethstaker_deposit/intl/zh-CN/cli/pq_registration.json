@@ -69,6 +69,7 @@
     },
     "msg_pq_creation": "\n正在创建您的后量子注册文件。",
     "msg_creation_success": "\n成功！\n您的 PQ 注册文件位于：",
+    "msg_file_hash": "\n{file} 的 SHA-256 哈希值：\n{sha256}\n请将其抄录下来。在发送此文件中的任何内容之前，请在联网的计算机上重新计算哈希值，并与您抄录的值进行比较，以确保文件未被篡改。如果两者不同，请不要发送任何内容。",
     "msg_pause": "\n\n请按任意键。",
     "err_invalid_bls_pubkey": "无效的 BLS 公钥：应为十六进制的 48 字节有效公钥。请检查是否有输入错误。",
     "err_missing_mnemonic": "在非交互模式下必须提供 --mnemonic。",

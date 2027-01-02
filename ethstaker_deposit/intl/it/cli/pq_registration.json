@@ -69,6 +69,7 @@
     },
     "msg_pq_creation": "\nCreazione dei tuoi file di registrazione post-quantistica.",
     "msg_creation_success": "\nOperazione riuscita!\nPuoi trovare i tuoi file di registrazione PQ in: ",
+    "msg_file_hash": "\nHash SHA-256 di {file}:\n{sha256}\nAnnotalo. Prima di inviare qualsiasi cosa da questo file, calcola di nuovo l'hash sul computer online e confrontalo con quello che hai annotato, per assicurarti che il file non sia stato manomesso. Se sono diversi, non inviare nulla.",
     "msg_pause": "\n\nPremi un tasto qualsiasi.",
     "err_invalid_bls_pubkey": "Chiave pubblica BLS non valida: attesa una chiave valida di 48 byte in esadecimale. Controlla che non ci siano errori di battitura.",
     "err_missing_mnemonic": "--mnemonic è obbligatorio in modalità non interattiva.",

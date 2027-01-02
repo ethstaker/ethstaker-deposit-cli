@@ -69,6 +69,7 @@
     },
     "msg_pq_creation": "\nCréation de vos fichiers d'enregistrement post-quantique.",
     "msg_creation_success": "\nOpération réussie !\nVos fichiers d'enregistrement PQ se trouvent dans : ",
+    "msg_file_hash": "\nHachage SHA-256 de {file} :\n{sha256}\nNotez-le. Avant d'envoyer quoi que ce soit depuis ce fichier, recalculez le hachage sur l'ordinateur en ligne et comparez-le à celui que vous avez noté, pour vous assurer que le fichier n'a pas été altéré. S'ils diffèrent, n'envoyez rien.",
     "msg_pause": "\n\nAppuyez sur une touche.",
     "err_invalid_bls_pubkey": "Clé publique BLS invalide : une clé valide de 48 octets en hexadécimal est attendue. Vérifiez qu'elle ne contient pas de faute de frappe.",
     "err_missing_mnemonic": "--mnemonic est requis en mode non interactif.",

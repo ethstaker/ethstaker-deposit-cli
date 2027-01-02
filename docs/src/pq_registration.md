@@ -234,12 +234,13 @@ There is no fee besides gas. Send no ETH with the call: the contract reverts if 
 
 Check that the file is the one this command wrote before you send anything from it. Your withdrawal address signs whatever calldata it is given, and a consolidation needs no proof from your keys. Someone who can change the file on its way to the online computer, such as on a USB drive, could replace a registration with a consolidation that moves your stake into their validator.
 
-1. On the offline computer, right after the command has finished, write down the SHA-256 hash of the file:
+1. On the offline computer, write down the SHA-256 hash of the file, which the command prints when it has finished.
+2. On the online computer, compute the hash again:
    - Linux: `sha256sum pq_registrations/pq_registration_data-*.json`
    - macOS: `shasum -a 256 pq_registrations/pq_registration_data-*.json`
    - Windows PowerShell: `Get-FileHash pq_registrations\pq_registration_data-*.json`
-2. On the online computer, run the same command and compare the hash with the one you wrote down, not with one that came with the file. If they differ, send nothing.
-3. Look at what each entry does: `jq -r '.[] | [.role, .bls_pubkey, .target_pubkey // "registers", (.calldata | length / 2 - 1)] | @tsv' pq_registrations/pq_registration_data-*.json`. An entry with a target is a consolidation into that validator. The last number is the length of the calldata in bytes: 2394 for the registration of a validator, 2352 for that of a builder, and 128 for a consolidation.
+3. Compare it with the hash you wrote down, not with one that came with the file. Upper and lower case do not matter. If they differ, send nothing.
+4. Look at what each entry does: `jq -r '.[] | [.role, .bls_pubkey, .target_pubkey // "registers", (.calldata | length / 2 - 1)] | @tsv' pq_registrations/pq_registration_data-*.json`. An entry with a target is a consolidation into that validator. The last number is the length of the calldata in bytes: 2394 for the registration of a validator, 2352 for that of a builder, and 128 for a consolidation.
 
 Before you send, also check that the validator or builder:
 
