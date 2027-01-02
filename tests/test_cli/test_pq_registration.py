@@ -135,7 +135,7 @@ def test_validator_build_writes_keystores_and_registrations(tmp_path: Path) -> N
         assert verify_pq_registration_entry(entry, _devnet_setting(31337)) is True
 
 
-def test_build_ends_with_used_leaf_warning(tmp_path: Path) -> None:
+def test_build_ends_with_used_leaf_warning_and_hash(tmp_path: Path) -> None:
     keys, regs = tmp_path / 'keys', tmp_path / 'regs'
     keys.mkdir()
     regs.mkdir()
@@ -146,7 +146,11 @@ def test_build_ends_with_used_leaf_warning(tmp_path: Path) -> None:
     assert 'unused leaf' in warning
     [keystore] = (keys / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).glob('keystore-*.json')
     assert signing_protection_path(str(keystore)) in warning.replace('\n', '')
-    assert res.output.rstrip().endswith('!' * 72)
+    # The hash comes last, after the warning, so that it stays on the screen
+    summary_and_hash = warning.rsplit('!' * 72, 1)[1]
+    assert summary_and_hash.startswith('\n\nValidator registration, ')
+    assert 'SHA-256 hash of' in summary_and_hash
+    assert res.output.endswith('If the checksums differ, send nothing.\n')
 
 
 def test_prints_the_hash_of_the_registration_file(tmp_path: Path) -> None:
@@ -520,7 +524,7 @@ def test_full_keys_sign_one_at_a_time(
     monkeypatch.setattr(command.LeanXmssKeystore, 'from_file', lambda path: SimpleNamespace(pubkey=''))
     monkeypatch.setattr(generate_keys, 'time_gpu', lambda *args: pytest.fail('only export_leanxmss_keystores times it'))
     monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, workers: runs.append(
-        ([k['keystore_filefolder'] for k in kwargs], workers)) or [{}, {}])
+        ([k['keystore_filefolder'] for k in kwargs], workers)) or [{'role': 'validator', 'bls_pubkey': '0x'}] * 2)
     monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *args: os.devnull)
     monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *args: True)
 
@@ -877,8 +881,9 @@ def _stubbed_run(monkeypatch, tmp_path: Path, *args: str) -> tuple[list[tuple[st
     jobs: list[dict] = []
     monkeypatch.setattr(command, 'export_leanxmss_keystores',
                         lambda credentials, *rest: [f'k{i}' for i in range(len(credentials.credentials))])
-    monkeypatch.setattr(command, 'run_key_jobs',
-                        lambda job, kwargs, label, workers: jobs.extend(kwargs) or [{}] * len(kwargs))
+    monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, workers: jobs.extend(kwargs) or [
+        {'role': 'builder' if k['credential'].is_builder else 'validator', 'bls_pubkey': '0x' + k['bls_pubkey'].hex(),
+         'sweep_threshold': k['sweep_threshold']} for k in kwargs])
     monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *rest: os.devnull)
     monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *rest: True)
     res = _invoke('--devnet_leanxmss_leaves', '65536', '--folder', str(tmp_path), *args)
@@ -889,6 +894,47 @@ def _stubbed_run(monkeypatch, tmp_path: Path, *args: str) -> tuple[list[tuple[st
 
 def _registration_jobs(monkeypatch, tmp_path: Path, *args: str) -> list[tuple[str, str, int]]:
     return _stubbed_run(monkeypatch, tmp_path, *args)[0]
+
+
+def test_summary_lists_each_entry(tmp_path: Path, monkeypatch) -> None:
+    pubkeys = [SAMPLE_BLS_PUBKEY, SECOND_BLS_PUBKEY, *_sources(3)]
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--bls_pubkeys', ','.join(pubkeys), '--sweep_thresholds',
+                             '2048,none,none,none,none', '--consolidation_targets',
+                             f'self,self,{SAMPLE_BLS_PUBKEY},self,self')
+    summary = '\n'.join([
+        f'Validator registration, sweep threshold 2048 ETH: {pubkeys[0]}',
+        *[f'Validator registration, sweep threshold none: {pubkeys[i]}' for i in (1, 3, 4)],
+        f'Consolidation: {pubkeys[2]} into {SAMPLE_BLS_PUBKEY}'])
+    assert f'\n\n{summary}\n\nSHA-256 hash of' in output
+    assert all(f'signing_protection-k{i}\n' in output for i in range(4))
+
+
+def test_summary_of_builders(tmp_path: Path, monkeypatch) -> None:
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--role', 'builder', '--bls_pubkeys', SAMPLE_BLS_PUBKEY)
+    assert f'\n\nBuilder registration: {SAMPLE_BLS_PUBKEY}\n\nSHA-256 hash of' in output
+
+
+def test_summary_counts_more_than_five_entries(tmp_path: Path, monkeypatch) -> None:
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--bls_pubkeys', ','.join([SAMPLE_BLS_PUBKEY, *_sources(5)]),
+                             '--consolidation_targets', f'self,{SAMPLE_BLS_PUBKEY},self,self,self,self')
+    assert '\n\nRegistrations: 5, consolidations: 1\n\nSHA-256 hash of' in output
+    assert 'Validator registration' not in output
+
+
+def test_from_json_prints_no_summary(tmp_path: Path, monkeypatch) -> None:
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json',
+                             _json_file(tmp_path, _validators({'pubkey': SAMPLE_BLS_PUBKEY})))
+    assert 'SHA-256 hash of' in output
+    assert 'Validator registration' not in output and 'Registrations:' not in output
+
+
+def test_leaf_warning_names_the_folder_of_many_files(tmp_path: Path, monkeypatch) -> None:
+    from ethstaker_deposit.cli import pq_registration as command
+
+    monkeypatch.setattr(command, 'signing_protection_path', lambda path: os.path.join('keys', path))
+    document = _validators(*[{'pubkey': source} for source in _sources(6)])
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+    assert 'signing protection file of each key:\nkeys\nImport this file' in output
 
 
 def test_consolidation_exact_total(tmp_path: Path, monkeypatch) -> None:
@@ -970,6 +1016,38 @@ def test_consolidation_over_threshold_warns(tmp_path: Path, monkeypatch) -> None
     assert f'Consolidating into {SAMPLE_BLS_PUBKEY}: 2065 ETH in total, sweep threshold 2048 ETH.' in output
     assert 'have 2065 ETH of effective balance, 17 ETH more than the 2048 ETH it takes at the switchover' in output
     assert '17 ETH of effective balance, and up to about 19.1 ETH in all with unswept rewards' in output
+
+
+@pytest.mark.parametrize('targets', [5, 6])
+def test_many_targets_are_counted(tmp_path: Path, monkeypatch, targets: int) -> None:
+    keys = iter(_sources(15))
+
+    def group(threshold: int | None, *ebs: int) -> list[dict]:
+        target, *sources = [{'pubkey': next(keys), 'eb': eb} for eb in ebs]
+        return [target | ({} if threshold is None else {'sweep_threshold': threshold}),
+                *[source | {'consolidation_target': target['pubkey']} for source in sources]]
+
+    rewards = group(8192, 2048, 2048, 2048, 2048)  # 3.5 ETH of unswept rewards do not fit
+    principal = group(64, 32, 33)  # 1 ETH of effective balance does not fit: about 2.2 ETH in all
+    hysteresis = group(165, 33, 33, 33, 33, 33)  # all effective balance fits, but 6.25 ETH above it do not
+    fits = group(8192, 32, 32)
+    external = [{'pubkey': next(keys), 'consolidation_target': EXTERNAL_TARGET, 'eb': 32}]
+    no_threshold = [{'pubkey': SAMPLE_BLS_PUBKEY, 'eb': 2000},
+                    {'pubkey': SECOND_BLS_PUBKEY, 'eb': 32, 'consolidation_target': SAMPLE_BLS_PUBKEY}]
+    document = _validators(*rewards, *principal, *hysteresis, *fits, *external,
+                           *(no_threshold if targets == 6 else []))
+    _, output = _stubbed_run(monkeypatch, tmp_path, '--from_json', _json_file(tmp_path, document))
+
+    counted = targets == 6
+    assert 'have 65 ETH of effective balance, 1 ETH more than the 64 ETH' in output
+    assert 'up to 6.2 ETH stay on it' in output
+    assert ('up to 3.5 ETH stay on it' in output) is not counted
+    for group_, listed in ((rewards, False), (principal, True), (hysteresis, True), (fits, False)):
+        assert (f"Consolidating into {group_[0]['pubkey']}" in output) is (listed or not counted)
+    assert (f'{EXTERNAL_TARGET} does not register in this run' in output) is not counted
+    assert ('WARNING: 1 of 6 targets do not register in this run.' in output) is counted
+    assert ('WARNING: 3 of 6 targets will likely not take all ETH' in output) is counted
+    assert 'has no sweep threshold' not in output  # its 2048 ETH default is enough
 
 
 def test_threshold_below_target_eb_fills_to_eb(tmp_path: Path, monkeypatch) -> None:
