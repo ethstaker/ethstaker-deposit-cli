@@ -38,7 +38,7 @@
             "prompt": "Please enter the number of leanXMSS leaves for devnet keys"
         },
         "arg_use_gpu": {
-            "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: --build-twice also catches random faults in the rest. Pruned devnet keys are built on the CPU."
+            "help": "Hash full leanXMSS keys on the GPU, in minutes per key instead of hours. Only samples of the GPU's work are cross-checked against eth-xmss-vrf: --build_twice also catches random faults in the rest. Pruned devnet keys are built on the CPU."
         }
     },
     "generate_builder_keys": {

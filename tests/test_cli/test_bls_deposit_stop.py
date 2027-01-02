@@ -17,7 +17,7 @@ STOP_DATE = date(2027, 1, 1)  # today in the tests, see conftest.py
 PASSWORD = 'MyPasswordIs'
 ADDRESS = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
 MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
-LATE = '--unsafe-create-bls-deposit-late'
+LATE = '--unsafe_create_bls_deposit_late'
 NO_ROOT = json.dumps({
     'network_name': 'devnet', 'genesis_fork_version': '20000910', 'exit_fork_version': '40000910', 'chain_id': 31337})
 
@@ -152,14 +152,14 @@ def test_partial_deposit_on_mainnet(tmp_path, monkeypatch, late: bool) -> None:
 @pytest.mark.parametrize('options, error', [
     (['--devnet_leanxmss_leaves', '65536', '--devnet_chain_setting', NO_ROOT], 'add genesis_validator_root'),
     (['--devnet_leanxmss_leaves', '65536', '--chain', 'mainnet'], 'mainnet'),
-    (['--use-gpu'], 'No usable GPU'),
+    (['--use_gpu'], 'No usable GPU'),
 ])
 def test_impossible_options_are_refused_before_a_new_mnemonic_is_shown(
         tmp_path, monkeypatch, command: str, options: list[str], error: str) -> None:
     def no_gpu(*args):
         raise ValidationError('No usable GPU.')
 
-    monkeypatch.delenv('DEVNET_LEANXMSS_LEAVES', raising=False)  # --use-gpu only builds full keys
+    monkeypatch.delenv('DEVNET_LEANXMSS_LEAVES', raising=False)  # --use_gpu only builds full keys
     monkeypatch.setattr(generate_keys, 'time_required_gpu', no_gpu)
     for module in ('new_mnemonic', 'builder'):
         monkeypatch.setattr(f'ethstaker_deposit.cli.{module}.get_mnemonic', lambda **kwargs: pytest.fail('too late'))

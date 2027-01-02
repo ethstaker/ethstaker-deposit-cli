@@ -44,15 +44,15 @@
       "prompt": "devnet 鍵の leanXMSS リーフ数を入力してください"
     },
     "arg_use_gpu": {
-      "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です。GPU の計算結果のうち、eth-xmss-vrf とクロスチェックされるのは一部のサンプルのみです。--build-twice を使うと、残りの部分のランダムなエラーも検出できます。限定された devnet 鍵は CPU で生成されます。"
+      "help": "完全な leanXMSS 鍵を GPU で計算します。1 鍵あたり数時間ではなく数分です。GPU の計算結果のうち、eth-xmss-vrf とクロスチェックされるのは一部のサンプルのみです。--build_twice を使うと、残りの部分のランダムなエラーも検出できます。限定された devnet 鍵は CPU で生成されます。"
     },
     "arg_max_threads": {
-      "help": "leanXMSS 鍵と VRF ツリーの生成に使用する CPU スレッド数の上限です。他の CPU コアは空いたままになりますが、時間が長くかかります。デフォルトでは、すべての CPU コアを最低の優先度で使用します。--use-gpu とは併用できません。"
+      "help": "leanXMSS 鍵と VRF ツリーの生成に使用する CPU スレッド数の上限です。他の CPU コアは空いたままになりますが、時間が長くかかります。デフォルトでは、すべての CPU コアを最低の優先度で使用します。--use_gpu とは併用できません。"
     },
     "arg_build_twice": {
       "help": "各鍵を 2 回生成して結果を比較し、RAM の不良や部品の過熱などのハードウェア障害から保護します。時間は 2 倍かかります。結果が異なる場合、この実行で作成されたすべてのファイルが削除されます。"
     },
-    "err_max_threads_use_gpu": "--max-threads は CPU を制限するオプションのため、--use-gpu とは併用できません。"
+    "err_max_threads_use_gpu": "--max_threads は CPU を制限するオプションのため、--use_gpu とは併用できません。"
   },
   "explain_build_twice": {
     "msg_build_twice": "ハードウェア障害から保護するため、鍵を 2 回生成して比較します。時間は 2 倍かかります。コマンドが完了するまで、どのファイルも使用しないでください。2 つの結果が異なる場合、ファイルは削除されます。"
@@ -74,12 +74,15 @@
     "msg_devnet_keygen": "\n警告: DEVNET 専用の leanXMSS キーストアを作成しています。その鍵は限定されており、公開鍵は仕様のものではありません。",
     "err_verify_keystores": "leanXMSS キーストアの確認に失敗しました。",
     "msg_bls_written": "\nBLS キーストアと入金データは上記ですでに書き込まれています。",
-    "msg_gpu_keygen": "\n{device} での各キーストアの leanXMSS 公開鍵の生成には、{num_keys} 個の鍵で約 {time} かかります。一度に 1 鍵ずつ処理し、RAM は最大で約 {gb} GB 使用します。一時停止や再開はできません。GPU の計算結果のうち、eth-xmss-vrf とクロスチェックされるのは一部のサンプルのみです。--build-twice を使うと、残りの部分のランダムなエラーも検出できます。",
+    "msg_gpu_keygen": "\n{device} での各キーストアの leanXMSS 公開鍵の生成には、{num_keys} 個の鍵で約 {time} かかります。一度に 1 鍵ずつ処理し、RAM は最大で約 {gb} GB 使用します。\n一時停止や再開はできません。\nGPU の計算結果のうち、eth-xmss-vrf とクロスチェックされるのは一部のサンプルのみです。--build_twice を使うと、残りの部分のランダムなエラーも検出できます。",
     "err_no_gpu": "使用できる GPU がありません: {error}",
-    "msg_driver_linux": "Linux では、--use-gpu に GPU の Vulkan ドライバーが必要です。NVIDIA の場合は libnvidia-gl + libvulkan1 (Ubuntu) または nvidia-vulkan-icd (Debian)、AMD と Intel の場合は mesa-vulkan-drivers です。",
-    "msg_driver_nvidia": "このコンピューターには NVIDIA GPU がありますが、--use-gpu に必要なドライバーの Vulkan 部分がインストールされていません。次のコマンドでインストールしてください:\nsudo apt install {packages}\nドライバーも更新された場合は、再試行する前にコンピューターを再起動してください。",
+    "msg_driver_linux": "Linux では、--use_gpu に GPU の Vulkan ドライバーが必要です。NVIDIA の場合は libnvidia-gl + libvulkan1 (Ubuntu) または nvidia-vulkan-icd (Debian)、AMD と Intel の場合は mesa-vulkan-drivers です。",
+    "msg_driver_nvidia": "このコンピューターには NVIDIA GPU がありますが、--use_gpu に必要なドライバーの Vulkan 部分がインストールされていません。次のコマンドでインストールしてください:\nsudo apt install {packages}\nドライバーも更新された場合は、再試行する前にコンピューターを再起動してください。",
     "msg_driver_wsl2": "WSL2 では、代わりにこのコマンドの Windows 版を実行してください。",
-    "err_gpu_built_before": "以下のファイルは、この実行で先に同じ GPU が生成したもので、これらも誤っている可能性があります。使用しないでください。削除してから、--use-gpu を指定せずに鍵をもう一度生成してください。",
-    "msg_cpu_instead": "--use-gpu を指定しない場合、鍵は CPU で生成されます。"
+    "err_gpu_built_before": "以下のファイルは、この実行で先に同じ GPU が生成したもので、これらも誤っている可能性があります。使用しないでください。削除してから、--use_gpu を指定せずに鍵をもう一度生成してください。",
+    "msg_gpu_faster": "GPU の方が高速です。GPU を使用するには、今すぐ Ctrl-C を押し、--use_gpu を付けてコマンドを再実行してください。",
+    "msg_cpu_faster": "CPU の方が高速です。CPU を使用するには、今すぐ Ctrl-C を押し、--use_gpu を付けずにコマンドを再実行してください。",
+    "msg_before_switch": "二重に入金しないように、この実行ですでに書き込まれたファイルを先にすべて削除してください。この実行で新しいニーモニックを作成した場合は、同じニーモニックを再び使用してください。new-mnemonic の後は existing-mnemonic を実行します。",
+    "msg_cpu_instead": "--use_gpu を指定しない場合、鍵は CPU で生成されます。"
   }
 }

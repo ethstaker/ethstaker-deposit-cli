@@ -140,7 +140,7 @@
       "bad_eb": "atteso un intero da {min} a {max}: il saldo effettivo del validatore in ETH interi. Ometti la chiave per assumere {assumed} ETH."
     },
     "arg_use_gpu": {
-      "help": "Calcola le chiavi leanXMSS complete e gli alberi VRF dei validatori sulla GPU invece che sulla CPU. Solo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build-twice rileva anche gli errori casuali nel resto. Le chiavi devnet ridotte vengono generate sulla CPU."
+      "help": "Calcola le chiavi leanXMSS complete e gli alberi VRF dei validatori sulla GPU invece che sulla CPU. Solo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build_twice rileva anche gli errori casuali nel resto. Le chiavi devnet ridotte vengono generate sulla CPU."
     }
   }
 }

@@ -44,15 +44,15 @@
       "prompt": "Bitte geben Sie die Anzahl der leanXMSS-Blätter für Devnet-Schlüssel ein"
     },
     "arg_use_gpu": {
-      "help": "Berechnet vollständige leanXMSS-Schlüssel auf der GPU, in Minuten pro Schlüssel statt Stunden. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
+      "help": "Berechnet vollständige leanXMSS-Schlüssel auf der GPU, in Minuten pro Schlüssel statt Stunden. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build_twice erkennt auch zufällige Fehler im Rest. Beschränkte Devnet-Schlüssel werden auf der CPU erzeugt."
     },
     "arg_max_threads": {
-      "help": "Verwendet höchstens so viele CPU-Threads zum Erzeugen von leanXMSS-Schlüsseln und VRF-Bäumen. Die übrigen CPU-Kerne bleiben frei, aber es dauert länger. Standardmäßig werden alle CPU-Kerne mit niedrigster Priorität verwendet. Nicht zusammen mit --use-gpu verwendbar."
+      "help": "Verwendet höchstens so viele CPU-Threads zum Erzeugen von leanXMSS-Schlüsseln und VRF-Bäumen. Die übrigen CPU-Kerne bleiben frei, aber es dauert länger. Standardmäßig werden alle CPU-Kerne mit niedrigster Priorität verwendet. Nicht zusammen mit --use_gpu verwendbar."
     },
     "arg_build_twice": {
       "help": "Erzeugt jeden Schlüssel zweimal und vergleicht die beiden, zum Schutz vor Hardwarefehlern wie defektem RAM oder überhitzten Komponenten. Das dauert doppelt so lange. Bei Abweichungen werden alle in diesem Durchlauf erstellten Dateien gelöscht."
     },
-    "err_max_threads_use_gpu": "--max-threads begrenzt die CPU und kann nicht zusammen mit --use-gpu verwendet werden."
+    "err_max_threads_use_gpu": "--max_threads begrenzt die CPU und kann nicht zusammen mit --use_gpu verwendet werden."
   },
   "explain_build_twice": {
     "msg_build_twice": "Ihre Schlüssel werden zweimal erzeugt und verglichen, zum Schutz vor Hardwarefehlern. Das dauert doppelt so lange. Verwenden Sie keine der Dateien, bevor der Befehl beendet ist: Weichen die beiden Ergebnisse voneinander ab, werden sie gelöscht."
@@ -74,12 +74,15 @@
     "msg_devnet_keygen": "\nWARNUNG: Es werden leanXMSS-Keystores NUR FÜR DEVNETS erstellt. Ihre Schlüssel sind beschränkt, und ihre öffentlichen Schlüssel entsprechen nicht der Spezifikation.",
     "err_verify_keystores": "Die leanXMSS-Keystores konnten nicht überprüft werden.",
     "msg_bls_written": "\nIhre BLS-Keystores und Deposit-Daten wurden oben bereits geschrieben.",
-    "msg_gpu_keygen": "\nDas Erzeugen des öffentlichen leanXMSS-Schlüssels jedes Keystores auf {device} dauert etwa {time} für {num_keys} Schlüssel, ein Schlüssel nach dem anderen, mit bis zu etwa {gb} GB Arbeitsspeicher (RAM). Der Vorgang kann weder angehalten noch fortgesetzt werden. Nur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build-twice erkennt auch zufällige Fehler im Rest.",
+    "msg_gpu_keygen": "\nDas Erzeugen des öffentlichen leanXMSS-Schlüssels jedes Keystores auf {device} dauert etwa {time} für {num_keys} Schlüssel, ein Schlüssel nach dem anderen, mit bis zu etwa {gb} GB Arbeitsspeicher (RAM).\nDer Vorgang kann weder angehalten noch fortgesetzt werden.\nNur Stichproben der GPU-Berechnungen werden mit eth-xmss-vrf gegengeprüft: --build_twice erkennt auch zufällige Fehler im Rest.",
     "err_no_gpu": "Es kann keine GPU verwendet werden: {error}",
-    "msg_driver_linux": "Unter Linux benötigt --use-gpu den Vulkan-Treiber der GPU: libnvidia-gl + libvulkan1 (Ubuntu) oder nvidia-vulkan-icd (Debian) für NVIDIA, mesa-vulkan-drivers für AMD und Intel.",
-    "msg_driver_nvidia": "Dieser Computer hat eine NVIDIA-GPU, aber der Vulkan-Teil ihres Treibers, den --use-gpu benötigt, ist nicht installiert. Installieren Sie ihn mit:\nsudo apt install {packages}\nFalls dabei auch der Treiber aktualisiert wird, starten Sie den Computer neu, bevor Sie es erneut versuchen.",
+    "msg_driver_linux": "Unter Linux benötigt --use_gpu den Vulkan-Treiber der GPU: libnvidia-gl + libvulkan1 (Ubuntu) oder nvidia-vulkan-icd (Debian) für NVIDIA, mesa-vulkan-drivers für AMD und Intel.",
+    "msg_driver_nvidia": "Dieser Computer hat eine NVIDIA-GPU, aber der Vulkan-Teil ihres Treibers, den --use_gpu benötigt, ist nicht installiert. Installieren Sie ihn mit:\nsudo apt install {packages}\nFalls dabei auch der Treiber aktualisiert wird, starten Sie den Computer neu, bevor Sie es erneut versuchen.",
     "msg_driver_wsl2": "Führen Sie in WSL2 stattdessen die Windows-Version dieses Befehls aus.",
-    "err_gpu_built_before": "Dieselbe GPU hat zuvor in diesem Durchlauf diese Dateien erzeugt, und auch sie können falsch sein. Verwenden Sie sie nicht: Löschen Sie sie und erzeugen Sie die zugehörigen Schlüssel erneut ohne --use-gpu.",
-    "msg_cpu_instead": "Ohne --use-gpu werden die Schlüssel auf der CPU erzeugt."
+    "err_gpu_built_before": "Dieselbe GPU hat zuvor in diesem Durchlauf diese Dateien erzeugt, und auch sie können falsch sein. Verwenden Sie sie nicht: Löschen Sie sie und erzeugen Sie die zugehörigen Schlüssel erneut ohne --use_gpu.",
+    "msg_gpu_faster": "Die GPU ist schneller. Um sie zu verwenden, drücken Sie jetzt Strg-C und führen Sie den Befehl erneut mit --use_gpu aus.",
+    "msg_cpu_faster": "Die CPU ist schneller. Um sie zu verwenden, drücken Sie jetzt Strg-C und führen Sie den Befehl erneut ohne --use_gpu aus.",
+    "msg_before_switch": "Löschen Sie vorher alle Dateien, die dieser Lauf bereits geschrieben hat, damit Sie nicht doppelt einzahlen. Wenn dieser Lauf eine neue Mnemonik erzeugt hat, verwenden Sie wieder dieselbe Mnemonik: nach new-mnemonic führen Sie existing-mnemonic aus.",
+    "msg_cpu_instead": "Ohne --use_gpu werden die Schlüssel auf der CPU erzeugt."
   }
 }

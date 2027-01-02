@@ -44,15 +44,15 @@
       "prompt": "Inserisci il numero di foglie leanXMSS per le chiavi devnet"
     },
     "arg_use_gpu": {
-      "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore. Solo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build-twice rileva anche gli errori casuali nel resto. Le chiavi devnet ridotte vengono generate sulla CPU."
+      "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore. Solo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build_twice rileva anche gli errori casuali nel resto. Le chiavi devnet ridotte vengono generate sulla CPU."
     },
     "arg_max_threads": {
-      "help": "Usa al massimo questo numero di thread della CPU per generare le chiavi leanXMSS e gli alberi VRF: gli altri core restano liberi, ma serve più tempo. Per impostazione predefinita vengono usati tutti i core, con la priorità più bassa. Non utilizzabile con --use-gpu."
+      "help": "Usa al massimo questo numero di thread della CPU per generare le chiavi leanXMSS e gli alberi VRF: gli altri core restano liberi, ma serve più tempo. Per impostazione predefinita vengono usati tutti i core, con la priorità più bassa. Non utilizzabile con --use_gpu."
     },
     "arg_build_twice": {
       "help": "Genera ogni chiave due volte e confronta i due risultati, per proteggersi da guasti hardware come RAM difettosa o componenti surriscaldati. Richiede il doppio del tempo. Se i risultati differiscono, tutti i file creati da questa esecuzione vengono eliminati."
     },
-    "err_max_threads_use_gpu": "--max-threads limita la CPU: non può essere usato con --use-gpu."
+    "err_max_threads_use_gpu": "--max_threads limita la CPU: non può essere usato con --use_gpu."
   },
   "explain_build_twice": {
     "msg_build_twice": "Le tue chiavi verranno generate due volte e confrontate, per proteggerti da guasti hardware. Richiede il doppio del tempo. Non usare nessuno dei file prima che il comando sia terminato: se i due risultati differiscono, vengono eliminati."
@@ -74,12 +74,15 @@
     "msg_devnet_keygen": "\nATTENZIONE: Creazione di archivi chiavi leanXMSS SOLO PER DEVNET. Le loro chiavi sono ridotte e le loro chiavi pubbliche non sono quelle della specifica.",
     "err_verify_keystores": "Verifica degli archivi chiavi leanXMSS non riuscita.",
     "msg_bls_written": "\nI tuoi archivi chiavi BLS e i dati di deposito sono già stati scritti sopra.",
-    "msg_gpu_keygen": "\nLa generazione della chiave pubblica leanXMSS di ogni archivio chiavi su {device} richiede circa {time} per {num_keys} chiave/i, una chiave alla volta, usando fino a circa {gb} GB di RAM. Non può essere messa in pausa né ripresa. Solo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build-twice rileva anche gli errori casuali nel resto.",
+    "msg_gpu_keygen": "\nLa generazione della chiave pubblica leanXMSS di ogni archivio chiavi su {device} richiede circa {time} per {num_keys} chiave/i, una chiave alla volta, usando fino a circa {gb} GB di RAM.\nNon può essere messa in pausa né ripresa.\nSolo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build_twice rileva anche gli errori casuali nel resto.",
     "err_no_gpu": "Nessuna GPU può essere utilizzata: {error}",
-    "msg_driver_linux": "Su Linux, --use-gpu richiede il driver Vulkan della GPU: libnvidia-gl + libvulkan1 (Ubuntu) o nvidia-vulkan-icd (Debian) per NVIDIA, mesa-vulkan-drivers per AMD e Intel.",
-    "msg_driver_nvidia": "Questo computer ha una GPU NVIDIA, ma la parte Vulkan del suo driver, richiesta da --use-gpu, non è installata. Installarla con:\nsudo apt install {packages}\nSe viene aggiornato anche il driver, riavviare il computer prima di riprovare.",
+    "msg_driver_linux": "Su Linux, --use_gpu richiede il driver Vulkan della GPU: libnvidia-gl + libvulkan1 (Ubuntu) o nvidia-vulkan-icd (Debian) per NVIDIA, mesa-vulkan-drivers per AMD e Intel.",
+    "msg_driver_nvidia": "Questo computer ha una GPU NVIDIA, ma la parte Vulkan del suo driver, richiesta da --use_gpu, non è installata. Installarla con:\nsudo apt install {packages}\nSe viene aggiornato anche il driver, riavviare il computer prima di riprovare.",
     "msg_driver_wsl2": "In WSL2, eseguire invece la versione Windows di questo comando.",
-    "err_gpu_built_before": "La stessa GPU ha generato questi file in precedenza in questa esecuzione, e anche questi possono essere errati. Non usarli: eliminali e genera di nuovo le loro chiavi senza --use-gpu.",
-    "msg_cpu_instead": "Senza --use-gpu, le chiavi vengono generate sulla CPU."
+    "err_gpu_built_before": "La stessa GPU ha generato questi file in precedenza in questa esecuzione, e anche questi possono essere errati. Non usarli: eliminali e genera di nuovo le loro chiavi senza --use_gpu.",
+    "msg_gpu_faster": "La GPU è più veloce. Per usarla, premi ora Ctrl-C ed esegui di nuovo il comando con --use_gpu.",
+    "msg_cpu_faster": "La CPU è più veloce. Per usarla, premi ora Ctrl-C ed esegui di nuovo il comando senza --use_gpu.",
+    "msg_before_switch": "Prima elimina tutti i file che questa esecuzione ha già scritto, per non depositare due volte. Se questa esecuzione ha creato un nuovo mnemonico, usa di nuovo lo stesso mnemonico: dopo new-mnemonic, esegui existing-mnemonic.",
+    "msg_cpu_instead": "Senza --use_gpu, le chiavi vengono generate sulla CPU."
   }
 }

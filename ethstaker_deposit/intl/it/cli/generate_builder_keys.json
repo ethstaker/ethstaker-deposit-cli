@@ -38,7 +38,7 @@
       "prompt": "Inserisci il numero di foglie leanXMSS per le chiavi devnet"
     },
     "arg_use_gpu": {
-      "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore. Solo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build-twice rileva anche gli errori casuali nel resto. Le chiavi devnet ridotte vengono generate sulla CPU."
+      "help": "Calcola le chiavi leanXMSS complete sulla GPU, in minuti per chiave invece che in ore. Solo alcuni campioni dei calcoli della GPU sono verificati in modo incrociato con eth-xmss-vrf: --build_twice rileva anche gli errori casuali nel resto. Le chiavi devnet ridotte vengono generate sulla CPU."
     }
   },
   "generate_builder_keys": {

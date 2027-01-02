@@ -297,7 +297,7 @@ def test_reuse_refuses_a_run_that_does_not_check_the_keystores(tmp_path: Path) -
 def test_reuse_does_not_claim_to_build_twice(tmp_path: Path) -> None:
     keystores, _ = _build_validators(tmp_path)
     res = _invoke('--devnet_leanxmss_leaves', '65536', '--pq_keystores_folder', str(keystores),
-                  '--pq_registrations_folder', str(tmp_path), '--build-twice')
+                  '--pq_registrations_folder', str(tmp_path), '--build_twice')
     assert res.exit_code == 0, res.output
     assert 'built twice' not in res.output and 'Both builds' not in res.output
 
@@ -513,7 +513,7 @@ def test_full_keys_sign_one_at_a_time(
     from ethstaker_deposit.credentials import CredentialList
 
     if use_gpu and max_threads is not None:
-        pytest.skip('--use-gpu and --max-threads exclude each other')
+        pytest.skip('--use_gpu and --max_threads exclude each other')
     exported, runs = [], []
     monkeypatch.setattr(command, 'export_leanxmss_keystores', lambda credentials, *args: exported.append(
         [(credential.use_gpu, credential.max_threads) for credential in credentials.credentials]) or ['a', 'b'])
@@ -529,8 +529,8 @@ def test_full_keys_sign_one_at_a_time(
     monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *args: True)
 
     res = _invoke('--num_keys', '2', '--pq_keystores_folder' if reuse else '--folder', str(tmp_path),
-                  '--pq_registrations_folder', str(tmp_path), *(['--use-gpu'] if use_gpu else []),
-                  *([] if max_threads is None else ['--max-threads', str(max_threads)]))
+                  '--pq_registrations_folder', str(tmp_path), *(['--use_gpu'] if use_gpu else []),
+                  *([] if max_threads is None else ['--max_threads', str(max_threads)]))
     assert res.exit_code == 0, res.output
     assert exported == ([] if reuse else [[(use_gpu, max_threads)] * 2])
     assert runs == [(['a', 'b'], 1)]  # for its memory
@@ -540,11 +540,11 @@ def test_use_gpu_bypasses_pruned_and_consolidation_only(tmp_path: Path, monkeypa
     from ethstaker_deposit.cli import generate_keys
 
     monkeypatch.setattr(generate_keys, 'time_required_gpu', lambda *args: pytest.fail('GPU should not be opened'))
-    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536', '--use-gpu', '--folder', str(tmp_path))
+    res = _invoke('--num_keys', '1', '--devnet_leanxmss_leaves', '65536', '--use_gpu', '--folder', str(tmp_path))
     assert res.exit_code == 0, res.output
     cons_dir = tmp_path / 'cons'
     cons_dir.mkdir()
-    res = _invoke('--num_keys', '1', '--consolidation_targets', EXTERNAL_TARGET, '--use-gpu', '--folder', str(cons_dir))
+    res = _invoke('--num_keys', '1', '--consolidation_targets', EXTERNAL_TARGET, '--use_gpu', '--folder', str(cons_dir))
     assert res.exit_code == 0, res.output
 
 
@@ -558,7 +558,7 @@ def test_failed_gpu_speed_test_skips_signing(tmp_path: Path, monkeypatch, gpu_te
     monkeypatch.setattr(generate_keys, 'leanxmss_key_gpu_seconds', fail)
     monkeypatch.setattr(command, 'run_key_jobs', lambda *args, **kwargs: pytest.fail('signing should not run'))
 
-    res = _invoke('--num_keys', '1', '--use-gpu', '--folder', str(tmp_path),
+    res = _invoke('--num_keys', '1', '--use_gpu', '--folder', str(tmp_path),
                   '--pq_registrations_folder', str(tmp_path))
     assert isinstance(res.exception, ValidationError) and 'timing failed' in str(res.exception)
 

@@ -38,7 +38,7 @@
       "prompt": "请输入 devnet 密钥的 leanXMSS 叶子数量"
     },
     "arg_use_gpu": {
-      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build-twice 还能发现其余部分的随机错误。受限的 devnet 密钥在 CPU 上生成。"
+      "help": "在 GPU 上计算完整的 leanXMSS 密钥，每个密钥只需几分钟而不是几个小时。仅对 GPU 计算结果的部分样本与 eth-xmss-vrf 进行交叉验证：--build_twice 还能发现其余部分的随机错误。受限的 devnet 密钥在 CPU 上生成。"
     }
   },
   "generate_builder_keys": {

@@ -38,7 +38,7 @@
       "prompt": "Masukkan jumlah daun leanXMSS untuk kunci devnet"
     },
     "arg_use_gpu": {
-      "help": "Menghitung kunci leanXMSS penuh di GPU, dalam hitungan menit per kunci, bukan jam. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build-twice juga mendeteksi kesalahan acak pada sisanya. Kunci devnet yang dipangkas dibuat di CPU."
+      "help": "Menghitung kunci leanXMSS penuh di GPU, dalam hitungan menit per kunci, bukan jam. Hanya sampel dari hasil perhitungan GPU yang diperiksa silang dengan eth-xmss-vrf: --build_twice juga mendeteksi kesalahan acak pada sisanya. Kunci devnet yang dipangkas dibuat di CPU."
     }
   },
   "generate_builder_keys": {
