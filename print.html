@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a5fb38c7.js";
+            window.path_to_searchindex_js = "searchindex-26ee3d88.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-983177cb.js"></script>
@@ -1293,7 +1293,20 @@ Including sensitive arguments when executing CLI commands poses a security risk,
 </ul>
 <p>These addresses are the same on every network. Check that the contract is deployed first: <code>cast code --rpc-url "$RPC_URL" "$CONTRACT"</code> must not print <code>0x</code>. A transaction to an address without code can succeed without registering anything.</p>
 <p>There is no fee besides gas. Send no ETH with the call: the contract reverts if you do.</p>
-<p>Before you send, check that the validator or builder:</p>
+<p>Check that the file is the one this command wrote before you send anything from it. Your withdrawal address signs whatever calldata it is given, and a consolidation needs no proof from your keys. Someone who can change the file on its way to the online computer, such as on a USB drive, could replace a registration with a consolidation that moves your stake into their validator.</p>
+<ol>
+<li>On the offline computer, write down the SHA-256 hash of the file, which the command prints when it has finished.</li>
+<li>On the online computer, compute the hash again:
+<ul>
+<li>Linux: <code>sha256sum pq_registrations/pq_registration_data-*.json</code></li>
+<li>macOS: <code>shasum -a 256 pq_registrations/pq_registration_data-*.json</code></li>
+<li>Windows PowerShell: <code>Get-FileHash pq_registrations\pq_registration_data-*.json</code></li>
+</ul>
+</li>
+<li>Compare it with the hash you wrote down, not with one that came with the file. Upper and lower case do not matter. If they differ, send nothing.</li>
+<li>Look at what each entry does: <code>jq -r '.[] | [.role, .bls_pubkey, .target_pubkey // "registers", (.calldata | length / 2 - 1)] | @tsv' pq_registrations/pq_registration_data-*.json</code>. An entry with a target is a consolidation into that validator. The last number is the length of the calldata in bytes: 2394 for the registration of a validator, 2352 for that of a builder, and 128 for a consolidation.</li>
+</ol>
+<p>Before you send, also check that the validator or builder:</p>
 <ul>
 <li>is in the beacon state; a validator whose deposit is still pending is not. Send the request later, once it is.</li>
 <li>has not started to exit. A validator or builder that has can no longer register. A registration that a validator made before it started to exit is kept.</li>
