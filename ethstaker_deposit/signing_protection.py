@@ -85,7 +85,7 @@ def _write(path: str, interchange: dict[str, Any]) -> None:
     fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + '.', suffix='.tmp', dir=directory)
     try:
         with open(fd, 'w', encoding='utf-8') as f:
-            json.dump(interchange, f, indent=2, allow_nan=False)
+            json.dump(interchange, f, indent=2)
             f.flush()
             _sync_fd(f.fileno())
         os.replace(tmp, path)
@@ -137,13 +137,6 @@ def create_signing_protection(path: str, genesis_validators_root: bytes, pubkey:
     })
 
 
-def _check_not_dangling_symlink(path: str) -> None:
-    if os.path.islink(path) and not os.path.exists(path):
-        raise ValidationError(
-            f'{path} is not a valid EIP-8559 signing protection file: symbolic link target does not exist'
-        )
-
-
 def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes) -> int:
     '''
     Record and return the leaf at which to sign the EIP-8483 proof of possession `pop_message`, in the EIP-8559 file at
@@ -153,22 +146,17 @@ def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_m
     records of the file are kept, with the entries of each key merged. Call it before signing at that leaf. Another
     process calling it for the same file waits, so that no two get the same leaf.
     '''
-    _check_not_dangling_symlink(path)
-    resolved = os.path.realpath(path)  # _write would replace a link, and the file it points to would lack the leaf
-    with _locked(resolved):
-        _check_not_dangling_symlink(path)
-        if os.path.realpath(path) != resolved:
-            raise ValidationError(
-                f'{path} is not a valid EIP-8559 signing protection file: symbolic link target changed'
-            )
-        return _use_pop_leaf(resolved, genesis_validators_root, pubkey, pop_message)
+    if not os.path.exists(path):  # _locked would leave a lock file there, or fail if the folder is missing too
+        raise ValidationError(f'{path} is not a valid EIP-8559 signing protection file: it does not exist')
+    path = os.path.realpath(path)  # _write would replace a link, and the file it points to would lack the leaf
+    with _locked(path):
+        return _use_pop_leaf(path, genesis_validators_root, pubkey, pop_message)
 
 
 def check_signing_protection(path: str, genesis_validators_root: bytes, pubkey: bytes) -> None:
     '''
     Raises what use_pop_leaf would for the EIP-8559 file at `path`, without using a leaf.
     '''
-    _check_not_dangling_symlink(path)
     _use_pop_leaf(path, genesis_validators_root, pubkey, b'', record=False)
 
 
@@ -176,10 +164,6 @@ def _decode_0x_hex(value: str) -> bytes:
     if not value.startswith('0x'):
         raise ValueError(f'{value!r} does not start with 0x')
     return bytes.fromhex(value[2:])
-
-
-def _reject_json_constant(value: str) -> Any:
-    raise ValueError(f'invalid JSON constant {value!r}')
 
 
 def _parse_finite_float(value: str) -> float:
@@ -205,14 +189,13 @@ def _parse_used_leaf_ranges(leaf_ranges: Any) -> list[tuple[int, int]]:
     used = [(_parse_leaf_index(leaf_range['first']), _parse_leaf_index(leaf_range['last']))
             for leaf_range in leaf_ranges]
     for first, last in used:
-        if not 0 <= first <= last:
+        if first > last:
             raise ValueError(f'invalid used leaf range {first} to {last}')
     return used
 
 
 def _other_fields(record: dict[str, Any], *known: str) -> str:
-    return json.dumps({key: value for key, value in record.items() if key not in known}, sort_keys=True,
-                      allow_nan=False)
+    return json.dumps({key: value for key, value in record.items() if key not in known}, sort_keys=True)
 
 
 def _merge_leaf_ranges(leaf_ranges: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -250,7 +233,7 @@ def _merge_entries(data: Any) -> list[dict[str, Any]]:
             [leaf_range for item in items for leaf_range in item['used_leaf_ranges']])
         for key in ('signed_blocks', 'signed_attestations'):
             # Only exact duplicates: two records of one slot or epoch with different signing roots both matter
-            items[0][key] = list({json.dumps(record, sort_keys=True, allow_nan=False): record
+            items[0][key] = list({json.dumps(record, sort_keys=True): record
                                   for item in items for record in item[key]}.values())
     return [items[0] for items in groups.values()]
 
@@ -264,7 +247,7 @@ def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_
             interchange = json.load(
                 f,
                 object_pairs_hook=object_without_duplicates,
-                parse_constant=_reject_json_constant,
+                parse_constant=_parse_finite_float,  # NaN, Infinity and -Infinity
                 parse_float=_parse_finite_float,
             )
         metadata = interchange['metadata']

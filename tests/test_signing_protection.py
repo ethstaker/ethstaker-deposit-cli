@@ -146,7 +146,7 @@ def test_pop_leaf_refuses_a_missing_file(tmp_path: Path) -> None:
     path = tmp_path / 'sp.json'
     with pytest.raises(ValidationError, match='not a valid EIP-8559 signing protection file'):
         use_pop_leaf(str(path), GVR, PUBKEY, MESSAGE)
-    assert not path.exists()
+    assert not list(tmp_path.iterdir())  # no lock file either
 
 
 def _in_pop_region(leaf: int) -> bool:
