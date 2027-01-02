@@ -69,7 +69,7 @@
     },
     "msg_pq_creation": "\nSe creează fișierele tale de înregistrare post-cuantică.",
     "msg_creation_success": "\nSucces!\nFișierele tale de înregistrare PQ pot fi găsite la: ",
-    "msg_file_hash": "\nHash-ul SHA-256 al {file}:\n{sha256}\nNotează-l. Înainte de a trimite ceva din acest fișier, calculează din nou hash-ul pe computerul online și compară-l cu cel notat, pentru a te asigura că fișierul nu a fost modificat de altcineva. Dacă diferă, nu trimite nimic.",
+    "msg_file_hash": "\nHash-ul SHA-256 al {file}:\n{sha256}\nNotează-l. Înainte de a trimite ceva din acest fișier, calculează din nou hash-ul pe computerul online și compară-l cu cel notat, pentru a te asigura că fișierul nu a fost modificat de altcineva. O astfel de modificare ar putea trimite toți ETH unui atacator. Dacă sumele de control diferă, nu trimite nimic.",
     "msg_pause": "\n\nApasă orice tastă.",
     "err_invalid_bls_pubkey": "Cheie publică BLS invalidă: se aștepta o cheie validă de 48 de octeți în hexazecimal. Verifică să nu conțină greșeli de tastare.",
     "err_missing_mnemonic": "--mnemonic este necesar în modul neinteractiv.",

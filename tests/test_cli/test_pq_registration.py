@@ -154,7 +154,7 @@ def test_prints_the_hash_of_the_registration_file(tmp_path: Path) -> None:
     assert res.exit_code == 0, res.output
     [file] = (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).iterdir()
     assert f'SHA-256 hash of {file.name}:\n{hashlib.sha256(file.read_bytes()).hexdigest()}\n' in res.output
-    assert 'make sure that the file was not tampered with' in res.output
+    assert 'If the checksums differ, send nothing.' in res.output
 
 
 def test_builder_with_bls_pubkeys_ignores_num_keys(tmp_path: Path) -> None:

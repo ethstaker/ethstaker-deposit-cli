@@ -69,7 +69,7 @@
     },
     "msg_pq_creation": "\nCriando seus arquivos de registro pós-quântico.",
     "msg_creation_success": "\nSucesso!\nSeus arquivos de registro PQ podem ser encontrados em: ",
-    "msg_file_hash": "\nHash SHA-256 de {file}:\n{sha256}\nAnote-o. Antes de enviar qualquer coisa deste arquivo, calcule o hash novamente no computador online e compare-o com o que você anotou, para ter certeza de que o arquivo não foi adulterado. Se forem diferentes, não envie nada.",
+    "msg_file_hash": "\nHash SHA-256 de {file}:\n{sha256}\nAnote-o. Antes de enviar qualquer coisa deste arquivo, calcule o hash novamente no computador online e compare-o com o que você anotou, para ter certeza de que o arquivo não foi adulterado. Uma adulteração poderia enviar todo o ETH a um invasor. Se os checksums forem diferentes, não envie nada.",
     "msg_pause": "\n\nPressione qualquer tecla.",
     "err_invalid_bls_pubkey": "Chave pública BLS inválida: esperada uma chave válida de 48 bytes em hexadecimal. Verifique se há erros de digitação.",
     "err_missing_mnemonic": "--mnemonic é obrigatório no modo não interativo.",

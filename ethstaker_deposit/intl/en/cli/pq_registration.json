@@ -69,7 +69,7 @@
     },
     "msg_pq_creation": "\nCreating your post-quantum registration files.",
     "msg_creation_success": "\nSuccess!\nYour PQ registration files can be found at: ",
-    "msg_file_hash": "\nSHA-256 hash of {file}:\n{sha256}\nWrite it down. Before you send anything from this file, compute the hash again on the online computer and compare it with the one you wrote down, to make sure that the file was not tampered with. If they differ, send nothing.",
+    "msg_file_hash": "\nSHA-256 hash of {file}:\n{sha256}\nWrite it down. Before you send anything from this file, compute the hash again on the online computer and compare it with the one you wrote down, to make sure that the file was not tampered with. Tampering could send all ETH to an attacker. If the checksums differ, send nothing.",
     "msg_pause": "\n\nPress any key.",
     "err_invalid_bls_pubkey": "Invalid BLS public key: expected a valid key of 48 bytes in hex. Check it for typing errors.",
     "err_missing_mnemonic": "--mnemonic is required in non-interactive mode.",

@@ -69,7 +69,7 @@
     },
     "msg_pq_creation": "\nKuantum sonrası kayıt dosyalarınız oluşturuluyor.",
     "msg_creation_success": "\nBaşarılı!\nPQ kayıt dosyalarınız şu konumda bulunabilir: ",
-    "msg_file_hash": "\n{file} dosyasının SHA-256 özeti:\n{sha256}\nBu özeti not edin. Bu dosyadan herhangi bir şey göndermeden önce, dosyanın kurcalanmadığından emin olmak için özeti çevrimiçi bilgisayarda yeniden hesaplayın ve not ettiğinizle karşılaştırın. Farklılarsa hiçbir şey göndermeyin.",
+    "msg_file_hash": "\n{file} dosyasının SHA-256 özeti:\n{sha256}\nBu özeti not edin. Bu dosyadan herhangi bir şey göndermeden önce, dosyanın kurcalanmadığından emin olmak için özeti çevrimiçi bilgisayarda yeniden hesaplayın ve not ettiğinizle karşılaştırın. Kurcalanmış bir dosya tüm ETH'yi bir saldırgana gönderebilir. Sağlama toplamları farklıysa hiçbir şey göndermeyin.",
     "msg_pause": "\n\nDevam etmek için bir tuşa basın.",
     "err_invalid_bls_pubkey": "Geçersiz BLS açık anahtarı: onaltılık 48 baytlık geçerli bir anahtar bekleniyordu. Yazım hatası olup olmadığını kontrol edin.",
     "err_missing_mnemonic": "Etkileşimsiz modda --mnemonic gereklidir.",
