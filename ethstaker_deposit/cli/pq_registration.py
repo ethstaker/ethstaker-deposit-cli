@@ -1,4 +1,5 @@
 import glob
+import hashlib
 import json
 import math
 import os
@@ -940,6 +941,9 @@ def pq_registration(
     if registrants and keystore_folder is not None:
         click.echo(load_text(['msg_keystores_success'], func=FUNC_NAME) + keystore_folder)
     click.echo(load_text(['msg_creation_success'], func=FUNC_NAME) + out_folder)
+    with open(reg_file, 'rb') as f:
+        sha256 = hashlib.sha256(f.read()).hexdigest()
+    click.echo(load_text(['msg_file_hash'], func=FUNC_NAME).format(file=os.path.basename(reg_file), sha256=sha256))
     if consolidations:
         if reordered:
             click.echo(load_text(['msg_consolidation_reordered'], func=FUNC_NAME))

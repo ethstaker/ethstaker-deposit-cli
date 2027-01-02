@@ -1,4 +1,5 @@
 import errno
+import hashlib
 import json
 import math
 import os
@@ -146,6 +147,14 @@ def test_build_ends_with_used_leaf_warning(tmp_path: Path) -> None:
     [keystore] = (keys / DEFAULT_VALIDATOR_KEYS_FOLDER_NAME).glob('keystore-*.json')
     assert signing_protection_path(str(keystore)) in warning.replace('\n', '')
     assert res.output.rstrip().endswith('!' * 72)
+
+
+def test_prints_the_hash_of_the_registration_file(tmp_path: Path) -> None:
+    res = _invoke('--num_keys', '1', '--folder', str(tmp_path), '--consolidation_targets', EXTERNAL_TARGET)
+    assert res.exit_code == 0, res.output
+    [file] = (tmp_path / DEFAULT_PQ_REGISTRATIONS_FOLDER_NAME).iterdir()
+    assert f'SHA-256 hash of {file.name}:\n{hashlib.sha256(file.read_bytes()).hexdigest()}\n' in res.output
+    assert 'If the checksums differ, send nothing.' in res.output
 
 
 def test_builder_with_bls_pubkeys_ignores_num_keys(tmp_path: Path) -> None:
@@ -512,7 +521,7 @@ def test_full_keys_sign_one_at_a_time(
     monkeypatch.setattr(generate_keys, 'time_gpu', lambda *args: pytest.fail('only export_leanxmss_keystores times it'))
     monkeypatch.setattr(command, 'run_key_jobs', lambda job, kwargs, label, workers: runs.append(
         ([k['keystore_filefolder'] for k in kwargs], workers)) or [{}, {}])
-    monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *args: 'file')
+    monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *args: os.devnull)
     monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *args: True)
 
     res = _invoke('--num_keys', '2', '--pq_keystores_folder' if reuse else '--folder', str(tmp_path),
@@ -870,7 +879,7 @@ def _stubbed_run(monkeypatch, tmp_path: Path, *args: str) -> tuple[list[tuple[st
                         lambda credentials, *rest: [f'k{i}' for i in range(len(credentials.credentials))])
     monkeypatch.setattr(command, 'run_key_jobs',
                         lambda job, kwargs, label, workers: jobs.extend(kwargs) or [{}] * len(kwargs))
-    monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *rest: 'file')
+    monkeypatch.setattr(command, 'export_pq_registration_data_json', lambda *rest: os.devnull)
     monkeypatch.setattr(command, 'verify_pq_registration_data_json', lambda *rest: True)
     res = _invoke('--devnet_leanxmss_leaves', '65536', '--folder', str(tmp_path), *args)
     assert res.exit_code == 0, res.output

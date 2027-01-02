@@ -69,6 +69,7 @@
     },
     "msg_pq_creation": "\nMembuat file registrasi pasca-kuantum Anda.",
     "msg_creation_success": "\nBerhasil!\nFile registrasi PQ Anda dapat ditemukan di: ",
+    "msg_file_hash": "\nHash SHA-256 dari {file}:\n{sha256}\nCatat hash ini. Sebelum mengirim apa pun dari file ini, hitung lagi hash-nya di komputer yang online dan bandingkan dengan yang Anda catat, untuk memastikan file tidak dimanipulasi. Manipulasi dapat mengirim semua ETH ke penyerang. Jika checksum berbeda, jangan kirim apa pun.",
     "msg_pause": "\n\nTekan tombol apa saja.",
     "err_invalid_bls_pubkey": "Kunci publik BLS tidak valid: diharapkan kunci valid sepanjang 48 byte dalam heksadesimal. Periksa apakah ada salah ketik.",
     "err_missing_mnemonic": "--mnemonic diperlukan dalam mode non-interaktif.",
