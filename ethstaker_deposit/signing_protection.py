@@ -149,9 +149,9 @@ def use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_m
     Record and return the leaf at which to sign the EIP-8483 proof of possession `pop_message`, in the EIP-8559 file at
     `path`. The leaf is SHA-256(message) modulo the size of the reserved region, leaves 0 to 2^15 - 2^10 - 1: another
     message very likely gets another leaf. A leaf the file records as used is never signed at again: the hash is hashed
-    again until it gives an unused one. The file is created if missing; its other records are kept, with the
-    entries of each key merged. Call it before signing at that leaf. Another process calling it for the same file
-    waits, so that no two get the same leaf.
+    again until it gives an unused one. A missing file is refused, as its used leaves are unknown. The other
+    records of the file are kept, with the entries of each key merged. Call it before signing at that leaf. Another
+    process calling it for the same file waits, so that no two get the same leaf.
     '''
     _check_not_dangling_symlink(path)
     resolved = os.path.realpath(path)  # _write would replace a link, and the file it points to would lack the leaf
@@ -257,8 +257,6 @@ def _merge_entries(data: Any) -> list[dict[str, Any]]:
 
 def _use_pop_leaf(path: str, genesis_validators_root: bytes, pubkey: bytes, pop_message: bytes,
                   record: bool = True) -> int:
-    if not os.path.lexists(path):  # not for a link to a missing file, whose used leaves are unknown
-        create_signing_protection(path, genesis_validators_root, pubkey)
     try:
         with open(path, encoding='utf-8') as f:
             if os.fstat(f.fileno()).st_nlink > 1:  # _write would leave the other links without the leaf

@@ -32,15 +32,18 @@ def _warn(key: str, **fields: object) -> None:
         raise click.Abort()
 
 
-def warn_if_output_directory_symlink(output_directory: str) -> None:
-    """Warn before writing through a symlink in the output path, or into a directory others can change."""
+def warn_if_output_directory_symlink(output_directory: str, destination: str | None = None) -> None:
+    """
+    Warn before writing through a symlink in the output path, or into a directory others can change.
+    `destination` is where the files really go, if not to what `output_directory` resolves to.
+    """
     # Walk the path as the OS resolves it: Windows applies '..' as text before following links, while POSIX follows
     # 'link' and then goes up from where it points
     if os.name == 'nt':
         absolute_path = os.path.abspath(output_directory)
     else:
         absolute_path = os.path.join(os.getcwd(), output_directory)
-    destination = os.path.realpath(output_directory)
+    destination = os.path.realpath(output_directory if destination is None else destination)
     drive, path = os.path.splitdrive(absolute_path)
     current_path = drive + os.sep if drive else os.sep
 
